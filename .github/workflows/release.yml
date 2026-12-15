@@ -50,15 +50,18 @@ jobs:
           required=("Lint & typecheck" "Docker image (amd64)" "Docker image (arm64)" "Docker image (publish main)")
           deadline=$((SECONDS + 45 * 60))
           while :; do
-            if ! runs="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100&filter=latest")"; then
-              sleep 20; continue # the API failing once is no verdict; the deadline still holds
-            fi
-            waiting=()
+            waiting=(); declare -A states=()
+            # One query per job by name: full.yml's runs after merge and every night add check
+            # runs to the commit, and a page of all of them can push a required job off it.
             for name in "${required[@]}"; do
-              state="$(jq -r --arg n "$name" '[.check_runs[] | select(.name == $n)] | first | if . == null then "missing" elif .status != "completed" then .status else .conclusion end' <<<"$runs")"
+              if ! state="$(gh api -X GET "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs" -f check_name="$name" -f filter=latest \
+                  --jq '.check_runs | first | if . == null then "missing" elif .status != "completed" then .status else .conclusion end')"; then
+                state="unknown" # the API failing once is no verdict; the deadline still holds
+              fi
+              states["$name"]="$state"
               case "$state" in
                 success) ;;
-                missing|queued|in_progress|waiting|pending|requested) waiting+=("$name: $state") ;;
+                missing|unknown|queued|in_progress|waiting|pending|requested) waiting+=("$name: $state") ;;
                 *) echo "::error::CI job \"$name\" on $SHA: $state"; exit 1 ;;
               esac
             done
@@ -66,7 +69,7 @@ jobs:
             if [ $SECONDS -ge $deadline ]; then printf '::error::Still waiting: %s\n' "${waiting[@]}"; exit 1; fi
             # No CI at all after 10 minutes: the commit was never pushed to main on its own
             # (one of several in a push, or [skip ci]). Tag the commit CI ran on instead.
-            if [ $SECONDS -ge 600 ] && [ "$(jq '[.check_runs[] | select(.name == "Lint & typecheck")] | length' <<<"$runs")" = 0 ]; then
+            if [ $SECONDS -ge 600 ] && [ "${states["Lint & typecheck"]}" = missing ]; then
               echo "::error::No CI run on $SHA: tag a commit that main's CI ran on"; exit 1
             fi
             printf 'Waiting: %s\n' "${waiting[@]}"
