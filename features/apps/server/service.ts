@@ -13,7 +13,7 @@ import { newId } from "@/lib/ids";
  * install and at each rotation; only its hash is stored. Every write it makes is logged.
  */
 
-export const APP_NAME_MAX = 60;
+export { APP_NAME_MAX } from "../schemas";
 /** How many of an app's latest writes its page lists. */
 export const APP_REQUESTS_SHOWN = 100;
 /** Logged writes are kept this long; the maintenance job prunes older ones. */
@@ -36,9 +36,14 @@ export type InstalledApp = {
 /** The audit source of an app change: the action's own, else the bare admin id (or the system). */
 const appSource = (createdBy: string | null, source?: AuditSource): AuditSource => source ?? { actor: createdBy ? { id: createdBy } : null };
 
+/**
+ * Installs an app. `keep`, when given, receives the secret inside the install's transaction, after
+ * the app's row is written and before it commits: `cli create-app` writes it to its file there, so
+ * a failed write leaves no app whose secret nobody has.
+ */
 export async function installApp(
   db: Database,
-  input: { name: string; scopes: readonly string[]; createdBy: string | null; now: number; source?: AuditSource },
+  input: { name: string; scopes: readonly string[]; createdBy: string | null; now: number; source?: AuditSource; keep?: (secret: string) => Promise<void> },
 ): Promise<{ app: InstalledApp; secret: string }> {
   const id = newId();
   const made = generateAppSecret(id);
@@ -48,6 +53,7 @@ export async function installApp(
     await tx.insert(app).values({ id, name: input.name, secretHash: made.hash, scopes, createdBy: input.createdBy, createdAt });
     // ADM-010: the scopes, never the secret.
     await recordAudit(tx, { action: "app.created", ...sourceFields(appSource(input.createdBy, input.source)), target: { type: "app", id, label: input.name }, data: { scopes } });
+    await input.keep?.(made.token);
   });
   return { app: { id, name: input.name, scopes, createdAt, rotatedAt: null, revokedAt: null, lastUsedAt: null }, secret: made.token };
 }

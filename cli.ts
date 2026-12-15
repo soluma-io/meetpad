@@ -12,10 +12,14 @@ import { DEFAULT_ORGANIZATION_ID, ORGANIZATION_ID_PATTERN } from "@/db/schema/or
 import { createTenantDatabase, runAsTenant } from "@/db/tenant";
 import { z } from "zod";
 import { resetTwoFactorByEmail } from "@/features/account/server/two-factor";
+import { addMember } from "@/features/admin-users/server/add-member";
+import { createAppWithSecretFile, parseScopeList, scopesOfApp } from "@/features/apps/server/operator";
+import { API_SCOPES } from "@/lib/api/keys";
 import {
   addOrganizationDomain,
   getOrganization,
   type Limits,
+  organizationIdFor,
   listOrganizations,
   ORGANIZATION_STATUSES,
   type OrganizationPatch,
@@ -44,13 +48,21 @@ import { setPrimaryDomain, verifyCustomDomain } from "@/features/domains/server/
  * about one account name its organization (`--organization`, default `default`) and filter by it;
  * the connection is stamped with it as well, so rows they write (the audit log) belong to it.
  */
-async function withDb(fn: (db: Database) => Promise<void>) {
-  const { db, pool } = createDatabase(ownerDatabaseUrl(getEnv()), 2);
+async function withDb(fn: (db: Database) => Promise<void>, { tenant = false } = {}) {
+  // `tenant`: a connection stamped with `runAsTenant`'s organization, so rows it writes are that organization's.
+  const { db, pool } = tenant ? createTenantDatabase(ownerDatabaseUrl(getEnv()), 2) : createDatabase(ownerDatabaseUrl(getEnv()), 2);
   try {
     await fn(db);
   } finally {
     await pool.end();
   }
+}
+
+/** The organization a command names by its slug or id; refused when there is none. */
+async function organizationNamed(db: Database, slugOrId: string): Promise<string> {
+  const id = await organizationIdFor(db, slugOrId);
+  if (!id) throw new Error(`No organization ${slugOrId}.`);
+  return id;
 }
 
 async function inOrganization(fn: (db: Database, organizationId: string) => Promise<void>, organizationId = option("--organization") ?? DEFAULT_ORGANIZATION_ID) {
@@ -93,6 +105,9 @@ const VALUED_OPTIONS = new Set([
   "--port",
   "--user",
   "--password-env",
+  "--like",
+  "--secret-file",
+  "--role",
 ]);
 
 /** A limit option: a whole number, `none` for no limit (null), or unset (undefined). */
@@ -130,7 +145,7 @@ function limitOptions(): Limits {
  * The platform service's dependencies for one command: its jobs (the invitation email, the control
  * plane's events) go through a pg-boss producer of its own, inside the service's transaction.
  */
-async function withPlatform(fn: (db: Database, deps: PlatformDeps) => Promise<void>) {
+async function withPlatform(fn: (db: Database, deps: PlatformDeps) => Promise<void>, { tenant = false } = {}) {
   const env = getEnv();
   let boss: PgBoss | undefined;
   try {
@@ -144,7 +159,7 @@ async function withPlatform(fn: (db: Database, deps: PlatformDeps) => Promise<vo
         },
       };
       await fn(db, deps);
-    });
+    }, { tenant });
   } finally {
     await boss?.stop({ graceful: true, close: true });
   }
@@ -339,6 +354,55 @@ const COMMANDS: Record<string, { help: string; run: () => Promise<void> }> = {
         if (process.argv.includes("--primary")) await setPrimaryDomain(db, { organizationId, host: domain.host, ...who });
         process.stdout.write(`${domain.host} is verified and serves ${organizationId}${process.argv.includes("--primary") ? " as its primary domain" : ""}. Servers pick it up within a minute.\n`);
       }),
+  },
+  "create-app": {
+    help: `create-app <organization> <name> (--scopes <list> | --like <organization>/<app name>) --secret-file <path>: install an app for an organization (its slug or id), as Administration > Integrations > Apps does, e.g. the webmail's: create-app runwild "Soluma Mail" --like "default/Soluma Mail" --secret-file ./runwild-mail.secret. --scopes: scope names separated by commas (${API_SCOPES.join(", ")}). --like: the scopes of that organization's working app of that name. The secret is written to <path>, a new file readable by its owner only (an existing file is refused), and never printed. A working app of the same name there is refused: its secret can't be shown again.`,
+    run: () =>
+      withDb(
+        async (db) => {
+          const usage = 'Usage: cli create-app <organization> <name> (--scopes <list> | --like <organization>/<app name>) --secret-file <path>';
+          const [ref, ...words] = positional();
+          const name = words.join(" ").trim();
+          const secretFile = option("--secret-file");
+          const like = option("--like");
+          const scopeList = option("--scopes");
+          if (!ref || !name || !secretFile) throw new Error(usage);
+          if (Boolean(like) === Boolean(scopeList)) throw new Error(`Give the scopes with --scopes or --like, one of them.\n${usage}`);
+          const organizationId = await organizationNamed(db, ref);
+          const scopes = like ? await scopesOfApp(db, like) : parseScopeList(scopeList!);
+          const made = await createAppWithSecretFile(db, { organizationId, name, scopes, secretFile, now: Date.now() });
+          process.stdout.write(
+            `App "${made.name}" created for ${organizationId} (id ${made.id}) with the scopes ${made.scopes.join(", ")}.\nIts secret is in ${secretFile} (readable by you only) and nowhere else: enter it in the app's settings (the webmail: Meet's admin setting App secret), then delete the file. It works on ${organizationId}'s hosts only.\n`,
+          );
+        },
+        { tenant: true },
+      ),
+  },
+  "add-member": {
+    help: "add-member <organization> <email> [--role member|admin] [--name <name>] [--invite]: add a person to an organization (its slug or id) as an active member with a verified address, the account an accepted invitation makes; they sign in on the organization's host with an email link or its identity provider. An address with a working account there is left as it is. No email is sent unless --invite: then the invitation email, with a link to the organization's sign-in page.",
+    run: () =>
+      withPlatform(
+        async (db, deps) => {
+          const [ref, rawEmail] = positional();
+          if (!ref || !rawEmail) throw new Error("Usage: cli add-member <organization> <email> [--role member|admin] [--name <name>] [--invite]");
+          const roleOption = option("--role") ?? "member";
+          if (roleOption !== "member" && roleOption !== "admin") throw new Error('--role takes "member" or "admin".');
+          const role = roleOption === "admin" ? "admin" : "user";
+          const organizationId = await organizationNamed(db, ref);
+          const env = getEnv();
+          const result = await addMember(db, organizationId, { email: rawEmail, role, name: option("--name"), invite: process.argv.includes("--invite") }, { env, enqueue: deps.enqueue });
+          const email = rawEmail.trim().toLowerCase();
+          const as = (r: string) => (r === "admin" ? "an administrator" : "a member");
+          if (result.status === "exists") {
+            const promote = role === "admin" && result.role !== "admin" ? ` To make them an administrator: create-admin ${email} --organization ${organizationId}.` : "";
+            process.stdout.write(`${email} is already a member of ${organizationId} (${as(result.role)}); nothing changed.${promote}\n`);
+            return;
+          }
+          const mail = result.invited ? "The invitation email is queued." : "No email was sent.";
+          process.stdout.write(`${email} is now a member of ${organizationId}, as ${as(result.role)}, active with a verified address. ${mail}\n`);
+        },
+        { tenant: true },
+      ),
   },
   "set-oidc-provider": {
     help: `set-oidc-provider --issuer <url> --client-id <id> --secret-env <VAR> [--name <label>] [--scopes "openid email profile"] [--required-org <id>] [--oidc-only] [--organization <id>]: the identity provider an organization signs in through. The secret is read from the named environment variable. --required-org admits only that organization of the provider (${ORG_CLAIM}).`,
