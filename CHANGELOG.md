@@ -6,6 +6,13 @@ All notable changes to Meetpad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.36.0] - 2026-12-15
+
+Apps can match a booking with its event in your calendar.
+
+### New
+- A booking read through the REST API now includes the ID its event has in your calendar and in its calendar file, so an app can show the two as one.
+
 ## [0.35.0] - 2026-12-15
 
 Two new server commands set up an organization's apps and people without signing in to its site.

@@ -9,6 +9,7 @@ import { LOCATION_LABELS, type LocationKind } from "@/features/event-types/schem
 import { apiPayment, type HostPayment } from "@/features/payments/host-view";
 import { paymentsByBooking } from "@/features/payments/server/summaries";
 import { bookingTeamOn } from "@/features/bookings/server/booking-team";
+import { serverIcalUidDomain } from "@/lib/tenant/ical-uid";
 
 /** Bookings as the REST API shows them to their host (API-009): read, list, filter. */
 
@@ -111,6 +112,9 @@ export function serializeBooking(
   const joinUrl = row.locationKind && VIDEO_KINDS.has(row.locationKind) ? httpLink(row.locationValue) : null;
   return {
     uid: row.uid,
+    // The UID of the booking's event in calendars (sync.ts, the ICS files): the server's domain,
+    // never the organization's host, so an app matches the two without knowing either.
+    calendarUid: `${row.icalUid}@${serverIcalUidDomain(ctx.appUrl)}`,
     title: row.title,
     status: row.status as Status,
     start: row.startAt.toISOString(),

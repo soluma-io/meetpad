@@ -14,6 +14,9 @@ const slotRef = z.object({ uid: z.string(), start: z.iso.datetime(), end: z.iso.
 /** What `serializeBooking` returns; `bookings.test.ts` parses a real one with it. */
 export const apiBookingResponse = z.object({
   uid: z.string(),
+  calendarUid: z
+    .string()
+    .describe("The UID of the booking's event in the host's calendars and in its .ics files (iCalendar UID), to match the two. A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"),
   title: z.string(),
   status: z.enum(BOOKING_STATUSES),
   start: z.iso.datetime(),
