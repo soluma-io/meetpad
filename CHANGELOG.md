@@ -6,6 +6,14 @@ All notable changes to Meetpad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.34.2] - 2026-12-15
+
+A fix for Settings > Integrations on a phone.
+
+### Fixed
+- On a phone, Settings > Integrations shows the full date and time an app was last used, on two
+  lines where it needs them, instead of cutting it off.
+
 ## [0.34.1] - 2026-12-11
 
 ### Changed

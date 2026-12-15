@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { ConfigCell, ConfigTable } from "@/components/config-list";
+import { ConfigCell, ConfigTable, TIME_CELL } from "@/components/config-list";
 import { ConfigSection } from "@/components/config-page";
 import { getDb } from "@/db/client";
 import { cn } from "@/lib/cn";
@@ -47,7 +47,7 @@ export async function AppsTab({ userId, timeZone, hour12 }: { userId: string; ti
           {apps.map((app) => (
             <Row key={app.id} grid={APP_GRID} data-testid="settings-app">
               <ConfigCell title={app.name}>{app.name}</ConfigCell>
-              <ConfigCell className="tabular-nums text-muted-foreground">{app.lastUsedAt ? when.format(app.lastUsedAt) : t("never")}</ConfigCell>
+              <ConfigCell className={TIME_CELL}>{app.lastUsedAt ? when.format(app.lastUsedAt) : t("never")}</ConfigCell>
             </Row>
           ))}
         </ConfigTable>

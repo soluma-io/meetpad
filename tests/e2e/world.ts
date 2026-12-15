@@ -14,6 +14,19 @@ export const TZ = "Europe/Berlin";
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
+/**
+ * About two days before `now`, at the widest a date and time is written in TZ ("Dec 13, 2026,
+ * 22:45", "10:45 PM" on a 12-hour clock): a two-digit day and hour. A table that cuts a time then
+ * fails the layout check on every day, not only from the 10th of the month on (issue #56).
+ */
+function widestRecent(now: number) {
+  const at = new Date(now - 2 * DAY);
+  if (at.getUTCDate() < 10) at.setTime(at.getTime() - 10 * DAY);
+  // 21:45 UTC is 22:45 in Berlin in winter and 23:45 in summer: the same day, never past midnight.
+  at.setUTCHours(21, 45, 0, 0);
+  return at;
+}
+
 export type Persona = "admin" | "manager" | "member" | "booker";
 export type World = {
   state: Record<Persona, BrowserContextOptions["storageState"]>;
@@ -332,7 +345,7 @@ export async function seed(browser: Browser): Promise<World> {
   await sql(`INSERT INTO app (id, name, secret_hash, scopes, created_by, created_at) VALUES
     ($1, 'Helpdesk sync', $3, '{bookings:read,bookings:write,event_types:read}', $5, $6), ($2, 'Reporting', $4, '{bookings:read}', $5, $7)`,
   [app, id(), id(), id(), admin.id, new Date(now - 20 * DAY), new Date(now - 3 * DAY)]);
-  await sql(`INSERT INTO app_usage (app_id, user_id, last_used_at) VALUES ($1, $2, $4), ($1, $3, $5)`, [app, manager.id, member.id, new Date(now - 12 * 60_000), new Date(now - 2 * DAY)]);
+  await sql(`INSERT INTO app_usage (app_id, user_id, last_used_at) VALUES ($1, $2, $4), ($1, $3, $5)`, [app, manager.id, member.id, new Date(now - 12 * 60_000), widestRecent(now)]);
   for (const [minutes, method, route, status] of [[12, "POST", "/api/v1/bookings", 201], [95, "PATCH", "/api/v1/bookings/bkg_1", 200], [300, "POST", "/api/v1/bookings", 409]] as const) {
     await sql(`INSERT INTO app_request (id, app_id, user_id, method, path, status, at) VALUES ($1, $2, $3, $4, $5, $6, $7)`, [
       id(), app, manager.id, method, route, status, new Date(now - minutes * 60_000),
