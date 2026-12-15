@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Meetpad API",
-    "version": "0.33.0"
+    "version": "0.36.0"
   },
   "servers": [
     {
@@ -3104,6 +3104,10 @@
                           "uid": {
                             "type": "string"
                           },
+                          "calendarUid": {
+                            "type": "string",
+                            "description": "The iCalendar UID of the booking's event in the host's Google and CalDAV calendars and in its .ics files, to match the two (a Microsoft 365 calendar gives the event its own UID). A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"
+                          },
                           "title": {
                             "type": "string"
                           },
@@ -3500,6 +3504,7 @@
                         },
                         "required": [
                           "uid",
+                          "calendarUid",
                           "title",
                           "status",
                           "start",
@@ -3989,6 +3994,10 @@
                         "uid": {
                           "type": "string"
                         },
+                        "calendarUid": {
+                          "type": "string",
+                          "description": "The iCalendar UID of the booking's event in the host's Google and CalDAV calendars and in its .ics files, to match the two (a Microsoft 365 calendar gives the event its own UID). A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"
+                        },
                         "title": {
                           "type": "string"
                         },
@@ -4385,6 +4394,7 @@
                       },
                       "required": [
                         "uid",
+                        "calendarUid",
                         "title",
                         "status",
                         "start",
@@ -4894,6 +4904,10 @@
                         "uid": {
                           "type": "string"
                         },
+                        "calendarUid": {
+                          "type": "string",
+                          "description": "The iCalendar UID of the booking's event in the host's Google and CalDAV calendars and in its .ics files, to match the two (a Microsoft 365 calendar gives the event its own UID). A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"
+                        },
                         "title": {
                           "type": "string"
                         },
@@ -5290,6 +5304,7 @@
                       },
                       "required": [
                         "uid",
+                        "calendarUid",
                         "title",
                         "status",
                         "start",
@@ -5767,6 +5782,10 @@
                         "uid": {
                           "type": "string"
                         },
+                        "calendarUid": {
+                          "type": "string",
+                          "description": "The iCalendar UID of the booking's event in the host's Google and CalDAV calendars and in its .ics files, to match the two (a Microsoft 365 calendar gives the event its own UID). A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"
+                        },
                         "title": {
                           "type": "string"
                         },
@@ -6163,6 +6182,7 @@
                       },
                       "required": [
                         "uid",
+                        "calendarUid",
                         "title",
                         "status",
                         "start",
@@ -6689,6 +6709,10 @@
                         "uid": {
                           "type": "string"
                         },
+                        "calendarUid": {
+                          "type": "string",
+                          "description": "The iCalendar UID of the booking's event in the host's Google and CalDAV calendars and in its .ics files, to match the two (a Microsoft 365 calendar gives the event its own UID). A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"
+                        },
                         "title": {
                           "type": "string"
                         },
@@ -7085,6 +7109,7 @@
                       },
                       "required": [
                         "uid",
+                        "calendarUid",
                         "title",
                         "status",
                         "start",
@@ -7611,6 +7636,10 @@
                         "uid": {
                           "type": "string"
                         },
+                        "calendarUid": {
+                          "type": "string",
+                          "description": "The iCalendar UID of the booking's event in the host's Google and CalDAV calendars and in its .ics files, to match the two (a Microsoft 365 calendar gives the event its own UID). A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"
+                        },
                         "title": {
                           "type": "string"
                         },
@@ -8007,6 +8036,7 @@
                       },
                       "required": [
                         "uid",
+                        "calendarUid",
                         "title",
                         "status",
                         "start",
@@ -8533,6 +8563,10 @@
                         "uid": {
                           "type": "string"
                         },
+                        "calendarUid": {
+                          "type": "string",
+                          "description": "The iCalendar UID of the booking's event in the host's Google and CalDAV calendars and in its .ics files, to match the two (a Microsoft 365 calendar gives the event its own UID). A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"
+                        },
                         "title": {
                           "type": "string"
                         },
@@ -8929,6 +8963,7 @@
                       },
                       "required": [
                         "uid",
+                        "calendarUid",
                         "title",
                         "status",
                         "start",
@@ -9455,6 +9490,10 @@
                         "uid": {
                           "type": "string"
                         },
+                        "calendarUid": {
+                          "type": "string",
+                          "description": "The iCalendar UID of the booking's event in the host's Google and CalDAV calendars and in its .ics files, to match the two (a Microsoft 365 calendar gives the event its own UID). A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"
+                        },
                         "title": {
                           "type": "string"
                         },
@@ -9851,6 +9890,7 @@
                       },
                       "required": [
                         "uid",
+                        "calendarUid",
                         "title",
                         "status",
                         "start",
@@ -10391,6 +10431,10 @@
                         "uid": {
                           "type": "string"
                         },
+                        "calendarUid": {
+                          "type": "string",
+                          "description": "The iCalendar UID of the booking's event in the host's Google and CalDAV calendars and in its .ics files, to match the two (a Microsoft 365 calendar gives the event its own UID). A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"
+                        },
                         "title": {
                           "type": "string"
                         },
@@ -10787,6 +10831,7 @@
                       },
                       "required": [
                         "uid",
+                        "calendarUid",
                         "title",
                         "status",
                         "start",
@@ -11318,6 +11363,10 @@
                         "uid": {
                           "type": "string"
                         },
+                        "calendarUid": {
+                          "type": "string",
+                          "description": "The iCalendar UID of the booking's event in the host's Google and CalDAV calendars and in its .ics files, to match the two (a Microsoft 365 calendar gives the event its own UID). A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"
+                        },
                         "title": {
                           "type": "string"
                         },
@@ -11714,6 +11763,7 @@
                       },
                       "required": [
                         "uid",
+                        "calendarUid",
                         "title",
                         "status",
                         "start",
@@ -12291,6 +12341,10 @@
                           "uid": {
                             "type": "string"
                           },
+                          "calendarUid": {
+                            "type": "string",
+                            "description": "The iCalendar UID of the booking's event in the host's Google and CalDAV calendars and in its .ics files, to match the two (a Microsoft 365 calendar gives the event its own UID). A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"
+                          },
                           "title": {
                             "type": "string"
                           },
@@ -12687,6 +12741,7 @@
                         },
                         "required": [
                           "uid",
+                          "calendarUid",
                           "title",
                           "status",
                           "start",
@@ -13189,6 +13244,10 @@
                         "uid": {
                           "type": "string"
                         },
+                        "calendarUid": {
+                          "type": "string",
+                          "description": "The iCalendar UID of the booking's event in the host's Google and CalDAV calendars and in its .ics files, to match the two (a Microsoft 365 calendar gives the event its own UID). A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"
+                        },
                         "title": {
                           "type": "string"
                         },
@@ -13585,6 +13644,7 @@
                       },
                       "required": [
                         "uid",
+                        "calendarUid",
                         "title",
                         "status",
                         "start",
@@ -14118,6 +14178,10 @@
                         "uid": {
                           "type": "string"
                         },
+                        "calendarUid": {
+                          "type": "string",
+                          "description": "The iCalendar UID of the booking's event in the host's Google and CalDAV calendars and in its .ics files, to match the two (a Microsoft 365 calendar gives the event its own UID). A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"
+                        },
                         "title": {
                           "type": "string"
                         },
@@ -14514,6 +14578,7 @@
                       },
                       "required": [
                         "uid",
+                        "calendarUid",
                         "title",
                         "status",
                         "start",

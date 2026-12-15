@@ -155,6 +155,19 @@ Every email about a booking (scheduled, requested, rejected, cancelled, reschedu
 with `GET /api/v1/bookings/{uid}`. The same uid is also sent as `X-OpenCalendar-Booking`, the
 header's name from before the project was renamed. That name is deprecated: read `X-Meetpad-Booking`.
 
+### A booking's calendar event
+
+Every booking the API returns (`GET /bookings`, `GET /bookings/{uid}`, team bookings and the
+answers of the booking actions) has `calendarUid`: the iCalendar UID of its event in the host's
+Google and CalDAV calendars and in the `.ics` files of its emails (so also in the calendars of
+attendees who add the invitation). An app that shows both a person's calendar and their bookings
+matches the two on this value; it needs no knowledge of the server's host. A Microsoft 365
+calendar is the exception: Graph gives the event its own UID (Meetpad sends its own only as the
+create's `transactionId`), so `calendarUid` does not match events there. The UID is the
+server's, the same for every organization (`ICAL_UID_DOMAIN`, else `APP_URL`'s host; ADR-0023).
+A booking moved to another time keeps its UID, so the booking it replaced (cancelled,
+`rescheduled: true`) carries the same one: match the booking that is not cancelled.
+
 ## Versioning policy
 
 - Major version in the URL: `/api/v1`. A `/api/v2` is only created for breaking changes, and

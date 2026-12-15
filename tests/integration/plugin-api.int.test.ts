@@ -13,6 +13,7 @@ import { createEventType, findPublicEventType, findPublicHost } from "@/features
 import { isUsablePrivateLink } from "@/features/event-types/server/private-links";
 import { ensureDefaultSchedule } from "@/features/schedules/server/service";
 import { createCipher } from "@/lib/crypto/encryption";
+import { serverIcalUidDomain } from "@/lib/tenant/ical-uid";
 import { resetDatabase, testDatabase } from "./helpers";
 
 /** The plugin API (API-009, INT-018): bookings, event types and rooms. Apps and their secrets: apps.int.test.ts. */
@@ -68,6 +69,17 @@ describe("bookings and event types (API-009)", () => {
     expect((await getApiBooking(db, "host1", b.uid, ctx))?.view.uid).toBe(b.uid);
     expect(await getApiBooking(db, "other", b.uid, ctx)).toBeNull();
     expect(b.links.page).toBe(`https://cal.test/booking/${b.uid}`);
+  });
+
+  it("gives each booking the UID of its calendar event, in the list and alone", async () => {
+    const rows = await db.select({ uid: booking.uid, icalUid: booking.icalUid }).from(booking);
+    const listed = (await listApiBookings(db, "host1", { limit: 50 }, ctx))!.bookings;
+    expect(listed.length).toBeGreaterThan(0);
+    for (const b of listed) {
+      const icalUid = rows.find((r) => r.uid === b.uid)!.icalUid;
+      expect(b.calendarUid).toBe(`${icalUid}@${serverIcalUidDomain(ctx.appUrl)}`);
+      expect((await getApiBooking(db, "host1", b.uid, ctx))!.view.calendarUid).toBe(b.calendarUid);
+    }
   });
 
   it("lists event types with their links and makes one-time links", async () => {

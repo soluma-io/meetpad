@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { serializeBooking } from "@/features/api/server/bookings";
 import { assertValidDocument, buildOpenApi } from "@/lib/api/openapi";
 import { apiBookingResponse, fragment } from "./bookings";
@@ -6,6 +6,7 @@ import { apiBookingResponse, fragment } from "./bookings";
 const row = {
   id: "b1",
   uid: "uid1",
+  icalUid: "ical1",
   title: "Intro with Ada",
   status: "accepted",
   startAt: new Date("2026-10-01T10:00:00Z"),
@@ -60,6 +61,30 @@ describe("bookings OpenAPI fragment", () => {
       },
       { appUrl: "https://cal.test", meetingServerName: null, now: Date.parse("2026-09-30T12:00:00Z") },
     );
-    expect(apiBookingResponse.parse(view)).toMatchObject({ uid: "uid1", status: "accepted" });
+    expect(apiBookingResponse.parse(view)).toMatchObject({ uid: "uid1", calendarUid: "ical1@cal.test", status: "accepted" });
+  });
+});
+
+describe("a booking's calendarUid", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const serialize = (appUrl: string) =>
+    serializeBooking(row, { eventTitle: "Intro", teamName: null, attendees: [], questionLabels: {} }, { appUrl, meetingServerName: null, now: Date.parse("2026-09-30T12:00:00Z") });
+
+  it("is the UID of the booking's calendar event: its icalUid at the server's APP_URL host", () => {
+    vi.stubEnv("APP_URL", "https://meet.example.com");
+    vi.stubEnv("ICAL_UID_DOMAIN", "");
+    expect(serialize("https://meet.example.com").calendarUid).toBe("ical1@meet.example.com");
+  });
+
+  it("keeps the server's domain when the organization has its own host", () => {
+    vi.stubEnv("APP_URL", "https://meet.example.com");
+    vi.stubEnv("ICAL_UID_DOMAIN", "");
+    expect(serialize("https://acme.meet.example.com").calendarUid).toBe("ical1@meet.example.com");
+  });
+
+  it("follows ICAL_UID_DOMAIN when the server sets one", () => {
+    vi.stubEnv("APP_URL", "https://meet.example.com");
+    vi.stubEnv("ICAL_UID_DOMAIN", "Uids.Example.org");
+    expect(serialize("https://acme.meet.example.com").calendarUid).toBe("ical1@uids.example.org");
   });
 });
