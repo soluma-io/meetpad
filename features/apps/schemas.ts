@@ -12,6 +12,6 @@ export const appNameSchema = z
   .max(APP_NAME_MAX, `At most ${APP_NAME_MAX} characters`)
   .refine((v) => !/[\u0000-\u001f\u007f-\u009f]/.test(v), "Use a single line");
 
-export const appScopesSchema = z.array(z.enum(API_SCOPES)).min(1, "Pick at least one scope");
+export const appScopesSchema = z.array(z.enum(API_SCOPES)).min(1);
 
 export const installAppSchema = z.object({ name: appNameSchema, scopes: appScopesSchema });
