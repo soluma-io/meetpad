@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/db/client";
 import { app as appTable, auditEvent, instanceInvitation, organization, organizationDomain, organizationSettings, user } from "@/db/schema";
@@ -88,6 +88,10 @@ describe("organizationIdFor", () => {
     expect(await organizationIdFor(owner.db, "run-wild")).toBe(RW);
     expect(await organizationIdFor(owner.db, RW)).toBe(RW);
     expect(await organizationIdFor(owner.db, "nope")).toBeNull();
+    // A slug that is another organization's id names two: refused, never a guess.
+    await owner.db.update(organization).set({ slug: "acme-inc" }).where(eq(organization.id, OTHER));
+    await owner.db.update(organization).set({ slug: OTHER }).where(eq(organization.id, RW));
+    await expect(organizationIdFor(owner.db, OTHER)).rejects.toThrow(/give the id/);
   });
 });
 
@@ -142,11 +146,26 @@ describe("create-app", () => {
     await createAppWithSecretFile(cliDb.db, { organizationId: OTHER, name: "Soluma Mail", scopes: MAIL_SCOPES, secretFile: path.join(dir, "four"), now: NOW });
   });
 
-  it("removes the file when the app cannot be saved", async () => {
-    const file = path.join(dir, "lost");
+  it("refuses a name or scopes the admin page refuses, before any file is made", async () => {
+    const file = path.join(dir, "refused");
     await expect(createAppWithSecretFile(cliDb.db, { organizationId: RW, name: "x".repeat(61), scopes: MAIL_SCOPES, secretFile: file, now: NOW })).rejects.toThrow(/60/);
     await expect(createAppWithSecretFile(cliDb.db, { organizationId: RW, name: "Mail", scopes: [], secretFile: file, now: NOW })).rejects.toThrow(/scope/);
     await expect(stat(file)).rejects.toThrow();
+  });
+
+  it("removes the file, and leaves no app, when the install fails after the file is made", async () => {
+    const file = path.join(dir, "lost");
+    // The install's insert fails inside the database, after the file is open.
+    await owner.db.execute(sql`CREATE FUNCTION refuse_app() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused by the test'; END $$`);
+    await owner.db.execute(sql`CREATE TRIGGER refuse_app BEFORE INSERT ON "app" FOR EACH ROW EXECUTE FUNCTION refuse_app()`);
+    try {
+      await expect(createAppWithSecretFile(cliDb.db, { organizationId: RW, name: "Soluma Mail", scopes: MAIL_SCOPES, secretFile: file, now: NOW })).rejects.toThrow();
+    } finally {
+      await owner.db.execute(sql`DROP TRIGGER refuse_app ON "app"`);
+      await owner.db.execute(sql`DROP FUNCTION refuse_app()`);
+    }
+    await expect(stat(file)).rejects.toThrow();
+    expect(await owner.db.select().from(appTable).where(eq(appTable.organizationId, RW))).toHaveLength(0);
   });
 
   it("reads a scope list with commas or spaces, and refuses an unknown scope", () => {

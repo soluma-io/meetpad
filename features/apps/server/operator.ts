@@ -82,8 +82,9 @@ export async function createAppWithSecretFile(
     );
   }
   const file = await newSecretFile(input.secretFile);
+  let made;
   try {
-    const made = await runAsTenant(input.organizationId, () =>
+    made = await runAsTenant(input.organizationId, () =>
       installApp(db, {
         name,
         scopes,
@@ -96,11 +97,12 @@ export async function createAppWithSecretFile(
         },
       }),
     );
-    await file.close();
-    return made.app;
   } catch (error) {
     await file.close().catch(() => {});
     await unlink(input.secretFile).catch(() => {});
     throw error;
   }
+  // Committed: the secret is written and synced, so the file stays whatever closing it does.
+  await file.close().catch(() => {});
+  return made.app;
 }

@@ -23,7 +23,8 @@ referenced here: [security.md](./security.md).
 - Built with `output: 'standalone'`; `public/` and `.next/static` copied into the standalone
   folder so `server.js` serves them (Next.js `output.md`).
 - Contains three entrypoints: `server.js` (web), `worker.js` (pg-boss worker bundle),
-  `cli.js` (`migrate`, `rotate-keys`, `create-admin`, `reset-two-factor`).
+  `cli.js` (`migrate`, `rotate-keys`, `create-admin`, `reset-two-factor`, the organization commands;
+  `node cli.js` lists them all).
 - Default command: `node server.js`; migrations run on boot from `instrumentation.ts` (`MIGRATE_ON_START=true`), and `node cli.js migrate` is available for operators who disable that. `PORT` (default 3000) and
   `HOSTNAME=0.0.0.0` are honored by the standalone server.
 - Published to `ghcr.io/soluma-io/meetpad` as `:<version>` (`0.33.0`), `:<major>.<minor>`
@@ -1003,6 +1004,44 @@ SMS goes out through the one `SMS_PROVIDER` account. `SMS_PER_NUMBER_DAILY` and 
 count per organization; the per-number cap also counts across all organizations, so spreading
 messages over several doesn't send more to one number, and `SMS_SERVER_DAILY_LIMIT` caps the
 server's total.
+
+### Setting up a business from the command line
+
+An operator can give a new organization the app its webmail signs in with, and its first people,
+without signing in to its site. Both commands take the organization's slug or id, connect as
+`DATABASE_OWNER_URL` (else `DATABASE_URL`), and refuse an organization that doesn't exist.
+
+```sh
+# 1. The organization and its host (with --admin-email its first admin also gets an invitation).
+node cli.js create-organization runwild "Run Wild" --offer soluma
+
+# 2. The webmail's app, with the same scopes as the default organization's "Soluma Mail".
+node cli.js create-app runwild "Soluma Mail" --like "default/Soluma Mail" --secret-file ./runwild-mail.secret
+#    or name the scopes: --scopes profile:read,event_types:read,links:write,bookings:read,bookings:write,meetings:write
+
+# 3. People: active members whose address counts as verified.
+node cli.js add-member runwild maya@runwild.example --role admin
+node cli.js add-member runwild test@runwild.example
+```
+
+- **`create-app`** installs the app as Administration > Integrations > Apps does: the same name
+  and scope rules, the same `app.created` entry in the organization's audit log (by `cli`). Its
+  secret is written to `--secret-file`, a new file readable by its owner only; an existing file is
+  refused, and the secret is never printed or logged. Enter it in the webmail (Meet's admin
+  setting **App secret**), then delete the file. The secret works on that organization's hosts
+  only. A second working app of the same name in the organization is refused, since a secret
+  can't be shown again: rotate or revoke the first one in Administration > Integrations > Apps.
+  In a container, write the file to a mounted folder, or read it back with
+  `docker compose exec app cat <file>` and remove it there.
+- **`add-member`** makes the account an accepted invitation makes: active, its address verified,
+  with the organization's defaults for new accounts (time zone, language, week start, time
+  format), counted against the plan's seats. `--role admin` makes an administrator (default:
+  member). The audit log shows an invitation by `cli`, accepted at once. The person signs in on
+  the organization's host with an email link or its identity provider (an app can act for them
+  from that moment). An address that already has a working account there is left as it is, and
+  the command says so (exit 0); a turned-off or unverified account of that address is refused.
+  No email is sent unless `--invite`, which queues the usual invitation email with a link to the
+  organization's sign-in page.
 
 ## Rollback
 

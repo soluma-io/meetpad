@@ -76,10 +76,13 @@ async function inOrganization(fn: (db: Database, organizationId: string) => Prom
   }
 }
 
-/** `--name value` from the command line. */
+/** `--name value` from the command line; a valued option given without its value is refused. */
 function option(name: string): string | undefined {
   const at = process.argv.indexOf(name);
-  return at > 2 ? process.argv[at + 1]?.trim() || undefined : undefined;
+  if (at <= 2) return undefined;
+  const value = process.argv[at + 1]?.trim();
+  if (!value || (value.startsWith("--") && VALUED_OPTIONS.has(name))) throw new Error(`${name} needs a value.`);
+  return value;
 }
 
 /** Options followed by a value; any other `--flag` stands alone. */

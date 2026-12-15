@@ -103,14 +103,16 @@ export async function getOrganization(db: Database, id: string, offers: Platform
   return viewOf(db, id, offers);
 }
 
-/** The id of the organization with this slug, or this id (an operator may give either), or null. */
+/** The id of the organization with this slug, or this id (an operator may give either), or null. Throws when it names two. */
 export async function organizationIdFor(db: Database | Tx, slugOrId: string): Promise<string | null> {
   const wanted = slugOrId.trim().toLowerCase();
   const rows = await db
     .select({ id: organization.id, slug: organization.slug })
     .from(organization)
     .where(or(eq(organization.slug, wanted), eq(organization.id, wanted)));
-  return (rows.find((r) => r.slug === wanted) ?? rows[0])?.id ?? null;
+  // A slug may equal another organization's id: then the name is ambiguous, and refused.
+  if (rows.length > 1) throw new Error(`"${wanted}" is one organization's slug and another's id; give the id.`);
+  return rows[0]?.id ?? null;
 }
 
 export async function listOrganizations(db: Database, offers: PlatformOffers): Promise<OrganizationView[]> {
