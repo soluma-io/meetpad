@@ -72,7 +72,7 @@ describe("bookings and event types (API-009)", () => {
   });
 
   it("gives each booking the UID of its calendar event, in the list and alone", async () => {
-    const rows = await db.select({ uid: booking.uid, icalUid: booking.icalUid }).from(booking).where(eq(booking.organizerId, "host1"));
+    const rows = await db.select({ uid: booking.uid, icalUid: booking.icalUid }).from(booking);
     const listed = (await listApiBookings(db, "host1", { limit: 50 }, ctx))!.bookings;
     expect(listed.length).toBeGreaterThan(0);
     for (const b of listed) {

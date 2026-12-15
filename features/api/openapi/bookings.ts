@@ -16,7 +16,7 @@ export const apiBookingResponse = z.object({
   uid: z.string(),
   calendarUid: z
     .string()
-    .describe("The UID of the booking's event in the host's calendars and in its .ics files (iCalendar UID), to match the two. A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"),
+    .describe("The iCalendar UID of the booking's event in the host's Google and CalDAV calendars and in its .ics files, to match the two (a Microsoft 365 calendar gives the event its own UID). A booking moved to another time keeps it, so the booking it replaced (`rescheduled`, cancelled) has the same one"),
   title: z.string(),
   status: z.enum(BOOKING_STATUSES),
   start: z.iso.datetime(),

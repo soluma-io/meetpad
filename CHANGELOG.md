@@ -11,7 +11,7 @@ image and restart"; migrations run automatically (see
 Apps can match a booking with its event in your calendar.
 
 ### New
-- A booking read through the REST API now includes the ID its event has in your calendar and in its calendar file, so an app can show the two as one.
+- A booking read through the REST API now includes the ID its event has in Google and CalDAV calendars and in its calendar file, so an app can show the two as one.
 
 ## [0.35.0] - 2026-12-15
 
