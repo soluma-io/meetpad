@@ -121,7 +121,7 @@ A pull request waits only on the tests its change touches; every test runs after
 | Pull request | `ci.yml` + `tests.yml` | lint, typecheck, dependency audit, image build and scan; unit (UTC and New York) and integration tests that import a changed file (`vitest --changed`); the E2E specs of the changed areas (`scripts/ci/select-tests.mjs`), sharded; the SSO lab when sign-in code changed | the merge |
 | Push to main | `ci.yml` | lint, typecheck, audit, image pushed as `:main` and `:sha-<sha>` | the release |
 | Push to main, nightly 03:17 UTC | `full.yml` + `tests.yml` | every unit and integration test with coverage thresholds (4 shards, merged), the app-role auth tests, every E2E spec in Chromium, Firefox and WebKit (5 shards), the SSO lab | nothing: a failure opens an issue labelled `full-suite` |
-| Tag `vX.Y.Z` | `release.yml` | waits for `ci.yml`'s jobs on the tagged commit, builds and publishes the multi-arch image and the GitHub Release; no tests | — |
+| Tag `vX.Y.Z` | `release.yml` | waits for `ci.yml`'s jobs on the tagged commit, then tags the image CI built and scanned for it (`:sha-<sha>`) with the version and creates the GitHub Release; it builds and tests nothing (dry run: `gh workflow run release.yml -f sha=<commit on main>`) | — |
 
 What counts as touched:
 
