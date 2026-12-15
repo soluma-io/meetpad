@@ -4,7 +4,8 @@ name: CI
 # - a pull request: lint, typecheck, the dependency audit, the image build and scan, and the tests
 #   the change touches (tests.yml, picked by scripts/ci/select-tests.mjs and vitest --changed).
 # - a push to main: lint, typecheck and the audit, and the image pushed as :main and :sha-<sha>.
-#   release.yml publishes a tag once these jobs passed on its commit; it runs no tests itself.
+#   release.yml waits for these jobs on its commit and tags that :sha-<sha> image with the version;
+#   it builds and tests nothing itself.
 # Every test runs after each merge to main and nightly in full.yml, which never blocks a release.
 on:
   pull_request:
