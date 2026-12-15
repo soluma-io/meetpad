@@ -47,6 +47,9 @@ export const sourceFields = (source: AuditSource | null | undefined) => ({
   userAgent: source?.userAgent ?? null,
 });
 
+/** The operator's command line (`cli`): no person, the user agent "cli". */
+export const CLI_AUDIT_SOURCE: AuditSource = { actor: null, ip: null, userAgent: "cli" };
+
 /** A team or webhook service's source: the one the action attached, else the bare actor id. */
 export const teamAuditSource = (actor: TeamActor): AuditSource =>
   actor.source ?? { actor: { id: actor.id }, ip: null, userAgent: null, ...(actor.viaApp && { viaApp: true }) };

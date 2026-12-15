@@ -808,5 +808,35 @@
     "file": "features/sso/server/oidc-provider.ts",
     "text": "Single sign-on",
     "why": "the default of the operator's own label for the provider (--name), like OIDC_NAME"
+  },
+  {
+    "file": "features/admin-users/server/add-member.ts",
+    "text": "No organization {0}.",
+    "why": "CLI error for the server operator (cli create-app, add-member): the CLI speaks English"
+  },
+  {
+    "file": "features/apps/server/operator.ts",
+    "text": "Give at least one scope: {0}.",
+    "why": "CLI error for the server operator (cli create-app, add-member): the CLI speaks English"
+  },
+  {
+    "file": "features/apps/server/operator.ts",
+    "text": "Unknown scope {0}. Known scopes: {1}.",
+    "why": "CLI error for the server operator (cli create-app, add-member): the CLI speaks English"
+  },
+  {
+    "file": "features/apps/server/operator.ts",
+    "text": "Give --like as <organization>/<app name>, e.g. default/Soluma Mail (got \"{0}\").",
+    "why": "CLI error for the server operator (cli create-app, add-member): the CLI speaks English"
+  },
+  {
+    "file": "features/apps/server/operator.ts",
+    "text": "No organization {0}.",
+    "why": "CLI error for the server operator (cli create-app, add-member): the CLI speaks English"
+  },
+  {
+    "file": "features/apps/server/operator.ts",
+    "text": "No app \"{0}\" in {1} (revoked apps don't count).",
+    "why": "CLI error for the server operator (cli create-app, add-member): the CLI speaks English"
   }
 ]

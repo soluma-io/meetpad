@@ -6,6 +6,14 @@ All notable changes to Meetpad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.35.0] - 2026-12-15
+
+Two new server commands set up an organization's apps and people without signing in to its site.
+
+### New
+- The create-app command installs an app for an organization, with the scopes you name or those of another organization's app, and writes its secret to a new private file instead of showing it.
+- The add-member command adds a person to an organization as an active member with a verified address, or as an administrator, and sends no email unless you ask it to invite them.
+
 ## [0.34.2] - 2026-12-15
 
 A fix for Settings > Integrations on a phone.

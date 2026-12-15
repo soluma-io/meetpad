@@ -28,6 +28,7 @@ const ALLOWED: { path: string; why: string }[] = [
   { path: "app/api/integrations/[provider]/callback/route.ts", why: "the OAuth redirect URI registered with the providers is APP_URL's; it is also the scheme and port of the organization's origin" },
   { path: "app/api/sms/inbound/[provider]/route.ts", why: "the SMS inbound webhook is server-wide" },
   { path: "features/domains/server/actions.ts", why: "APP_URL's host is one of the server's own names, which can't be a custom domain" },
+  { path: "features/admin-users/server/add-member.ts", why: "only the scheme and port, for the organization's primary host (originForHost): cli add-member runs outside any request" },
   { path: "features/platform/server/organizations.ts", why: "only the scheme and port, for the new organization's own host (originForHost), before any request runs as it" },
 ];
 

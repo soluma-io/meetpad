@@ -19,9 +19,9 @@ import type { Env, OidcProvider } from "@/lib/env";
 export type AuthOidcProvider = OidcProvider & { requiredOrgClaim?: string | null };
 import type { EmailRequest } from "@/lib/jobs/queues";
 import { errorSummary, logger } from "@/lib/logger";
-import { defaultLocale, negotiateLocale } from "@/lib/i18n/resolve";
 import { mustSetUpTwoFactor } from "@/features/account/server/two-factor";
 import { promoteIfNoAdmin } from "./admin";
+import { newUserDefaults } from "./user-defaults";
 import { impersonation } from "./impersonation";
 import { auditPlugin, recordSignInFailed, recordSignOut } from "./audit";
 import { clearFailedLogins, hitAccountLimit, releaseLatestAttempt, reserveSignInAttempt } from "./lockout";
@@ -199,21 +199,6 @@ export function samlFailureRedirect(location: string | null | undefined, appUrl:
 
 const acceptLanguageOf = (context: { headers?: Headers; request?: Request } | null | undefined): string | null =>
   context?.request?.headers.get("accept-language") ?? context?.headers?.get("accept-language") ?? null;
-
-/** Instance-wide defaults for new accounts (ADM-009); users change them in their settings. */
-async function newUserDefaults(
-  db: Database,
-  acceptLanguage: string | null,
-  envLocale: string | undefined,
-): Promise<{ timeZone?: string; weekStart?: number; timeFormat?: number; locale: string }> {
-  const settings = await loadInstanceSettings(db);
-  return {
-    locale: negotiateLocale(acceptLanguage) ?? defaultLocale(settings.defaultLocale, envLocale),
-    ...(settings.defaultTimeZone && { timeZone: settings.defaultTimeZone }),
-    ...(settings.defaultWeekStart !== null && { weekStart: settings.defaultWeekStart }),
-    ...(settings.defaultTimeFormat !== null && { timeFormat: settings.defaultTimeFormat }),
-  };
-}
 
 export function createAuth({ db, env, sendEmail, onOidcSignIn, onUserChanged, trustedOrigins }: AuthDeps) {
   const userChanged = (userId: string) => {

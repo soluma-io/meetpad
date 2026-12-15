@@ -31,11 +31,15 @@ export type SettingsPatch = Partial<BrandingInput & ThemeInput & EmailInput & Pl
  * Reads the current organization's settings row and asset hashes and applies the defaults.
  * Row-level security shows the connection only its organization's row (ADR-0023). Uncached; see
  * getInstanceSettings.
+ * The owner, which row-level security does not limit (`cli`), passes the organization.
  */
-export async function loadInstanceSettings(db: Database): Promise<ResolvedSettings> {
+export async function loadInstanceSettings(db: DbOrTx, organizationId?: string): Promise<ResolvedSettings> {
   const [[row], assets] = await Promise.all([
-    db.select().from(organizationSettings),
-    db.select({ kind: instanceAsset.kind, sha256: instanceAsset.sha256, mimeType: instanceAsset.mimeType }).from(instanceAsset),
+    db.select().from(organizationSettings).where(organizationId === undefined ? undefined : eq(organizationSettings.organizationId, organizationId)),
+    db
+      .select({ kind: instanceAsset.kind, sha256: instanceAsset.sha256, mimeType: instanceAsset.mimeType })
+      .from(instanceAsset)
+      .where(organizationId === undefined ? undefined : eq(instanceAsset.organizationId, organizationId)),
   ]);
   const d = DEFAULT_SETTINGS;
   return {
