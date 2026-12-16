@@ -327,8 +327,15 @@
     {
       "idx": 46,
       "version": "7",
-      "when": 1797451926786,
-      "tag": "0046_hosted_self_serve",
+      "when": 1797450398314,
+      "tag": "0046_api_meeting_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797455887004,
+      "tag": "0047_hosted_self_serve",
       "breakpoints": true
     }
   ]

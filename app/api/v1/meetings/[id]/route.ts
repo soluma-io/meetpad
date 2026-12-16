@@ -1,22 +1,17 @@
 import { getDb } from "@/db/client";
+import { apiMeetingDeps } from "@/features/api/server/meeting-runtime";
 import { cancelApiMeeting, getApiMeeting, updateApiMeeting, updateMeetingInput } from "@/features/api/server/meetings";
 import { fail, ok, withCaller } from "@/features/api/server/route-kit";
 import { issues, readJson } from "@/lib/api/respond";
 import { getEnv } from "@/lib/env";
-import { createProviderFetch } from "@/lib/integrations/safe-fetch";
 
 export const dynamic = "force-dynamic";
-
-const deps = () => {
-  const server = getEnv().meetingServer;
-  return server ? { db: getDb(), server, fetch: createProviderFetch(), now: Date.now() } : null;
-};
 
 /** GET /api/v1/meetings/{id} (meetings:write): one of the caller's rooms, by the room id in its link. */
 export async function GET(request: Request, ctx: RouteContext<"/api/v1/meetings/[id]">) {
   const { id } = await ctx.params;
   return withCaller(request, "meetings:write", async (caller) => {
-    const meeting = await getApiMeeting(getDb(), caller.user.id, id);
+    const meeting = await getApiMeeting(getDb(), caller.user.id, id, getEnv().meetingServer?.name);
     return meeting ? ok(request, meeting) : fail(request, "not_found", "No such room of yours.");
   });
 }
@@ -25,11 +20,9 @@ export async function GET(request: Request, ctx: RouteContext<"/api/v1/meetings/
 export async function PATCH(request: Request, ctx: RouteContext<"/api/v1/meetings/[id]">) {
   const { id } = await ctx.params;
   return withCaller(request, "meetings:write", async (caller) => {
-    const d = deps();
-    if (!d) return fail(request, "not_configured", "This instance has no meeting server.");
     const parsed = updateMeetingInput.safeParse(await readJson(request));
     if (!parsed.success) return fail(request, "validation_failed", "Invalid body.", { details: issues(parsed.error) });
-    const meeting = await updateApiMeeting(d, caller.user.id, id, parsed.data);
+    const meeting = await updateApiMeeting(apiMeetingDeps(), caller.user.id, id, parsed.data);
     return meeting ? ok(request, meeting) : fail(request, "not_found", "No such room of yours.");
   });
 }
@@ -37,9 +30,7 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/v1/meeting
 /** DELETE /api/v1/meetings/{id}: cancels the room; a call in it ends. */
 export async function DELETE(request: Request, ctx: RouteContext<"/api/v1/meetings/[id]">) {
   const { id } = await ctx.params;
-  return withCaller(request, "meetings:write", async (caller) => {
-    const d = deps();
-    if (!d) return fail(request, "not_configured", "This instance has no meeting server.");
-    return (await cancelApiMeeting(d, caller.user.id, id)) ? ok(request, { cancelled: true }) : fail(request, "not_found", "No such room of yours.");
-  });
+  return withCaller(request, "meetings:write", async (caller) =>
+    (await cancelApiMeeting(apiMeetingDeps(), caller.user.id, id)) ? ok(request, { cancelled: true }) : fail(request, "not_found", "No such room of yours."),
+  );
 }

@@ -51,7 +51,8 @@ async function destinationFor(deps: IntegrationDeps, details: BookingDetails): P
   return row && !row.readOnly && !row.invalidAt ? row : null;
 }
 
-async function zoomCredential(deps: IntegrationDeps, userId: string): Promise<string | null> {
+/** The person's usable Zoom credential (INT-011), or null. */
+export async function zoomCredential(deps: Pick<IntegrationDeps, "db">, userId: string): Promise<string | null> {
   const [row] = await deps.db
     .select({ id: credential.id, invalidAt: credential.invalidAt })
     .from(credential)

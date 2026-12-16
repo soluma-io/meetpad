@@ -1,0 +1,3 @@
+ALTER TABLE "api_meeting" ADD COLUMN "kind" text DEFAULT 'meeting_server' NOT NULL;--> statement-breakpoint
+ALTER TABLE "api_meeting" ADD COLUMN "credential_id" text;--> statement-breakpoint
+ALTER TABLE "api_meeting" ADD CONSTRAINT "api_meeting_credential_id_credential_id_fk" FOREIGN KEY ("organization_id","credential_id") REFERENCES "public"."credential"("organization_id","id") ON DELETE SET NULL ("credential_id") ON UPDATE no action;

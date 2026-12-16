@@ -113,6 +113,8 @@ jobs:
       FULL: ${{ inputs.full }}
       SHARD: ${{ matrix.shard }}/4
     steps:
+      # The runners' saved Docker Hub login is refused (2026-12-16): pull Docker Hub images anonymously.
+      - run: docker logout || true
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false, fetch-depth: 2 }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -167,6 +169,8 @@ jobs:
       BASE: ${{ needs.scope.outputs.vitest == 'changed' && needs.scope.outputs.base || '' }}
       TEST_DB_ROLE: app
     steps:
+      # The runners' saved Docker Hub login is refused (2026-12-16): pull Docker Hub images anonymously.
+      - run: docker logout || true
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false, fetch-depth: 2 }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -189,14 +193,15 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJSON(needs.scope.outputs.e2e-shards) }}
+    # Service containers start before any step, so they come from Google's Docker Hub mirror.
     services:
       postgres:
-        image: postgres:16-alpine
+        image: mirror.gcr.io/library/postgres:16-alpine
         env: { POSTGRES_USER: meetpad, POSTGRES_PASSWORD: meetpad, POSTGRES_DB: meetpad }
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U meetpad" --health-interval 5s --health-retries 20
       mailpit:
-        image: axllent/mailpit:latest
+        image: mirror.gcr.io/axllent/mailpit:latest
         ports: ["1025:1025", "8025:8025"]
     env:
       # Several organizations on one server (ADR-0023): requests as the app role under row-level
@@ -235,6 +240,8 @@ jobs:
             echo "::add-mask::$value"
             echo "$name=$value" >> "$GITHUB_ENV"
           done
+      # The runners' saved Docker Hub login is refused (2026-12-16): pull Docker Hub images anonymously.
+      - run: docker logout || true
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -293,6 +300,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # The runners' saved Docker Hub login is refused (2026-12-16): pull Docker Hub images anonymously.
+      - run: docker logout || true
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0

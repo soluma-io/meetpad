@@ -102,7 +102,7 @@ Anything that used `/settings/connect`, `POST /api/v1/connect` or a personal key
 | `bookings:read` | bookings they host |
 | `bookings:write` | confirm, reject, cancel, ask for a new time, mark no-shows, reassign (to team members) |
 | `bookings:create` | book, reschedule, reserve and release times, change a location, add guests |
-| `meetings:write` | meeting rooms (needs the server's own meeting server) |
+| `meetings:write` | meeting rooms (on the own meeting server, the person's Zoom or Jitsi) |
 | `schedules:read` / `schedules:write` | schedules, out-of-office entries, booking limits; and the limits of teams they manage |
 | `slots:read` | open times on event types they can book |
 | `teams:members:read` | the teams they manage, with members, managers and team event types |
@@ -142,11 +142,23 @@ Memberships and invitations no longer carry `role`; memberships carry `isManager
 
 ### Meeting rooms (INT-018)
 
-With the own meeting server (INT-016) set up, `POST /api/v1/meetings` asks it for a room with the
-booking uid `api_<id>`, keeps the room in `api_meeting` and answers `{id, url, title, start, end}`.
+`POST /api/v1/meetings` makes a room on a video service and keeps it in `api_meeting`. The service
+is the own meeting server (INT-016) when one is set up, else the person's connected Zoom, else Jitsi
+(`JITSI_BASE_URL`); an app may ask for one with `kind` (`meeting_server`, `zoom`, `jitsi`), and gets
+501 `not_configured` when the site can't make that kind. The meeting server gets the booking uid
+`api_<id>` (it gives the same room back for the same uid); Zoom makes the meeting with the person's
+credential; a Jitsi room is only a link, `<JITSI_BASE_URL>/room-<random>`. The answer is
+`{id, url, title, start, end, kind, label, createdAt}`: `label` is the service by name
+(`MEETING_SERVER_NAME` for the own server). Google Meet and Teams rooms are not offered: they would
+put an event in the person's Google or Microsoft calendar.
+
 Rooms last at most 24 hours and may start up to 15 minutes in the past; at most 200 open rooms per
-person. Rooms of bookings stay with their bookings and are not reachable here. When the meeting
-server is unreachable the answer is 502 `integration_error`.
+person. Rooms of bookings stay with their bookings and are not reachable here. Moving or cancelling
+a room moves or cancels it on its service first; a Zoom room whose connection is gone (the person
+disconnected Zoom) is moved or cancelled here alone. A meeting server room after the server was
+removed answers 501 `not_configured`. When the service is unreachable the answer is 502
+`integration_error`. The room is made before its row: if the row can't be written, the room is
+taken back; if the process dies in between, the room on the meeting server or Zoom stays unused.
 
 ### The booking header (INT-019)
 

@@ -124,7 +124,7 @@ Related: [Vision](./vision.md) · [User flows](./user-flows.md) · [Glossary](./
 | INT-013 | Only integrations whose runtime configuration is present are shown and installable. Missing configuration produces a clear admin-facing message. | Must | M2 |
 | INT-014 | Zapier and n8n integrations (triggers built on webhooks, actions built on the REST API). | Could | Post-1.0 |
 | INT-015 | CRM adapters (HubSpot, Salesforce, Pipedrive) that create contacts and activities from bookings. | Could | Post-1.0 |
-| INT-018 | With the own meeting server configured, a person can make rooms through the API outside bookings (an instant meeting, a room for an event in their own calendar), move and cancel them. | Should | M5 |
+| INT-018 | A person can make rooms through the API outside bookings (an instant meeting, a room for an event in their own calendar), move and cancel them: on the own meeting server when there is one, else on their connected Zoom, else on Jitsi. | Should | M5 |
 | INT-019 | Emails about a booking carry its uid in an `X-Meetpad-Booking` header (also sent as the deprecated `X-OpenCalendar-Booking`). | Should | M5 |
 | INT-020 | Delegation credentials: an admin sets up Google Workspace domain-wide delegation or a Microsoft 365 app with application permissions for an email domain, and everyone on the server in that domain has their work calendar connected (conflict checks and new bookings) without connecting it themselves. A person's own connection of the same account wins. | Should | M6 |
 

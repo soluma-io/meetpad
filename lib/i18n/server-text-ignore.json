@@ -241,7 +241,7 @@
   },
   {
     "file": "features/api/server/route-kit.ts",
-    "text": "The meeting server could not be reached. Try again.",
+    "text": "The video service could not be reached. Try again.",
     "why": "REST API body or error text: the API speaks English by contract (docs/04-development/i18n.md, Do not translate)"
   },
   {
@@ -818,6 +818,26 @@
     "file": "features/admin-users/server/add-member.ts",
     "text": "No organization {0}.",
     "why": "CLI error for the server operator (cli create-app, add-member): the CLI speaks English"
+  },
+  {
+    "file": "features/api/server/meeting-runtime.ts",
+    "text": "This connection makes no meetings",
+    "why": "internal error, never shown"
+  },
+  {
+    "file": "features/api/server/meetings.ts",
+    "text": "The video service; left out, the site picks one",
+    "why": "OpenAPI field description: the API speaks English by contract"
+  },
+  {
+    "file": "features/api/server/meetings.ts",
+    "text": "Zoom is not connected.",
+    "why": "REST API body or error text: the API speaks English by contract (docs/04-development/i18n.md, Do not translate)"
+  },
+  {
+    "file": "features/api/server/meetings.ts",
+    "text": "This site has no meeting server.",
+    "why": "REST API body or error text: the API speaks English by contract (docs/04-development/i18n.md, Do not translate)"
   },
   {
     "file": "features/apps/server/operator.ts",
