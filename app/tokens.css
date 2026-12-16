@@ -1,4 +1,4 @@
-/* Meetpad design tokens: the one place for colours and the shell's measures. neutrals.ts BUILT_IN
+/* MeetPad design tokens: the one place for colours and the shell's measures. neutrals.ts BUILT_IN
    repeats the neutral values for the instance theme; tokens.test.ts keeps the two equal and checks
    text pairs at 4.5:1 and field edges and the focus ring at 3:1 (WCAG 2.2 AA). */
 :root,

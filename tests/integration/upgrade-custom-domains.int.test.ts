@@ -6,7 +6,7 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { DEFAULT_MIGRATIONS_FOLDER, runMigrations } from "@/db/migrate";
 
 /**
- * NFR-013 for custom domains (ADR-0023, Stage 7): a database written by Meetpad 0.32 (migrations up
+ * NFR-013 for custom domains (ADR-0023, Stage 7): a database written by MeetPad 0.32 (migrations up
  * to 0042) upgrades without a manual step. Existing hosts keep serving as they did: the new columns
  * are empty, and no other table changes.
  */

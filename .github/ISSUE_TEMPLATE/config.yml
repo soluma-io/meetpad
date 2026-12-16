@@ -8,4 +8,4 @@ contact_links:
     about: Installation, configuration, upgrades and backups.
   - name: User guide
     url: https://github.com/soluma-io/meetpad/blob/main/docs/06-user-guide/README.md
-    about: How to use Meetpad.
+    about: How to use MeetPad.

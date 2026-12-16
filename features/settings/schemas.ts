@@ -7,7 +7,7 @@ const RESERVED_USERNAMES = new Set([
   "login", "logout", "reset-password", "settings", "signup", "team", "teams", "check-email", "_next",
   "forms", "routing-forms", "event-types", "availability", "bookings", "about",
   "home", "calendars", "join", "two-factor",
-  // Operators often serve their meeting server beside Meetpad (e.g. /call on the same host, INT-016).
+  // Operators often serve their meeting server beside MeetPad (e.g. /call on the same host, INT-016).
   "call", "calls", "meet",
 ]);
 

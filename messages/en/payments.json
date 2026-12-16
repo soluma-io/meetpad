@@ -19,7 +19,7 @@
     "live": "Live",
     "source": "Keys",
     "fromEnv": "Set in the server environment (STRIPE_SECRET_KEY)",
-    "fromEnvHint": "Change or remove them in the server's environment, then restart Meetpad.",
+    "fromEnvHint": "Change or remove them in the server's environment, then restart MeetPad.",
     "savedHere": "Saved here. Only the last characters are shown.",
     "connect": "Connect Stripe",
     "changeKeys": "Change keys",
@@ -38,7 +38,7 @@
     "copy": "Copy",
     "copied": "Endpoint URL copied",
     "events": "Events to select",
-    "formerEndpoint": "Changed in Meetpad 0.30. An endpoint added in Stripe before then keeps working for now; change its URL to this one."
+    "formerEndpoint": "Changed in MeetPad 0.30. An endpoint added in Stripe before then keeps working for now; change its URL to this one."
   },
   "keys": {
     "title": "Connect Stripe",

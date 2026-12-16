@@ -1,6 +1,6 @@
 # ADR-0023: Many organizations in one server
 
-One Meetpad server can hold many organizations. Every tenant table carries an `organization_id`, and
+One MeetPad server can hold many organizations. Every tenant table carries an `organization_id`, and
 PostgreSQL row-level security (RLS) shows a connection only the rows of its own organization. Foreign
 keys between tenant tables include the organization, so a row can't point into another organization.
 A self-hosted server keeps exactly one organization, from the same code. The first stage adds the
@@ -10,7 +10,7 @@ Last updated: 2026-12-10 (Stage 4)
 
 - **Status:** Accepted
 - **Date:** 2026-12-09
-- **Deciders:** Meetpad maintainers
+- **Deciders:** MeetPad maintainers
 - **Supersedes:** the row "Several organizations per server, sub-teams, custom roles" of
   [ADR-0019](./0019-organization-model.md), for several organizations per server only. Sub-teams and
   custom roles stay out of scope, and the rest of ADR-0019 stands.
@@ -22,7 +22,7 @@ Last updated: 2026-12-10 (Stage 4)
 
 ## Context
 
-Today one Meetpad server is one organization (ADR-0003, ADR-0019). Settings, branding and payment
+Today one MeetPad server is one organization (ADR-0003, ADR-0019). Settings, branding and payment
 keys are singletons (ADR-0007, ADR-0016). Usernames, emails and team slugs are unique across the
 server. No table has an organization column.
 
@@ -70,7 +70,7 @@ behaviour.
    `(organization_id, x) → parent(organization_id, id)`. This includes self-references such as
    `event_type.parent_id`. A reference with `ON DELETE SET NULL` uses PostgreSQL 15's
    `SET NULL (column)` form, so only the reference is cleared and `organization_id` is never nulled.
-   The migration stops with a clear message on PostgreSQL older than 15. Meetpad documents
+   The migration stops with a clear message on PostgreSQL older than 15. MeetPad documents
    PostgreSQL 16 (ADR-0002).
 6. **Server-wide tables** have no organization and no RLS. They are on an allow-list:
    - `organization`;
@@ -81,7 +81,7 @@ behaviour.
 
    pg-boss keeps its own schema, outside `public`.
 7. **`sso_provider.organization_id` is renamed** to `sso_organization_id`. The `@better-auth/sso`
-   plugin created that column and Meetpad never used it. The plugin's field is mapped to the new name,
+   plugin created that column and MeetPad never used it. The plugin's field is mapped to the new name,
    so `organization_id` means the tenant on every table.
 8. **Singletons get the column and RLS now.** `instance_settings` and `payment_settings` (`id = 1`)
    and `instance_asset` (keyed by kind) stay singletons in Stage 1. They become per organization in
@@ -281,7 +281,7 @@ Decided and built:
   the embed list per organization (cached 15 s) for `?embed=1` pages only.
 - **Links outside a request** (jobs' emails, reminders, cancel and reschedule links, invitations,
   ICS) are built from the organization's primary host, and `APP_URL` with `MULTI_TENANT` off.
-  Outgoing webhook payloads carry no Meetpad links. ICS `UID`s keep one server-wide domain
+  Outgoing webhook payloads carry no MeetPad links. ICS `UID`s keep one server-wide domain
   (`ICAL_UID_DOMAIN`, default the host of `APP_URL`), so events already in calendars keep matching.
   `APP_URL` stays for the OAuth calendar callbacks, SAML and SMS inbound until Stage 4; a unit test
   (`lib/app-url.test.ts`) holds the list of places allowed to read it.
@@ -330,7 +330,7 @@ Decided and built:
   `OIDC_CALDAV_URL` (calendars through the sign-in, INT-017) stays with the variables.
 - **The organization claim.** Several organizations of one Zitadel instance sign in through the same
   issuer, so a token the issuer signed is not enough: it must be for the right organization. With
-  `required_org_claim` set, Meetpad asks for the scope `urn:zitadel:iam:user:resourceowner`, which
+  `required_org_claim` set, MeetPad asks for the scope `urn:zitadel:iam:user:resourceowner`, which
   adds the claim `urn:zitadel:iam:user:resourceowner:id` (the ID of the person's own Zitadel
   organization) to the ID token and to userinfo, and refuses a sign-in whose claim is missing or
   different before any account is looked up or created
@@ -351,7 +351,7 @@ Decided and built:
   other, and two organizations may claim the same domain (each for its own people).
 - **The SSO plugin's own organization column** (`sso_organization_id`) stays, always empty, with a
   check constraint. Better Auth's SSO plugin would use it to hand sign-ins to its organization
-  plugin, which Meetpad doesn't use: a provider's organization is the organization of its row.
+  plugin, which MeetPad doesn't use: a provider's organization is the organization of its row.
   Dropping the column would break the plugin's schema; using it would give a second, weaker notion
   of organization. The migration empties any value an older plugin left.
 - **Delegation per organization.** Delegations, their domains and the people they connect were
@@ -368,7 +368,7 @@ Decided and built:
   session; nothing about the flow is stored in the database.
 - **Email.** On a server with several organizations, email goes out as
   `"{organization name} via {app}" <SMTP_FROM's address>` ({app} is `SMTP_FROM`'s display name, else
-  Meetpad), and a workflow's own sender name becomes `"{name} via {app}"`, so no organization sends
+  MeetPad), and a workflow's own sender name becomes `"{name} via {app}"`, so no organization sends
   as a bare name it chose. An organization whose name is `SMTP_FROM`'s own brand (the same name or
   its first whole words, e.g. "Soluma" and "Soluma Meet") sends as `SMTP_FROM` itself (0.33.1), so
   the operator's own organization keeps the plain sender. Branding comes from the organization's settings (Stage 3). An operator
@@ -416,7 +416,7 @@ Decided and built:
   (when the organization's sign-up is open) is a plain user. A server with one organization keeps
   the rule, so a fresh self-hosted install still bootstraps its admin.
 - **Limits come from the control plane's plan, through one seam** (`lib/entitlements.ts`). The
-  organization row carries `plan` (a label Meetpad doesn't interpret), `seat_limit`,
+  organization row carries `plan` (a label MeetPad doesn't interpret), `seat_limit`,
   `sms_daily_limit` and `custom_domains`, written only through the platform API or the CLI. Three
   checks read them: seats (an account that isn't disabled takes one; checked when an account is
   created, by any path, and when one is enabled again), the organization's daily SMS (the lower of
@@ -431,7 +431,7 @@ Decided and built:
   created (checked again in the auth hook, since the proxy caches the status for 15 s). Its jobs
   are dropped, except the ones that settle what happened before: email, booking processing,
   payments and refunds, and platform events. Making it active again restores everything.
-- **Platform events.** With `PLATFORM_EVENTS_URL` set, Meetpad POSTs `organization.created`,
+- **Platform events.** With `PLATFORM_EVENTS_URL` set, MeetPad POSTs `organization.created`,
   `organization.suspended` and `organization.seats_changed` (checked every 15 minutes) to the
   control plane, signed like webhooks with `PLATFORM_EVENTS_SECRET`, through the job queue with
   retries. Events are queued in the same transaction as the change.
@@ -465,7 +465,7 @@ Decided and built:
   `verified_at`, and from then on the host serves the organization (Stage 2's host resolution
   already served only verified custom domains). Lookups use a resolver only: the system's, or
   `DOMAIN_DNS_SERVERS`. No DNS provider's API and no outside service such as Cloudflare for SaaS.
-  The CNAME is the administrator's business; Meetpad doesn't check it, since a domain may as well
+  The CNAME is the administrator's business; MeetPad doesn't check it, since a domain may as well
   point at the server with A records or through another proxy.
 - **The re-check job and its grace period.** Every hour (`domains.recheck`, on the owner's
   connection) each custom domain's record is looked up again. A verified domain whose record is
@@ -523,11 +523,11 @@ Left for later:
   whole app (sign-in included) on its own domain would need its identity providers registered for
   that domain; that is not offered.
 - No check that the CNAME (or A records) point at the server: a verified domain that points
-  elsewhere just doesn't reach Meetpad, and the proxy gets no certificate for it.
+  elsewhere just doesn't reach MeetPad, and the proxy gets no certificate for it.
 
 ### Note, 0.34: offers, a base domain each
 
-Soluma runs one shared Meetpad server for two offers (Cameron, 2026-12-10): hosted Meetpad
+Soluma runs one shared MeetPad server for two offers (Cameron, 2026-12-10): hosted MeetPad
 customers, each one organization with its own sign-in, on `{slug}.meetpad.app`, and Soluma Cloud
 businesses, signed in through Soluma and used through the Meet plugin, on `{slug}.meet.soluma.io`.
 One `PLATFORM_BASE_DOMAIN` could not say that, so:

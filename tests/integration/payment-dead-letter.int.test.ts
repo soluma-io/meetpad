@@ -90,7 +90,7 @@ describe("the worker, end to end", () => {
   let boss: PgBoss;
   beforeAll(async () => {
     boss = await startBoss(url, "worker");
-    await registerWorkers(boss, { db, ownerDb: db, cipher, env: paymentsOff, from: "Meetpad <no-reply@test.local>", mailer: { send: async () => undefined } });
+    await registerWorkers(boss, { db, ownerDb: db, cipher, env: paymentsOff, from: "MeetPad <no-reply@test.local>", mailer: { send: async () => undefined } });
   });
   afterAll(async () => {
     await boss.stop({ graceful: false, close: true });

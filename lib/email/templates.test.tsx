@@ -189,7 +189,7 @@ describe("renderEmail", () => {
 
     it("translates the default footer but keeps the admin's own", async () => {
       const props = { url: "https://x.test/m" };
-      expect((await renderEmail({ template: "magic-link", props }, undefined, { locale: "de" })).text).toContain("Gesendet von Meetpad.");
+      expect((await renderEmail({ template: "magic-link", props }, undefined, { locale: "de" })).text).toContain("Gesendet von MeetPad.");
       const own = await renderEmail({ template: "magic-link", props }, { ...DEFAULT_EMAIL_BRANDING, customFooter: "Acme Inc." }, { locale: "de" });
       expect(own.text).toContain("Acme Inc.");
     });
@@ -210,7 +210,7 @@ describe("renderEmail", () => {
 
     it("says who, when, why, how, until when, and links to Settings > Security", async () => {
       const email = await renderEmail({ template: "impersonation-started", props });
-      expect(email.subject).toBe("Ada <b> signed in as you on Meetpad");
+      expect(email.subject).toBe("Ada <b> signed in as you on MeetPad");
       expect(email.html).not.toContain("Ada <b>");
       expect(email.text).toContain("Ada <b>");
       expect(email.text).toContain("Your booking page shows no times");
@@ -228,7 +228,7 @@ describe("renderEmail", () => {
 
     it("is written in the member's language", async () => {
       const email = await renderEmail({ template: "impersonation-started", props }, undefined, { locale: "de" });
-      expect(email.subject).toBe("Ada <b> hat sich bei Meetpad als Sie angemeldet");
+      expect(email.subject).toBe("Ada <b> hat sich bei MeetPad als Sie angemeldet");
       expect(email.html).toContain('lang="de"');
       expect(email.text).toContain("Nur ansehen");
       expect(email.text).toContain("Montag, 7. Januar 2030, 11:00");
@@ -253,18 +253,18 @@ describe("renderEmail", () => {
       customFooter: "Acme Inc., 1 Main St",
     };
 
-    it("names the instance instead of Meetpad and uses its footer, logo and button color", async () => {
+    it("names the instance instead of MeetPad and uses its footer, logo and button color", async () => {
       const email = await renderEmail({ template: "magic-link", props: { url: "https://x.test/m?token=1" } }, acme);
       expect(email.html).toContain("Sign in to Acme Meet");
-      expect(email.html).not.toContain("Meetpad");
+      expect(email.html).not.toContain("MeetPad");
       expect(email.text).toContain("Acme Inc., 1 Main St");
       expect(email.html).toContain('src="https://cal.acme.test/api/branding/logo?v=abc"');
       expect(email.html).toContain("background-color:#1d4ed8");
     });
 
-    it("keeps the Meetpad footer and no logo by default", async () => {
+    it("keeps the MeetPad footer and no logo by default", async () => {
       const email = await renderEmail({ template: "magic-link", props: { url: "https://x.test/m?token=1" } });
-      expect(email.text).toContain("Sent by Meetpad.");
+      expect(email.text).toContain("Sent by MeetPad.");
       expect(email.html).not.toContain("<img");
     });
 

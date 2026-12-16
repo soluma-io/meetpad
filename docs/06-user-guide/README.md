@@ -1,15 +1,15 @@
 # User Guide
 
-How to use Meetpad to schedule meetings with your team and the world.
+How to use MeetPad to schedule meetings with your team and the world.
 
 **Last updated:** 2026-12-07
 
-This guide is for the people who use Meetpad day to day: hosts, team managers and
+This guide is for the people who use MeetPad day to day: hosts, team managers and
 administrators. It names the buttons and menus as they appear on screen.
 
 ## Getting started
 
-Start here if you're new to Meetpad: [Getting started](./getting-started.md) covers account setup, email verification, and your public booking page.
+Start here if you're new to MeetPad: [Getting started](./getting-started.md) covers account setup, email verification, and your public booking page.
 
 ## Finding your way around
 
@@ -36,7 +36,7 @@ Start here if you're new to Meetpad: [Getting started](./getting-started.md) cov
 
 ## Settings
 
-In **Settings** the sidebar lists the Settings sections instead of the app's pages, with **Back to Meetpad** at its top (on a phone, in the menu).
+In **Settings** the sidebar lists the Settings sections instead of the app's pages, with **Back to MeetPad** at its top (on a phone, in the menu).
 
 | Section | Who | What |
 |---|---|---|
@@ -97,10 +97,10 @@ A page or control a person can't use is not shown to them; its address opens Hom
 - **Webhooks** - Notifications to other services when bookings happen, set up by administrators. See [Webhooks](./embedding-and-integrations.md#webhooks) and the [webhook reference](../03-architecture/api-and-webhooks.md#webhooks).
 - **Apps** - Services an administrator installed, such as your webmail, can read and change your bookings and event types through the REST API, never with administrator rights. **Settings > Integrations** lists them. See [Apps](./embedding-and-integrations.md#apps).
 - **Administration** - Administrators run every team under **Teams**, and the server under **Settings**: accounts and invitations under **Users**, sign-ups under **Access**, defaults and language under **General**, the look under **Branding**, webhooks and apps under **Integrations**, Stripe under **Payments**, and the record of sign-ins and changes under **Audit log**. See [Administration](./administration.md), and for single sign-on [Single sign-on with Keycloak and authentik](./single-sign-on.md).
-- **Self-hosting** - Run Meetpad on your own infrastructure. See the [Self-hosting guide](../03-architecture/self-hosting.md).
+- **Self-hosting** - Run MeetPad on your own infrastructure. See the [Self-hosting guide](../03-architecture/self-hosting.md).
 
 ## Need help?
 
 Check the [troubleshooter](./availability.md#troubleshoot-your-availability) first — it explains why slots are or aren't available.
 
-For problems with signing in, email delivery or a provider that isn't offered, ask your Meetpad administrator. Administrators find the technical details in the self-hosting guide and the webhook reference.
+For problems with signing in, email delivery or a provider that isn't offered, ask your MeetPad administrator. Administrators find the technical details in the self-hosting guide and the webhook reference.

@@ -1,6 +1,6 @@
 # Administration
 
-A Meetpad server is one organization. Its administrators set it up and run it: the teams and who
+A MeetPad server is one organization. Its administrators set it up and run it: the teams and who
 manages them, the accounts, how the app looks, what it sends to other services, how people sign in,
 and the record of what happened. Only administrators see:
 
@@ -119,7 +119,7 @@ change them in their own Settings. Below them:
 |---|---|
 | **Disable account** | Asks first. The account can't sign in, is signed out everywhere, no app can act for it, and it can't be booked until it is enabled again. |
 | **Enable account** | Undoes **Disable account**. |
-| **Delete account** | Cancels the account's upcoming bookings (invitees are notified; paid ones are refunded in full, open checkouts closed) and deletes the account with its schedules, event types and bookings permanently. Type the account's email to confirm. The refunds and closes are made at Stripe before anything is deleted; if Stripe refuses one or can't be reached, nothing is deleted and a message says so (the account stays disabled and without administrator rights, its upcoming bookings stay cancelled): delete it again a few minutes later. If it keeps failing, refund the payment or expire the checkout in Stripe's Dashboard (Meetpad hears of it from Stripe), then delete it again. With payments switched off, an account with payments to settle can't be deleted until they are on again, and nothing about it changes. |
+| **Delete account** | Cancels the account's upcoming bookings (invitees are notified; paid ones are refunded in full, open checkouts closed) and deletes the account with its schedules, event types and bookings permanently. Type the account's email to confirm. The refunds and closes are made at Stripe before anything is deleted; if Stripe refuses one or can't be reached, nothing is deleted and a message says so (the account stays disabled and without administrator rights, its upcoming bookings stay cancelled): delete it again a few minutes later. If it keeps failing, refund the payment or expire the checkout in Stripe's Dashboard (MeetPad hears of it from Stripe), then delete it again. With payments switched off, an account with payments to settle can't be deleted until they are on again, and nothing about it changes. |
 
 **Sign in as <name>** (in the page's **⋮** menu) appears only for a member who allows it in their
 settings, who isn't an administrator, isn't disabled and isn't you; see [Signing in as a
@@ -133,7 +133,7 @@ Two rules keep the instance manageable:
 
 ### Signing in as a member
 
-To help someone, you can see Meetpad as they do, if they allowed it under **Settings > Security**
+To help someone, you can see MeetPad as they do, if they allowed it under **Settings > Security**
 (**Let admins sign in as you to help**: Off, View only, or View and make changes).
 
 1. Open the member's page (**Settings > Users**), open **⋮** in the top bar and choose **Sign in as <name>**.
@@ -159,7 +159,7 @@ allowed and when it ends. **Stop** takes you back to your own account, on the me
 ## General
 
 - **Default language** is the language of new accounts, of the sign-in pages, and of visitors whose
-  browser asks for one Meetpad doesn't have. Its server default is the `DEFAULT_LOCALE`
+  browser asks for one MeetPad doesn't have. Its server default is the `DEFAULT_LOCALE`
   environment variable, else English. Each person chooses their own under **Settings >
   Preferences**.
 - **Time zone**, **First day of the week** and **Time format** for accounts created from now on.
@@ -205,20 +205,20 @@ To add one:
 2. Under **For the identity provider**, copy the **Entity ID (audience)** and the **ACS URL
    (reply URL)** into a new SAML app at your identity provider. Have it send the email address as
    an attribute named `email`, and sign its responses.
-3. Back in Meetpad, enter a **Name** and the **Email domains** the provider signs in, separated by
+3. Back in MeetPad, enter a **Name** and the **Email domains** the provider signs in, separated by
    commas. Subdomains are included, and a domain can belong to one provider only.
 4. Under **Identity provider**, paste its **Metadata XML**, or choose to enter its **Entity ID**,
    **Sign-in URL** and **Signing certificate**.
 5. To let people start from the identity provider's own app list as well, turn on **Allow sign-in
    from the identity provider**. Leave it off otherwise.
-6. Click **Save** in the sheet's footer. Meetpad checks the details and shows what's wrong at the
+6. Click **Save** in the sheet's footer. MeetPad checks the details and shows what's wrong at the
    field.
 
 Click-by-click setups for Keycloak, authentik, Google Workspace and Entra ID:
 [Single sign-on with Keycloak and authentik](./single-sign-on.md).
 
 The sign-in page now shows **Sign in with SSO**. People enter their work email and continue at
-their identity provider. The first time, Meetpad makes their account, whatever **Who can create an
+their identity provider. The first time, MeetPad makes their account, whatever **Who can create an
 account** says. Someone who already has an account with that address is refused until it is
 joined to the provider; see
 [Single sign-on (SAML)](../03-architecture/self-hosting.md#single-sign-on-saml) for how.
@@ -280,15 +280,15 @@ per entry and address, so repeated attempts can't flood the log.
 
 ### Identity
 
-- **App name** replaces "Meetpad" in the browser tab, on the landing page and in emails.
+- **App name** replaces "MeetPad" in the browser tab, on the landing page and in emails.
 - **Description** is used by search engines and link previews. Leave it blank for the default.
 - **Credits** decides what the footer of booking, sign-in and dashboard pages says:
-  - **Hide "Powered by Meetpad"** removes the attribution text.
+  - **Hide "Powered by MeetPad"** removes the attribution text.
   - **Hide the source code link** replaces the link with an **About** link. The `/about` page always
     offers the source code.
   - With both hidden, pages have no footer.
 - **Logos and icons** are uploaded here and stored in the database. Choosing a file with **Upload**
-  saves it at once; **Use default** puts Meetpad's back.
+  saves it at once; **Use default** puts MeetPad's back.
 - In headers the logo is fitted into a box 30px tall and 128px wide: a square mark is shown 30px
   tall, a long wordmark smaller (a 6:1 logo about 20px tall). Upload it cropped tight to the
   artwork; the page adds the space around it.
@@ -299,7 +299,7 @@ per entry and address, so repeated attempts can't flood the log.
 | Favicon | ICO, PNG, SVG | 256 KB |
 | Home screen icon | PNG (180×180) | 256 KB |
 
-> **License note.** Meetpad is licensed under the AGPL-3.0. If your server runs a modified
+> **License note.** MeetPad is licensed under the AGPL-3.0. If your server runs a modified
 > version, section 13 requires you to offer its source code to everyone who uses it. Hiding the footer
 > link is allowed because `/about` keeps the offer, but set the `SOURCE_URL` environment variable to
 > your fork.
@@ -392,7 +392,7 @@ delete it. A team's **Settings** tab links to its webhooks. See
 
 ### Apps
 
-An app is another service that uses Meetpad's API for the people on this server, such as a
+An app is another service that uses MeetPad's API for the people on this server, such as a
 webmail that shows bookings and booking links. You install it once; nobody else connects anything.
 
 1. On the **Apps** tab, click **Install app** in the section's heading.
@@ -400,7 +400,7 @@ webmail that shows bookings and booking links. You install it once; nobody else 
 3. Under **Scopes**, tick what the app may do. Nothing is ticked at first, and **Install** stays
    disabled until you tick one.
 4. Click **Install**. The app's secret shows once: copy it now and enter it in the app's
-   server-side settings. Meetpad keeps only its hash.
+   server-side settings. MeetPad keeps only its hash.
 
 An app acts for one person at a time, named in each request, with that person's rights and never
 with administrator rights, even when it acts for an administrator. It can act for every active
@@ -423,14 +423,14 @@ Disabling an account stops every app from acting for it.
 
 ### Calendars
 
-With a delegation, Meetpad connects the work calendar of everyone whose email address is in a
+With a delegation, MeetPad connects the work calendar of everyone whose email address is in a
 domain, without each person connecting it. Their calendar is checked for conflicts, and new bookings
 go to it when they have chosen no other calendar. It works with Google Workspace (domain-wide
 delegation) and Microsoft 365 (an app with application permissions). Each domain can have one
 delegation per provider.
 
-Because a delegation reaches whichever mailbox an address names, Meetpad connects only active
-accounts whose address it has proven: confirmed through Meetpad's own email link (a password
+Because a delegation reaches whichever mailbox an address names, MeetPad connects only active
+accounts whose address it has proven: confirmed through MeetPad's own email link (a password
 sign-up or an email sign-in link), signed in with Google, or signed in through this domain's
 single sign-on provider. An account that only signed in with Microsoft or the OpenID Connect
 provider is connected once the person also sets a password or uses an email link. Disabling an
@@ -447,7 +447,7 @@ under the list.
 2. In the Google Admin console, open **Security > Access and data control > API controls >
    Domain-wide delegation**, add the service account's client ID and these scopes:
    `https://www.googleapis.com/auth/calendar.readonly,https://www.googleapis.com/auth/calendar.events`
-3. In Meetpad, click **Add delegation** in the section's heading, keep **Google Workspace**, enter the **Domain** (for
+3. In MeetPad, click **Add delegation** in the section's heading, keep **Google Workspace**, enter the **Domain** (for
    example `example.com`), choose the key file or paste its text, and click **Add delegation**.
 
 **Set up Microsoft 365**
@@ -456,17 +456,17 @@ under the list.
 2. Under **API permissions**, add the Microsoft Graph *application* permission
    `Calendars.ReadWrite`, then **Grant admin consent**. To limit the app to some mailboxes, use an
    application access policy in Exchange Online.
-3. In Meetpad, click **Add delegation**, choose **Microsoft 365**, enter the **Domain**, the
+3. In MeetPad, click **Add delegation**, choose **Microsoft 365**, enter the **Domain**, the
    **Directory (tenant) ID**, the **Application (client) ID** and the **Client secret**, and click
    **Add delegation**.
 
-The key or secret is stored encrypted and is never shown again. Meetpad then connects everyone in
+The key or secret is stored encrypted and is never shown again. MeetPad then connects everyone in
 the domain in the background, and later everyone who signs up or changes to an address in it.
 Someone who already connected the same account themselves keeps their own connection.
 
 Click a delegation to open it:
 
-- **Check access**: enter one address in the domain. Meetpad asks the provider for access to that
+- **Check access**: enter one address in the domain. MeetPad asks the provider for access to that
   person's calendars and says how many it found, or what went wrong. Nothing is changed. A passing
   check also retries everyone whose connection had failed.
 - **On**: turn it off to stop using it. The connections stay, with everyone's calendar choices,
@@ -510,7 +510,7 @@ at a time: **Older events** goes further back, **Newest events** returns to the 
 **Download CSV** saves the filtered list (up to 10,000 events) with every field, times in UTC.
 
 Nobody can change or delete an event, administrators included: the database refuses it. Events stay
-after the person in them is deleted, with the name and email they had. Meetpad never deletes old
+after the person in them is deleted, with the name and email they had. MeetPad never deletes old
 events by itself; whoever runs the server can prune them deliberately (see
 [ADR-0017](../adr/0017-audit-log.md)). The log holds names, email addresses and IP addresses of
 everyone who signs in, so mention it in your privacy notice.
@@ -523,7 +523,7 @@ Administrators set it up under **Settings > Payments** (`/settings/payments`); o
 see this tab.
 
 1. In the Stripe Dashboard, add a webhook endpoint. **Settings > Payments** shows its **Endpoint
-   URL** (`{your Meetpad address}/api/payments/stripe/webhook/{organization}`, with **Copy**) and the **Events to
+   URL** (`{your MeetPad address}/api/payments/stripe/webhook/{organization}`, with **Copy**) and the **Events to
    select**: `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
    `checkout.session.async_payment_failed`, `checkout.session.expired` and `charge.refunded`.
    Stripe then shows the endpoint's signing secret (`whsec_…`).
@@ -533,7 +533,7 @@ see this tab.
    and click **Save**.
 
 The page then shows Stripe as **Connected**, in **Test mode** or **Live**, with only the last
-characters of each key: Meetpad stores them encrypted and never shows them again. **Change keys**
+characters of each key: MeetPad stores them encrypted and never shows them again. **Change keys**
 replaces them; **Disconnect** removes them. Bookings already paid keep their payments, but paid
 event types can't be booked until Stripe is connected again.
 
@@ -568,7 +568,7 @@ checked** (`payment.reviewed`, by the person who clicked, `as=host` or `as=admin
 
 ### Payments the server could not settle
 
-Meetpad closes checkouts and sends refunds in the background, and tries again when Stripe can't be
+MeetPad closes checkouts and sends refunds in the background, and tries again when Stripe can't be
 reached. When it gives up, the audit log records it as the system, under **All payment events**:
 
 - **Checkout could not be closed** (`payment.checkout_close_failed`), after about 45 minutes of

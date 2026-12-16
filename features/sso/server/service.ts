@@ -42,7 +42,7 @@ export type SsoProviderView = {
   source: "metadata" | "manual";
   metadataXml: string;
   certificate: string;
-  /** Sign-in may start at the identity provider (its app list), not only on Meetpad's sign-in page. */
+  /** Sign-in may start at the identity provider (its app list), not only on MeetPad's sign-in page. */
   idpInitiated: boolean;
   sp: { entityId: string; acsUrl: string; metadataUrl: string };
 };

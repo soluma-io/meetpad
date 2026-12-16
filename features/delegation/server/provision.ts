@@ -34,7 +34,7 @@ export async function peopleInDomain(db: Database, domain: string): Promise<stri
 }
 
 /**
- * Sign-in methods whose address Meetpad may take as proven: a password (signing up needs Meetpad's
+ * Sign-in methods whose address MeetPad may take as proven: a password (signing up needs MeetPad's
  * own verification link), Google (it confirms an address before marking it verified) and a SAML
  * provider of the person's domain (ADR-0020). Microsoft and the OpenID Connect provider are not
  * enough on their own: either may vouch for an address its own tenant or organisation set.
@@ -46,7 +46,7 @@ export type ProofInput = { emailVerified: boolean; disabled: boolean; providers:
 /**
  * Whether a person's address is proven well enough to connect their organization's calendar for
  * it (INT-020): a delegation reads and writes whichever mailbox the address names, so a claimed
- * address is not enough. Verified and active, and either signed in only by Meetpad's own email
+ * address is not enough. Verified and active, and either signed in only by MeetPad's own email
  * links (no sign-in account rows), or with at least one method in `PROVEN_BY` or a SAML provider
  * of the domain.
  */

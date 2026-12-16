@@ -246,7 +246,7 @@ Under **Privacy & security**, tick **Confirm the email with a code**. The first 
 
 ### Leave notes out of calendar events
 
-Under **Privacy & security**, tick **Leave the booker's notes and answers out** to keep the booker's notes out of the calendar event written to your calendars and the invitation attached to emails. The notes stay in Meetpad and in the email text.
+Under **Privacy & security**, tick **Leave the booker's notes and answers out** to keep the booker's notes out of the calendar event written to your calendars and the invitation attached to emails. The notes stay in MeetPad and in the email text.
 
 ### Lock time zone
 

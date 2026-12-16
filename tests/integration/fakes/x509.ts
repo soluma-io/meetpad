@@ -2,7 +2,7 @@ import { generateKeyPairSync, randomBytes, sign } from "node:crypto";
 
 /**
  * A self-signed RSA certificate made at test time (no network, no openssl): enough DER to give a
- * test identity provider a signing key and the certificate an admin pastes into Meetpad.
+ * test identity provider a signing key and the certificate an admin pastes into MeetPad.
  */
 
 const length = (n: number): Buffer => (n < 0x80 ? Buffer.from([n]) : n < 0x100 ? Buffer.from([0x81, n]) : Buffer.from([0x82, n >> 8, n & 0xff]));

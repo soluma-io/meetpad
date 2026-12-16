@@ -23,7 +23,7 @@ export const WEBHOOK_USER_AGENT = "Meetpad-Webhooks/1 OpenCalendar-Webhooks/1";
 export const DEFAULT_TOLERANCE_SECONDS = 300;
 
 /**
- * Sets the fixed webhook headers on `headers`, under the Meetpad names and the older OpenCalendar
+ * Sets the fixed webhook headers on `headers`, under the MeetPad names and the older OpenCalendar
  * ones. Call it after any custom headers so the fixed ones always win.
  */
 export function setWebhookHeaders(headers: Headers, input: { event: string; deliveryId: string; signature: string }): void {

@@ -14,7 +14,7 @@ COPY . .
 RUN npm run build
 
 FROM node:24-alpine AS runtime
-LABEL org.opencontainers.image.title="Meetpad" \
+LABEL org.opencontainers.image.title="MeetPad" \
       org.opencontainers.image.description="Open scheduling you can host yourself, based on OpenCalendar" \
       org.opencontainers.image.source="https://github.com/soluma-io/meetpad" \
       org.opencontainers.image.licenses="AGPL-3.0-only"

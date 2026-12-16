@@ -9,7 +9,7 @@ Last updated: 2026-12-07
 
 - **Status:** Accepted
 - **Date:** 2026-12-07
-- **Deciders:** Meetpad maintainers
+- **Deciders:** MeetPad maintainers
 - **Related:** INT-020, INT-012, [Integrations](../03-architecture/integrations.md#delegation-credentials-int-020),
   [Administration](../06-user-guide/administration.md#calendars),
   [Calendars](../06-user-guide/calendars.md#calendars-connected-by-your-organization),
@@ -18,12 +18,12 @@ Last updated: 2026-12-07
 ## Context
 
 In an organization on Google Workspace or Microsoft 365, every person had to connect their own work
-calendar with OAuth before Meetpad could check it for conflicts or write bookings to it. People who
+calendar with OAuth before MeetPad could check it for conflicts or write bookings to it. People who
 never did saw double bookings, and an admin had no way to set it up for them. Both providers offer
 server-to-server access for this case:
 
 - **Google**: a service account whose client ID an admin authorizes for given scopes in the Google
-  Admin console. Meetpad signs a JWT with the account's private key, names the person in `sub`, and
+  Admin console. MeetPad signs a JWT with the account's private key, names the person in `sub`, and
   exchanges it for an access token for that person (RFC 7523 JWT bearer grant).
 - **Microsoft**: an app registration with the Graph *application* permission `Calendars.ReadWrite`
   and admin consent. The client credentials grant gives one token for the tenant, and calls go to
@@ -46,7 +46,7 @@ We will add delegation as a **second token source for the existing adapters**, c
   sealed key (so a replaced key is never served an old token) and, for Google, the person. One
   request is in flight per key; failures are not cached. The Microsoft adapter takes an optional
   `mailbox` on the credential and switches its root path to `/users/{mailbox}`.
-- **Who is connected**: only active accounts whose address Meetpad has proven (its own email
+- **Who is connected**: only active accounts whose address MeetPad has proven (its own email
   link, a password, Google, or the domain's SAML provider). A social or OIDC provider's
   `email_verified` alone is not trusted, because the delegation would then open whichever mailbox
   that provider's tenant chose to name. Accounts that stop qualifying lose their connections.
@@ -95,7 +95,7 @@ We will add delegation as a **second token source for the existing adapters**, c
 ### Negative
 
 - A delegation is powerful: the Google service account or Microsoft app can read and write the
-  calendar of everyone in the domain at the provider, not only Meetpad users. Admins should limit it
+  calendar of everyone in the domain at the provider, not only MeetPad users. Admins should limit it
   at the provider (Exchange application access policies, a dedicated service account).
 - The in-memory token cache is per process. Several app processes each mint their own tokens, which
   is within the providers' limits but not shared.

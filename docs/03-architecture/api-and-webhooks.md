@@ -24,7 +24,7 @@ Code: `app/api/v1/**`, `features/api/server/*`, `lib/api/*`, `features/apps/serv
 
 ## Apps and acting for a person
 
-**Install.** The admin names the app and ticks its scopes (none is preselected). Meetpad shows the
+**Install.** The admin names the app and ticks its scopes (none is preselected). MeetPad shows the
 secret once, as `mp_app_<appId>_<secret>`, where the secret is 32 random bytes in base64url. Only
 its SHA-256 is stored (`app.secret_hash`). Secrets issued before 0.21 start with `lc_app_` and are
 still accepted.
@@ -41,7 +41,7 @@ Authorization: Bearer mp_app_<appId>_<secret>
 Meetpad-Act-As: <the person's OIDC subject, or the verified email address of their account>
 ```
 
-The older header name `LibreCal-Act-As` from before the project was renamed to Meetpad is still
+The older header name `LibreCal-Act-As` from before the project was renamed to MeetPad is still
 accepted.
 
 `findCaller` in `lib/api/auth.ts` matches the token's shape, loads the app by id, compares hashes
@@ -82,7 +82,7 @@ Anything that used `/settings/connect`, `POST /api/v1/connect` or a personal key
 1. Drop the connect flow: no `POST /api/v1/connect`, no `/api/v1/connect/poll`, no
    `/settings/connect/<token>` link, and no per-person key capture. `DELETE /api/v1/me/key` is
    gone; disconnecting is the admin's **Revoke**.
-2. Take the app secret from configuration: the server's admin installs the app in Meetpad and
+2. Take the app secret from configuration: the server's admin installs the app in MeetPad and
    enters the secret in the integrator's server-side settings. The secret can act for every
    active account, so it lives in a server-side proxy, never in a browser.
 3. Send `Authorization: Bearer <secret>` and `Meetpad-Act-As: <OIDC sub, or verified email>` on
@@ -162,7 +162,7 @@ answers of the booking actions) has `calendarUid`: the iCalendar UID of its even
 Google and CalDAV calendars and in the `.ics` files of its emails (so also in the calendars of
 attendees who add the invitation). An app that shows both a person's calendar and their bookings
 matches the two on this value; it needs no knowledge of the server's host. A Microsoft 365
-calendar is the exception: Graph gives the event its own UID (Meetpad sends its own only as the
+calendar is the exception: Graph gives the event its own UID (MeetPad sends its own only as the
 create's `transactionId`), so `calendarUid` does not match events there. The UID is the
 server's, the same for every organization (`ICAL_UID_DOMAIN`, else `APP_URL`'s host; ADR-0023).
 A booking moved to another time keeps its UID, so the booking it replaced (cancelled,
@@ -367,7 +367,7 @@ X-OpenCalendar-Signature: t=1791201603,v1=5f2b...e9
 ```
 
 **Deprecated: the `X-OpenCalendar-*` headers.** The project was called OpenCalendar, then
-LibreCal, now Meetpad. Every delivery still carries the `X-OpenCalendar-*` headers with the same
+LibreCal, now MeetPad. Every delivery still carries the `X-OpenCalendar-*` headers with the same
 values as the `X-Meetpad-*` ones, so receivers that verify `X-OpenCalendar-Signature` keep
 working. New receivers should read the `X-Meetpad-*` headers; move existing ones over when
 convenient, since the old names will be dropped in a future major version, announced in the

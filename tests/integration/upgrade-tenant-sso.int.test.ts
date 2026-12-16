@@ -6,10 +6,10 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { DEFAULT_MIGRATIONS_FOLDER, runMigrations } from "@/db/migrate";
 
 /**
- * NFR-013 for 0.31 (ADR-0023, Stage 4): a database written by Meetpad 0.30 (migrations up to 0040)
+ * NFR-013 for 0.31 (ADR-0023, Stage 4): a database written by MeetPad 0.30 (migrations up to 0040)
  * upgrades without a manual step. Nothing moves: the server's identity provider stays in OIDC_*
  * (the `default` organization's, with no row), and the SAML providers keep every value except the
- * plugin's organization column, which Meetpad never used and now keeps empty.
+ * plugin's organization column, which MeetPad never used and now keeps empty.
  */
 
 const RELEASE_0_30_LAST_MIGRATION = "0040_organization_settings";

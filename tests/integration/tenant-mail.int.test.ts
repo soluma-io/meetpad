@@ -32,7 +32,7 @@ vi.mock("@/lib/env", async (importOriginal) => {
     AUTH_SECRET: "test-secret-test-secret-test-secret-00",
     ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
     SMTP_HOST: "localhost",
-    SMTP_FROM: "Meetpad <no-reply@meet.test>",
+    SMTP_FROM: "MeetPad <no-reply@meet.test>",
   });
   return { ...actual, getEnv: () => env };
 });
@@ -112,15 +112,15 @@ beforeEach(async () => {
 describe("the sender", () => {
   it("names each organization via the app, from the shared address", async () => {
     const { send } = await worker();
-    expect((await send(A)).from).toBe('"Acme via Meetpad" <no-reply@meet.test>');
-    expect((await send(B)).from).toBe('"Beta via Meetpad" <no-reply@meet.test>');
+    expect((await send(A)).from).toBe('"Acme via MeetPad" <no-reply@meet.test>');
+    expect((await send(B)).from).toBe('"Beta via MeetPad" <no-reply@meet.test>');
   });
 
   it("puts the app after a workflow step's own sender name", async () => {
     const { send } = await worker();
-    expect((await send(A, { fromName: "PayPal" })).from).toBe('"PayPal via Meetpad" <no-reply@meet.test>');
+    expect((await send(A, { fromName: "PayPal" })).from).toBe('"PayPal via MeetPad" <no-reply@meet.test>');
     // Reply-To is as before.
-    expect(await send(B, { replyTo: "host@beta.test" })).toMatchObject({ from: '"Beta via Meetpad" <no-reply@meet.test>', replyTo: "host@beta.test" });
+    expect(await send(B, { replyTo: "host@beta.test" })).toMatchObject({ from: '"Beta via MeetPad" <no-reply@meet.test>', replyTo: "host@beta.test" });
   });
 
   it("is its offer's sender when PLATFORM_SENDERS names one (0.34), else SMTP_FROM's", async () => {
@@ -130,15 +130,15 @@ describe("the sender", () => {
         domains: { hosted: "meetpad.test", soluma: "meet.test" },
         defaultOffer: "soluma",
         defaultBaseDomain: "meet.test",
-        senders: { hosted: '"Meetpad Cloud" <hello@meetpad.test>' },
+        senders: { hosted: '"MeetPad Cloud" <hello@meetpad.test>' },
       },
     };
     await owner.db.update(organization).set({ offer: "hosted" }).where(eq(organization.id, A));
     const { send } = await worker(env);
-    expect((await send(A)).from).toBe('"Acme via Meetpad Cloud" <hello@meetpad.test>');
-    expect((await send(A, { fromName: "Acme Support" })).from).toBe('"Acme Support via Meetpad Cloud" <hello@meetpad.test>');
+    expect((await send(A)).from).toBe('"Acme via MeetPad Cloud" <hello@meetpad.test>');
+    expect((await send(A, { fromName: "Acme Support" })).from).toBe('"Acme Support via MeetPad Cloud" <hello@meetpad.test>');
     // No offer: the default (soluma), which has no sender of its own.
-    expect((await send(B)).from).toBe('"Beta via Meetpad" <no-reply@meet.test>');
+    expect((await send(B)).from).toBe('"Beta via MeetPad" <no-reply@meet.test>');
     // An organization's own SMTP server still wins.
     await runAsTenant(A, () => saveSmtpOverride(app.db, cipher, A, B_SMTP));
     const again = await worker(env);
@@ -149,8 +149,8 @@ describe("the sender", () => {
     vi.stubEnv("MULTI_TENANT", "");
     await runAsTenant(B, () => saveSmtpOverride(app.db, cipher, B, B_SMTP));
     const { send, built } = await worker();
-    expect(await send(A)).toMatchObject({ from: "Meetpad <no-reply@meet.test>", via: "shared" });
-    expect(await send(B)).toMatchObject({ from: "Meetpad <no-reply@meet.test>", via: "shared" });
+    expect(await send(A)).toMatchObject({ from: "MeetPad <no-reply@meet.test>", via: "shared" });
+    expect(await send(B)).toMatchObject({ from: "MeetPad <no-reply@meet.test>", via: "shared" });
     expect((await send(A, { fromName: "Acme Support" })).from).toBe('"Acme Support" <no-reply@meet.test>');
     expect(built).toEqual([]);
   });
@@ -176,7 +176,7 @@ describe("an organization's own SMTP server", () => {
     const { send, built } = await worker();
     expect(await send(B)).toMatchObject({ via: "smtp.beta.test", from: "Beta Mail <mail@beta.test>" });
     expect(await send(B, { fromName: "Beta Support" })).toMatchObject({ via: "smtp.beta.test", from: '"Beta Support via Beta Mail" <mail@beta.test>' });
-    expect(await send(A)).toMatchObject({ via: "shared", from: '"Acme via Meetpad" <no-reply@meet.test>' });
+    expect(await send(A)).toMatchObject({ via: "shared", from: '"Acme via MeetPad" <no-reply@meet.test>' });
     // One transport for B, built from its settings, and reused.
     expect(built).toEqual([{ ...B_SMTP }]);
   });
@@ -219,7 +219,7 @@ describe("an organization's own SMTP server", () => {
       db: app.db,
       cipher,
       mailer: shared,
-      from: "Meetpad <no-reply@meet.test>",
+      from: "MeetPad <no-reply@meet.test>",
       ttlMs: 30_000,
       now: () => now,
       createTransport: (settings) => (built.push(settings.host), { send: async () => undefined, close: () => void closed.push(settings.host) }),
@@ -244,7 +244,7 @@ describe("an organization's own SMTP server", () => {
       await app.db.delete(smtpOverride);
     });
     now += 30_000;
-    expect(await sender()).toEqual({ mailer: shared, from: "Meetpad <no-reply@meet.test>", multiTenant: true, organizationName: "Beta" });
+    expect(await sender()).toEqual({ mailer: shared, from: "MeetPad <no-reply@meet.test>", multiTenant: true, organizationName: "Beta" });
     expect(closed).toEqual(["smtp.beta.test", "smtp2.beta.test"]);
   });
 });

@@ -14,7 +14,7 @@ import { useAdminSettings } from "./admin-form";
 
 /**
  * Settings > General (admins): what a new account starts with. Language first: it is also what a
- * signed-out booker's pages fall back to when their browser asks for a language Meetpad lacks.
+ * signed-out booker's pages fall back to when their browser asks for a language MeetPad lacks.
  * Each person changes their own in Preferences.
  */
 export function GeneralForm({ settings, timeZones, serverDefaultLocale }: {

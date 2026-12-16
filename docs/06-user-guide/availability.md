@@ -6,7 +6,7 @@ Control when people can book you by defining schedules and blocking off time whe
 
 A schedule is a set of weekly working hours in a specific time zone. You can have multiple schedules and assign them to different event types. Event types use your default schedule unless you pick another.
 
-When you first open **Availability** (or create an event type), Meetpad creates a default schedule called "Working hours": Monday to Friday, 09:00–17:00, in your profile time zone.
+When you first open **Availability** (or create an event type), MeetPad creates a default schedule called "Working hours": Monday to Friday, 09:00–17:00, in your profile time zone.
 
 ### Add a new schedule
 

@@ -1,12 +1,12 @@
 # yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
-# authentik (2026.8) set up for Meetpad, as docs/06-user-guide/single-sign-on.md describes it:
+# authentik (2026.8) set up for MeetPad, as docs/06-user-guide/single-sign-on.md describes it:
 # a SAML application and an OpenID Connect application, and two people to sign in with.
 # Mount this file into /blueprints/custom/ of authentik's server and worker. Values come from
-# the environment: MEETPAD_URL (Meetpad's APP_URL), MEETPAD_SAML_PROVIDER_ID (the saml-… id Meetpad's
+# the environment: MEETPAD_URL (MeetPad's APP_URL), MEETPAD_SAML_PROVIDER_ID (the saml-… id MeetPad's
 # provider sheet shows in its URLs), MEETPAD_OIDC_SECRET and MEETPAD_LAB_PASSWORD.
 version: 1
 metadata:
-  name: Meetpad single sign-on
+  name: MeetPad single sign-on
   labels:
     blueprints.goauthentik.io/instantiate: "true"
 entries:
@@ -23,20 +23,20 @@ entries:
       email: fox@oidc.test
       password: !Env MEETPAD_LAB_PASSWORD
 
-  # SAML: Meetpad reads the address from an attribute named "email" and the name from
+  # SAML: MeetPad reads the address from an attribute named "email" and the name from
   # "displayName" (or "givenName" + "surname"). authentik's own default mappings use the
-  # http://schemas.xmlsoap.org/… claim names, which Meetpad doesn't read.
+  # http://schemas.xmlsoap.org/… claim names, which MeetPad doesn't read.
   - model: authentik_providers_saml.samlpropertymapping
     id: saml-email
-    identifiers: { name: "Meetpad: email" }
+    identifiers: { name: "MeetPad: email" }
     attrs: { saml_name: email, expression: "return request.user.email" }
   - model: authentik_providers_saml.samlpropertymapping
     id: saml-display-name
-    identifiers: { name: "Meetpad: displayName" }
+    identifiers: { name: "MeetPad: displayName" }
     attrs: { saml_name: displayName, expression: "return request.user.name" }
   - model: authentik_providers_saml.samlprovider
     id: saml-provider
-    identifiers: { name: Meetpad (SAML) }
+    identifiers: { name: MeetPad (SAML) }
     attrs:
       authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
       invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
@@ -52,13 +52,13 @@ entries:
       property_mappings: [!KeyOf saml-email, !KeyOf saml-display-name]
   - model: authentik_core.application
     identifiers: { slug: meetpad-saml }
-    attrs: { name: Meetpad (SAML), provider: !KeyOf saml-provider }
+    attrs: { name: MeetPad (SAML), provider: !KeyOf saml-provider }
 
-  # OpenID Connect: a confidential client with an RS256 signing key (Meetpad checks ID tokens
+  # OpenID Connect: a confidential client with an RS256 signing key (MeetPad checks ID tokens
   # against the provider's published keys, so HS256 tokens are refused).
   - model: authentik_providers_oauth2.oauth2provider
     id: oidc-provider
-    identifiers: { name: Meetpad (OIDC) }
+    identifiers: { name: MeetPad (OIDC) }
     attrs:
       authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
       invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
@@ -79,4 +79,4 @@ entries:
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
   - model: authentik_core.application
     identifiers: { slug: meetpad }
-    attrs: { name: Meetpad, provider: !KeyOf oidc-provider }
+    attrs: { name: MeetPad, provider: !KeyOf oidc-provider }

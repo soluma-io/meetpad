@@ -10,7 +10,7 @@
   "viewRow": { "more": "+{count} More", "clear": "Clear {name}", "reset": "Reset" },
   "configFields": { "colorPicker": "{label} picker", "reset": "Reset", "dangerZone": "Danger zone" },
   "sectionLayout": { "hasErrors": "(has errors)" },
-  "sourceFooter": { "poweredBy": "Powered by Meetpad", "sourceCode": "Source code (AGPL-3.0)", "about": "About" },
+  "sourceFooter": { "poweredBy": "Powered by MeetPad", "sourceCode": "Source code (AGPL-3.0)", "about": "About" },
   "copyButton": { "copiedToClipboard": "Copied to clipboard" },
   "saveFooter": {
     "save": "Save",

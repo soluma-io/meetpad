@@ -165,7 +165,7 @@ export function buildOpenApi(fragments: OpenApiFragment[], info: { version: stri
   }
   return {
     openapi: "3.1.0",
-    info: { title: "Meetpad API", version: info.version },
+    info: { title: "MeetPad API", version: info.version },
     servers: [{ url: info.serverUrl }],
     tags: [...tags].map((name) => ({ name })),
     paths,

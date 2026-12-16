@@ -6,7 +6,7 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { DEFAULT_MIGRATIONS_FOLDER, runMigrations } from "@/db/migrate";
 
 /**
- * NFR-013 for many organizations in one server (ADR-0023): a database written by Meetpad 0.27
+ * NFR-013 for many organizations in one server (ADR-0023): a database written by MeetPad 0.27
  * (migrations up to 0037) upgrades without a manual step. Every row lands in the `default`
  * organization, nothing is lost, and the composite keys keep today's delete behaviour. Runs in its
  * own database.
@@ -97,7 +97,7 @@ describe("upgrade from 0.27 to many organizations (NFR-013)", () => {
       const { rows } = await pool.query(`SELECT count(*)::int AS n FROM "${name}" WHERE organization_id <> 'default'`);
       expect({ name, n: rows[0].n }).toEqual({ name, n: 0 });
     }
-    // The SSO plugin's own field moved beside the tenant column; 0.31 empties it, as Meetpad never
+    // The SSO plugin's own field moved beside the tenant column; 0.31 empties it, as MeetPad never
     // used it (ADR-0023, Stage 4). The provider's organization is its row's.
     expect((await pool.query(`SELECT organization_id, sso_organization_id FROM sso_provider`)).rows).toEqual([
       { organization_id: "default", sso_organization_id: null },

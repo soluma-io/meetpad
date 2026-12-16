@@ -35,7 +35,7 @@
     "certificates": "Signaturzertifikate",
     "certificateValidUntil": "Signaturzertifikat gültig bis {date}",
     "idpInitiated": "Anmeldung beim Identitätsanbieter erlauben",
-    "idpInitiatedHint": "Personen können die Anmeldung auch in der App-Liste des Identitätsanbieters starten (IdP-initiiert). Lassen Sie es aus, wenn Sie es nicht brauchen: Eine solche Antwort folgt keiner Anfrage von Meetpad.",
+    "idpInitiatedHint": "Personen können die Anmeldung auch in der App-Liste des Identitätsanbieters starten (IdP-initiiert). Lassen Sie es aus, wenn Sie es nicht brauchen: Eine solche Antwort folgt keiner Anfrage von MeetPad.",
     "sp": {
       "title": "Für den Identitätsanbieter",
       "description": "Tragen Sie diese Werte in der SAML-App des Identitätsanbieters ein. Senden Sie die E-Mail-Adresse als Attribut namens email oder als NameID.",
@@ -76,7 +76,7 @@
     "notMetadata": "Das sind keine SAML-Metadaten eines Identitätsanbieters",
     "noEntityId": "Die Metadaten enthalten keine Entity-ID",
     "noRedirect": "Die Metadaten enthalten keine Anmelde-URL für HTTP-Redirect",
-    "signedRequests": "Der Identitätsanbieter verlangt signierte Anmeldeanfragen, die Meetpad nicht sendet",
+    "signedRequests": "Der Identitätsanbieter verlangt signierte Anmeldeanfragen, die MeetPad nicht sendet",
     "noCertificate": "Die Metadaten enthalten kein Signaturzertifikat",
     "badMetadataCertificate": "Ein Signaturzertifikat in den Metadaten ist nicht lesbar",
     "notPem": "Das ist kein PEM-Zertifikat",

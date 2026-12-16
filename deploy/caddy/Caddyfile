@@ -1,8 +1,8 @@
-# Meetpad with several organizations (MULTI_TENANT=true) behind Caddy, with certificates on
+# MeetPad with several organizations (MULTI_TENANT=true) behind Caddy, with certificates on
 # demand (docs/03-architecture/self-hosting.md#custom-domains-and-on-demand-tls): each
 # organization's subdomain and each verified custom domain gets a certificate the first time
-# someone opens it. Before it asks a certificate authority, Caddy asks Meetpad whether the name is
-# one it serves, so nobody gets certificates issued for names Meetpad doesn't serve.
+# someone opens it. Before it asks a certificate authority, Caddy asks MeetPad whether the name is
+# one it serves, so nobody gets certificates issued for names MeetPad doesn't serve.
 #
 # Set MEETPAD_HOST to APP_URL's host, MEETPAD_UPSTREAM to the app's address inside your network
 # and ACME_EMAIL to the address the certificate authority may write to.

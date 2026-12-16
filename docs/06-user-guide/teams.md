@@ -2,7 +2,7 @@
 
 Work with colleagues on shared event types, schedules, routing forms and workflows.
 
-A Meetpad server is one organization. Its administrators create the teams, decide who is in each
+A MeetPad server is one organization. Its administrators create the teams, decide who is in each
 team and who manages it. Each team has zero or more **managers**: people in the team who run how it
 works. Everyone else in a team is a **team member**, who hosts the team's event types they are
 picked for.

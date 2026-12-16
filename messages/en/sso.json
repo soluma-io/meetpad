@@ -35,7 +35,7 @@
     "certificates": "Signing certificates",
     "certificateValidUntil": "Signing certificate valid until {date}",
     "idpInitiated": "Allow sign-in from the identity provider",
-    "idpInitiatedHint": "People can also start from the identity provider's app list (IdP-initiated). Leave off unless you need it: such a response answers no request from Meetpad.",
+    "idpInitiatedHint": "People can also start from the identity provider's app list (IdP-initiated). Leave off unless you need it: such a response answers no request from MeetPad.",
     "sp": {
       "title": "For the identity provider",
       "description": "Enter these in the identity provider's SAML app. Send the email address as an attribute named email, or as the NameID.",
@@ -76,7 +76,7 @@
     "notMetadata": "This is not SAML identity provider metadata",
     "noEntityId": "The metadata has no entity ID",
     "noRedirect": "The metadata has no HTTP-Redirect sign-in URL",
-    "signedRequests": "The identity provider wants signed sign-in requests, which Meetpad does not send",
+    "signedRequests": "The identity provider wants signed sign-in requests, which MeetPad does not send",
     "noCertificate": "The metadata has no signing certificate",
     "badMetadataCertificate": "A signing certificate in the metadata can't be read",
     "notPem": "This is not a PEM certificate",

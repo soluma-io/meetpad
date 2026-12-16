@@ -10,7 +10,7 @@
   "start": {
     "button": "Als {name} anmelden",
     "title": "Als {name} anmelden",
-    "description": "Sie sehen Meetpad so wie {name}, für höchstens eine Stunde. Dieses Mitglied hat das in den Einstellungen erlaubt und sieht jedes Mal, dass Sie es getan haben.",
+    "description": "Sie sehen MeetPad so wie {name}, für höchstens eine Stunde. Dieses Mitglied hat das in den Einstellungen erlaubt und sieht jedes Mal, dass Sie es getan haben.",
     "modeLabel": "Zugriff",
     "modeRead": "Nur ansehen",
     "modeWrite": "Änderungen erlauben",
@@ -23,7 +23,7 @@
   },
   "consent": {
     "title": "Administratoren dürfen sich zur Hilfe als Sie anmelden",
-    "description": "Ein Administrator kann Meetpad so sehen wie Sie, um bei einem Problem zu helfen. Jedes Mal wird festgehalten und unten aufgeführt. Ihr Passwort, Ihre Zwei-Faktor-Anmeldung und Ihre Sitzungen kann er nie ändern.",
+    "description": "Ein Administrator kann MeetPad so sehen wie Sie, um bei einem Problem zu helfen. Jedes Mal wird festgehalten und unten aufgeführt. Ihr Passwort, Ihre Zwei-Faktor-Anmeldung und Ihre Sitzungen kann er nie ändern.",
     "label": "Zugriff für Administratoren",
     "none": "Aus",
     "read": "Nur ansehen",

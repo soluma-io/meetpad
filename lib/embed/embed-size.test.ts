@@ -250,7 +250,7 @@ describe("public/embed.js", () => {
     expect(customEvents.map((e) => e.type)).toContain("opencalendar:bookingSuccessful");
   });
 
-  it("accepts messages under the Meetpad source and the source frames used before the rename", () => {
+  it("accepts messages under the MeetPad source and the source frames used before the rename", () => {
     const { api, post } = load();
     const { iframe } = api.inline({ calLink: "ada/intro", elementOrSelector: "#host" });
     const all = vi.fn();
@@ -263,7 +263,7 @@ describe("public/embed.js", () => {
   });
 });
 
-describe("public/embed.js names: Meetpad, and the older OpenCalendar ones", () => {
+describe("public/embed.js names: MeetPad, and the older OpenCalendar ones", () => {
   it("exposes the API as window.Meetpad and keeps window.OpenCalendar as the same object", () => {
     const { api, window } = load();
     expect(api.protocolVersion).toBe(1);
@@ -328,9 +328,9 @@ describe("public/embed.js names: Meetpad, and the older OpenCalendar ones", () =
     expect(popupUrl()?.searchParams.get("theme")).toBe("light");
   });
 
-  it("names itself Meetpad in the errors it reports", () => {
+  it("names itself MeetPad in the errors it reports", () => {
     const { api } = load();
-    expect(() => api.buildUrl("../x")).toThrow(/^Meetpad: calLink/);
+    expect(() => api.buildUrl("../x")).toThrow(/^MeetPad: calLink/);
   });
 });
 

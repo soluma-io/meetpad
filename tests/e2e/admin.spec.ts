@@ -116,7 +116,7 @@ test("branding renames the app and controls the footer (ADM-011)", async ({ brow
   await expect(admin.getByText("App name is required")).toBeVisible();
   await admin.getByLabel("App name").fill(APP_NAME);
   await save(admin);
-  await admin.getByRole("switch", { name: /Hide “Powered by Meetpad”/ }).click();
+  await admin.getByRole("switch", { name: /Hide “Powered by MeetPad”/ }).click();
   await save(admin);
 
   await admin.goto("/home");
@@ -469,8 +469,8 @@ test("Access saves the booking check and the embed allow-list for this organizat
 test("restores the default branding", async () => {
   for (const [path, fill] of [
     ["/settings/branding", async () => {
-      await admin.getByLabel("App name").fill("Meetpad");
-      await admin.getByRole("switch", { name: /Hide “Powered by Meetpad”/ }).click();
+      await admin.getByLabel("App name").fill("MeetPad");
+      await admin.getByRole("switch", { name: /Hide “Powered by MeetPad”/ }).click();
       await admin.getByRole("switch", { name: "Hide the source code link" }).click();
     }],
     ["/settings/branding?tab=theme", async () => {
@@ -498,5 +498,5 @@ test("restores the default branding", async () => {
   await admin.getByRole("button", { name: "Use the default favicon" }).click();
   await expect(admin.getByRole("img", { name: "Current favicon" })).toHaveCount(0);
   await admin.goto("/home");
-  await expect(admin.locator("footer").last()).toContainText("Powered by Meetpad");
+  await expect(admin.locator("footer").last()).toContainText("Powered by MeetPad");
 });

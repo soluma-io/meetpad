@@ -12,7 +12,7 @@ Last updated: 2026-12-05
 
 Routing forms send a booker to an event type, but every host of that event type is a candidate. Teams want "the EMEA
 support people" or "anyone senior" to take a routed booking, with some members weighted higher, and a managed event
-type that is assigned to only part of the team. Meetpad has one flat team level and no organisation above it, so
+type that is assigned to only part of the team. MeetPad has one flat team level and no organisation above it, so
 attributes cannot belong to an organisation.
 
 ## Decision

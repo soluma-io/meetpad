@@ -31,7 +31,7 @@ The pick must stay explainable: every booking stores a one-sentence reason.
    above the lowest candidate. Weighted load is expressed in bookings at the default weight (100) so the
    limit means the same thing with and without weights.
 6. **Deterministic final tiebreak.** The last keys are least recently booked (never booked counts as
-   oldest), then user id. Cal.com picks at random here; Meetpad does not.
+   oldest), then user id. Cal.com picks at random here; MeetPad does not.
 
 7. **Counting.** A host's load is the number of their `booking_host` rows on active bookings of the event
    type in the counting period, not `booking.organizerId`: with host groups only one pick per booking is

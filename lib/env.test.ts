@@ -9,7 +9,7 @@ const base = {
   AUTH_SECRET: "a".repeat(32),
   ENCRYPTION_KEY: KEY,
   SMTP_HOST: "localhost",
-  SMTP_FROM: "Meetpad <no-reply@localhost>",
+  SMTP_FROM: "MeetPad <no-reply@localhost>",
 };
 
 describe("getEnv", () => {
@@ -257,13 +257,13 @@ describe("parseEnv", () => {
       SMTP_FROM: "Soluma Meet <no-reply@soluma.io>",
       PLATFORM_BASE_DOMAINS: "hosted=meetpad.app,soluma=meet.soluma.io",
       PLATFORM_DEFAULT_OFFER: "soluma",
-      PLATFORM_SENDERS: "hosted=Meetpad",
+      PLATFORM_SENDERS: "hosted=MeetPad",
     });
     expect(env.platform).toEqual({
       domains: { hosted: "meetpad.app", soluma: "meet.soluma.io" },
       defaultOffer: "soluma",
       defaultBaseDomain: "meet.soluma.io",
-      senders: { hosted: '"Meetpad" <no-reply@soluma.io>' },
+      senders: { hosted: '"MeetPad" <no-reply@soluma.io>' },
     });
     // The first offer is the default unless one is named.
     expect(parseEnv({ ...base, PLATFORM_BASE_DOMAINS: "hosted=meetpad.app,soluma=meet.soluma.io" }).platform.defaultOffer).toBe("hosted");
@@ -287,7 +287,7 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...base, PLATFORM_BASE_DOMAINS: offers, PLATFORM_DEFAULT_OFFER: "gold" })).toThrow(/PLATFORM_DEFAULT_OFFER must be one of .*hosted, soluma/);
     expect(() => parseEnv({ ...base, PLATFORM_DEFAULT_OFFER: "hosted" })).toThrow(/PLATFORM_DEFAULT_OFFER needs PLATFORM_BASE_DOMAINS/);
     expect(() => parseEnv({ ...base, PLATFORM_BASE_DOMAINS: offers, PLATFORM_SENDERS: "gold=Gold" })).toThrow(/PLATFORM_SENDERS gold is not an offer/);
-    expect(() => parseEnv({ ...base, PLATFORM_BASE_DOMAINS: offers, PLATFORM_SENDERS: "hosted=Meetpad <nope>" })).toThrow(/PLATFORM_SENDERS hosted: .*not an email address/);
+    expect(() => parseEnv({ ...base, PLATFORM_BASE_DOMAINS: offers, PLATFORM_SENDERS: "hosted=MeetPad <nope>" })).toThrow(/PLATFORM_SENDERS hosted: .*not an email address/);
   });
 
   it("treats empty strings as unset", () => {

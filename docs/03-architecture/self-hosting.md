@@ -1,6 +1,6 @@
 # Self-hosting
 
-How Meetpad is packaged and run by operators: one image, one command, runtime configuration.
+How MeetPad is packaged and run by operators: one image, one command, runtime configuration.
 
 Last updated: 2026-12-07
 
@@ -132,12 +132,12 @@ with a readable error listing missing/invalid values.
 | `PLATFORM_BASE_DOMAIN` | no | unset | With the platform API: a new organization's primary host is `{slug}.` this domain unless the request names one. Hosts outside it count as custom domains. One base domain for every organization; for more, use `PLATFORM_BASE_DOMAINS` instead (not both) |
 | `PLATFORM_BASE_DOMAINS` | no | unset | [Offers](#offers-a-base-domain-and-sender-each): a base domain per offer, `hosted=meetpad.app,soluma=meet.soluma.io`. A new organization's primary host is `{slug}.{its offer's base domain}` unless the request names one; hosts at or under any of them can't be custom domains. Checked at startup (offer names are lower-case letters, digits and dashes; each domain once) |
 | `PLATFORM_DEFAULT_OFFER` | no | the first of `PLATFORM_BASE_DOMAINS` | The offer of an organization created without one, and of organizations that have none (those from before 0.34) |
-| `PLATFORM_SENDERS` | no | unset | An offer's sender for mail through the shared SMTP server, `hosted=Meetpad <hello@meetpad.app>`; a bare name (`hosted=Meetpad`) keeps `SMTP_FROM`'s address. Offers not listed send as `SMTP_FROM` ([email per organization](#email-per-organization)) |
+| `PLATFORM_SENDERS` | no | unset | An offer's sender for mail through the shared SMTP server, `hosted=MeetPad <hello@meetpad.app>`; a bare name (`hosted=MeetPad`) keeps `SMTP_FROM`'s address. Offers not listed send as `SMTP_FROM` ([email per organization](#email-per-organization)) |
 | `DOMAIN_DNS_SERVERS` | no | the system's resolver | With `MULTI_TENANT`: the DNS servers that look up custom domains' TXT records ([custom domains](#custom-domains-and-on-demand-tls)), comma-separated IP addresses with an optional port, e.g. `1.1.1.1,9.9.9.9:53` |
-| `PLATFORM_EVENTS_URL`, `PLATFORM_EVENTS_SECRET` | no | unset | With `MULTI_TENANT`: where Meetpad POSTs organization events (created, suspended, seats changed), signed with the secret (32+ characters) like webhooks |
+| `PLATFORM_EVENTS_URL`, `PLATFORM_EVENTS_SECRET` | no | unset | With `MULTI_TENANT`: where MeetPad POSTs organization events (created, suspended, seats changed), signed with the secret (32+ characters) like webhooks |
 | `POSTGRES_USER`, `POSTGRES_DB` | `docker-compose.yml` only | `meetpad` (in `.env.example`) | Name of the bundled Postgres's user and database. Left out, they are `opencalendar`: an install made before 0.21 keeps its names ([database names](#database-and-volume-names)) |
 | `APP_URL` | yes | `https://cal.example.com` | Public base URL (links, OAuth callbacks, ICS, CSP); runtime, no rebuild. With `MULTI_TENANT`, links in pages, emails, calendar files and API answers use each organization's primary host instead; OAuth callbacks, SAML and the SMS inbound webhook stay on `APP_URL` |
-| `ICAL_UID_DOMAIN` | no | host of `APP_URL` | Domain part of the calendar event UIDs Meetpad writes (`…@cal.example.com`) and recognises its own events by. One per server, whatever the organizations' hosts; set it before you change `APP_URL`'s host, to the old host, so existing events keep matching |
+| `ICAL_UID_DOMAIN` | no | host of `APP_URL` | Domain part of the calendar event UIDs MeetPad writes (`…@cal.example.com`) and recognises its own events by. One per server, whatever the organizations' hosts; set it before you change `APP_URL`'s host, to the old host, so existing events keep matching |
 | `AUTH_SECRET` | yes | 32+ random bytes | Better Auth signing secret; also encrypts stored sign-in OAuth tokens (changing it signs everyone out and those users sign in with Google/Microsoft again) |
 | `ENCRYPTION_KEY` | yes | `openssl rand -base64 32` | AES-256-GCM key for credentials |
 | `ENCRYPTION_KEY_PREVIOUS` | no | | Old key during rotation |
@@ -147,7 +147,7 @@ with a readable error listing missing/invalid values.
 | `SMTP_PORT` | no | `587` | |
 | `SMTP_USER` / `SMTP_PASSWORD` | no | | SMTP auth |
 | `SMTP_SECURE` | no | `false` | `true` for implicit TLS (465) |
-| `SMTP_FROM` | yes* | `Meetpad <no-reply@example.com>` | Sender address. With `MULTI_TENANT`, mail says whose it is: `"Acme Inc. via Meetpad" <no-reply@example.com>`, with the display name of `SMTP_FROM` (else `Meetpad`) after "via" ([email per organization](#email-per-organization)) |
+| `SMTP_FROM` | yes* | `MeetPad <no-reply@example.com>` | Sender address. With `MULTI_TENANT`, mail says whose it is: `"Acme Inc. via MeetPad" <no-reply@example.com>`, with the display name of `SMTP_FROM` (else `MeetPad`) after "via" ([email per organization](#email-per-organization)) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | no | | Google login + Calendar/Meet (provider hidden if unset) |
 | `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` | no | | Microsoft login + Outlook/Teams |
 | `MICROSOFT_TENANT_ID` | no | `common` | Restrict to one tenant |
@@ -162,7 +162,7 @@ with a readable error listing missing/invalid values.
 | `MEETING_SERVER_URL` | no | `http://meet:3000/call/api` | Own meeting server's rooms API (e.g. LiveKit Meet with a rooms API): one room per booking; see [integrations](./integrations.md#own-meeting-server-int-016). Off unless the secret is set too |
 | `MEETING_SERVER_SECRET` | no | 32+ random characters | Sent as `Authorization: Bearer` to the meeting server |
 | `MEETING_SERVER_NAME` | no | `Video call` | The location's name in the event type form, booking pages and emails |
-| `DEFAULT_LOCALE` | no | `en` | Default UI and email language (`en`, `de`) for visitors whose browser asks for none Meetpad has, and for new accounts. An admin can override it under Administration → Users → Sign-ups |
+| `DEFAULT_LOCALE` | no | `en` | Default UI and email language (`en`, `de`) for visitors whose browser asks for none MeetPad has, and for new accounts. An admin can override it under Administration → Users → Sign-ups |
 | `SIGNUP_MODE` | no | `open` | `open`, `invite_only` (new people join only when a team invites their address; they create the account with an email sign-in link, not a password), `disabled`. Doesn't apply to people from the OIDC provider. The default of every organization; an admin can choose otherwise under Settings > Access |
 | `CAPTCHA` | no | `off` | `altcha` adds an invisible, self-hosted proof-of-work check (ALTCHA) to public booking; no third-party service (ADM-007). The default of every organization; an admin can choose otherwise under Settings > Access |
 | `WEBHOOK_ALLOW_PRIVATE` | no | `false` | Allow webhook targets on private, loopback or link-local addresses and plain `http` (e.g. a LAN n8n) |
@@ -176,7 +176,7 @@ with a readable error listing missing/invalid values.
 | `SMS_PROVIDER` | no | `none` | SMS for workflow steps: `none`, `twilio` or `http` (your own gateway) |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` | with `twilio` | | Twilio account; the token also verifies inbound STOP replies at `/api/sms/inbound/twilio` |
 | `TWILIO_FROM` / `TWILIO_MESSAGING_SERVICE_SID` | with `twilio` | `+14155550100` | Sender number in E.164, or a messaging service used instead |
-| `SMS_HTTP_URL` / `SMS_HTTP_TOKEN` | with `http` | `https://sms.example.com/send` | Meetpad POSTs JSON `{to, from, body}` with `Authorization: Bearer <token>` (https in production unless `WEBHOOK_ALLOW_PRIVATE`) |
+| `SMS_HTTP_URL` / `SMS_HTTP_TOKEN` | with `http` | `https://sms.example.com/send` | MeetPad POSTs JSON `{to, from, body}` with `Authorization: Bearer <token>` (https in production unless `WEBHOOK_ALLOW_PRIVATE`) |
 | `SMS_HTTP_FROM` | no | | Sender id or number passed to the gateway as `from` |
 | `SMS_INBOUND_SECRET` | with `http` | 32+ random characters | Bearer secret the gateway sends when it POSTs replies (STOP) to `/api/sms/inbound/http` |
 | `SMS_PER_NUMBER_DAILY` / `SMS_DAILY_LIMIT` | no | `5` / `500` | Most SMS per number per day, and in total per day. With `MULTI_TENANT` both count per organization, and the per-number cap also across all organizations together |
@@ -186,7 +186,7 @@ with a readable error listing missing/invalid values.
 | `PAYMENT_HOLD_MINUTES` | no | `15` | How long an unpaid booking holds its slot before it is released (5–1380) |
 | `STRIPE_API_BASE` | no | | Tests and local mocks only (stripe-mock, the E2E fake): Stripe's API origin. Never set it in production |
 | `DATABASE_POOL_MAX` | no | `20` | Postgres connections per app process; keep replicas × this + worker below `max_connections` |
-| `SOURCE_URL` | no | `https://github.com/soluma-io/meetpad` | Target of the "Source code" link in every page footer (AGPL-3.0 §13). **Point it at your fork if you modify Meetpad** ([below](#modified-builds-agpl)). |
+| `SOURCE_URL` | no | `https://github.com/soluma-io/meetpad` | Target of the "Source code" link in every page footer (AGPL-3.0 §13). **Point it at your fork if you modify MeetPad** ([below](#modified-builds-agpl)). |
 | `PORT` / `HOSTNAME` | no | `3000` / `0.0.0.0` | Standalone server bind |
 
 Not yet available (later milestones): third-party CAPTCHA providers such as Turnstile/hCaptcha.
@@ -198,7 +198,7 @@ frozen into prerendered HTML.
 
 ## Single sign-on (OIDC)
 
-Meetpad can sign people in through one OpenID Connect provider (Keycloak, Authentik,
+MeetPad can sign people in through one OpenID Connect provider (Keycloak, Authentik,
 Zitadel, Authelia and similar), configured with the `OIDC_*` variables above (AUTH-007,
 [ADR-0008](../adr/0008-single-sign-on-generic-oidc.md)).
 
@@ -227,7 +227,7 @@ How it behaves:
   account only when the provider sends `email_verified: true` and the existing account's address
   is verified as well. Otherwise the sign-in is refused with a message; nothing is linked. A
   provider that never sends `email_verified` never joins existing accounts.
-- Signing out ends the Meetpad session only, not the session at the provider.
+- Signing out ends the MeetPad session only, not the session at the provider.
 - **`OIDC_ONLY=true`**: the sign-in and sign-up pages show only the provider's button, and the
   server refuses password sign-in and sign-up, email sign-in links, password resets and changes,
   and Google/Microsoft sign-in. Team invitations tell people to sign in through the provider.
@@ -254,11 +254,11 @@ the provider. Servers pick a change up within a minute. A row for `default` repl
 variables for it; removing the row goes back to them.
 
 - **`--required-org`** (Zitadel): several organizations of one Zitadel instance share the issuer, so
-  a valid token is not enough. With the ID of the organization's Zitadel organization set, Meetpad
+  a valid token is not enough. With the ID of the organization's Zitadel organization set, MeetPad
   asks for the scope `urn:zitadel:iam:user:resourceowner` and refuses a sign-in whose claim
   `urn:zitadel:iam:user:resourceowner:id` (the person's own Zitadel organization, in the ID token
   or from userinfo) is missing or different, before any account is looked up or created. The
-  person sees "This account belongs to another organization". Meetpad also asks for
+  person sees "This account belongs to another organization". MeetPad also asks for
   `urn:zitadel:iam:org:id:{id}`, so Zitadel's login turns them away first. See Zitadel's
   [scopes](https://zitadel.com/docs/apis/openidoauth/scopes) and
   [claims](https://zitadel.com/docs/apis/openidoauth/claims).
@@ -284,12 +284,12 @@ At the identity provider, create a SAML app with the values the provider's sheet
   attribute named `email` (else the NameID is used as the address) and the name as `givenName`
   and `surname`, or `displayName`.
 - **Signing**: sign the response, the assertion, or both, with SHA-256 or stronger. Unsigned
-  responses and SHA-1 are refused. Meetpad's requests are not signed, and assertions must not be
+  responses and SHA-1 are refused. MeetPad's requests are not signed, and assertions must not be
   encrypted. Metadata that asks for signed requests (`WantAuthnRequestsSigned="true"`, as
   Keycloak's realm metadata does) is accepted and stored as `false`: turn the requirement off for
-  Meetpad's client at the provider.
+  MeetPad's client at the provider.
 
-Then paste the provider's metadata XML into Meetpad, or its entity ID, sign-in URL (HTTP-Redirect
+Then paste the provider's metadata XML into MeetPad, or its entity ID, sign-in URL (HTTP-Redirect
 binding) and signing certificate (PEM).
 [Single sign-on with Keycloak and authentik](../06-user-guide/single-sign-on.md) walks through
 both providers, and Google Workspace and Entra ID, click by click.
@@ -297,7 +297,7 @@ both providers, and Google Workspace and Entra ID, click by click.
 How it behaves:
 
 - A response must be signed by the provider's certificate, come from its entity ID, name this
-  provider's entity ID as audience and its ACS URL as recipient, and answer a sign-in Meetpad
+  provider's entity ID as audience and its ACS URL as recipient, and answer a sign-in MeetPad
   started in the last 5 minutes. Sign-ins started at the provider (IdP-initiated) are refused
   unless the provider's **Allow sign-in from the identity provider** is on; they then land on
   **Home**, pass the same checks except the request, and must come without a relay state. Each
@@ -321,7 +321,7 @@ How it behaves:
   While accounts are linked, the provider's entity ID can't change; certificates and the sign-in
   URL can (for a rotation, paste the new metadata or certificate).
 - Removing a provider removes its links; the accounts stay and sign in another way. Sessions
-  already open run out normally. Signing out ends the Meetpad session only (no single logout).
+  already open run out normally. Signing out ends the MeetPad session only (no single logout).
 - **`OIDC_ONLY=true`** refuses SAML too: the variable means the OIDC provider is the only way in,
   and the admin page can't reopen that. Providers can still be prepared.
 - Known limit: like any SAML sign-in posted back across sites, a sign-in can't be bound to the
@@ -334,7 +334,7 @@ How it behaves:
 
 When the identity provider also serves people's calendars over CalDAV (a mail and groupware
 server that is its own OIDC provider, for example), signing in can connect those calendars too,
-without anyone typing a password into Meetpad (INT-017,
+without anyone typing a password into MeetPad (INT-017,
 [ADR-0009](../adr/0009-calendars-from-the-sign-in-provider.md)).
 
 1. Set up single sign-on as above.
@@ -386,9 +386,9 @@ server; connecting a Stripe account per person or team (Stripe Connect) is not a
      still works for the `default` organization; a later release removes it.)
    - Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
      `checkout.session.async_payment_failed`, `checkout.session.expired` and `charge.refunded`.
-   - Any API version works; Meetpad reads only fields that are stable across versions.
+   - Any API version works; MeetPad reads only fields that are stable across versions.
    Copy the endpoint's **signing secret** (`whsec_…`).
-2. **Give Meetpad the keys**, either way:
+2. **Give MeetPad the keys**, either way:
    - `STRIPE_SECRET_KEY` (the secret key `sk_…`, or a restricted key `rk_…` with write access to
      Checkout Sessions and Refunds) and `STRIPE_WEBHOOK_SECRET` in the environment, then restart. Set
      both or neither. They win over keys saved in the app; Settings > Payments then shows that
@@ -461,7 +461,7 @@ there would become the administrator. Both sets of names work; only new deployme
 
 ## Modified builds (AGPL)
 
-Meetpad is AGPL-3.0. If you run a modified build, people who use it over the network are owed
+MeetPad is AGPL-3.0. If you run a modified build, people who use it over the network are owed
 the source of what you run: publish your changes (a public fork is enough) and set `SOURCE_URL` to
 it, so the "Source code" link in every page footer points at your code, not at this repository.
 An unmodified image needs nothing: the default already points here.
@@ -496,7 +496,7 @@ sending IP matters only if you run the SMTP server yourself.
 
 ## Reverse proxy and client IPs
 
-Run Meetpad behind a reverse proxy (Caddy, nginx, Traefik, a load balancer) that **appends** the client address to `X-Forwarded-For`. Per-IP rate limits use the right-most hop that is not in `TRUSTED_PROXIES`, so values a client puts in the header itself are ignored. If the app port is exposed directly to the internet, clients can choose their apparent IP; per-account lockout still applies, but per-IP limits become weak. Set `TRUSTED_PROXIES` to your proxy's address range if it is not on a private network.
+Run MeetPad behind a reverse proxy (Caddy, nginx, Traefik, a load balancer) that **appends** the client address to `X-Forwarded-For`. Per-IP rate limits use the right-most hop that is not in `TRUSTED_PROXIES`, so values a client puts in the header itself are ignored. If the app port is exposed directly to the internet, clients can choose their apparent IP; per-account lockout still applies, but per-IP limits become weak. Set `TRUSTED_PROXIES` to your proxy's address range if it is not on a private network.
 
 ## First run
 
@@ -636,7 +636,7 @@ Nothing changes for a server with one organization, and nothing needs doing.
   organization](#an-identity-provider-per-organization) and [email per
   organization](#email-per-organization)).
 - SAML providers keep their settings. The migration empties the SSO plugin's own organization
-  column, which Meetpad never used.
+  column, which MeetPad never used.
 - Calendar connections (Google, Microsoft, Zoom) keep their redirect URI. A connection someone
   started in the minutes before the upgrade ends with "try again"; connecting again works.
 - New and optional: `SMS_SERVER_DAILY_LIMIT`, a daily cap on SMS for the whole server.
@@ -663,7 +663,7 @@ Nothing changes for a server with one organization, and nothing needs doing.
 
 ### Upgrading from LibreCal
 
-LibreCal is now Meetpad. Releases from 0.12 on are published as `ghcr.io/soluma-io/meetpad`; the
+LibreCal is now MeetPad. Releases from 0.12 on are published as `ghcr.io/soluma-io/meetpad`; the
 old image `ghcr.io/soluma-io/librecal` stays available but gets no new versions. To upgrade a
 LibreCal install, change the image name to `ghcr.io/soluma-io/meetpad` (in `.env` as
 `MEETPAD_IMAGE`, or `image:` in your compose file) and follow the steps above. Nothing else
@@ -673,7 +673,7 @@ fresh `meetpad` clone), set `COMPOSE_PROJECT_NAME` to the old folder's name firs
 
 ### Upgrading to 0.21: the last OpenCalendar and LibreCal names
 
-0.21 gives every remaining name a Meetpad name. Nothing needs to change on your side when you
+0.21 gives every remaining name a MeetPad name. Nothing needs to change on your side when you
 upgrade; the older names keep working as the table below says. Worth doing in your own time:
 
 - **Prometheus:** move dashboards and alerts from `opencalendar_*` to `meetpad_*`. 0.21 publishes
@@ -696,7 +696,7 @@ upgrade; the older names keep working as the table below says. Worth doing in yo
 | Coolify service, URL variable, volume, database | `meetpad`, `SERVICE_URL_MEETPAD`, `meetpad-postgres-data`, `meetpad` | `opencalendar`, `SERVICE_URL_OPENCALENDAR`, `opencalendar-postgres-data`, `opencalendar`: keep the file you deployed |
 | Development database (`docker-compose.dev.yml`) | `meetpad` | `opencal`; keep the older `DATABASE_URL` in `.env` ([setup](../04-development/setup.md)) |
 
-Meetpad never renames or moves a database: there is no data migration. To give an existing
+MeetPad never renames or moves a database: there is no data migration. To give an existing
 install the new names anyway, dump the database, start a new install with the `meetpad` names and
 restore the dump into it ([backups](#backups)). Do not add `POSTGRES_USER=meetpad` to the `.env`
 of an existing install: Postgres only reads it when it creates an empty volume, so the app would
@@ -704,7 +704,7 @@ fail to sign in to the database.
 
 ### Renamed internal names
 
-The project was called OpenCalendar, then LibreCal, now Meetpad. Every name says Meetpad; wherever
+The project was called OpenCalendar, then LibreCal, now MeetPad. Every name says MeetPad; wherever
 outside code, stored data or an earlier version of a running process uses the old name, the old
 name is still accepted or kept. Nothing needs to change on your side when you upgrade.
 
@@ -726,7 +726,7 @@ name is still accepted or kept. Nothing needs to change on your side when you up
 | Prometheus metrics `opencalendar_*` | `meetpad_*` (0.21) | Until 0.24 (both published); later releases publish `meetpad_*` only | Dashboards and alerts had to move to the new names |
 | App secret prefix `lc_app_` | `mp_app_` (0.21) | Yes, verified for good | Apps store their secret |
 | OAuth connect state cookie `oc_oauth` | `meetpad_oauth` (0.21) | Until 0.24; later releases read the new cookie only | A connection started just before the upgrade could finish |
-| Calendar file `PRODID:-//OpenCalendar//EN` | `-//Meetpad//EN` | No | Names the producing software only; event UIDs are unchanged |
+| Calendar file `PRODID:-//OpenCalendar//EN` | `-//MeetPad//EN` | No | Names the producing software only; event UIDs are unchanged |
 | `OPENCALENDAR_IMAGE` | `MEETPAD_IMAGE` | Yes, read when `MEETPAD_IMAGE` is not set | Existing installs' `.env` |
 | Database name and user, Coolify service and volume | `meetpad` for new installs (0.21) | Yes, an install keeps its names ([database and volume names](#database-and-volume-names)) | Existing installs keep their data, secrets and settings |
 | In-process globals (`__opencalDb`, `__ocInstanceSettingsCache`, …), the proxy's `x-opencal-embed` and `x-oc-lang` request headers | `__meetpad*`, `x-meetpad-embed`, `x-meetpad-lang` | No | Internal to one process; never stored or seen outside |
@@ -734,7 +734,7 @@ name is still accepted or kept. Nothing needs to change on your side when you up
 ### Upgrading to 0.11: the organization model
 
 0.11 makes a server one organization with two roles, **Admin** and **Member**, and per-team
-**managers**. Its migrations drop data that has no place in the new model. Meetpad follows the
+**managers**. Its migrations drop data that has no place in the new model. MeetPad follows the
 "no migration paths" rule for this change: nothing is mapped across.
 
 Migration `0028_organization` only adds: the manager flag on team memberships, organization-wide
@@ -778,7 +778,7 @@ The old pages `/settings/webhooks`, `/settings/apps` and `/settings/connect/...`
 
 ## Database roles
 
-Meetpad knows two kinds of database user ([ADR-0023](../adr/0023-many-organizations-in-one-server.md)):
+MeetPad knows two kinds of database user ([ADR-0023](../adr/0023-many-organizations-in-one-server.md)):
 
 - **The owner** owns the tables. It runs migrations and server-wide work (the maintenance job,
   creating organizations). PostgreSQL's row-level security does not apply to a table's owner or to
@@ -857,14 +857,14 @@ session never travels to another organization's host.
 
 ### Offers: a base domain and sender each
 
-One server can sell organizations under more than one name: say hosted Meetpad customers on
+One server can sell organizations under more than one name: say hosted MeetPad customers on
 `{slug}.meetpad.app` and the businesses of a partner's cloud on `{slug}.meet.soluma.io`. Each name
 is an **offer**, with its own base domain and, optionally, its own sender:
 
 ```sh
 PLATFORM_BASE_DOMAINS=hosted=meetpad.app,soluma=meet.soluma.io
 PLATFORM_DEFAULT_OFFER=hosted
-PLATFORM_SENDERS=hosted=Meetpad          # "Acme via Meetpad" <SMTP_FROM's address>
+PLATFORM_SENDERS=hosted=MeetPad          # "Acme via MeetPad" <SMTP_FROM's address>
 ```
 
 - An organization's offer is set when it is created (`offer` in the
@@ -893,7 +893,7 @@ PLATFORM_SENDERS=hosted=Meetpad          # "Acme via Meetpad" <SMTP_FROM's addre
 
 An organization can serve its booking pages on a domain of its own, such as `book.acme.com`
 (ADR-0023, Stage 7). Its administrator adds the domain under **Settings > General > Domains**, and
-Meetpad shows the two DNS records to create at the domain's DNS provider:
+MeetPad shows the two DNS records to create at the domain's DNS provider:
 
 | Name | Type | Value |
 | --- | --- | --- |
@@ -903,7 +903,7 @@ Meetpad shows the two DNS records to create at the domain's DNS provider:
 The TXT record proves the organization controls the domain; the CNAME sends visitors to this
 server. **Verify now** looks the TXT record up at once; an hourly job also verifies a new domain
 once its record shows (for 7 days after it was added). DNS lookups go through the system's
-resolver, or `DOMAIN_DNS_SERVERS`; Meetpad calls no DNS provider's API.
+resolver, or `DOMAIN_DNS_SERVERS`; MeetPad calls no DNS provider's API.
 
 Once verified, the domain serves the organization's booking pages, team pages, forms, booking
 links and embeds. The administrator can make it the **primary domain**: links in emails, calendar
@@ -927,9 +927,9 @@ apps keep the addresses they were registered with.
 
 **Certificates.** A custom domain needs a TLS certificate before anyone can open it, and the
 server can't know the domains in advance. Let the reverse proxy get them on demand, and let it ask
-Meetpad first: `GET /api/platform/v1/domains/allowed?domain={host}` answers `200` for an
+MeetPad first: `GET /api/platform/v1/domains/allowed?domain={host}` answers `200` for an
 organization's subdomain or verified custom domain (while the organization is active) and `404`
-for anything else, so nobody can make your proxy request certificates for names Meetpad doesn't
+for anything else, so nobody can make your proxy request certificates for names MeetPad doesn't
 serve. It needs no token, answers only on a host no organization has (call the app directly, not
 through a public name), is cached per process and limited to 300 questions a minute per client.
 
@@ -972,16 +972,16 @@ added by hand for each.
 ### Email per organization
 
 Every organization's mail goes out through the `SMTP_*` server from the `SMTP_FROM` address, named
-after the organization: `"Acme Inc. via Meetpad" <no-reply@example.com>`. A workflow step's own
-sender name gets the same suffix (`"Acme Support via Meetpad"`), so no organization can send under a
+after the organization: `"Acme Inc. via MeetPad" <no-reply@example.com>`. A workflow step's own
+sender name gets the same suffix (`"Acme Support via MeetPad"`), so no organization can send under a
 bare name of its choosing from the server's address. One exception: an organization whose name is
 the sender name's own brand (organization "Soluma" with `SMTP_FROM` `Soluma Meet <...>`: the same
 name or its first whole words, any case) sends as `SMTP_FROM` itself, with no "via". Each email carries its organization's
 branding (Settings > Branding) and links to its primary host.
 
 With [offers](#offers-a-base-domain-and-sender-each), an offer listed in `PLATFORM_SENDERS` sends
-from its own sender instead of `SMTP_FROM`, by the same rules: `PLATFORM_SENDERS=hosted=Meetpad
-<hello@meetpad.app>` makes `"Acme via Meetpad" <hello@meetpad.app>`. The address needs the mail
+from its own sender instead of `SMTP_FROM`, by the same rules: `PLATFORM_SENDERS=hosted=MeetPad
+<hello@meetpad.app>` makes `"Acme via MeetPad" <hello@meetpad.app>`. The address needs the mail
 records (SPF, DKIM) your SMTP server needs to send for it.
 
 An organization can send through an SMTP server of its own instead, from its own address. Its
@@ -1096,7 +1096,7 @@ docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTG
   `X-Accel-Buffering: no` header, per Next.js self-hosting guide).
 - OAuth callbacks (`/api/integrations/*/callback`, `/api/auth/*`) must be reachable by the
   user's browser; nothing needs inbound traffic from third-party servers. With `MULTI_TENANT`,
-  route `APP_URL`'s host to Meetpad too, even when it is no organization's: the calendar
+  route `APP_URL`'s host to MeetPad too, even when it is no organization's: the calendar
   callback answers there and sends the browser on to the organization's host. For custom
   domains, see [custom domains and on-demand TLS](#custom-domains-and-on-demand-tls).
 

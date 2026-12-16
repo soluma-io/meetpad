@@ -28,7 +28,7 @@ describe("signed action links", () => {
     return createHmac("sha256", key).update(`${i.subject}|${i.action}|${i.expiresAt}`).digest("base64url");
   };
 
-  it("signs with the Meetpad label and still verifies links signed before the rename", () => {
+  it("signs with the MeetPad label and still verifies links signed before the rename", () => {
     const old = legacySignature(SECRET, input);
     expect(signAction(SECRET, input)).not.toBe(old);
     expect(verifyAction(SECRET, input, old, 1_000)).toBe(true);

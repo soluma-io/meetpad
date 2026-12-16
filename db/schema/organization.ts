@@ -42,7 +42,7 @@ export const organization = pgTable(
      */
     status: text("status").notNull().default("active"),
     statusChangedAt: timestamp("status_changed_at", { withTimezone: true }),
-    /** The control plane's name for the plan; Meetpad only stores it. */
+    /** The control plane's name for the plan; MeetPad only stores it. */
     plan: text("plan"),
     /** Limits from the plan (lib/entitlements.ts). Null: no limit. */
     seatLimit: integer("seat_limit"),

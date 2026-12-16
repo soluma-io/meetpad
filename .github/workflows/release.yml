@@ -155,7 +155,7 @@ jobs:
           flag="--latest"; if [ "$PRERELEASE" = "true" ]; then flag="--prerelease"; fi
           # A maintainer may have published the release by hand already: then only refresh it.
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Meetpad $GITHUB_REF_NAME" --notes-file release-notes.md "$flag"
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "MeetPad $GITHUB_REF_NAME" --notes-file release-notes.md "$flag"
           else
-            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Meetpad $GITHUB_REF_NAME" --notes-file release-notes.md "$flag"
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "MeetPad $GITHUB_REF_NAME" --notes-file release-notes.md "$flag"
           fi

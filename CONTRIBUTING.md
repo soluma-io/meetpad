@@ -1,4 +1,4 @@
-# Contributing to Meetpad
+# Contributing to MeetPad
 
 Thanks for helping! This guide gets you from clone to pull request.
 
@@ -33,7 +33,7 @@ everything, for a dependency upgrade or a change to shared code.
 
 ## Licensing
 
-Meetpad is licensed under the [AGPL-3.0](LICENSE). By contributing, you agree that your contributions are licensed under the same terms.
+MeetPad is licensed under the [AGPL-3.0](LICENSE). By contributing, you agree that your contributions are licensed under the same terms.
 
 ## Code of conduct
 

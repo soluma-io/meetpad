@@ -3,12 +3,12 @@
   "landing": {
     "deleted": "Your account and its data were deleted.",
     "headline": "Scheduling you can host yourself",
-    "body": "Meetpad is open-source scheduling with everything Cal.com does for scheduling, with no team or paid restrictions. Share a link, let people book time with you, and keep your data on your own server.",
+    "body": "MeetPad is open-source scheduling with everything Cal.com does for scheduling, with no team or paid restrictions. Share a link, let people book time with you, and keep your data on your own server.",
     "getStarted": "Get started",
     "signIn": "Sign in"
   },
   "about": {
-    "source": "{appName} runs on Meetpad, free software based on OpenCalendar and licensed under the GNU Affero General Public License v3.0. You can get the source code of the software running this service at <link>{url}</link>."
+    "source": "{appName} runs on MeetPad, free software based on OpenCalendar and licensed under the GNU Affero General Public License v3.0. You can get the source code of the software running this service at <link>{url}</link>."
   },
   "embedPreview": { "invalid": "This preview link is not valid." },
   "profile": {

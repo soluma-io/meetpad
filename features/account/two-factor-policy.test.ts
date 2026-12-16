@@ -14,22 +14,22 @@ describe("needsTwoFactorSetup", () => {
 });
 
 describe("manualKey", () => {
-  const uri = "otpauth://totp/Meetpad:ada%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Meetpad&digits=6&period=30";
+  const uri = "otpauth://totp/MeetPad:ada%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=MeetPad&digits=6&period=30";
 
   it("reads the secret from the authenticator URI, in groups of four", () => {
     expect(manualKey(uri)).toBe("JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP");
   });
 
   it("is empty for a URI without a secret", () => {
-    expect(manualKey("otpauth://totp/Meetpad:ada?issuer=Meetpad")).toBe("");
+    expect(manualKey("otpauth://totp/MeetPad:ada?issuer=MeetPad")).toBe("");
     expect(manualKey("not a uri")).toBe("");
   });
 });
 
 describe("backupCodesText", () => {
   it("puts one code per line under a heading, for copying or saving as a file", () => {
-    expect(backupCodesText("Meetpad backup codes for ada@example.com", ["aaaaa-bbbbb", "ccccc-ddddd"])).toBe(
-      "Meetpad backup codes for ada@example.com\n\naaaaa-bbbbb\nccccc-ddddd\n",
+    expect(backupCodesText("MeetPad backup codes for ada@example.com", ["aaaaa-bbbbb", "ccccc-ddddd"])).toBe(
+      "MeetPad backup codes for ada@example.com\n\naaaaa-bbbbb\nccccc-ddddd\n",
     );
   });
 });

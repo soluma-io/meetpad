@@ -1,6 +1,6 @@
 # Feature Matrix
 
-Feature-by-feature comparison of Cal.com Cloud, Cal.diy, Calendly and the Meetpad milestone that targets each feature.
+Feature-by-feature comparison of Cal.com Cloud, Cal.diy, Calendly and the MeetPad milestone that targets each feature.
 
 Last updated: 2026-09-28
 
@@ -20,7 +20,7 @@ Related: [Cal.com analysis](./calcom.md) Â· [Calendly analysis](./calendly.md) Â
 - `Partial`: a limited form of the feature.
 - `?`: unknown or **[unverified]**.
 
-**Meetpad target**
+**MeetPad target**
 
 | Value | Meaning |
 |---|---|
@@ -41,7 +41,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### Event types
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | One-on-one event types | Yes | Yes | Free (1) / Standard (unlimited) | M1 |
 | Duration, title, slug, description | Yes | Yes | Yes | M1 |
@@ -65,7 +65,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### Availability
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | Multiple named schedules with timezone | Yes | Yes | Yes | M1 |
 | Multiple ranges per day | Yes | Yes | Yes | M1 |
@@ -80,7 +80,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### Booking
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | Public booking page with timezone detection | Yes | Yes | Yes | M1 |
 | Profile landing page listing event types | Yes | Yes | Yes | M1 |
@@ -98,7 +98,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### Calendars
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | Google Calendar | Yes | Yes | Yes | M2 |
 | Microsoft 365 / Outlook.com | Yes | Yes | Yes | M2 |
@@ -113,7 +113,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### Conferencing and locations
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | Google Meet | Yes | Yes | Yes | M2 |
 | Microsoft Teams | Yes | Yes | Yes | M2 |
@@ -125,7 +125,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### Notifications and workflows
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | Confirmation emails with ICS | Yes | Yes | Yes | M1 |
 | Cancel / reschedule emails | Yes | Yes | Yes | M1 |
@@ -138,7 +138,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### Teams
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | Teams and memberships | Teams | No | Teams | M4 |
 | Roles (member / admin / owner) | Teams | No | Teams | M4 |
@@ -152,7 +152,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### Routing
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | Native routing forms | Teams | No | Teams | M4 |
 | Route to event type / URL / message | Teams | No | Teams | M4 |
@@ -162,7 +162,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### Payments
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | Stripe paid events | Yes | Yes | Standard | M5 |
 | No-show fee | Yes | Yes | ? | Post-1.0 |
@@ -171,7 +171,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### Embeds
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | Inline embed | Yes | Yes | Yes | M3 |
 | Popup embed | Yes | Yes | Yes | M3 |
@@ -182,7 +182,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### API and webhooks
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | Webhooks with HMAC signature | Yes | Yes | Standard | M3 |
 | Webhook SSRF protection | Yes | ? | ? | M3 |
@@ -196,7 +196,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### Analytics
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | Insights dashboard (created / completed / cancelled / no-show) | Teams | No | Teams | M5 |
 | Routing insights | Teams | No | Teams | Post-1.0 |
@@ -205,7 +205,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### Admin and security
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | Instance admin panel | Yes (self-host) | Yes | N/A | M6 |
 | OIDC / SAML SSO | Orgs | No | Enterprise | M6 |
@@ -219,7 +219,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### i18n and branding
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | UI localization | Yes (44 locales) | Yes | Partial | M5 (en, tr) |
 | Event type auto-translation | Orgs | No | No | Post-1.0 |
@@ -229,7 +229,7 @@ M0 (Foundation: DB, auth, app shell, CI) is infrastructure only and has no user-
 
 ### AI
 
-| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | Meetpad target |
+| Feature | Cal.com (cloud) | Cal.diy (OSS) | Calendly | MeetPad target |
 |---|---|---|---|---|
 | Meeting notetaker (recording, transcript, recap) | ? | No | Standard Plus | Post-1.0 |
 | Email scheduling assistant (Callie-style) | No | No | Standard Plus (beta) | Post-1.0 |
@@ -242,7 +242,7 @@ Sources for competitor values: [Cal.com analysis](./calcom.md) and [Calendly ana
 
 ## Differentiators
 
-What Meetpad offers that neither Cal.com nor Calendly does:
+What MeetPad offers that neither Cal.com nor Calendly does:
 
 1. **Explainable availability.** The engine records why each candidate slot was dropped (outside working hours, busy on a named calendar, buffer, limit reached, minimum notice, OOO). Hosts see this in a "why is this slot unavailable" view, which addresses the recurring "my availability disappeared" support case ([Cal.com display issues](https://cal.com/help/event-types/display-issues.md)).
 2. **No license key, ever.** There is no EE folder and no feature flags tied to payment, so the APIs and login cannot break because a key expired ([Cal.com #24856](https://github.com/calcom/cal.com/issues/24856)).

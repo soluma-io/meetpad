@@ -14,7 +14,7 @@ import { parseLayout } from "./booking-link";
 export const EMBED_SOURCE = "meetpad";
 /** The source of frames whose URL has no `embedSource=meetpad` (pages written before the rename). */
 export const LEGACY_EMBED_SOURCE = "opencalendar";
-/** The query parameter that asks the frame for the Meetpad source. */
+/** The query parameter that asks the frame for the MeetPad source. */
 export const EMBED_SOURCE_PARAM = "embedSource";
 export type EmbedSource = typeof EMBED_SOURCE | typeof LEGACY_EMBED_SOURCE;
 export const EMBED_VERSION = 1;

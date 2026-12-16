@@ -29,7 +29,7 @@ vi.mock("@/lib/env", async (importOriginal) => {
     AUTH_SECRET: "test-secret-test-secret-test-secret-00",
     ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
     SMTP_HOST: "localhost",
-    SMTP_FROM: "Meetpad <no-reply@meet.test>",
+    SMTP_FROM: "MeetPad <no-reply@meet.test>",
     ZOOM_CLIENT_ID: "zoom-client",
     ZOOM_CLIENT_SECRET: "zoom-secret",
   });

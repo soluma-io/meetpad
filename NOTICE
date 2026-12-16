@@ -1,16 +1,16 @@
-Meetpad
+MeetPad
 https://github.com/soluma-io/meetpad
 
 Based on OpenCalendar by Kudret Yılmaz, changed by Soluma, 2026-12-04.
 
 OpenCalendar: https://github.com/kudretyilmazz/opencalendar
 
-Meetpad is a modified version of OpenCalendar. The changes, made by Soluma and
+MeetPad is a modified version of OpenCalendar. The changes, made by Soluma and
 dated 2026-12-04 for this notice, are the public rename (first to LibreCal, and
-on 2026-12-07 to Meetpad) and the work listed in CHANGELOG.md from 0.1.0 on.
+on 2026-12-07 to MeetPad) and the work listed in CHANGELOG.md from 0.1.0 on.
 The git history records every change in detail.
 
-Both OpenCalendar and Meetpad are licensed under the GNU Affero General Public
+Both OpenCalendar and MeetPad are licensed under the GNU Affero General Public
 License, version 3 (AGPL-3.0-only); see LICENSE. Original copyright and license
 notices are kept. If you run a modified version as a network service, you must
 offer its source code to its users (AGPL-3.0, section 13).

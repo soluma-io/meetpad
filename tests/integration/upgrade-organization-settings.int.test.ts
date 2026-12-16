@@ -7,7 +7,7 @@ import { DEFAULT_MIGRATIONS_FOLDER, runMigrations } from "@/db/migrate";
 import { createCipher } from "@/lib/crypto/encryption";
 
 /**
- * NFR-013 for 0.30 (ADR-0023, Stage 3): a database written by Meetpad 0.29 (migrations up to 0039)
+ * NFR-013 for 0.30 (ADR-0023, Stage 3): a database written by MeetPad 0.29 (migrations up to 0039)
  * upgrades without a manual step. The settings row becomes the `default` organization's
  * `organization_settings` row with every value kept, the payment account keeps its sealed keys
  * (which still open, now through the organization's cipher), and nothing else changes.

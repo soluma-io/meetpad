@@ -19,7 +19,7 @@
     "live": "Live",
     "source": "Schlüssel",
     "fromEnv": "In der Serverumgebung festgelegt (STRIPE_SECRET_KEY)",
-    "fromEnvHint": "Ändern oder entfernen Sie sie in der Umgebung des Servers und starten Sie Meetpad dann neu.",
+    "fromEnvHint": "Ändern oder entfernen Sie sie in der Umgebung des Servers und starten Sie MeetPad dann neu.",
     "savedHere": "Hier gespeichert. Nur die letzten Zeichen werden angezeigt.",
     "connect": "Stripe verbinden",
     "changeKeys": "Schlüssel ändern",
@@ -38,7 +38,7 @@
     "copy": "Kopieren",
     "copied": "Endpunkt-URL kopiert",
     "events": "Auszuwählende Ereignisse",
-    "formerEndpoint": "Geändert in Meetpad 0.30. Ein Endpunkt, den Sie vorher in Stripe angelegt haben, funktioniert vorerst weiter; ändern Sie seine URL auf diese."
+    "formerEndpoint": "Geändert in MeetPad 0.30. Ein Endpunkt, den Sie vorher in Stripe angelegt haben, funktioniert vorerst weiter; ändern Sie seine URL auf diese."
   },
   "keys": {
     "title": "Stripe verbinden",

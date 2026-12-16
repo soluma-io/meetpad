@@ -12,7 +12,7 @@ import { type IntegrationDeps, withCredential } from "./credentials";
 /**
  * External busy times for slot computation (AVL-006/007):
  * cache per calendar + window, short TTLs, parallel fetch with a timeout, stale cache on
- * failure, and fail closed (whole window busy) when nothing is known. Events Meetpad
+ * failure, and fail closed (whole window busy) when nothing is known. Events MeetPad
  * created itself are ignored because the bookings already count.
  */
 

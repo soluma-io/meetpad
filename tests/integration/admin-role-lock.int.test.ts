@@ -15,7 +15,7 @@ async function free(key: string): Promise<boolean> {
 }
 
 describe("the admin role lock", () => {
-  it("takes the Meetpad key only (the key before 0.21 was dropped after 0.24)", async () => {
+  it("takes the MeetPad key only (the key before 0.21 was dropped after 0.24)", async () => {
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));
     let taken!: () => void;

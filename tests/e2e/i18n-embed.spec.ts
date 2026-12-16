@@ -16,7 +16,7 @@ test("a German host sees the embed sheet, each embed tab and the email embed in 
   );
   expect(id).toBeTruthy();
   await makeGerman(email);
-  const fixtures = ["Erstgespräch", "erstgespraech", "Gerda Gastgeber", email, username, "localhost", "meetpad", "Meetpad", "https://", "async", "embed.js"];
+  const fixtures = ["Erstgespräch", "erstgespraech", "Gerda Gastgeber", email, username, "localhost", "meetpad", "MeetPad", "https://", "async", "embed.js"];
   const namespaces = ["embed", "eventTypes", "shell", "ui", "common"] as const;
   const sheet = page.locator('[data-shell="sheet"]');
 

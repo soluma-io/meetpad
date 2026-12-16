@@ -3,12 +3,12 @@
   "landing": {
     "deleted": "Ihr Konto und Ihre Daten wurden gelöscht.",
     "headline": "Terminplanung, die Sie selbst hosten können",
-    "body": "Meetpad ist eine Open-Source-Terminplanung mit allem, was Cal.com für die Terminplanung bietet, ohne Team- oder Bezahlbeschränkungen. Teilen Sie einen Link, lassen Sie andere Termine bei Ihnen buchen und behalten Sie Ihre Daten auf Ihrem eigenen Server.",
+    "body": "MeetPad ist eine Open-Source-Terminplanung mit allem, was Cal.com für die Terminplanung bietet, ohne Team- oder Bezahlbeschränkungen. Teilen Sie einen Link, lassen Sie andere Termine bei Ihnen buchen und behalten Sie Ihre Daten auf Ihrem eigenen Server.",
     "getStarted": "Loslegen",
     "signIn": "Anmelden"
   },
   "about": {
-    "source": "{appName} läuft auf Meetpad, freier Software auf Basis von OpenCalendar, die unter der GNU Affero General Public License v3.0 steht. Den Quellcode der Software, die diesen Dienst betreibt, erhalten Sie unter <link>{url}</link>."
+    "source": "{appName} läuft auf MeetPad, freier Software auf Basis von OpenCalendar, die unter der GNU Affero General Public License v3.0 steht. Den Quellcode der Software, die diesen Dienst betreibt, erhalten Sie unter <link>{url}</link>."
   },
   "embedPreview": { "invalid": "Dieser Vorschaulink ist ungültig." },
   "profile": {

@@ -1,6 +1,6 @@
 # Local Development Setup
 
-How to run Meetpad on your machine for development.
+How to run MeetPad on your machine for development.
 
 Last updated: 2026-09-28
 

@@ -10,7 +10,7 @@
   "start": {
     "button": "Sign in as {name}",
     "title": "Sign in as {name}",
-    "description": "You see Meetpad as {name} does, for up to an hour. They allowed this in their settings and can see each time you do it.",
+    "description": "You see MeetPad as {name} does, for up to an hour. They allowed this in their settings and can see each time you do it.",
     "modeLabel": "Access",
     "modeRead": "View only",
     "modeWrite": "Allow changes",
@@ -23,7 +23,7 @@
   },
   "consent": {
     "title": "Let admins sign in as you to help",
-    "description": "An administrator can see Meetpad as you do to help with a problem. Each time is recorded and listed below. They can never change your password, two-factor sign-in or sessions.",
+    "description": "An administrator can see MeetPad as you do to help with a problem. Each time is recorded and listed below. They can never change your password, two-factor sign-in or sessions.",
     "label": "Admin access",
     "none": "Off",
     "read": "View only",

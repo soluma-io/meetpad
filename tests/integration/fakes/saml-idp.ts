@@ -4,7 +4,7 @@ import { SamlLib } from "samlify";
 import { selfSignedCertificate, type TestKeyPair } from "./x509";
 
 /**
- * A SAML 2.0 identity provider for tests, in process: it reads the AuthnRequest Meetpad redirects
+ * A SAML 2.0 identity provider for tests, in process: it reads the AuthnRequest MeetPad redirects
  * to, and writes the Response a browser would post back, signed (or not) as a test needs.
  */
 
@@ -16,7 +16,7 @@ export type SamlPerson = { nameId: string; email?: string; name?: string };
 export type ResponseOptions = {
   /** Which element carries the signature; "none" sends it unsigned. */
   sign?: "assertion" | "response" | "both" | "none";
-  /** Sign with another key than the one Meetpad trusts. */
+  /** Sign with another key than the one MeetPad trusts. */
   keys?: TestKeyPair;
   audience?: string;
   recipient?: string;
@@ -33,7 +33,7 @@ const certBody = (pem: string) => pem.replace(/-----(BEGIN|END) CERTIFICATE-----
 const samlId = () => `_${randomBytes(16).toString("hex")}`;
 
 export function createTestIdp(entityId = "https://idp.example.test/metadata", ssoUrl = "https://idp.example.test/sso") {
-  const keys = selfSignedCertificate("Meetpad Test IdP");
+  const keys = selfSignedCertificate("MeetPad Test IdP");
 
   const metadataXml = `<?xml version="1.0"?>
 <md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" entityID="${entityId}">
@@ -44,7 +44,7 @@ export function createTestIdp(entityId = "https://idp.example.test/metadata", ss
   </md:IDPSSODescriptor>
 </md:EntityDescriptor>`;
 
-  /** The AuthnRequest's ID and the RelayState from the redirect Meetpad sent the browser to. */
+  /** The AuthnRequest's ID and the RelayState from the redirect MeetPad sent the browser to. */
   function readRequest(url: string): { id: string; relayState: string | null; issuer: string | null; acsUrl: string | null } {
     const parsed = new URL(url);
     const encoded = parsed.searchParams.get("SAMLRequest");

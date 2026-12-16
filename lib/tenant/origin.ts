@@ -29,7 +29,7 @@ export async function organizationSignInUrl(organizationId?: string, appUrl: str
 }
 
 /**
- * The base of every link Meetpad builds for the current organization (`runAsTenant`'s, or the
+ * The base of every link MeetPad builds for the current organization (`runAsTenant`'s, or the
  * request's): its primary origin, so an email a job sends, an ICS file or a webhook payload
  * points at the organization's own host. Use this instead of APP_URL for links; APP_URL is the
  * server's own address (and the one organization's, on a server with one). Jobs pass their own

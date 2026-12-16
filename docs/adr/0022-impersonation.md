@@ -21,7 +21,7 @@ own screens. Doing it by sharing a password or a screen is worse than a supporte
 Impersonation is also one of the most abusable admin powers: it reads private bookings and can act in
 the member's name. Constraints:
 
-- Meetpad has its own roles (ADR-0019) and doesn't enable Better Auth's admin plugin, whose
+- MeetPad has its own roles (ADR-0019) and doesn't enable Better Auth's admin plugin, whose
   impersonation lets any admin act fully as anyone.
 - Authorization lives on the server: every page, Server Action and route handler reads the session
   through `lib/auth/session.ts` (ADR-0004). Nothing that the browser can drop (a cookie, a header it

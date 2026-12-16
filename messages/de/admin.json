@@ -21,15 +21,15 @@
     "descriptionHint": "Für Suchmaschinen und Link-Vorschauen. Leer lassen für den Standardtext.",
     "creditsTitle": "Hinweise",
     "creditsDescription": "Was die Fußzeile der Buchungs-, Anmelde- und Dashboard-Seiten sagt.",
-    "hidePoweredByTitle": "„Bereitgestellt von Meetpad“ ausblenden",
+    "hidePoweredByTitle": "„Bereitgestellt von MeetPad“ ausblenden",
     "hidePoweredByDescription": "Entfernt den Herkunftshinweis aus der Fußzeile.",
     "hideSourceTitle": "Link zum Quellcode ausblenden",
     "hideSourceDescription": "Die Fußzeile verweist stattdessen auf eine Info-Seite, die immer den Quellcode anbietet.",
-    "licenseNotice": "Wenn dieser Server eine veränderte Version von Meetpad betreibt, verlangt die AGPL-3.0 (Abschnitt 13), dass Sie allen Nutzern den Quellcode anbieten. Der Link bleibt unter <about>/about</about> erreichbar; stellen Sie sicher, dass SOURCE_URL auf Ihren Fork zeigt (derzeit {sourceUrl})."
+    "licenseNotice": "Wenn dieser Server eine veränderte Version von MeetPad betreibt, verlangt die AGPL-3.0 (Abschnitt 13), dass Sie allen Nutzern den Quellcode anbieten. Der Link bleibt unter <about>/about</about> erreichbar; stellen Sie sicher, dass SOURCE_URL auf Ihren Fork zeigt (derzeit {sourceUrl})."
   },
   "assets": {
     "title": "Logos und Symbole",
-    "description": "Lassen Sie eines auf dem Standard, um das von Meetpad zu verwenden. Das Logo wird in Kopfzeilen auf 30 mal 128 px eingepasst: Schneiden Sie es knapp zu. Das dunkle Logo ist optional; das Symbol für den Home-Bildschirm ist ein PNG mit 180 mal 180 px.",
+    "description": "Lassen Sie eines auf dem Standard, um das von MeetPad zu verwenden. Das Logo wird in Kopfzeilen auf 30 mal 128 px eingepasst: Schneiden Sie es knapp zu. Das dunkle Logo ist optional; das Symbol für den Home-Bildschirm ist ein PNG mit 180 mal 180 px.",
     "default": "Standard",
     "upload": "Hochladen",
     "useDefault": "Standard verwenden",
@@ -139,7 +139,7 @@
   },
   "platform": {
     "defaultLanguage": "Standardsprache",
-    "defaultLanguageHint": "Wird für Besucher verwendet, deren Browser eine Sprache anfordert, die Meetpad nicht hat, und für neue Konten.",
+    "defaultLanguageHint": "Wird für Besucher verwendet, deren Browser eine Sprache anfordert, die MeetPad nicht hat, und für neue Konten.",
     "serverDefault": "Standard des Servers ({language})"
   },
   "signups": {

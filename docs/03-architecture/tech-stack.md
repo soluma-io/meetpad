@@ -1,6 +1,6 @@
 # Tech stack
 
-The libraries and tools Meetpad is built on, why each was chosen, and what else was considered.
+The libraries and tools MeetPad is built on, why each was chosen, and what else was considered.
 
 Last updated: 2026-09-28
 

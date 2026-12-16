@@ -29,7 +29,7 @@ test("members can't reach single sign-on", async ({ browser }) => {
   await expect(member).toHaveURL(/\/home$/);
 });
 
-test("an admin adds an identity provider and copies Meetpad's values first", async ({ browser }) => {
+test("an admin adds an identity provider and copies MeetPad's values first", async ({ browser }) => {
   admin = await freshPage(browser);
   await signUpAs(admin, "admin", "Ada Admin", "sso-admin");
   await admin.goto(SSO_PAGE);

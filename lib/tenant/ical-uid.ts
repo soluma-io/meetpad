@@ -3,7 +3,7 @@ import type { Env } from "@/lib/env";
 type UidEnv = Pick<Env, "APP_URL"> & Partial<Pick<Env, "ICAL_UID_DOMAIN">>;
 
 /**
- * The domain of the iCalendar UIDs Meetpad writes (`{booking.icalUid}@{domain}`) and recognises
+ * The domain of the iCalendar UIDs MeetPad writes (`{booking.icalUid}@{domain}`) and recognises
  * in the calendars it reads (ADR-0023). A UID is an identifier, not a link: it is the server's,
  * the same for every organization and when an organization's hosts change, so a calendar never
  * gets a second copy of an event. `ICAL_UID_DOMAIN`, else APP_URL's host.

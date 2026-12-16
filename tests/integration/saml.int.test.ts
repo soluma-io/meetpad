@@ -40,7 +40,7 @@ const outcome = (res: Response) => {
 const startSignIn = (auth: Auth, body: Record<string, unknown>) =>
   auth.handler(authRequest("/sign-in/sso", { providerType: "saml", callbackURL: "/dashboard", errorCallbackURL: "/login", ...body }));
 
-/** What the identity provider's page makes the browser post: a cross-site form, without Meetpad's cookies. */
+/** What the identity provider's page makes the browser post: a cross-site form, without MeetPad's cookies. */
 const postToAcs = (auth: Auth, samlResponse: string, relayState: string | null, id = providerId) =>
   auth.handler(
     new Request(`${APP_URL}/api/auth/sso/saml2/sp/acs/${id}`, {

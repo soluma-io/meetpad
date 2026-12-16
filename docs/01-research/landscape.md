@@ -1,6 +1,6 @@
 # Open-Source Scheduling Landscape
 
-The self-hostable alternatives to Calendly and Cal.com as of 2026, where they fall short, and where Meetpad fits.
+The self-hostable alternatives to Calendly and Cal.com as of 2026, where they fall short, and where MeetPad fits.
 
 Last updated: 2026-09-28
 
@@ -54,7 +54,7 @@ Secondary gaps that users mention repeatedly:
 
 ## 4. Positioning statement
 
-> **Meetpad is a production-grade, fully open-source (AGPLv3) scheduling platform that puts team scheduling in the core: round robin, collective events, routing forms and workflows, with no license key and no paid tier holding back features. It self-hosts as one container plus Postgres, is configured entirely at runtime, and explains its availability: for any empty slot it can tell you exactly why.**
+> **MeetPad is a production-grade, fully open-source (AGPLv3) scheduling platform that puts team scheduling in the core: round robin, collective events, routing forms and workflows, with no license key and no paid tier holding back features. It self-hosts as one container plus Postgres, is configured entirely at runtime, and explains its availability: for any empty slot it can tell you exactly why.**
 
 For whom:
 

@@ -26,7 +26,7 @@ test("full width: sidebar 256 with a 48 px head and the picture, flat 28 px plac
   // Inside Settings the sidebar becomes the Settings nav, with the way back at its top and no foot.
   await page.goto("/settings/preferences");
   await expect(panel.locator("[data-shell=nav]")).toHaveAttribute("data-nav", "settings");
-  await expect(panel.getByRole("link", { name: "Back to Meetpad" })).toHaveAttribute("href", "/home");
+  await expect(panel.getByRole("link", { name: "Back to MeetPad" })).toHaveAttribute("href", "/home");
   await expect(panel.getByRole("link", { name: "Preferences" })).toHaveAttribute("aria-current", "page");
   await expect(panel.locator("[data-shell=panel-foot]")).toHaveCount(0);
   expect(await page.evaluate(() => getComputedStyle(document.body).fontSize)).toBe("13px");

@@ -468,7 +468,7 @@
     "verifyEmailHint": "Bookers enter a code sent to their address before the booking is made.",
     "calendarEvent": "Calendar event",
     "hideCalendarNotes": "Leave the booker’s notes and answers out",
-    "hideCalendarNotesHint": "Calendar events and their invitations show only the time and place; the notes stay in Meetpad and in the emails."
+    "hideCalendarNotesHint": "Calendar events and their invitations show only the time and place; the notes stay in MeetPad and in the emails."
   },
   "appearance": {
     "layouts": "Layouts",

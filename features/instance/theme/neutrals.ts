@@ -4,7 +4,7 @@ import { contrastRatio, HEX_COLOR, mix, readableShade, TEXT_CONTRAST } from "./c
 export type Scheme = "light" | "dark";
 export const SCHEMES = ["light", "dark"] as const satisfies readonly Scheme[];
 
-/** shadcn/ui's base colors. "slate" is the built-in Meetpad look. */
+/** shadcn/ui's base colors. "slate" is the built-in MeetPad look. */
 export const NEUTRAL_BASES = ["slate", "gray", "zinc", "neutral", "stone"] as const satisfies readonly NeutralBase[];
 
 /** The neutral tokens of one scheme: the page, cards (also menus and dialogs), the sidebar, muted areas, lines and text. */

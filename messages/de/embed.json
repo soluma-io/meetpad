@@ -22,7 +22,7 @@
     "copy": "Code kopieren",
     "format": { "html": "HTML", "iframe": "iframe", "link": "Link" },
     "hint": {
-      "html": "Fügen Sie dies dort ein, wo die Buchungsseite erscheinen soll. Es lädt das Meetpad-Skript.",
+      "html": "Fügen Sie dies dort ein, wo die Buchungsseite erscheinen soll. Es lädt das MeetPad-Skript.",
       "iframe": "Ein einfacher iframe für Websites, die keine Skripte erlauben. Seine Höhe folgt der Seite nicht.",
       "link": "Ein direkter Link für Plattformen, die weder Skripte noch iframes erlauben."
     }

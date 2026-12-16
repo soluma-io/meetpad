@@ -6,7 +6,7 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { DEFAULT_MIGRATIONS_FOLDER, runMigrations } from "@/db/migrate";
 
 /**
- * NFR-013 for offers (0.34): a database written by Meetpad 0.33 (migrations up to 0043) upgrades
+ * NFR-013 for offers (0.34): a database written by MeetPad 0.33 (migrations up to 0043) upgrades
  * without a manual step. Existing organizations have no offer (the server's default) and keep
  * every host they have.
  */

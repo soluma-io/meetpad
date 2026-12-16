@@ -19,7 +19,7 @@ describe("readIdentityProvider: metadata (ADR-0020)", () => {
   });
 });
 
-describe("readIdentityProvider: what Meetpad stores (ADR-0020)", () => {
+describe("readIdentityProvider: what MeetPad stores (ADR-0020)", () => {
   const idp = createTestIdp();
   const parse = (draft: Record<string, unknown>) =>
     readIdentityProvider(providerInputSchema.parse({ name: "IdP", domains: "example.com", source: "metadata", metadataXml: idp.metadataXml, ...draft }), "https://meetpad.example/sp");

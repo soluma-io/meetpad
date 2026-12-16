@@ -1,14 +1,14 @@
-# Meetpad Documentation
+# MeetPad Documentation
 
-Research, product definition, architecture, development guides and roadmap for Meetpad, an open-source, self-hostable alternative to Cal.com and Calendly.
+Research, product definition, architecture, development guides and roadmap for MeetPad, an open-source, self-hostable alternative to Cal.com and Calendly.
 
 Last updated: 2026-09-28
 
-## Why Meetpad?
+## Why MeetPad?
 
 In April 2026 Cal.com went closed source. Its public successor, Cal.diy, is labelled "non-production" and has no team scheduling, round robin, routing forms, workflows or SSO. Calendly is proprietary and puts team features behind per-seat plans, with a $15k/yr Enterprise tier on top.
 
-**Meetpad's goal:** a production-grade, fully open-source (AGPLv3) scheduling platform. Team features are part of the core, it self-hosts in one command, and its availability can be explained.
+**MeetPad's goal:** a production-grade, fully open-source (AGPLv3) scheduling platform. Team features are part of the core, it self-hosts in one command, and its availability can be explained.
 
 ## How to read these docs
 
@@ -19,7 +19,7 @@ In April 2026 Cal.com went closed source. Its public successor, Cal.diy, is labe
 | 03 | [Architecture](./03-architecture/) | know **how** it is built |
 | 04 | [Development](./04-development/) | set up, write code and test |
 | 05 | [Roadmap](./05-roadmap/roadmap.md) | see **when** each feature is planned |
-| 06 | [User Guide](./06-user-guide/) | learn how to use Meetpad |
+| 06 | [User Guide](./06-user-guide/) | learn how to use MeetPad |
 | — | [ADRs](./adr/) | see why key decisions were made |
 
 ## Index
@@ -28,7 +28,7 @@ In April 2026 Cal.com went closed source. Its public successor, Cal.diy, is labe
 - [Cal.com analysis](./01-research/calcom.md)
 - [Calendly analysis](./01-research/calendly.md)
 - [Open-source landscape](./01-research/landscape.md)
-- [Feature matrix](./01-research/feature-matrix.md): Cal.com vs Cal.diy vs Calendly vs Meetpad
+- [Feature matrix](./01-research/feature-matrix.md): Cal.com vs Cal.diy vs Calendly vs MeetPad
 
 ### 02 · Product
 - [Vision & positioning](./02-product/vision.md)

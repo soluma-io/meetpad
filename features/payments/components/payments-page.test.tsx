@@ -41,7 +41,7 @@ describe("Settings > Payments (PAY-001)", () => {
   });
 
   it("says the former endpoint still works, only for the organization that had one", () => {
-    expect(html(none)).not.toContain("Changed in Meetpad 0.30");
+    expect(html(none)).not.toContain("Changed in MeetPad 0.30");
     expect(html(none, "en", [], true)).toContain("keeps working for now");
     expect(html(none, "de", [], true)).toContain("funktioniert vorerst weiter");
   });

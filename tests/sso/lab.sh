@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Single sign-on against a real identity provider: starts PostgreSQL and Keycloak (configured from
-# dev/keycloak/meetpad-realm.json) in containers, runs the production build of Meetpad with an OIDC
+# dev/keycloak/meetpad-realm.json) in containers, runs the production build of MeetPad with an OIDC
 # provider and the clock shim (tests/sso/clock.mjs), and runs the Playwright suite in tests/sso.
 # With SSO_LAB_IDP=authentik it starts authentik instead (dev/authentik/meetpad-blueprint.yaml)
 # and runs tests/sso/authentik.spec.ts.
@@ -11,7 +11,7 @@
 # Needs Docker, openssl, python3 and Playwright's Chromium. Containers are named
 # "${SSO_LAB_NAME:-meetpad-sso}-*" and removed on exit; ports are free ones picked at start unless
 # SSO_LAB_APP_PORT / SSO_LAB_IDP_PORT / SSO_LAB_DB_PORT are set. Keycloak serves HTTPS with a
-# certificate made here (Meetpad's production build refuses an http OIDC issuer).
+# certificate made here (MeetPad's production build refuses an http OIDC issuer).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ROOT="$PWD"
@@ -122,7 +122,7 @@ cp -r public .next/standalone/ && mkdir -p .next/standalone/.next && cp -r .next
   cd .next/standalone
   export PORT="$APP_PORT" HOSTNAME=127.0.0.1 NODE_ENV=production
   export DATABASE_URL="$E2E_DATABASE_URL" AUTH_SECRET="$(rand 32)" ENCRYPTION_KEY="$(openssl rand -base64 32)"
-  export SMTP_HOST=localhost SMTP_PORT=1025 SMTP_FROM="Meetpad <no-reply@localhost>" WORKER_MODE=inline
+  export SMTP_HOST=localhost SMTP_PORT=1025 SMTP_FROM="MeetPad <no-reply@localhost>" WORKER_MODE=inline
   export OIDC_ISSUER OIDC_CLIENT_ID=meetpad OIDC_CLIENT_SECRET="$OIDC_SECRET" OIDC_NAME
   export NODE_OPTIONS="--import=$ROOT/tests/sso/clock.mjs"
   exec node server.js

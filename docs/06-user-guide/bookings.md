@@ -217,7 +217,7 @@ before anything is deleted, and the deletion waits for them. If Stripe refuses o
 reached, nothing is deleted and you see a message saying so; the bookings it cancelled stay
 cancelled and their invitees are emailed. Delete the account again a few minutes later: it carries
 on where it stopped, and nobody is emailed twice. While payments are switched off, an account with
-payments to refund or checkouts to close can't be deleted. Meetpad keeps the record of each payment
+payments to refund or checkouts to close can't be deleted. MeetPad keeps the record of each payment
 after the account is gone, without the booking, so refunds and Stripe's notifications still
 complete.
 

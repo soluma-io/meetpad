@@ -71,7 +71,7 @@ the in-process display cache so the next slot request sees it.
 ## Holiday data
 
 Holiday dates come from the npm package `date-holidays`, which computes a country's public
-holidays (including moving ones such as Easter) from its rule set. Meetpad depends on it
+holidays (including moving ones such as Easter) from its rule set. MeetPad depends on it
 unmodified and copies nothing from it. The package is licensed `(ISC AND CC-BY-SA-4.0)`: the code
 is ISC, and the bundled rule data is CC BY-SA 4.0. ISC is compatible with AGPL-3.0. CC BY-SA 4.0
 is not in the plain permissive list, but it is one-way compatible with GPLv3 (and so with

@@ -112,7 +112,7 @@ type SignInOptions = {
 
 /**
  * SAML sign-in (ADR-0020): the work email picks the identity provider by its domain; the browser
- * then goes to that provider, which posts back to Meetpad. Failures return to /login with a code.
+ * then goes to that provider, which posts back to MeetPad. Failures return to /login with a code.
  */
 function SamlSignIn({ next, onBack }: { next: string; onBack: () => void }) {
   const t = useTranslations("auth");

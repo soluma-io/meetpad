@@ -1,4 +1,4 @@
-# Meetpad. To run the published image instead of building, set MEETPAD_IMAGE=ghcr.io/soluma-io/meetpad:0.33
+# MeetPad. To run the published image instead of building, set MEETPAD_IMAGE=ghcr.io/soluma-io/meetpad:0.33
 # (the current minor: it follows patch releases; pin a full version such as 0.33.0 to choose upgrades yourself).
 # The older name OPENCALENDAR_IMAGE still works when MEETPAD_IMAGE is not set.
 # Database and user: POSTGRES_DB and POSTGRES_USER from .env. A new install copies them from

@@ -14,7 +14,7 @@ export const PAYMENTS_NOT_CONFIGURED: WebhookResult = { status: 404, body: { err
 
 /**
  * The provider's notification (PAY-003). Only a correctly signed body is acted on; the reply is
- * 2xx once handled (or when it doesn't concern Meetpad), so the provider stops retrying.
+ * 2xx once handled (or when it doesn't concern MeetPad), so the provider stops retrying.
  */
 export async function handlePaymentWebhook(deps: WebhookDeps, rawBody: string, headers: Headers): Promise<WebhookResult> {
   if (!deps.config) return PAYMENTS_NOT_CONFIGURED;

@@ -118,7 +118,7 @@ export const googleCalendar: CalendarAdapter<Cred> = {
         conferenceData: { createRequest: { requestId: e.uid, conferenceSolutionKey: { type: "hangoutsMeet" } } },
       }),
     };
-    // sendUpdates=none: Meetpad sends its own invitations.
+    // sendUpdates=none: MeetPad sends its own invitations.
     const url = `${API}/calendars/${enc(calendarId)}/events?conferenceDataVersion=1&sendUpdates=none`;
     const res = await ctx.fetch(url, { method: "POST", headers: bearer(ctx.credential, { "content-type": "application/json" }), body: JSON.stringify(body) });
     // 409: already created by an earlier attempt (job retry), so read it back.

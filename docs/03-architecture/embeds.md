@@ -1,6 +1,6 @@
 # Embeds
 
-Covers requirements EMB-001 to EMB-005 and NFR-003. Any website can show a Meetpad booking page with one
+Covers requirements EMB-001 to EMB-005 and NFR-003. Any website can show a MeetPad booking page with one
 script: `public/embed.js`, served at `https://<your-instance>/embed.js`. The script is
 hand-written, dependency-free ES2019 with no build step, and stays under **15 KB gzipped** (it is about 4 KB today).
 `lib/embed/embed-size.test.ts` enforces that budget.
@@ -14,11 +14,11 @@ booking page (embed mode) ──postMessage {source:"meetpad",version:1,type,dat
 
 ## Names from before the rename
 
-The project was called OpenCalendar, then LibreCal, now Meetpad. Embeds written under the old
+The project was called OpenCalendar, then LibreCal, now MeetPad. Embeds written under the old
 name keep working without changes; new embeds and the snippets the embed builder generates use the
-Meetpad names.
+MeetPad names.
 
-| Meetpad name | Older name, still accepted | How |
+| MeetPad name | Older name, still accepted | How |
 |---|---|---|
 | `window.Meetpad` | `window.OpenCalendar` | The same object under both names |
 | `data-meetpad-inline`, `data-meetpad-link`, `data-meetpad-config` | `data-opencalendar-*` | The loader reads the `data-meetpad-*` attribute, and the `data-opencalendar-*` one when the new one is absent |
@@ -30,7 +30,7 @@ Meetpad names.
 Pages that listen to the booking frame directly, without the loader, check the source (see
 [Origin check](#origin-check)). A frame written before 0.21 has no `embedSource` parameter, so it
 keeps posting `source: "opencalendar"` and those pages keep working. To move such a page to the
-Meetpad name, add `embedSource=meetpad` to the frame URL and check `source === "meetpad"`. Posting
+MeetPad name, add `embedSource=meetpad` to the frame URL and check `source === "meetpad"`. Posting
 every message under both names would make listeners that skip the source check handle each event
 twice, so each frame posts under one source only. A page that loads `/embed.js` and also listens to
 the frames itself gets `source: "meetpad"` from 0.21 on, because the loader asks for it: check for

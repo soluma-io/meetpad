@@ -2,7 +2,7 @@
  * The From header of an outgoing email. On a server with one organization it is SMTP_FROM, or a
  * workflow step's sender name with SMTP_FROM's address. On a server with several (ADR-0023) every
  * organization shares that address, so a name always says whose mail it is and through which
- * app: `"Acme via Meetpad"`, and a step's own name becomes `"Acme Support via Meetpad"`, so an
+ * app: `"Acme via MeetPad"`, and a step's own name becomes `"Acme Support via MeetPad"`, so an
  * organization can't send as a bare "PayPal" from the server's address. The one exception is an
  * organization whose name is the sender name's own brand (organization "Soluma", sender "Soluma
  * Meet"): its mail keeps the plain sender. Organization names are set only by the platform (its API
@@ -10,7 +10,7 @@
  */
 
 /** The app's name in a From header when the sender address carries no display name. */
-export const DEFAULT_SENDER_APP = "Meetpad";
+export const DEFAULT_SENDER_APP = "MeetPad";
 
 const NAME_MAX = 64;
 

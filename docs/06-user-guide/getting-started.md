@@ -34,7 +34,7 @@ To let people book you, you need a verified email address, a username and at lea
 Click your picture at the top of the sidebar, or **Settings** at its foot. In **Settings**
 (`/settings`) the sidebar shows its sections instead of the app's pages: **Profile**,
 **Preferences**, **Security**, **Integrations** and **Help** (on a phone, in the menu). **Back to
-Meetpad** at its top takes you back to the app. **Integrations** is read only: it lists
+MeetPad** at its top takes you back to the app. **Integrations** is read only: it lists
 the apps an administrator installed that may act for you, and the webhooks that receive your
 bookings (see [Apps](./embedding-and-integrations.md#apps)).
 
@@ -117,7 +117,7 @@ When the instance requires two-factor, signing in takes you to the setup first; 
 
 ### Let an administrator sign in as you
 
-When you need help, an administrator can see Meetpad as you do, but only if you allow it. Open
+When you need help, an administrator can see MeetPad as you do, but only if you allow it. Open
 **Settings**, then the **Security** tab, and pick **Let admins sign in as you to help**:
 
 - **Off** (the default): nobody can.

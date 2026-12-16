@@ -1,6 +1,6 @@
 # Platform API
 
-The platform API lets a hosting control plane manage the organizations on a shared Meetpad server
+The platform API lets a hosting control plane manage the organizations on a shared MeetPad server
 (`MULTI_TENANT=true`). With it the control plane can create an organization with its first
 administrator, change its plan and limits, suspend or cancel it, and read what it uses. It is the
 server's operator interface. It is not the per-organization public API (`/api/v1`, see
@@ -17,7 +17,7 @@ A server with one organization has no platform API. Every path below answers `40
 | `PLATFORM_BASE_DOMAIN` | Optional. A new organization's host defaults to `{slug}.{PLATFORM_BASE_DOMAIN}`. Without it (or `PLATFORM_BASE_DOMAINS`), each create request names a `host`. |
 | `PLATFORM_BASE_DOMAINS` | Optional, instead of `PLATFORM_BASE_DOMAIN`: a base domain per [offer](#offers), `hosted=meetpad.app,soluma=meet.soluma.io`. A new organization's host defaults to `{slug}.{its offer's base domain}`. |
 | `PLATFORM_DEFAULT_OFFER` | Optional. The offer of an organization created without one. Default: the first of `PLATFORM_BASE_DOMAINS`. |
-| `PLATFORM_SENDERS` | Optional. An offer's sender for its organizations' mail, `hosted=Meetpad <hello@meetpad.app>`; see [self-hosting](../03-architecture/self-hosting.md#offers-a-base-domain-and-sender-each). |
+| `PLATFORM_SENDERS` | Optional. An offer's sender for its organizations' mail, `hosted=MeetPad <hello@meetpad.app>`; see [self-hosting](../03-architecture/self-hosting.md#offers-a-base-domain-and-sender-each). |
 | `PLATFORM_EVENTS_URL` | Optional. An `http(s)` URL that receives [events](#events). Without it, no events are sent. |
 | `PLATFORM_EVENTS_SECRET` | The signing secret for events, at least 32 characters. Required when `PLATFORM_EVENTS_URL` is set. |
 
@@ -65,7 +65,7 @@ Answers are JSON with `Cache-Control: no-store`.
 | `id`, `slug` | The same value at creation: 2 to 63 lower-case letters, digits and dashes, starting with a letter or digit. The `id` never changes. The operator can change the `slug` with `cli update-organization <id> --slug <slug>` (same rule, unique); `PATCH` does not take it. |
 | `status` | `active` serves people. `suspended` and `cancelled` keep every row but serve nobody. Their hosts show an "unavailable" page. |
 | `statusChangedAt` | When the status last changed (creation counts). |
-| `plan` | A free label for the control plane's own use. Meetpad does not read it. |
+| `plan` | A free label for the control plane's own use. MeetPad does not read it. |
 | `offer`, `baseDomain` | The [offer](#offers) it is sold under, and that offer's base domain. `offer` is `null` for an organization that has none (one from before 0.34): it follows `PLATFORM_DEFAULT_OFFER`. On a server without offers both are `null`, or `baseDomain` is `PLATFORM_BASE_DOMAIN`. |
 | `seatLimit` | The most accounts that may be active at once. `null` means no limit. Disabled accounts do not count. When the limit is reached, sign-ups and turning an account back on are refused. |
 | `smsDailyLimit` | The most text messages per day. `null` means only the server's own cap applies. |
@@ -252,7 +252,7 @@ retried with backoff, up to 10 times.
 
 ### Signatures
 
-Events are signed in the same way as Meetpad's webhooks, with `PLATFORM_EVENTS_SECRET` as the
+Events are signed in the same way as MeetPad's webhooks, with `PLATFORM_EVENTS_SECRET` as the
 secret:
 
 ```

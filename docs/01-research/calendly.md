@@ -1,6 +1,6 @@
 # Calendly Analysis
 
-Calendly's features, plan gating, developer surface, AI push and user sentiment, and what Meetpad should learn from it.
+Calendly's features, plan gating, developer surface, AI push and user sentiment, and what MeetPad should learn from it.
 
 Last updated: 2026-09-28
 
@@ -178,7 +178,7 @@ More: [Zeeg pros/cons](https://zeeg.me/en/blog/post/calendly-pros-and-cons-revie
 
 ---
 
-## 16. Lessons for Meetpad
+## 16. Lessons for MeetPad
 
 ### Take
 
@@ -194,7 +194,7 @@ More: [Zeeg pros/cons](https://zeeg.me/en/blog/post/calendly-pros-and-cons-revie
 - **Feature gating as a business model.** Round robin, collective, routing, workflows, webhooks and payments are all in the open core.
 - **Dropping standards-based calendars.** iCloud/CalDAV is a first-class M2 feature.
 - **AI as a paid add-on the product depends on.** The core must be excellent without AI, and AI features come after 1.0.
-- **A hosted-only MCP server.** When Meetpad ships one (post-1.0), it will be self-hostable.
+- **A hosted-only MCP server.** When MeetPad ships one (post-1.0), it will be self-hostable.
 
 ### Improve
 

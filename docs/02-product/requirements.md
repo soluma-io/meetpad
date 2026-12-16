@@ -1,6 +1,6 @@
 # Requirements
 
-Functional and non-functional requirements for Meetpad, each with a stable ID, a priority and a target milestone.
+Functional and non-functional requirements for MeetPad, each with a stable ID, a priority and a target milestone.
 
 Last updated: 2026-12-07
 
@@ -245,7 +245,7 @@ State after the payments release (unreleased, [ADR-0016](../adr/0016-payments-ad
 | ADM-008 | Users can export all their data (profile, event types, schedules, bookings, attendees, workflows) as a JSON archive. | Should | M5 |
 | ADM-009 | An instance admin area to list, search, disable and delete users, change the signup mode, see job queue health and view integration configuration status. | Must | M6 |
 | ADM-010 | An append-only audit log of security-relevant actions (sign-in, 2FA changes, role and manager changes, app installs, changes, rotations and revocations, SSO config, admin actions, data export or deletion) with actor, IP and timestamp. It can be viewed by instance admins. | Must | M6 |
-| ADM-011 | Branding and white-label: an instance-wide app name, logo, favicon and brand color, per-team logo and brand color, and removal of "Powered by Meetpad" from booking pages and emails. | Should | M6 |
+| ADM-011 | Branding and white-label: an instance-wide app name, logo, favicon and brand color, per-team logo and brand color, and removal of "Powered by MeetPad" from booking pages and emails. | Should | M6 |
 | ADM-012 | An installable PWA with offline-capable dashboard shell and push notifications for new bookings. | Could | Post-1.0 |
 | ADM-013 | Multi-tenant SaaS mode with isolated organizations, custom domains and per-tenant billing. | Could | Post-1.0 |
 | ADM-014 | AI assistance features (for example natural-language availability setup, booking summaries), opt-in and provider-configurable. | Could | Post-1.0 |
