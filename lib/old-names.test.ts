@@ -114,13 +114,15 @@ const SPELLING_KEPT = [
   /\bMeetpad-Act-As\b/g, // API header, sent by apps
   /\bX-Meetpad-[A-Za-z]*/g, // webhook, platform and email headers
   /\bMeetpad-(?:Webhooks|Platform)\/1\b/g, // user agents receivers may match
-  /\bMeetpad(?=\.[a-z])|(?<=\.)Meetpad\b|\bMeetpad\?:|(?<=globals: \{ )Meetpad(?=:)/g, // the embed's window.Meetpad API
+  // the embed's window.Meetpad API and its members
+  /\bMeetpad(?=\.(?:inline|popup|closePopup|floatingButton|on|off|buildUrl|origin|protocolVersion)\b)|(?<=\b(?:window|w)\.|\(window as LoaderWindow\)\.)Meetpad\b|\bMeetpad\?:|(?<=globals: \{ )Meetpad(?=:)/g,
 ];
 /** History: CHANGELOG.md from this release down, applied migrations, and this file. */
 const SPELLING_HISTORY = /^(db\/migrations\/|lib\/old-names\.test\.ts$)|\.(png|jpe?g|gif|webp|ico|woff2?|ttf|otf|pdf|zip|gz)$/;
 const CHANGELOG_HISTORY_FROM = "## [0.36.0]";
 /** Lines that must say "Meetpad": tests of the upgrade from the older spelling. */
 const SPELLING_ALLOWED: { path: string; line: RegExp; why: string }[] = [
+  { path: "tests/integration/upgrade-organization-offer.int.test.ts", line: /offer = 'Meetpad\.app'/, why: "a domain-like offer name the check refuses" },
   { path: "tests/integration/meetpad-rename.int.test.ts", line: /spelled "Meetpad"|"Meetpad is open-source|'Meetpad', \$1/, why: "the stored defaults migration 0045 clears" },
 ];
 
