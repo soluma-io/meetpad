@@ -640,6 +640,21 @@
     "why": "SQL, not text"
   },
   {
+    "file": "features/hosted/server/delete.ts",
+    "text": "SELECT to_regclass('pgboss.job') IS NOT NULL AS there",
+    "why": "SQL"
+  },
+  {
+    "file": "features/hosted/server/delete.ts",
+    "text": "DELETE FROM pgboss.job WHERE data->>{0} = {1}",
+    "why": "SQL"
+  },
+  {
+    "file": "features/hosted/server/delete.ts",
+    "text": "SELECT set_config('app.audit_delete_organization', {0}, true)",
+    "why": "SQL"
+  },
+  {
     "file": "features/insights/schemas.ts",
     "text": "At most {0} days",
     "why": "insights API validation message"

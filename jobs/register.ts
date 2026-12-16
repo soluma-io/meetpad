@@ -40,6 +40,8 @@ import { createWorkflowRunHandler } from "./workflow-run";
 import { createPlatformEventHandler } from "./platform-event";
 import { createPlatformUsageHandler } from "./platform-usage";
 import { createDomainRecheckHandler } from "./domain-recheck";
+import { createHostedLifecycleHandler } from "./hosted-lifecycle";
+import { hostedTerms } from "@/features/hosted/server/account";
 import { ServingCache } from "@/lib/tenant/status";
 import { logger } from "@/lib/logger";
 
@@ -260,6 +262,22 @@ export async function registerWorkers(boss: PgBoss, deps: WorkerDeps): Promise<v
       lookup: resolverTxtLookup(deps.env.DOMAIN_DNS_SERVERS),
       enabled: isMultiTenant(),
       onChanged: () => domainDirectory().clear(),
+    }),
+  );
+  await boss.work(
+    QUEUES.hostedLifecycle.name,
+    createHostedLifecycleHandler({
+      db: deps.ownerDb,
+      enabled: Boolean(deps.env.selfServe) && isMultiTenant(),
+      terms: hostedTerms(deps.env),
+      cipher: (organizationId) => deps.cipher.forOrganization(organizationId),
+      enqueue: enqueueInTx,
+      appUrl: (organizationId) => organizationAppUrl(organizationId, deps.env.APP_URL),
+      // Until billing can ask Stripe, an organization with a Stripe customer is always kept.
+      hasLiveSubscription: async () => {
+        throw new Error("Stripe can't be asked yet");
+      },
+      onDeleted: () => domainDirectory().clear(),
     }),
   );
   for (const { queue, cron } of SCHEDULES) await boss.schedule(queue, cron);
