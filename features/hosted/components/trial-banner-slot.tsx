@@ -1,13 +1,11 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { Banner } from "@/components/banner";
-import { Button } from "@/components/ui/button";
 import { getDb } from "@/db/client";
-import { BILLING_HREF } from "@/features/billing/plan";
 import type { SessionUser } from "@/lib/auth/session";
 import { requestTime } from "@/lib/clock";
 import { getEnv } from "@/lib/env";
 import { currentHostedState } from "../server/account";
+import { AddBillingLink } from "./add-billing-link";
 
 /**
  * The notice at the top of the app for an organization that signed itself up (ADR-0024): its
@@ -24,11 +22,7 @@ export async function TrialBannerSlot({ user }: { user: SessionUser }) {
   if (state.kind === "trial" && !isAdmin) return null;
   const [t, format] = await Promise.all([getTranslations("shell.trial"), getFormatter()]);
   const date = (at: number) => format.dateTime(new Date(at), { dateStyle: "long", timeZone: user.timeZone ?? "UTC" });
-  const action = isAdmin && (
-    <Button asChild size="sm" variant="outline" className="h-7 shrink-0 pointer-coarse:h-11">
-      <Link href={BILLING_HREF}>{t("addBilling")}</Link>
-    </Button>
-  );
+  const action = isAdmin && <AddBillingLink label={t("addBilling")} />;
   return (
     <div data-trial-banner={state.kind} className="shrink-0 px-3 pt-3 medium:px-4">
       {state.kind === "trial" ? (

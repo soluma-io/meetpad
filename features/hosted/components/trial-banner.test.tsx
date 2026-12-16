@@ -9,12 +9,13 @@ import { openOrganizationSteps, OrganizationSteps } from "./organization-steps";
 /** What an administrator and a member read at the top of the app, and an administrator's setup rows. */
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
-const setup = vi.hoisted(() => ({ stripe: true, account: null as object | null }));
+const setup = vi.hoisted(() => ({ stripe: true, path: "/home", account: null as object | null }));
 vi.mock("@/lib/env", () => ({ getEnv: () => ({ selfServe: { retentionDays: 30 }, billing: { stripe: setup.stripe ? {} : null } }) }));
 vi.mock("@/db/client", () => ({ getDb: () => ({ select: () => ({ from: () => ({ where: async () => (setup.account ? [setup.account] : []) }) }) }) }));
 vi.mock("@/db/tenant", async (orig) => ({ ...(await orig<typeof import("@/db/tenant")>()), isMultiTenant: () => true, currentOrganization: async () => "acme" }));
 vi.mock("@/lib/clock", () => ({ requestTime: () => NOW }));
 vi.mock("../server/onboarding-actions", () => ({ markSetupDoneAction: vi.fn() }));
+vi.mock("next/navigation", () => ({ usePathname: () => setup.path }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: "shell.trial") => createTranslator({ locale: "en", messages: MESSAGES.en, namespace }),
   getFormatter: async () => createFormatter({ locale: "en" }),
@@ -30,6 +31,7 @@ const words = (out: string | null) => out?.replace(/<[^>]+>/g, " ").replace(/\s+
 
 beforeEach(() => {
   setup.stripe = true;
+  setup.path = "/home";
   setup.account = account(5);
 });
 
@@ -49,6 +51,13 @@ describe("the trial banner", () => {
     const member = await banner("user");
     expect(words(member)).toContain("Ask an administrator");
     expect(member).not.toContain("/settings/billing");
+  });
+
+  it("has no link to Billing on the Billing page itself", async () => {
+    setup.path = "/settings/billing";
+    const out = await banner("admin");
+    expect(words(out)).toContain("5 days left in your trial");
+    expect(out).not.toContain("href=");
   });
 
   it("says nothing while a subscription pays, without a trial, or where nothing can be bought", async () => {
