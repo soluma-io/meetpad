@@ -17,7 +17,7 @@ No license keys, no telemetry.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
-  <img alt="MeetPad Home: the sidebar, a set-up checklist, tiles for today, this week, requests to confirm and no-shows, and the next meetings grouped by day" src="docs/images/dashboard.png" width="100%">
+  <img alt="MeetPad Home: the sidebar, a greeting with today's meetings and the week's numbers, what needs you (requests to confirm, connecting a calendar), your booking page link, and the next meetings grouped by day" src="docs/images/dashboard.png" width="100%">
 </picture>
 
 </div>
