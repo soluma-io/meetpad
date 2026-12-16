@@ -22,6 +22,7 @@ import { createTenantDatabase, runAsTenant } from "@/db/tenant";
 import { createEventType } from "@/features/event-types/server/service";
 import { clearHostedCache } from "@/features/hosted/server/account";
 import { FUNNEL_STEPS } from "@/features/hosted/server/funnel";
+import { sendDueStages } from "@/features/hosted/server/lifecycle";
 import { DAY_MS, type HostedTerms } from "@/features/hosted/state";
 import { provisionOrganization, type TxEnqueue, updateOrganization } from "@/features/platform/server/organizations";
 import { createHostedLifecycleHandler, type HostedLifecycleDeps } from "@/jobs/hosted-lifecycle";
@@ -73,18 +74,18 @@ const TERMS: HostedTerms = { retentionDays: 30, billing: true };
 const enqueue: TxEnqueue = async (tx, key, payload, options) => {
   await enqueueWith(boss, key, payload, { ...options, db: fromDrizzle(tx, sql) });
 };
-const run = (now: number, over: Partial<HostedLifecycleDeps> = {}) =>
-  createHostedLifecycleHandler({
-    db: owner.db,
-    enabled: true,
-    terms: TERMS,
-    cipher: (id) => cipher.forOrganization(id),
-    enqueue,
-    appUrl: async (id) => `https://${id}.meetpad.test`,
-    hasLiveSubscription: async () => false,
-    now: () => now,
-    ...over,
-  })();
+const deps = (now: number, over: Partial<HostedLifecycleDeps> = {}): HostedLifecycleDeps => ({
+  db: owner.db,
+  enabled: true,
+  terms: TERMS,
+  cipher: (id) => cipher.forOrganization(id),
+  enqueue,
+  appUrl: async (id) => `https://${id}.meetpad.test`,
+  hasLiveSubscription: async () => false,
+  now: () => now,
+  ...over,
+});
+const run = (now: number, over: Partial<HostedLifecycleDeps> = {}) => createHostedLifecycleHandler(deps(now, over))();
 
 async function signUp(slug = "acme", name = "Acme") {
   await provisionOrganization(
@@ -340,6 +341,8 @@ describe("the others", () => {
     await clearJobs();
     await setStatus(status, DELETE_AT - DAY_MS);
     await run(DELETE_AT + 90 * DAY_MS);
+    // Nor when it was suspended after the job listed it.
+    expect(await sendDueStages(owner.db, "acme", deps(DELETE_AT + 90 * DAY_MS))).toEqual([]);
     expect(await mails()).toEqual([]);
     expect(await exists()).toBe(true);
     // Back again: a notice from before counts for nothing.

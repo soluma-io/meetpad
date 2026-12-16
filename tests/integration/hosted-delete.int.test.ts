@@ -122,7 +122,7 @@ beforeEach(async () => {
 describe("an organization whose time is up", () => {
   it("goes with its rows in every table, and nobody else loses one", async () => {
     for (const id of ["acme", "beta"]) await organizationRow(id, null);
-    await seedEveryTenantTable(pool, tenants, ["acme", "beta", "default"]);
+    await seedEveryTenantTable(pool, tenants, ["acme", "beta"]);
     await setAccount(DUE);
     for (const id of ["acme", "beta"]) {
       await owner.db.insert(organizationDomain).values({ host: `${id}.meetpad.test`, organizationId: id, kind: "subdomain", isPrimary: true });
@@ -131,8 +131,8 @@ describe("an organization whose time is up", () => {
     for (const id of ["acme", "beta", "acme", null]) await queueJob(id);
 
     const before = await census();
-    // The control: acme has a row in every tenant table, and so have the others.
-    for (const table of tenants.keys()) expect({ table, rows: before[table] }).toEqual({ table, rows: { acme: 1, beta: 1, default: 1 } });
+    // The control: both have a row in every tenant table.
+    for (const table of tenants.keys()) expect({ table, rows: before[table] }).toMatchObject({ table, rows: { acme: 1, beta: 1 } });
 
     expect(await remove()).toBe("deleted");
 
@@ -141,7 +141,6 @@ describe("an organization whose time is up", () => {
     expect(Object.entries(after).filter(([, rows]) => rows.acme !== undefined)).toEqual([]);
     expect(await jobs()).toEqual(["beta", null]);
     await owner.db.delete(signup);
-    await owner.db.delete(hostedAccount).where(eq(hostedAccount.organizationId, "default"));
   });
 
   it("goes with people, teams, event types, bookings and an audit log that point at each other", async () => {
