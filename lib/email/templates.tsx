@@ -388,6 +388,28 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
         ),
       };
     }
+    case "hosted-lifecycle": {
+      // ADR-0024: about the recipient's own organization, so no ignore-me footer.
+      const p = input.props;
+      const date = p.date === undefined ? "" : formatDateLong(p.date, { locale, timeZone: p.timeZone, hour12: false });
+      const values = { appName: b.appName, organization: p.organizationName, date, host: new URL(p.url).host };
+      const text = (key: "subject" | "heading" | "intro" | "cta" | "note") => t(`hosted.${p.stage}.${key}`, values);
+      return {
+        subject: text("subject"),
+        element: (
+          <ActionEmail
+            {...action}
+            footer={b.customFooter ?? t("hosted.footer", values)}
+            preview={text("subject")}
+            heading={text("heading")}
+            intro={p.stage === "ended" && p.date === undefined ? t("hosted.ended.introKept", values) : text("intro")}
+            cta={text("cta")}
+            url={p.url}
+            note={text("note")}
+          />
+        ),
+      };
+    }
     case "impersonation-started": {
       // ADM-016: tells the member, in their own time zone; no ignore-me footer, it's about their account.
       const p = input.props;

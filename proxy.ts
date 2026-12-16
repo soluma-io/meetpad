@@ -5,9 +5,10 @@ import { REQUEST_METHOD_HEADER } from "@/lib/auth/impersonation-policy";
 import { isProtectedPath, isSignInHostPath } from "@/lib/auth/protected-paths";
 import { LANG_HEADER, LANG_PARAM } from "@/lib/i18n/config";
 import { matchLocale } from "@/lib/i18n/resolve";
-import { buildCsp, createNonce, frameAncestorsFor, usesEmbedAllowList } from "@/lib/security/csp";
+import { buildCsp, createNonce, formTargetsFor, frameAncestorsFor, usesEmbedAllowList } from "@/lib/security/csp";
 import { domainDirectory, normalizeHost, originForHost } from "@/lib/tenant/domains";
 import { embedAllowedOrigins } from "@/lib/tenant/embed-origins";
+import { FRONT_DOOR_HEADER, frontDoorFormTargets, frontDoorTarget, selfServe } from "@/lib/tenant/front-door";
 import { isMultiTenant, ORGANIZATION_HEADER, UNAVAILABLE_HEADER, UNAVAILABLE_PATH } from "@/lib/tenant/mode";
 
 /**
@@ -27,6 +28,8 @@ import { isMultiTenant, ORGANIZATION_HEADER, UNAVAILABLE_HEADER, UNAVAILABLE_PAT
  *    active (suspended or cancelled by the platform) gets 403 on its API and actions and a notice
  *    in place of every page. A verified custom domain (Stage 7) serves its organization's booking
  *    pages; its sign-in and app pages redirect to the organization's sign-in host.
+ *    The front door (SELF_SERVE_URL, ADR-0024), where people sign an organization up, belongs to
+ *    no organization: it has the few paths of lib/tenant/front-door.ts and nothing else.
  */
 
 /**
@@ -34,8 +37,9 @@ import { isMultiTenant, ORGANIZATION_HEADER, UNAVAILABLE_HEADER, UNAVAILABLE_PAT
  * probes and metrics, and inbound SMS (a STOP covers the server's sender number, `sms_opt_out`).
  * The Stripe webhook per organization answers on any host too: its path names the organization,
  * and the handler runs as that one (the old path without it is `default`'s and keeps its host).
+ * So does the webhook of MeetPad's own billing (ADR-0024): its events name the organization.
  */
-const SERVER_WIDE_PATHS = /^\/api\/(health(\/|$)|metrics$|sms\/inbound\/|payments\/stripe\/webhook\/[^/]+$)/;
+const SERVER_WIDE_PATHS = /^\/api\/(health(\/|$)|metrics$|sms\/inbound\/|payments\/stripe\/webhook\/[^/]+$|billing\/stripe\/webhook$)/;
 
 /**
  * The calendar providers' OAuth callback answers on any host too: the providers know one redirect
@@ -79,6 +83,22 @@ async function onSignInHost(request: NextRequest, organizationId: string): Promi
   return new URL(`${pathname}${search}`, originForHost(signIn, appUrl));
 }
 
+/** Self-serve's configuration when the request is for its host. */
+function frontDoorFor(request: NextRequest) {
+  const config = selfServe();
+  return config && normalizeHost(request.headers.get("host")) === config.host ? config : null;
+}
+
+const nothingHere = () =>
+  new NextResponse("There is nothing at this address.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+
+/** On to the app, from another path when the front door serves it there (the address and its query stay). */
+function passOn(request: NextRequest, headers: Headers, target: string | null): NextResponse {
+  const { pathname, search } = request.nextUrl;
+  if (!target || target === pathname) return NextResponse.next({ request: { headers } });
+  return NextResponse.rewrite(new URL(`${target}${search}`, request.url), { request: { headers } });
+}
+
 function isPrefetch(request: NextRequest): boolean {
   return request.headers.has("next-router-prefetch") || request.headers.get("purpose") === "prefetch";
 }
@@ -86,13 +106,18 @@ function isPrefetch(request: NextRequest): boolean {
 export async function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
 
-  const { organizationId, custom } = await organizationFor(request);
-  if (organizationId === null) {
-    return new NextResponse("There is nothing at this address.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
-  }
+  // Asked first: no organization's host can take the front door's place.
+  const front = SERVER_WIDE_PATHS.test(pathname) ? null : frontDoorFor(request);
+  if (front && pathname === "/") return NextResponse.redirect(new URL("/login", front.url), 307);
+  const target = front && frontDoorTarget(pathname);
+  if (front && !target) return nothingHere();
+  const { organizationId, custom } = front ? { organizationId: "", custom: false } : await organizationFor(request);
+  if (organizationId === null) return nothingHere();
   const requestHeaders = new Headers(request.headers);
   requestHeaders.delete(ORGANIZATION_HEADER);
   requestHeaders.delete(UNAVAILABLE_HEADER);
+  requestHeaders.delete(FRONT_DOOR_HEADER);
+  if (front) requestHeaders.set(FRONT_DOOR_HEADER, "1");
   if (organizationId) requestHeaders.set(ORGANIZATION_HEADER, organizationId);
   // A suspended or cancelled organization (ADR-0023, Stage 5) serves nobody: its API answers 403,
   // its pages show that it is not available, and nobody signs in. Its data is kept. Only asked on a
@@ -111,11 +136,9 @@ export async function proxy(request: NextRequest) {
     if (target) return NextResponse.redirect(target, 307);
   }
   // API routes and prefetches only need the organization (they never got the page headers below).
-  if (!unavailable && (isApi || isPrefetch(request))) {
-    return NextResponse.next({ request: { headers: requestHeaders } });
-  }
+  if (!unavailable && (isApi || isPrefetch(request))) return passOn(request, requestHeaders, target);
 
-  if (!unavailable && isProtectedPath(pathname) && !getSessionCookie(request)) {
+  if (!front && !unavailable && isProtectedPath(pathname) && !getSessionCookie(request)) {
     const login = new URL("/login", request.url);
     login.searchParams.set("next", `${pathname}${search}`);
     return NextResponse.redirect(login);
@@ -134,6 +157,7 @@ export async function proxy(request: NextRequest) {
   const csp = buildCsp(nonce, {
     dev: process.env.NODE_ENV === "development",
     frameAncestors: frameAncestorsFor(pathname, searchParams, allowedOrigins),
+    formTargets: front ? frontDoorFormTargets(front) : formTargetsFor(pathname),
   });
   requestHeaders.set("x-nonce", nonce);
   // ?lang forces the language (I18N-003). A client-sent copy of the header is never trusted.
@@ -156,7 +180,7 @@ export async function proxy(request: NextRequest) {
   if (unavailable) requestHeaders.set(UNAVAILABLE_HEADER, "1");
   const response = unavailable
     ? NextResponse.rewrite(new URL(UNAVAILABLE_PATH, request.url), { request: { headers: requestHeaders } })
-    : NextResponse.next({ request: { headers: requestHeaders } });
+    : passOn(request, requestHeaders, target);
   if (unavailable) response.headers.set("X-Robots-Tag", "noindex");
   response.headers.set("Content-Security-Policy", csp);
   response.headers.set("X-Request-Id", requestId);

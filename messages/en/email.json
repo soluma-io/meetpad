@@ -154,5 +154,44 @@
     "cta": "Open Settings > Security",
     "note": "Every time an administrator signs in as you is listed there. To stop it, set “Let admins sign in as you to help” to Off; that also ends a session that is still running.",
     "footer": "Sent by {appName} each time an administrator signs in as you."
+  },
+  "hosted": {
+    "footer": "Sent by {appName} to the administrators of {organization}.",
+    "welcome": {
+      "subject": "{organization} is ready on {appName}",
+      "heading": "{organization} is ready",
+      "intro": "Your free trial runs until {date}, without a card. Open {appName} to connect your calendar and share your first booking page.",
+      "cta": "Open {appName}",
+      "note": "Your address is {host}. Sign in there with this email address."
+    },
+    "calendar": {
+      "subject": "Connect your calendar to {appName}",
+      "heading": "Connect your calendar",
+      "intro": "Until a calendar is connected, {appName} can’t see when you are busy, so people can book times you don’t have. Connecting one also puts every booking in your calendar.",
+      "cta": "Connect a calendar",
+      "note": "Don’t need a calendar? Then there is nothing to do."
+    },
+    "ending": {
+      "subject": "Your {appName} trial ends on {date}",
+      "heading": "Your trial ends on {date}",
+      "intro": "To keep taking bookings after that, add billing for {organization}. Without it, your booking pages pause when the trial ends. Bookings you already have stay.",
+      "cta": "Add billing",
+      "note": "If you don’t want to continue, there is nothing to do."
+    },
+    "ended": {
+      "subject": "{organization}’s booking pages are paused",
+      "heading": "Your booking pages are paused",
+      "intro": "{organization} has no active plan, so nobody can book new times. Bookings you already have stay. Add billing and the pages open again. Without it, {organization} and its data are deleted on {date}.",
+      "introKept": "{organization} has no active plan, so nobody can book new times. Bookings you already have stay. Add billing and the pages open again.",
+      "cta": "Add billing",
+      "note": "Your settings and booking pages are kept as they were."
+    },
+    "deletion": {
+      "subject": "{organization} will be deleted on {date}",
+      "heading": "{organization} will be deleted on {date}",
+      "intro": "{organization} has had no active plan since its booking pages were paused. On {date} it is deleted for good, with its accounts, booking pages and bookings. To keep it, add billing before then.",
+      "cta": "Add billing",
+      "note": "This can’t be undone. If you don’t need {organization} any more, there is nothing to do."
+    }
   }
 }

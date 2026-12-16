@@ -75,6 +75,20 @@ export const emailContent = z.discriminatedUnion("template", [
       url,
     }),
   }),
+  /**
+   * Self-serve (ADR-0024): where an organization's trial or plan stands, to its administrators.
+   * `date`: the day the trial ends, or the data is deleted (absent on `ended` when it is kept).
+   */
+  z.object({
+    template: z.literal("hosted-lifecycle"),
+    props: z.object({
+      stage: z.enum(["welcome", "calendar", "ending", "ended", "deletion"]),
+      organizationName: name,
+      url,
+      date: z.number().int().optional(),
+      timeZone: z.string().max(64),
+    }),
+  }),
   z.object({
     template: z.literal("booking-scheduled"),
     props: bookingView.extend({

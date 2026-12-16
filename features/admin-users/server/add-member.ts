@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { Database } from "@/db/client";
+import type { Database, Tx } from "@/db/client";
 import { instanceInvitation, organization, organizationDomain, user } from "@/db/schema";
 import { runAsTenant } from "@/db/tenant";
 import { actorLabel, recordAudit } from "@/features/audit/server/record";
@@ -62,6 +62,43 @@ function asExisting(row: NonNullable<Awaited<ReturnType<typeof existingAccount>>
   return { status: "exists", userId: row.id, role: row.role, invited: false };
 }
 
+/**
+ * The account itself, as `addMember` and a self-serve sign-up (ADR-0024) make it: its address counts
+ * as verified, the organization's defaults apply (`own` wins over them), and the audit log shows an
+ * invitation and its acceptance. Works as `organizationId`, in the caller's transaction.
+ */
+export async function insertMember(
+  tx: Tx,
+  organizationId: string,
+  input: { email: string; name: string; role: UserRole; via: "cli" | "signup"; own?: { locale?: string; timeZone?: string } },
+  deps: { defaultLocale?: string; now: Date },
+): Promise<string> {
+  const { email, name, role, via, own } = input;
+  const { now } = deps;
+  const id = newId();
+  await tx.insert(user).values({
+    id,
+    name,
+    email,
+    emailVerified: true,
+    role,
+    ...(await newUserDefaults(tx, null, deps.defaultLocale, organizationId)),
+    ...(own?.locale && { locale: own.locale }),
+    ...(own?.timeZone && { timeZone: own.timeZone }),
+  });
+  // The invitation, used up at once: an open one for the address takes this role and ends.
+  const [invitation] = await tx
+    .insert(instanceInvitation)
+    .values({ id: newId(), email, role, invitedBy: null, createdAt: now, expiresAt: new Date(now.getTime() + INSTANCE_INVITATION_TTL_MS), acceptedAt: now })
+    .onConflictDoUpdate({ target: [instanceInvitation.organizationId, instanceInvitation.email], set: { role, acceptedAt: now } })
+    .returning({ id: instanceInvitation.id });
+  const data = { invitationId: invitation.id, role };
+  const source = via === "cli" ? sourceFields(CLI_AUDIT_SOURCE) : { actor: null };
+  await recordAudit(tx, { action: "user.invited", ...source, target: { type: "email", id: email, label: email }, data: { ...data, via } });
+  await recordAudit(tx, { action: "user.invitation_accepted", actor: { id, label: actorLabel({ name, email }) }, target: { type: "user", id, label: email }, data });
+  return id;
+}
+
 export async function addMember(db: Database, organizationId: string, input: AddMemberInput, deps: AddMemberDeps): Promise<AddMemberResult> {
   const email = input.email.trim().toLowerCase();
   if (!EMAIL.test(email) || email.length > 254) throw new Error(`"${input.email.trim()}" is not an email address.`);
@@ -77,24 +114,7 @@ export async function addMember(db: Database, organizationId: string, input: Add
     return await runAsTenant(organizationId, () =>
       db.transaction(async (tx) => {
         await assertSeatAvailable(tx, organizationId);
-        const id = newId();
-        await tx.insert(user).values({
-          id,
-          name,
-          email,
-          emailVerified: true,
-          role: input.role,
-          ...(await newUserDefaults(tx, null, deps.env.DEFAULT_LOCALE, organizationId)),
-        });
-        // The invitation, used up at once: an open one for the address takes this role and ends.
-        const [invitation] = await tx
-          .insert(instanceInvitation)
-          .values({ id: newId(), email, role: input.role, invitedBy: null, createdAt: now, expiresAt: new Date(now.getTime() + INSTANCE_INVITATION_TTL_MS), acceptedAt: now })
-          .onConflictDoUpdate({ target: [instanceInvitation.organizationId, instanceInvitation.email], set: { role: input.role, acceptedAt: now } })
-          .returning({ id: instanceInvitation.id });
-        const data = { invitationId: invitation.id, role: input.role };
-        await recordAudit(tx, { action: "user.invited", ...sourceFields(CLI_AUDIT_SOURCE), target: { type: "email", id: email, label: email }, data: { ...data, via: "cli" } });
-        await recordAudit(tx, { action: "user.invitation_accepted", actor: { id, label: actorLabel({ name, email }) }, target: { type: "user", id, label: email }, data });
+        const id = await insertMember(tx, organizationId, { email, name, role: input.role, via: "cli" }, { defaultLocale: deps.env.DEFAULT_LOCALE, now });
         if (input.invite) {
           const [primary] = await tx
             .select({ host: organizationDomain.host })
