@@ -1,12 +1,13 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { booking, user } from "@/db/schema";
+import { apiMeeting, booking, credential, user } from "@/db/schema";
 import { BookingFailure } from "@/features/bookings/server/core";
 import { openEmail } from "@/lib/jobs/queues";
 import { askNewTime, type BookingActionJobs, cancelApiBooking, markNoShow, noShowInput } from "@/features/api/server/booking-actions";
 import { getApiBooking, listApiBookings } from "@/features/api/server/bookings";
 import { listApiEventTypes, makeOneTimeLink } from "@/features/api/server/event-types";
-import { cancelApiMeeting, createApiMeeting, getApiMeeting, listApiMeetings, MeetingInputError, updateApiMeeting } from "@/features/api/server/meetings";
+import { cancelApiMeeting, createApiMeeting, getApiMeeting, listApiMeetings, MeetingInputError, MeetingUnavailableError, updateApiMeeting } from "@/features/api/server/meetings";
+import { IntegrationError } from "@/lib/integrations/errors";
 import { createBooking } from "@/features/bookings/server/service";
 import { DEFAULT_EVENT_TYPE, eventTypeFormSchema } from "@/features/event-types/schemas";
 import { createEventType, findPublicEventType, findPublicHost } from "@/features/event-types/server/service";
@@ -213,7 +214,7 @@ describe("meeting rooms (INT-018)", () => {
 
   it("creates, moves and cancels the person's own rooms", async () => {
     const room = await createApiMeeting(deps, "host1", { title: "Quick call", start: NOW, end: NOW + 30 * 60_000 });
-    expect(room).toMatchObject({ id: "room1", url: "https://meet.test/call/room1", title: "Quick call" });
+    expect(room).toMatchObject({ id: "room1", url: "https://meet.test/call/room1", title: "Quick call", kind: "meeting_server", label: "Soluma Meet" });
     expect(calls[0]).toMatchObject({ method: "POST", url: "http://app:3000/call/api/rooms" });
     expect((calls[0].body as { bookingUid: string }).bookingUid).toMatch(/^api_/);
     expect(await getApiMeeting(db, "other", "room1")).toBeNull();
@@ -234,5 +235,96 @@ describe("meeting rooms (INT-018)", () => {
     await expect(createApiMeeting(deps, "host1", { title: "x", start: NOW, end: NOW })).rejects.toBeInstanceOf(MeetingInputError);
     await expect(createApiMeeting(deps, "host1", { title: "x", start: NOW - 3 * 3600_000, end: NOW - 2 * 3600_000 })).rejects.toBeInstanceOf(MeetingInputError);
     await expect(createApiMeeting(deps, "host1", { title: "x", start: NOW, end: NOW + 25 * 3600_000 })).rejects.toBeInstanceOf(MeetingInputError);
+  });
+
+  it("makes a Jitsi room without a meeting server, with no outside call", async () => {
+    const before = calls.length;
+    const noServer = { db, server: null, fetch, now: NOW, jitsiBaseUrl: "https://jitsi.test", zoom: null };
+    const room = await createApiMeeting(noServer, "host1", { title: "Jitsi call", start: NOW, end: NOW + 30 * 60_000 });
+    expect(room).toMatchObject({ kind: "jitsi", label: "Jitsi Meet", title: "Jitsi call" });
+    expect(room.url).toBe(`https://jitsi.test/${room.id}`);
+    expect(room.id).toMatch(/^room-[\w-]{16}$/);
+    expect(await getApiMeeting(db, "host1", room.id)).toMatchObject({ kind: "jitsi", url: room.url });
+
+    const moved = await updateApiMeeting(noServer, "host1", room.id, { start: NOW + 60 * 60_000, end: NOW + 90 * 60_000 });
+    expect(moved).toMatchObject({ url: room.url, start: new Date(NOW + 60 * 60_000).toISOString() });
+    expect(await cancelApiMeeting(noServer, "other", room.id)).toBe(false);
+    expect(await cancelApiMeeting(noServer, "host1", room.id)).toBe(true);
+    expect(calls.length).toBe(before);
+  });
+
+  it("still moves and cancels a meeting server room after the server is gone, refusing only the outside step", async () => {
+    const room = await createApiMeeting(deps, "host1", { title: "Old", start: NOW, end: NOW + 30 * 60_000 });
+    const noServer = { db, server: null, fetch, now: NOW, jitsiBaseUrl: "https://jitsi.test", zoom: null };
+    await expect(updateApiMeeting(noServer, "host1", room.id, { title: "New" })).rejects.toBeInstanceOf(MeetingUnavailableError);
+    await expect(cancelApiMeeting(noServer, "host1", room.id)).rejects.toBeInstanceOf(MeetingUnavailableError);
+    expect(await getApiMeeting(db, "host1", room.id)).toMatchObject({ title: "Old", kind: "meeting_server" });
+    expect(await cancelApiMeeting(deps, "host1", room.id)).toBe(true);
+  });
+
+  it("refuses a kind the site cannot make", async () => {
+    const noServer = { db, server: null, fetch, now: NOW, jitsiBaseUrl: "https://jitsi.test", zoom: null };
+    await expect(createApiMeeting(noServer, "host1", { title: "x", start: NOW, end: NOW + 60_000, kind: "meeting_server" })).rejects.toBeInstanceOf(MeetingUnavailableError);
+    await expect(createApiMeeting(noServer, "host1", { title: "x", start: NOW, end: NOW + 60_000, kind: "zoom" })).rejects.toBeInstanceOf(MeetingUnavailableError);
+  });
+});
+
+describe("Zoom rooms (INT-018)", () => {
+  const zoomCalls: string[] = [];
+  let connected: string | null = "cred1";
+  let failNext = false;
+  const zoom = {
+    credentialFor: async (userId: string) => (userId === "host1" ? connected : null),
+    create: async (credentialId: string, input: { uid: string; title: string }) => {
+      zoomCalls.push(`create ${credentialId} ${input.uid.startsWith("api_")} ${input.title}`);
+      if (failNext) {
+        failNext = false;
+        throw new IntegrationError("transient", "Zoom answered 500", 500);
+      }
+      return { meetingId: `9${zoomCalls.length}000`, url: `https://zoom.test/j/9${zoomCalls.length}000` };
+    },
+    update: async (credentialId: string, meetingId: string, input: { title: string }) => {
+      zoomCalls.push(`update ${credentialId} ${meetingId} ${input.title}`);
+    },
+    remove: async (credentialId: string, meetingId: string) => {
+      zoomCalls.push(`remove ${credentialId} ${meetingId}`);
+    },
+  };
+  const fetch = async () => {
+    throw new Error("no meeting server here");
+  };
+  const deps = { db, server: null, fetch, now: NOW, jitsiBaseUrl: "https://jitsi.test", zoom };
+  beforeAll(async () => {
+    await db.insert(credential).values({ id: "cred1", userId: "host1", provider: "zoom", label: "Zoom", encryptedPayload: cipher.encrypt("{}", "cred1") });
+  });
+
+  it("makes, moves and cancels a room on the person's connected Zoom", async () => {
+    const room = await createApiMeeting(deps, "host1", { title: "Zoom call", start: NOW, end: NOW + 30 * 60_000 });
+    expect(room).toMatchObject({ kind: "zoom", label: "Zoom", url: "https://zoom.test/j/91000" });
+    expect(zoomCalls).toEqual(["create cred1 true Zoom call"]);
+    await updateApiMeeting(deps, "host1", room.id, { title: "Moved" });
+    expect(zoomCalls.at(-1)).toBe(`update cred1 ${room.id} Moved`);
+    expect(await cancelApiMeeting(deps, "host1", room.id)).toBe(true);
+    expect(zoomCalls.at(-1)).toBe(`remove cred1 ${room.id}`);
+  });
+
+  it("keeps no room when Zoom refuses", async () => {
+    const open = (await listApiMeetings(db, "host1", NOW)).length;
+    failNext = true;
+    await expect(createApiMeeting(deps, "host1", { title: "Refused", start: NOW, end: NOW + 30 * 60_000 })).rejects.toBeInstanceOf(IntegrationError);
+    expect((await listApiMeetings(db, "host1", NOW)).length).toBe(open);
+  });
+
+  it("cancels a Zoom room after the person disconnected Zoom, without calling it", async () => {
+    const room = await createApiMeeting(deps, "host1", { title: "Then gone", start: NOW, end: NOW + 30 * 60_000 });
+    // Disconnecting Zoom deletes the credential; the room keeps no link to it.
+    await db.delete(credential).where(eq(credential.id, "cred1"));
+    const [kept] = await db.select().from(apiMeeting).where(eq(apiMeeting.roomId, room.id));
+    expect(kept).toMatchObject({ credentialId: null, organizationId: "default" });
+    connected = null;
+    const n = zoomCalls.length;
+    expect(await updateApiMeeting(deps, "host1", room.id, { title: "Renamed" })).toMatchObject({ title: "Renamed" });
+    expect(await cancelApiMeeting(deps, "host1", room.id)).toBe(true);
+    expect(zoomCalls.length).toBe(n);
   });
 });

@@ -1,12 +1,14 @@
 import { z } from "zod";
-import { createMeetingInput, updateMeetingInput } from "@/features/api/server/meetings";
+import { createMeetingInput, MEETING_KINDS, updateMeetingInput } from "@/features/api/server/meetings";
 import type { OpenApiFragment } from "@/lib/api/openapi";
 
 /** `/api/v1/meetings/**` (INT-018). Request schemas are the service's own; responses are described here. */
 
 export const meetingResponse = z.object({
-  id: z.string().describe("The meeting server's room id, also the id in API paths"),
+  id: z.string().describe("The video service's room id, also the id in API paths"),
   url: z.string(),
+  kind: z.enum(MEETING_KINDS).describe("The video service: the own meeting server, the person's Zoom, or Jitsi"),
+  label: z.string().describe("The video service by name, as people see it"),
   title: z.string(),
   start: z.iso.datetime(),
   end: z.iso.datetime(),

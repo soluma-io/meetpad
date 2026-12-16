@@ -6,6 +6,17 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.38.0] - 2026-12-16
+
+Apps can make meeting rooms on any MeetPad site, not only one with its own meeting server.
+
+### New
+- Without a meeting server of its own, a site makes app rooms on your connected Zoom, or else on Jitsi.
+- An app can ask for a room on Jitsi or Zoom, and each room says which video service it is on.
+
+### Improved
+- Disconnecting Zoom no longer stops you from moving or cancelling rooms made on it; they change in MeetPad alone.
+
 ## [0.37.0] - 2026-12-16
 
 MeetPad is now spelled with a capital P.

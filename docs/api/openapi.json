@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MeetPad API",
-    "version": "0.37.0"
+    "version": "0.38.0"
   },
   "servers": [
     {
@@ -528,10 +528,23 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "description": "The meeting server's room id, also the id in API paths"
+                            "description": "The video service's room id, also the id in API paths"
                           },
                           "url": {
                             "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "meeting_server",
+                              "zoom",
+                              "jitsi"
+                            ],
+                            "description": "The video service: the own meeting server, the person's Zoom, or Jitsi"
+                          },
+                          "label": {
+                            "type": "string",
+                            "description": "The video service by name, as people see it"
                           },
                           "title": {
                             "type": "string"
@@ -555,6 +568,8 @@
                         "required": [
                           "id",
                           "url",
+                          "kind",
+                          "label",
                           "title",
                           "start",
                           "end",
@@ -899,6 +914,15 @@
                   "end": {
                     "type": "string",
                     "maxLength": 40
+                  },
+                  "kind": {
+                    "description": "The video service; left out, the site picks one",
+                    "type": "string",
+                    "enum": [
+                      "meeting_server",
+                      "zoom",
+                      "jitsi"
+                    ]
                   }
                 },
                 "required": [
@@ -929,10 +953,23 @@
                       "properties": {
                         "id": {
                           "type": "string",
-                          "description": "The meeting server's room id, also the id in API paths"
+                          "description": "The video service's room id, also the id in API paths"
                         },
                         "url": {
                           "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "meeting_server",
+                            "zoom",
+                            "jitsi"
+                          ],
+                          "description": "The video service: the own meeting server, the person's Zoom, or Jitsi"
+                        },
+                        "label": {
+                          "type": "string",
+                          "description": "The video service by name, as people see it"
                         },
                         "title": {
                           "type": "string"
@@ -956,6 +993,8 @@
                       "required": [
                         "id",
                         "url",
+                        "kind",
+                        "label",
                         "title",
                         "start",
                         "end",
@@ -1444,10 +1483,23 @@
                       "properties": {
                         "id": {
                           "type": "string",
-                          "description": "The meeting server's room id, also the id in API paths"
+                          "description": "The video service's room id, also the id in API paths"
                         },
                         "url": {
                           "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "meeting_server",
+                            "zoom",
+                            "jitsi"
+                          ],
+                          "description": "The video service: the own meeting server, the person's Zoom, or Jitsi"
+                        },
+                        "label": {
+                          "type": "string",
+                          "description": "The video service by name, as people see it"
                         },
                         "title": {
                           "type": "string"
@@ -1471,6 +1523,8 @@
                       "required": [
                         "id",
                         "url",
+                        "kind",
+                        "label",
                         "title",
                         "start",
                         "end",
@@ -1915,10 +1969,23 @@
                       "properties": {
                         "id": {
                           "type": "string",
-                          "description": "The meeting server's room id, also the id in API paths"
+                          "description": "The video service's room id, also the id in API paths"
                         },
                         "url": {
                           "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "meeting_server",
+                            "zoom",
+                            "jitsi"
+                          ],
+                          "description": "The video service: the own meeting server, the person's Zoom, or Jitsi"
+                        },
+                        "label": {
+                          "type": "string",
+                          "description": "The video service by name, as people see it"
                         },
                         "title": {
                           "type": "string"
@@ -1942,6 +2009,8 @@
                       "required": [
                         "id",
                         "url",
+                        "kind",
+                        "label",
                         "title",
                         "start",
                         "end",
