@@ -98,14 +98,16 @@ export async function withIdempotency(
     await db.delete(apiIdempotency).where(eq(apiIdempotency.id, claimId));
     throw error;
   }
-  if (response.status >= 500 || response.status === 429) {
-    await db.delete(apiIdempotency).where(eq(apiIdempotency.id, claimId));
-    return response;
-  }
   const envelope = (await response
     .clone()
     .json()
     .catch(() => null)) as Stored | null;
+  // Not kept: what a retry may well get through, once the server is back, the limit is over or the pause (ADR-0024) ends.
+  const paused = (envelope?.error as { code?: string } | null | undefined)?.code === "booking_paused";
+  if (response.status >= 500 || response.status === 429 || paused) {
+    await db.delete(apiIdempotency).where(eq(apiIdempotency.id, claimId));
+    return response;
+  }
   await db
     .update(apiIdempotency)
     .set({ status: response.status, response: { data: envelope?.data ?? null, error: envelope?.error ?? null }, expiresAt: new Date(opts.now + IDEMPOTENCY_TTL_MS) })

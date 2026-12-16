@@ -1,6 +1,7 @@
 import { getDb } from "@/db/client";
 import { recordAppRequest } from "@/features/apps/server/service";
 import { BookingFailure } from "@/features/bookings/server/core";
+import { HOST_PAUSED } from "@/features/hosted/server/pause";
 import type { TeamActor } from "@/features/teams/server/access";
 import { DECISION_MESSAGES } from "@/features/bookings/server/decide";
 import { type ApiCaller, authenticate, rateHeaders } from "@/lib/api/auth";
@@ -57,6 +58,7 @@ export async function withCaller(request: Request, scope: ApiScope | null, handl
 export function mapError(request: Request, error: unknown): Response {
   if (error instanceof MeetingInputError) return fail(request, "validation_failed", error.message);
   if (error instanceof BookingFailure && error.code === "SLOT_UNAVAILABLE") return fail(request, "slot_unavailable", "That time is no longer available.");
+  if (error instanceof BookingFailure && error.code === "PAUSED") return fail(request, "booking_paused", HOST_PAUSED);
   if (error instanceof BookingFailure) return fail(request, "conflict", DECISION_MESSAGES[error.code] ?? "This booking can't be changed that way.");
   if (error instanceof IntegrationError) {
     logger.warn("api.integration_failed", errorSummary(error));

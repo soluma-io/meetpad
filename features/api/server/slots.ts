@@ -6,6 +6,8 @@ import { BookingFailure, HOLD_TTL_MS } from "@/features/bookings/server/core";
 import { explainDay } from "@/features/bookings/server/explain";
 import { getAvailableSlots, getTeamSlots, holdSlot } from "@/features/bookings/server/service";
 import { cachedExternalBusyFor, externalBusyFor } from "@/features/calendars/server/runtime";
+import { bookingPaused } from "@/features/hosted/server/account";
+import { HOST_PAUSED } from "@/features/hosted/server/pause";
 import { mayTeam } from "@/features/teams/server/actor";
 import type { ApiCaller } from "@/lib/api/auth";
 import { fail } from "@/lib/api/respond";
@@ -49,6 +51,7 @@ function refusal(error: unknown): never {
   if (error.code === "INVALID_DURATION") throw new ApiWriteError("validation_failed", "That duration isn't offered by this event type.");
   if (error.code === "IN_PAST") throw new ApiWriteError("validation_failed", "That time is in the past.");
   if (error.code === "NO_SCHEDULE") throw new ApiWriteError("validation_failed", "The host has no availability set up.");
+  if (error.code === "PAUSED") throw new ApiWriteError("booking_paused", HOST_PAUSED);
   throw new ApiWriteError("conflict", "That time can't be reserved.");
 }
 
@@ -56,6 +59,7 @@ function refusal(error: unknown): never {
 export async function listApiSlots(db: Database, caller: ApiCaller, query: SlotsQuery, now: number): Promise<ApiSlots> {
   const target = await apiBookingTarget(db, actorOf(caller), query.eventTypeId);
   if (!target) throw new ApiWriteError("not_found", "No such event type of yours.");
+  if (await bookingPaused(db, now)) throw new ApiWriteError("booking_paused", HOST_PAUSED);
   const { eventType, host, hosts } = target;
   const wantsReasons = query.explain === "true";
   if (wantsReasons) {

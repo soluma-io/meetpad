@@ -11,6 +11,7 @@ import { requireUser } from "@/lib/auth/session";
 import { cipherFromEnv } from "@/lib/crypto/encryption";
 import { getEnv } from "@/lib/env";
 import { enqueue } from "@/lib/jobs/enqueue";
+import { HOST_PAUSED } from "@/features/hosted/server/pause";
 import { sealEmail } from "@/lib/jobs/queues";
 import { errorSummary, logger } from "@/lib/logger";
 import { cancelNotice } from "../booking-link";
@@ -77,6 +78,7 @@ export async function requestRescheduleAction(_prev: ActionState, formData: Form
     appUrl: await organizationAppUrl(),
   });
   if (!result.ok) {
+    if (result.reason === "PAUSED") return { status: "error", message: HOST_PAUSED };
     return {
       status: "error",
       message:

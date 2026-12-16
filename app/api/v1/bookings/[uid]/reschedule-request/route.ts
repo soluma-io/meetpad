@@ -23,7 +23,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/v1/bookings
     try {
       await askNewTime(db, cipherFromEnv(getEnv()), bookingActionJobs, { bookingId: found.id, hostId: caller.user.id, message: parsed.data.message, now: Date.now(), appUrl: await organizationAppUrl() });
     } catch (error) {
-      if (error instanceof BookingFailure) return fail(request, error.code === "NOT_FOUND" ? "not_found" : "conflict", BOOKING_ACTION_MESSAGES[error.code] ?? "This booking can't be changed that way.");
+      if (error instanceof BookingFailure && error.code !== "PAUSED") return fail(request, error.code === "NOT_FOUND" ? "not_found" : "conflict", BOOKING_ACTION_MESSAGES[error.code] ?? "This booking can't be changed that way.");
       throw error;
     }
     const after = await getApiBooking(db, caller.user.id, uid, await apiContext(caller));

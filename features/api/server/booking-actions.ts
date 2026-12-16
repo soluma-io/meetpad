@@ -98,7 +98,7 @@ export async function askNewTime(
   input: { bookingId: string; hostId: string; message?: string; now: number; appUrl: string },
 ): Promise<{ emailedTo: string }> {
   const result = await requestReschedule(db, cipher, input);
-  if (!result.ok) throw new BookingFailure(result.reason === "NOT_FOUND" ? "IN_PAST" : "RESCHEDULE_NOT_ALLOWED");
+  if (!result.ok) throw new BookingFailure(({ NOT_FOUND: "IN_PAST", NOT_MOVABLE: "RESCHEDULE_NOT_ALLOWED", PAUSED: "PAUSED" } as const)[result.reason]);
   const email = rescheduleRequestEmail(result);
   if (!email) throw new BookingFailure("RESCHEDULE_NOT_ALLOWED");
   await jobs.emailSend(sealEmail(cipher, email));

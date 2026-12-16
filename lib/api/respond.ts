@@ -10,6 +10,8 @@ export type ApiErrorCode =
   | "not_found"
   | "conflict"
   | "slot_unavailable"
+  /** The organization takes no new bookings (ADR-0024). */
+  | "booking_paused"
   | "idempotency_conflict"
   | "rate_limited"
   | "not_configured"
@@ -23,6 +25,7 @@ const STATUS: Record<ApiErrorCode, number> = {
   not_found: 404,
   conflict: 409,
   slot_unavailable: 409,
+  booking_paused: 403,
   idempotency_conflict: 409,
   rate_limited: 429,
   not_configured: 501,

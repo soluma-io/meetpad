@@ -217,6 +217,7 @@
     "awaitingPaymentStays": "This booking is waiting for its payment and stays with its host.",
     "blocked": "This email address can't be used to book here.",
     "blockedGuest": "A guest's email address can't be used to book here.",
-    "reasonRequired": "Please give a reason for cancelling."
+    "reasonRequired": "Please give a reason for cancelling.",
+    "paused": "New bookings are paused until billing is added."
   }
 }

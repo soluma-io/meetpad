@@ -206,6 +206,14 @@ export function BookingWidget(props: BookingWidgetProps) {
         body: JSON.stringify(body),
         cache: "no-store",
       });
+      // The organization stopped taking bookings after this page was opened (ADR-0024).
+      const refused = res.status === 403 ? ((await res.json()) as { message?: string }).message : undefined;
+      if (refused) {
+        if (seq !== requestSeq.current) return;
+        setSlots([]);
+        setLoadError(serverText(refused));
+        return;
+      }
       if (!res.ok) throw new Error(String(res.status));
       const data = (await res.json()) as { slots: Slot[] };
       if (seq !== requestSeq.current) return; // a newer range/zone/duration was requested meanwhile
@@ -216,7 +224,7 @@ export function BookingWidget(props: BookingWidgetProps) {
     } finally {
       if (seq === requestSeq.current) setLoading(false);
     }
-  }, [range, timeZone, duration, form.username, form.team, form.slug, form.link, form.reschedule, t]);
+  }, [range, timeZone, duration, form.username, form.team, form.slug, form.link, form.reschedule, t, serverText]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetching is the effect's purpose

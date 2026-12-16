@@ -136,7 +136,11 @@
     "bookingFailed": "Booking failed.",
     "cancellationFailed": "Cancellation failed.",
     "blocked": "This email address can't be used to book here.",
-    "blockedGuest": "A guest's email address can't be used to book here."
+    "blockedGuest": "A guest's email address can't be used to book here.",
+    "paused": "This page isn't taking bookings right now. Please contact the organizer directly."
+  },
+  "paused": {
+    "heading": "Not taking bookings"
   },
   "unavailable": {
     "title": "Not available",

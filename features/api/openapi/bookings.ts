@@ -73,7 +73,7 @@ export const fragment: OpenApiFragment = {
         response: apiBookingResponse,
         status: 201,
         idempotent: "required",
-        errors: ["unauthorized", "forbidden", "validation_failed", "not_found", "slot_unavailable", "idempotency_conflict", "rate_limited"],
+        errors: ["unauthorized", "forbidden", "booking_paused", "validation_failed", "not_found", "slot_unavailable", "idempotency_conflict", "rate_limited"],
       },
     },
     "/api/v1/bookings/{uid}": {
@@ -88,7 +88,7 @@ export const fragment: OpenApiFragment = {
         response: apiBookingResponse,
         status: 201,
         idempotent: "optional",
-        errors: ["unauthorized", "forbidden", "validation_failed", "not_found", "conflict", "slot_unavailable", "idempotency_conflict", "rate_limited"],
+        errors: ["unauthorized", "forbidden", "booking_paused", "validation_failed", "not_found", "conflict", "slot_unavailable", "idempotency_conflict", "rate_limited"],
       },
     },
     "/api/v1/bookings/{uid}/cancel": {
@@ -101,7 +101,7 @@ export const fragment: OpenApiFragment = {
       post: { summary: "Reject a booking request", scope: "bookings:write", params: uidParams, body: reasonInput, response: apiBookingResponse, errors: [...decide] },
     },
     "/api/v1/bookings/{uid}/reschedule-request": {
-      post: { summary: "Ask the attendee for a new time", scope: "bookings:write", params: uidParams, body: messageInput, response: apiBookingResponse, errors: [...decide] },
+      post: { summary: "Ask the attendee for a new time", scope: "bookings:write", params: uidParams, body: messageInput, response: apiBookingResponse, errors: [...decide, "booking_paused"] },
     },
     "/api/v1/bookings/{uid}/no-show": {
       post: { summary: "Mark a no-show", scope: "bookings:write", params: uidParams, body: noShowInput, response: apiBookingResponse, errors: [...decide] },

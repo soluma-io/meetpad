@@ -22,6 +22,7 @@ import {
 import { mayBookAnyTime } from "./any-time";
 import { emailAllowed } from "../email-domains";
 import { findBlockedEmail, recordBlocked } from "@/features/blocklist/server/check";
+import { bookingPaused } from "@/features/hosted/server/account";
 import { stickyHosts } from "../sticky";
 import { type Assignment, assign, loadPlans, type Occurrence } from "./assign";
 import { loadReschedulable } from "./reschedule";
@@ -213,6 +214,8 @@ async function joinSeat(tx: Tx, input: CreateBookingInput, slot: Occurrence, tok
  */
 export async function createBooking(db: Database, input: CreateBookingInput): Promise<CreatedBooking> {
   const { eventType: et } = input;
+  // Every booking is made here, so none gets past a pause (ADR-0024), whichever way it came in.
+  if (await bookingPaused(db, input.now)) throw new BookingFailure("PAUSED");
   if (!durationsOf(et).includes(input.durationMin)) throw new BookingFailure("INVALID_DURATION");
   const guestsAllowed = et.seatsPerSlot ? 0 : et.maxGuests; // seats: one person per seat
   if (input.guests.length > guestsAllowed) throw new BookingFailure("TOO_MANY_GUESTS");

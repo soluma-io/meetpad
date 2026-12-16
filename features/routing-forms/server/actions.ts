@@ -8,6 +8,7 @@ import { getDb } from "@/db/client";
 import { type ActionState, parsePayload } from "@/lib/actions";
 import { requireUser } from "@/lib/auth/session";
 import { clientIp, overAddressLimit, overLimit } from "@/lib/security/public-limits";
+import { visitorPausedText } from "@/features/hosted/server/pause";
 import { formHref, formsListHref } from "../paths";
 import { routingFormSchema } from "../schemas";
 import { createForm, deleteForm, getManagedForm, RoutingError, setFormDisabled, submitResponse, type RoutingTarget, updateForm } from "./service";
@@ -22,6 +23,8 @@ function stateFor(error: RoutingError): ActionState {
     case "INVALID_TARGET":
     case "INVALID_ANSWERS":
       return { ...FIX, fieldErrors: error.fieldErrors };
+    case "PAUSED":
+      return { status: "error", message: visitorPausedText() };
   }
 }
 

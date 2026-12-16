@@ -12,6 +12,8 @@ import { findBookingForManage } from "@/features/bookings/server/service";
 import type { BookingTarget } from "@/features/bookings/server/targets";
 import { isUsablePrivateLink } from "@/features/event-types/server/private-links";
 import { durationsOf } from "@/features/event-types/server/service";
+import { BookingPaused } from "@/features/hosted/components/booking-paused";
+import { bookingPaused } from "@/features/hosted/server/account";
 import { resolveCaptcha } from "@/features/instance/defaults";
 import { getInstanceSettings } from "@/features/instance/server/service";
 import { brandStyle } from "@/features/instance/theme/brand-style";
@@ -70,6 +72,7 @@ export async function BookingPageView({ target, query }: { target: BookingTarget
     notFound();
 
   const embed = parseEmbedOptions(query);
+  if (await bookingPaused(db)) return <BookingPaused embed={embed} />;
   const linkParams = parseBookingLinkParams(query);
   // The event type's own first day of the week wins over the host's.
   const weekStart = eventType.weekStart ?? (await hostWeekStart(db, target.host.id));

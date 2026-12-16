@@ -10,6 +10,7 @@ import { LocationChoiceError, resolveLocation } from "@/features/bookings/locati
 import { answersSchema } from "@/features/bookings/responses";
 import { externalBusyFor } from "@/features/calendars/server/runtime";
 import { loadEventTypeViews } from "@/features/event-types/server/service";
+import { HOST_PAUSED } from "@/features/hosted/server/pause";
 import { requireMembership, TeamError, type TeamActor } from "@/features/teams/server/access";
 import { mayTeam } from "@/features/teams/server/actor";
 import type { ApiCaller } from "@/lib/api/auth";
@@ -95,6 +96,7 @@ const FAILURE: Partial<Record<BookingFailure["code"], [ApiErrorCode, string]>> =
   ALREADY_CANCELLED: ["conflict", "This booking is already cancelled."],
   NOT_FOUND: ["not_found", "No such booking or event type."],
   LINK_INVALID: ["not_found", "No such booking or event type."],
+  PAUSED: ["booking_paused", HOST_PAUSED],
 };
 
 /** Whether `userId` is in the team. */

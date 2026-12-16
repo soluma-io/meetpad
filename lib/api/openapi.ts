@@ -38,6 +38,7 @@ const ERROR_STATUS: Record<ApiErrorCode, number> = {
   not_found: 404,
   conflict: 409,
   slot_unavailable: 409,
+  booking_paused: 403,
   idempotency_conflict: 409,
   rate_limited: 429,
   not_configured: 501,
