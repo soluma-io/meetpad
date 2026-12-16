@@ -1,0 +1,73 @@
+{
+  "title": "Billing",
+  "notice": {
+    "unconfirmed": "Stripe has not confirmed your payment yet. Reload this page in a moment.",
+    "outOfDate": "Stripe can't be reached right now, so this page may be out of date. Reload it in a moment."
+  },
+  "plan": {
+    "title": "Plan",
+    "name": "Organization",
+    "testMode": "Test mode",
+    "badge": {
+      "trial": "Trial",
+      "starts": "Billing added",
+      "active": "Active",
+      "payment_failed": "Payment failed",
+      "ending": "Ending",
+      "paused": "Paused",
+      "free": "No charge"
+    },
+    "trial": "{days, plural, one {# day} other {# days}} left. Your trial ends on {date}.",
+    "starts": "Billing is set up. The first payment is due on {date}.",
+    "startsSoon": "Billing is set up. The first payment is due when your trial ends.",
+    "active": "The next payment is due on {date}.",
+    "activeNoDate": "Your plan is paid.",
+    "paymentFailed": "Your last payment failed. Open Manage billing to check your card. Stripe will try again.",
+    "ending": "Your plan ends on {date}. After that, your booking pages stop taking bookings.",
+    "endingSoon": "Your plan is cancelled and ends soon. After that, your booking pages stop taking bookings.",
+    "pausedAdd": "Your booking pages don't take bookings. Add billing to open them again.",
+    "pausedManage": "Your booking pages don't take bookings, because Stripe could not collect your last payment. Open Manage billing to pay it.",
+    "deletedOn": "Your data will be deleted on {date}.",
+    "kept": "Your data is kept.",
+    "free": "Your trial is over. You can go on using MeetPad."
+  },
+  "seats": {
+    "title": "Seats",
+    "description": "Every account takes a seat, except disabled ones. The plan starts at {min, plural, one {# seat} other {# seats}}.",
+    "used": "Seats in use",
+    "billed": "Seats billed",
+    "follows": "The seats billed follow your accounts by themselves."
+  },
+  "off": {
+    "title": "Billing isn't set up on this server yet",
+    "text": "Nothing is charged."
+  },
+  "add": {
+    "title": "Add billing",
+    "description": "You pay on Stripe's secure page. MeetPad never sees your card.",
+    "legend": "How to pay",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "perSeat": "{price} per seat a month",
+    "monthlyTotal": "{total} a month for {seats, plural, one {# seat} other {# seats}}",
+    "yearlyTotal": "{total} a year for {seats, plural, one {# seat} other {# seats}}",
+    "saving": "Saves {saving} a year",
+    "chargedOn": "The first payment is due when your trial ends, on {date}.",
+    "chargedNow": "The first payment is due today.",
+    "button": "Add billing",
+    "opening": "Opening Stripe"
+  },
+  "manage": {
+    "title": "Manage billing",
+    "description": "Change your card, see your invoices or cancel your plan on Stripe's page.",
+    "button": "Manage billing",
+    "opening": "Opening Stripe"
+  },
+  "server": {
+    "forbidden": "Only administrators can change billing.",
+    "interval": "Choose how to pay.",
+    "off": "Billing isn't set up here.",
+    "subscribed": "Your organization already has a plan. Use Manage billing to change it.",
+    "unavailable": "Stripe can't be reached right now. Nothing was charged. Please try again."
+  }
+}

@@ -75,7 +75,7 @@ describe("placeAt (the top bar's place)", () => {
   it("has a glyph for every place it can name", () => {
     for (const path of ["/home", "/bookings", "/event-types", "/routing-forms", "/availability", "/calendars", "/teams",
       "/settings", "/settings/preferences", "/settings/security", "/settings/integrations", "/settings/help", "/settings/general",
-      "/settings/users", "/settings/access", "/settings/branding", "/settings/payments", "/settings/audit-log"]) {
+      "/settings/users", "/settings/access", "/settings/branding", "/settings/payments", "/settings/billing", "/settings/audit-log"]) {
       expect(NAV_ICONS[placeAt(path)!.icon], path).toBeDefined();
     }
   });

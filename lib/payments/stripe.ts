@@ -27,17 +27,22 @@ function encode(form: Form): string {
   return body.toString();
 }
 
-async function call<T>(ctx: PaymentContext, method: "GET" | "POST", path: string, form?: Form, idempotencyKey?: string): Promise<T> {
+/**
+ * One API call. Every way it can fail, a time limit that runs out half-way through the answer and an
+ * answer that isn't Stripe's included, is a `PaymentProviderError`.
+ */
+export async function call<T>(ctx: PaymentContext, method: "GET" | "POST", path: string, form?: Form, idempotencyKey?: string): Promise<T> {
   const headers: Record<string, string> = { authorization: `Bearer ${ctx.secretKey}` };
   if (form) headers["content-type"] = "application/x-www-form-urlencoded";
   if (idempotencyKey) headers["idempotency-key"] = idempotencyKey;
   let response: Response;
+  let text: string;
   try {
     response = await ctx.fetch(`${ctx.apiBase ?? STRIPE_API}${path}`, { method, headers, body: form ? encode(form) : undefined });
+    text = await response.text();
   } catch (error) {
     throw new PaymentProviderError(`Stripe unreachable: ${(error as Error).message}`, true);
   }
-  const text = await response.text();
   let json: unknown = null;
   try {
     json = text ? JSON.parse(text) : null;
@@ -48,6 +53,7 @@ async function call<T>(ctx: PaymentContext, method: "GET" | "POST", path: string
     const message = (json as { error?: { message?: string } } | null)?.error?.message ?? `HTTP ${response.status}`;
     throw new PaymentProviderError(`Stripe: ${message}`, response.status >= 500 || response.status === 429, response.status);
   }
+  if (json === null) throw new PaymentProviderError("Stripe: the answer is not JSON", true, response.status);
   return json as T;
 }
 

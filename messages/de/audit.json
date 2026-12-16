@@ -46,7 +46,8 @@
       "sso": "Alle Single-Sign-on-Ereignisse",
       "domain": "Alle Ereignisse zu eigenen Domains",
       "delegation": "Alle Delegierungsereignisse",
-      "payment": "Alle Zahlungsereignisse"
+      "payment": "Alle Zahlungsereignisse",
+      "billing": "Alle Abrechnungsereignisse"
     },
     "actions": {
       "authSignIn": "Angemeldet",
@@ -104,7 +105,11 @@
       "paymentCheckoutCloseFailed": "Checkout konnte nicht geschlossen werden",
       "paymentRefundFailed": "Erstattung konnte nicht gesendet werden",
       "paymentAmountMismatch": "Zahlung mit anderem Betrag als dem Preis belastet",
-      "paymentReviewed": "Zahlung als geprüft markiert"
+      "paymentReviewed": "Zahlung als geprüft markiert",
+      "billingCheckoutOpened": "Checkout zum Hinterlegen der Zahlung geöffnet",
+      "billingStarted": "Tarif gestartet",
+      "billingChanged": "Tarif geändert",
+      "billingEnded": "Tarif beendet"
     },
     "export": "Als CSV herunterladen"
   }

@@ -10,6 +10,7 @@ import { getInstanceSettings } from "@/features/instance/server/service";
 import { EditorNavProvider } from "@/features/event-types/editor/nav-state";
 import { ThemeSync } from "@/features/dashboard/components/theme-sync";
 import { buildNav, settingsNode } from "@/features/dashboard/nav";
+import { loadHostedAccount } from "@/features/hosted/server/account";
 import { settingsGroups } from "@/features/settings/sections";
 import { countInvalidCredentials } from "@/features/calendars/server/connections";
 import { ImpersonationBannerSlot } from "@/features/impersonation/components/impersonation-banner-slot";
@@ -27,13 +28,15 @@ export default async function DashboardLayout({ children, nav }: { children: Rea
   const user = await requireUser();
   const db = getDb();
   const isAdmin = user.role === "admin";
-  const [profile, calendarsToReconnect, counts, teams, settings, navText, settingsText] = await Promise.all([
+  const [profile, calendarsToReconnect, counts, teams, settings, hosted, navText, settingsText] = await Promise.all([
     getProfile(db, user.id),
     countInvalidCredentials(db, user.id),
     countHostBookings(db, user.id, { now: requestTime() }),
     // An admin sees Teams (every team) whatever they manage.
     isAdmin ? [] : listMyTeams(db, user.id),
     getInstanceSettings(db),
+    // Settings > Billing is there only for an organization that signed itself up (ADR-0024).
+    isAdmin ? loadHostedAccount(db) : null,
     getTranslations("shell.nav"),
     getTranslations("settings.nav"),
   ]);
@@ -44,7 +47,7 @@ export default async function DashboardLayout({ children, nav }: { children: Rea
   // Inside Settings the sidebar is the Settings nav: the sections this person can open, by group.
   const settingsNav = {
     label: settingsText("label"),
-    groups: settingsGroups(isAdmin).map((group) => ({
+    groups: settingsGroups(isAdmin, { billing: hosted !== null }).map((group) => ({
       id: group.id,
       label: settingsText(`groups.${group.id}`),
       nodes: group.sections.map((s) => ({ href: s.href, label: settingsText(`sections.${s.id}`), icon: s.id })),

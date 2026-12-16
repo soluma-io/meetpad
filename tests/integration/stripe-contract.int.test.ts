@@ -1,6 +1,7 @@
 import { GenericContainer, type StartedTestContainer, Wait } from "testcontainers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { stripe } from "@/lib/payments/stripe";
+import * as billing from "@/lib/payments/stripe-billing";
 import type { PaymentContext } from "@/lib/payments/types";
 
 /**
@@ -54,6 +55,22 @@ describe("Stripe adapter against stripe-mock", () => {
 
   it("refunds a payment", async () => {
     await expect(stripe.refund(ctx, { externalPaymentId: "pi_contract", amount: 1250, idempotencyKey: "refund:contract" })).resolves.toBeUndefined();
+  });
+
+  it("accepts the calls behind MeetPad's own subscriptions (ADR-0024), and they can be read", async () => {
+    const customerId = await billing.createCustomer(ctx, { organizationId: "acme", name: "Acme", email: "maya@acme.example" });
+    expect(customerId).toMatch(/^cus_/);
+    const now = Date.now();
+    const checkout = { organizationId: "acme", customerId, productName: "MeetPad Organization", currency: "USD", seats: 3, monthlyPrice: 1000, yearlyPrice: 800, returnUrl: "https://acme.example/settings/billing", now };
+    for (const [attempt, interval, trialEndsAt] of [[1, "monthly", now + 7 * 86_400_000], [2, "yearly", now]] as const) {
+      expect(await billing.createSubscriptionCheckout(ctx, { ...checkout, attempt, interval, trialEndsAt })).toMatchObject({ id: expect.stringMatching(/^cs_/) });
+    }
+    expect((await billing.listOpenCheckouts(ctx, customerId)).length).toBeGreaterThan(0);
+    const [listed] = await billing.listSubscriptions(ctx, customerId);
+    expect(listed).toMatchObject({ id: expect.stringMatching(/^sub_/), status: expect.any(String), itemId: expect.stringMatching(/^si_/), currentPeriodEnd: expect.any(Number) });
+    expect(await billing.getSubscription(ctx, listed.id)).toMatchObject({ customerId: expect.stringMatching(/^cus_/) });
+    await billing.setSubscriptionSeats(ctx, listed.itemId!, 4);
+    expect(await billing.createPortalSession(ctx, { customerId, returnUrl: checkout.returnUrl })).toMatch(/^https:/);
   });
 
   it("rejects a parameter Stripe doesn't know, so the checks above mean something", async () => {

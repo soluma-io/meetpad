@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { formatMoney } from "@/lib/payments/money";
-import { createFakeStripe, type FakeSession, type FakeStripe } from "../integration/fakes/stripe";
+import { createFakeStripe, type FakeSession, type FakeStripe, type FakeSubscription } from "../integration/fakes/stripe";
 
 /**
  * A stand-in for Stripe for the E2E suite: the in-memory fake (tests/integration/fakes/stripe.ts)
@@ -14,17 +14,22 @@ import { createFakeStripe, type FakeSession, type FakeStripe } from "../integrat
  * - `GET /pay/<session>`: the checkout page (amount, **Pay**, **Back**). Pay marks the session paid,
  *   POSTs the signed `checkout.session.completed` webhook to the app and then redirects to the
  *   session's success_url; Back redirects to its cancel_url.
+ * - For MeetPad's own subscriptions (ADR-0024) the same checkout page starts a subscription, and
+ *   `GET /portal/<n>` stands in for the customer portal (**Cancel plan**, **Return**). Their events go
+ *   to the app's billing endpoint, signed with a secret of its own.
  * - Test hooks: `POST /__expire/<session>` (Stripe expired it: sends `checkout.session.expired`),
  *   `GET /__sessions/<session>`, `GET /__refunds`, `GET /__health`.
  *
  * Run: `npx tsx tests/e2e/fake-stripe-server.ts` with FAKE_STRIPE_PORT (default 12112), APP_URL
- * (where webhooks go, default http://localhost:3000) and STRIPE_WEBHOOK_SECRET (default
- * whsec_e2e_fake, the same secret the app is given). Test mode only: it accepts sk_test_ keys.
+ * (where webhooks go, default http://localhost:3000), STRIPE_WEBHOOK_SECRET (default
+ * whsec_e2e_fake) and BILLING_STRIPE_WEBHOOK_SECRET (default whsec_e2e_billing), the same secrets the
+ * app is given. Test mode only: it accepts sk_test_ keys.
  */
 
 export const DEFAULT_PORT = 12112;
 /** The `default` organization's endpoint: the E2E world runs in it (the old path is checked in tenant-payments.int). */
 export const WEBHOOK_PATH = "/api/payments/stripe/webhook/default";
+export const BILLING_WEBHOOK_PATH = "/api/billing/stripe/webhook";
 const MAX_BODY = 1024 * 1024;
 
 export type FakeStripeServerOptions = {
@@ -33,6 +38,8 @@ export type FakeStripeServerOptions = {
   /** The app's origin; webhooks go to `${appUrl}${WEBHOOK_PATH}`. */
   appUrl: string;
   webhookSecret: string;
+  /** Signs the events about MeetPad's own subscriptions; default `webhookSecret`. */
+  billingWebhookSecret?: string;
   /** Origin of the checkout links handed to the app; defaults to http://localhost:<port>. */
   publicUrl?: string;
   /** Prefix for session ids, so a restarted fake never reuses an id the app's database still has. */
@@ -101,6 +108,21 @@ export function checkoutPage(session: FakeSession): string {
   );
 }
 
+/** The customer portal, reduced to what MeetPad has to notice: the plan can be cancelled. */
+export function portalPage(path: string, subscription: FakeSubscription | undefined): string {
+  const plan = subscription
+    ? `<p class="note">${escapeHtml(subscription.status)}, ${subscription.items.data[0].quantity} seats${subscription.cancel_at_period_end ? ", ends with the period" : ""}</p>`
+    : `<p class="note">No plan</p>`;
+  return page(
+    "Manage billing",
+    `<p class="note">Test mode: fake Stripe portal</p>
+<h1>Manage billing</h1>
+${plan}
+${subscription && !subscription.cancel_at_period_end ? `<form method="post" action="${path}/cancel"><button type="submit">Cancel plan</button></form>` : ""}
+<form method="post" action="${path}/return"><button type="submit" class="primary">Return</button></form>`,
+  );
+}
+
 function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolveBody, reject) => {
     const chunks: Buffer[] = [];
@@ -140,14 +162,14 @@ const redirect = (res: ServerResponse, location: string) => send(res, 303, "", "
 export async function startFakeStripeServer(options: FakeStripeServerOptions): Promise<FakeStripeServer> {
   const log = options.log ?? (() => {});
   const deliverWith = options.fetch ?? fetch;
-  const webhookUrl = `${options.appUrl.replace(/\/+$/, "")}${WEBHOOK_PATH}`;
+  const appUrl = options.appUrl.replace(/\/+$/, "");
   // Set once the port is known: the checkout links carry it.
   const state: { stripe?: FakeStripe; origin: string } = { origin: "" };
 
   /** POSTs a signed event to the app, the way Stripe delivers it. */
-  async function deliver(event: { body: string; headers: Headers }): Promise<Delivery> {
+  async function deliver(event: { body: string; headers: Headers }, to = WEBHOOK_PATH): Promise<Delivery> {
     try {
-      const response = await deliverWith(webhookUrl, {
+      const response = await deliverWith(`${appUrl}${to}`, {
         method: "POST",
         headers: Object.fromEntries(event.headers.entries()),
         body: event.body,
@@ -210,16 +232,30 @@ export async function startFakeStripeServer(options: FakeStripeServerOptions): P
       if (action === "back" && method === "POST") return redirect(res, session.cancel_url);
       if (action === "pay" && method === "POST") {
         if (session.status !== "open") return html(res, 409, checkoutPage(session));
-        const delivery = await deliver(fake.pay(id));
+        const endpoint = session.mode === "subscription" ? BILLING_WEBHOOK_PATH : WEBHOOK_PATH;
+        const delivery = await deliver(fake.pay(id), endpoint);
         if (!delivery.ok) {
           // Loud on purpose: a test should fail here, not on a page that waits for a webhook.
           return html(
             res,
             502,
-            page("Webhook failed", `<h1>The webhook was not accepted</h1>\n<p>${escapeHtml(`${webhookUrl} answered ${delivery.status}: ${delivery.body.slice(0, 500)}`)}</p>`),
+            page("Webhook failed", `<h1>The webhook was not accepted</h1>\n<p>${escapeHtml(`${appUrl}${endpoint} answered ${delivery.status}: ${delivery.body.slice(0, 500)}`)}</p>`),
           );
         }
         return redirect(res, session.success_url);
+      }
+    }
+
+    const portalRoute = /^(\/portal\/(\d+))(?:\/(cancel|return))?$/.exec(path);
+    const portal = portalRoute && fake.portals[Number(portalRoute[2]) - 1];
+    if (portalRoute && portal) {
+      const [, base, , action] = portalRoute;
+      const subscription = [...fake.subscriptions.values()].findLast((s) => s.customer === portal.customer && s.status !== "canceled");
+      if (!action && method === "GET") return html(res, 200, portalPage(base, subscription));
+      if (action === "return" && method === "POST") return redirect(res, portal.return_url);
+      if (action === "cancel" && method === "POST" && subscription) {
+        const delivery = await deliver(fake.cancel(subscription.id), BILLING_WEBHOOK_PATH);
+        return delivery.ok ? redirect(res, base) : html(res, 502, page("Webhook failed", "<h1>The webhook was not accepted</h1>"));
       }
     }
 
@@ -241,7 +277,13 @@ export async function startFakeStripeServer(options: FakeStripeServerOptions): P
   const { port } = server.address() as AddressInfo;
   state.origin = `http://localhost:${port}`;
   const publicUrl = (options.publicUrl ?? state.origin).replace(/\/+$/, "");
-  const stripe = createFakeStripe({ checkoutBase: `${publicUrl}/pay`, webhookSecret: options.webhookSecret, idPrefix: options.idPrefix });
+  const stripe = createFakeStripe({
+    checkoutBase: `${publicUrl}/pay`,
+    portalBase: `${publicUrl}/portal`,
+    webhookSecret: options.webhookSecret,
+    billingWebhookSecret: options.billingWebhookSecret,
+    idPrefix: options.idPrefix,
+  });
   state.stripe = stripe;
 
   return {
@@ -258,6 +300,7 @@ function main() {
     port,
     appUrl: process.env.APP_URL ?? "http://localhost:3000",
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? "whsec_e2e_fake",
+    billingWebhookSecret: process.env.BILLING_STRIPE_WEBHOOK_SECRET ?? "whsec_e2e_billing",
     publicUrl: process.env.FAKE_STRIPE_PUBLIC_URL,
     idPrefix: `${Date.now().toString(36)}${randomBytes(2).toString("hex")}_`,
     log: (line) => console.log(`[fake-stripe] ${line}`),

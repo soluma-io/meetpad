@@ -15,6 +15,7 @@ export const SETTINGS_SECTIONS = [
   { id: "access", group: "organization", href: "/settings/access" },
   { id: "branding", group: "organization", href: "/settings/branding" },
   { id: "payments", group: "organization", href: "/settings/payments" },
+  { id: "billing", group: "organization", href: "/settings/billing" },
   { id: "audit-log", group: "organization", href: "/settings/audit-log" },
 ] as const;
 
@@ -22,10 +23,14 @@ export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]["id"];
 export type SettingsGroupId = "account" | "organization";
 export type SettingsGroup = { id: SettingsGroupId; sections: { id: SettingsSectionId; href: string }[] };
 
-/** The groups and sections a person sees: members get theirs only; admins get Organization too. */
-export function settingsGroups(isAdmin: boolean): SettingsGroup[] {
+/**
+ * The groups and sections a person sees: members get theirs only; admins get Organization too.
+ * `billing`: the organization signed itself up (ADR-0024); no other has a Billing section.
+ */
+export function settingsGroups(isAdmin: boolean, { billing = false }: { billing?: boolean } = {}): SettingsGroup[] {
   const pick = (group: SettingsGroupId) =>
-    SETTINGS_SECTIONS.filter((s) => s.group === group || (s.group === "either" && (isAdmin ? group === "organization" : group === "account")))
+    SETTINGS_SECTIONS.filter((s) => s.id !== "billing" || billing)
+      .filter((s) => s.group === group || (s.group === "either" && (isAdmin ? group === "organization" : group === "account")))
       .map(({ id, href }) => ({ id, href }));
   const account: SettingsGroup = { id: "account", sections: pick("account") };
   return isAdmin ? [account, { id: "organization", sections: pick("organization") }] : [account];

@@ -228,6 +228,9 @@ jobs:
       # People sign organizations up on app.localhost and get {slug}.localhost (tests/e2e/self-serve.spec.ts).
       SELF_SERVE_URL: http://app.localhost:3000
       PLATFORM_BASE_DOMAIN: localhost
+      # They pay through the same fake Stripe, with keys of their own.
+      BILLING_STRIPE_SECRET_KEY: sk_test_e2e_billing
+      BILLING_STRIPE_WEBHOOK_SECRET: whsec_e2e_billing
       E2E_SELF_SERVE: "true"
       SPECS: ${{ needs.scope.outputs.e2e-specs }}
       SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}

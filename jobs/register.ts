@@ -26,11 +26,13 @@ import { createBookingEndedHandler } from "./booking-ended";
 import { createBookingStartedHandler } from "./booking-started";
 import { createFormNoBookingHandler } from "./form-no-booking";
 import { createBookingProcessHandler } from "./booking-process";
+import { createBillingSeatsHandler } from "./billing-seats";
 import { createDelegationProvisionHandler } from "./delegation-provision";
 import { createEmailSendHandler } from "./email-send";
 import { createMaintenanceHandler } from "./maintenance";
 import { createSmsSendHandler } from "./sms-send";
 import { createPaymentDeadHandler, createPaymentExpireHandler, createPaymentRefundHandler, createPaymentTellHandler } from "./payments";
+import { billingDeps } from "@/features/billing/server/service";
 import { paymentFetch } from "@/features/payments/server/config";
 import { closeUnpaidCheckout, type TxEnqueue } from "@/features/payments/server/service";
 import { decideRefundForJob, tellRefund } from "@/features/payments/server/deletion";
@@ -274,5 +276,6 @@ export async function registerWorkers(boss: PgBoss, deps: WorkerDeps): Promise<v
       onChanged: () => domainDirectory().clear(),
     }),
   );
+  await boss.work(QUEUES.billingSeats.name, createBillingSeatsHandler({ db: deps.ownerDb, billing: billingDeps(deps.env) }));
   for (const { queue, cron } of SCHEDULES) await boss.schedule(queue, cron);
 }

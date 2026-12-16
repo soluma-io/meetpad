@@ -3,12 +3,11 @@ import Link from "next/link";
 import { Banner } from "@/components/banner";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/db/client";
+import { BILLING_HREF } from "@/features/billing/plan";
 import type { SessionUser } from "@/lib/auth/session";
 import { requestTime } from "@/lib/clock";
 import { getEnv } from "@/lib/env";
 import { currentHostedState } from "../server/account";
-
-export const BILLING_PATH = "/settings/billing";
 
 /**
  * The notice at the top of the app for an organization that signed itself up (ADR-0024): its
@@ -27,7 +26,7 @@ export async function TrialBannerSlot({ user }: { user: SessionUser }) {
   const date = (at: number) => format.dateTime(new Date(at), { dateStyle: "long", timeZone: user.timeZone ?? "UTC" });
   const action = isAdmin && (
     <Button asChild size="sm" variant="outline" className="h-7 shrink-0 pointer-coarse:h-11">
-      <Link href={BILLING_PATH}>{t("addBilling")}</Link>
+      <Link href={BILLING_HREF}>{t("addBilling")}</Link>
     </Button>
   );
   return (
