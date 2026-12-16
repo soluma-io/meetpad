@@ -955,8 +955,9 @@ A subscription's seats are the accounts that aren't disabled, at least `BILLING_
 
 - Suspending or cancelling an organization with the platform API doesn't end its subscription: cancel
   that in Stripe.
-- Going from test keys to live ones, Stripe doesn't know the test customers. Delete the organizations
-  that tried billing in test mode first.
+- Going from test keys to live ones, Stripe doesn't know the test customers: an organization that tried
+  billing in test mode still counts as paying and can't open its billing page. Before you switch, set
+  `customer_id`, `checkout_session_id` and every `subscription_` column in `hosted_account` to null.
 
 #### What happens when a trial ends
 

@@ -8,7 +8,7 @@ image and restart"; migrations run automatically (see
 
 ## [0.39.0] - 2026-12-16
 
-A hosted MeetPad can now let people start a free trial, set up their own organization and pay per seat.
+A hosted MeetPad can now let people start a free trial, set up their own organization and pay per seat. On your own server nothing changes unless you turn it on.
 
 ### New
 - Start a free trial with Google, Microsoft or your work email, name your organization and pick its address.
@@ -18,9 +18,6 @@ A hosted MeetPad can now let people start a free trial, set up their own organiz
 - When a trial or plan ends, booking pages stop taking new bookings until billing is added; bookings already made stay.
 - Emails tell administrators before a trial ends, when it has ended and before any data is deleted.
 - Forgot your organization's address? Enter your work email on the sign-in page and get a link to it.
-
-### Improved
-- Self-hosted MeetPad works as before: sign-ups for new organizations and billing are off unless you turn them on.
 
 ### Fixed
 - Home greets people who haven't given their name yet without a stray comma.
