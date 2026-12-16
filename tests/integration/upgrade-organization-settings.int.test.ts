@@ -80,7 +80,7 @@ describe("upgrade from 0.29 to settings per organization (NFR-013)", () => {
     await runMigrations(pool);
 
     const after = await rowCounts(pool);
-    expect(after).toEqual({ ...before, ip_rate_limit: 0, oidc_provider: 0, smtp_override: 0 });
+    expect(after).toEqual({ ...before, ip_rate_limit: 0, oidc_provider: 0, smtp_override: 0, hosted_account: 0, funnel_event: 0, signup: 0 });
     expect((await pool.query(`SELECT to_regclass('instance_settings') AS t`)).rows[0].t).toBeNull();
     expect(
       (await pool.query(`SELECT organization_id, app_name, signup_mode, landing_headline, require_two_factor, theme, updated_by, captcha, embed_allowed_origins, oidc_only FROM organization_settings`)).rows,

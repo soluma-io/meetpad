@@ -75,7 +75,7 @@ describe("upgrade from 0.30 to identity providers per organization (NFR-013)", (
     await runMigrations(pool);
     await runMigrations(pool);
 
-    expect(await rowCounts(pool)).toEqual({ ...before, oidc_provider: 0, smtp_override: 0 });
+    expect(await rowCounts(pool)).toEqual({ ...before, oidc_provider: 0, smtp_override: 0, hosted_account: 0, funnel_event: 0, signup: 0 });
     expect((await pool.query(providers)).rows).toEqual(providersBefore);
     expect((await pool.query(`SELECT count(*)::int AS n FROM sso_provider WHERE sso_organization_id IS NOT NULL`)).rows[0].n).toBe(0);
     // The new tables are the organization's, under row-level security like every tenant table.
