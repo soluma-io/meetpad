@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "@/lib/i18n/translator";
 import {
   bookedMinutes,
   greeting,
@@ -131,5 +132,16 @@ describe("workingDaysLabel", () => {
   });
   it("names the days in the page's language", () => {
     expect(workingDaysLabel(rules([1, 2, 3, 4, 5]), 1, "de")).toBe("Mo – Fr");
+  });
+});
+
+describe("the greeting's words", () => {
+  it.each([
+    ["en", "Good evening, Maya.", "Good evening."],
+    ["de", "Guten Abend, Maya.", "Guten Abend."],
+  ] as const)("%s: by first name, or without one for somebody who hasn't given it", (locale, named, unnamed) => {
+    const t = translator(locale, "shell");
+    expect(t("home.greeting.evening", { firstName: "Maya", named: "yes" })).toBe(named);
+    expect(t("home.greeting.evening", { firstName: "", named: "no" })).toBe(unnamed);
   });
 });

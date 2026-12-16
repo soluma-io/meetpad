@@ -42,6 +42,7 @@ const DUE = {
   endedAt: null,
   customerId: null as string | null,
   checkoutSessionId: null,
+  pausedNoticeAt: new Date(NOW - 31 * DAY_MS),
   deletionNoticeAt: new Date(NOW - 2 * DAY_MS),
 };
 
@@ -183,6 +184,8 @@ describe("is kept", () => {
   it.each<[string, Partial<typeof hostedAccount.$inferInsert>]>([
     ["told less than two days ago", { deletionNoticeAt: soon }],
     ["never told", { deletionNoticeAt: null }],
+    ["never told that its pages are paused", { pausedNoticeAt: null }],
+    ["told late that its pages are paused", { pausedNoticeAt: new Date(NOW - 10 * DAY_MS) }],
     ["told before it last paid", { subscriptionStatus: "canceled", endedAt: new Date(NOW - 30 * DAY_MS), deletionNoticeAt: new Date(NOW - 60 * DAY_MS) }],
     ["in its trial", { trialEndsAt: new Date(NOW + 1) }],
     ["paused for less than it was promised", { trialEndsAt: new Date(NOW - 30 * DAY_MS + 1) }],

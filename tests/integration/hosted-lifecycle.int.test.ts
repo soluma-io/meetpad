@@ -435,8 +435,9 @@ describe("the steps of the funnel its rows show", () => {
     await owner.db.delete(connectedCalendar).where(eq(connectedCalendar.createdAt, new Date(at(3))));
     await run(at(21));
     expect(await steps()).toMatchObject(first);
-    expect((await steps()).billing_added).toBeUndefined();
-    expect(Object.keys(await steps())).toHaveLength(FUNNEL_STEPS.length - 1);
+    // The sign-up's own two steps and billing come from elsewhere.
+    const elsewhere = ["signup_started", "email_verified", "billing_added"];
+    expect(Object.keys(await steps()).toSorted()).toEqual(FUNNEL_STEPS.filter((step) => !elsewhere.includes(step)).toSorted());
   });
 
   it("count a single-use link as shared, and a team's invitation or link as a teammate invited", async () => {
@@ -475,15 +476,17 @@ describe("in the worker", () => {
     };
     await registerWorkers(recorder as never, { db: app.db, ownerDb: owner.db, mailer: { send: async () => {} } as never, from: "x@example.com", cipher, env: env.current as never });
     const job = () => handlers.get(QUEUES.hostedLifecycle.name)!([]);
-    vi.useFakeTimers({ toFake: ["Date"], now: DELETE_AT });
+    vi.useFakeTimers({ toFake: ["Date"], now: TRIAL_END });
+    await job();
+    vi.setSystemTime(DELETE_AT - 2 * DAY_MS);
     await job();
     expect((await mails()).map(({ stage, url, date }) => ({ stage, url, date })).toSorted((a, b) => a.stage.localeCompare(b.stage))).toEqual(
-      ["deletion", "ended"].map((stage) => ({ stage, url: "https://acme.meetpad.test/settings/billing", date: DELETE_AT + 2 * DAY_MS })),
+      ["deletion", "ended"].map((stage) => ({ stage, url: "https://acme.meetpad.test/settings/billing", date: DELETE_AT })),
     );
     // Without a way to ask Stripe, one with a Stripe customer stays; the other goes, and its host with it.
     await change({ customerId: "cus_1" }, "beta");
     expect(await domainDirectory().organizationFor("acme.meetpad.test")).toBe("acme");
-    vi.setSystemTime(DELETE_AT + 2 * DAY_MS);
+    vi.setSystemTime(DELETE_AT);
     await job();
     expect([await exists("acme"), await exists("beta")]).toEqual([false, true]);
     expect(await domainDirectory().organizationFor("acme.meetpad.test")).toBeNull();
