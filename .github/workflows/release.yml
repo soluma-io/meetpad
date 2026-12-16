@@ -89,7 +89,7 @@ jobs:
     steps:
       # The runners' saved Docker Hub login is refused (2026-12-16): pull Docker Hub images anonymously.
       - run: docker logout || true
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, fetch-depth: 0, ref: "${{ env.SHA }}" }
       - name: The tag must point at a commit on main
         run: git merge-base --is-ancestor "$SHA" origin/main
