@@ -87,6 +87,8 @@ jobs:
     env:
       PUBLISH: ${{ github.event_name == 'push' }}
     steps:
+      # The runners' saved Docker Hub login is refused (2026-12-16): pull Docker Hub images anonymously.
+      - run: docker logout || true
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false, fetch-depth: 0, ref: "${{ env.SHA }}" }
       - name: The tag must point at a commit on main
