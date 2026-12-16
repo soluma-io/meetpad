@@ -6,6 +6,13 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.38.1] - 2026-12-16
+
+The 0.38.0 release did not build; 0.38.1 brings its changes.
+
+### Fixed
+- Same changes as 0.38.0, released: install this version to get them.
+
 ## [0.38.0] - 2026-12-16
 
 Apps can make meeting rooms on any MeetPad site, not only one with its own meeting server.
