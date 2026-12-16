@@ -15,6 +15,8 @@ describe("me and meetings OpenAPI fragments", () => {
     const row = {
       id: "i1",
       userId: "u1",
+      kind: "meeting_server",
+      credentialId: null,
       roomId: "room1",
       url: "https://meet.test/room1",
       title: "Standup",

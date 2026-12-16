@@ -9,7 +9,7 @@ import { fail, ok } from "@/lib/api/respond";
 import { getEnv } from "@/lib/env";
 import { IntegrationError } from "@/lib/integrations/errors";
 import { errorSummary, logger } from "@/lib/logger";
-import { MeetingInputError } from "./meetings";
+import { MeetingInputError, MeetingUnavailableError } from "./meetings";
 import { organizationAppUrl } from "@/lib/tenant/origin";
 
 /** Shared glue of the `/api/v1` route handlers: authentication, envelope, error mapping. */
@@ -56,11 +56,12 @@ export async function withCaller(request: Request, scope: ApiScope | null, handl
 
 export function mapError(request: Request, error: unknown): Response {
   if (error instanceof MeetingInputError) return fail(request, "validation_failed", error.message);
+  if (error instanceof MeetingUnavailableError) return fail(request, "not_configured", error.message);
   if (error instanceof BookingFailure && error.code === "SLOT_UNAVAILABLE") return fail(request, "slot_unavailable", "That time is no longer available.");
   if (error instanceof BookingFailure) return fail(request, "conflict", DECISION_MESSAGES[error.code] ?? "This booking can't be changed that way.");
   if (error instanceof IntegrationError) {
     logger.warn("api.integration_failed", errorSummary(error));
-    return fail(request, "integration_error", "The meeting server could not be reached. Try again.");
+    return fail(request, "integration_error", "The video service could not be reached. Try again.");
   }
   logger.error("api.failed", errorSummary(error));
   return fail(request, "internal", "Something went wrong.");

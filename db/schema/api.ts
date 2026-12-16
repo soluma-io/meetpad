@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, jsonb, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { user } from "./auth";
+import { credential } from "./integrations";
 import { tenantTable } from "./organization";
 
 /**
@@ -69,7 +70,11 @@ export const apiMeeting = tenantTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    /** The meeting server's room id; also the id in API paths. */
+    /** The video service (INT-018): meeting_server, zoom or jitsi. */
+    kind: text("kind").notNull().default("meeting_server"),
+    /** A Zoom room's connection; gone (null) once the person disconnects Zoom. */
+    credentialId: text("credential_id").references(() => credential.id, { onDelete: "set null" }),
+    /** The service's room id (a Zoom meeting id, a Jitsi room name); also the id in API paths. */
     roomId: text("room_id").notNull(),
     url: text("url").notNull(),
     title: text("title").notNull(),
