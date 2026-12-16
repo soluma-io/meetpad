@@ -19,7 +19,7 @@ const args = process.argv.slice(2);
 const flag = args.indexOf("--before");
 const beforeDir = flag >= 0 ? args[flag + 1] : undefined;
 if (flag >= 0) args.splice(flag, 2);
-const [inDir, outDir, title = "Meetpad"] = args;
+const [inDir, outDir, title = "MeetPad"] = args;
 if (!inDir || !outDir) {
   console.error("usage: contact-sheet.ts <screenshot-dir> <out-dir> [title] [--before <earlier-screenshot-dir>]");
   process.exit(2);

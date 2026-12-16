@@ -6,7 +6,7 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { DEFAULT_MIGRATIONS_FOLDER, runMigrations } from "@/db/migrate";
 
 /**
- * NFR-013 for the platform API (ADR-0023, Stage 5): a database written by Meetpad 0.30 (migrations
+ * NFR-013 for the platform API (ADR-0023, Stage 5): a database written by MeetPad 0.30 (migrations
  * up to 0040) upgrades without a manual step. Every organization becomes `active`, with no plan and
  * no limits, so a server keeps doing exactly what it did; no other table changes.
  */

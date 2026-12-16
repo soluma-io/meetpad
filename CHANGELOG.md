@@ -1,10 +1,19 @@
 # Changelog
 
-All notable changes to Meetpad (called LibreCal up to 0.11.0) are documented here. The format follows
+All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/). Upgrades within a major version are "pull the new
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
+
+## [0.37.0] - 2026-12-16
+
+MeetPad is now spelled with a capital P.
+
+### Improved
+- MeetPad is now spelled with a capital P on every page, in every email and in the docs.
+- A site that kept the built-in name or welcome text shows the new spelling after the update; a name you chose stays as it is.
+- New two-factor set-ups show MeetPad in the authenticator app; ones set up before keep their name.
 
 ## [0.36.0] - 2026-12-15
 

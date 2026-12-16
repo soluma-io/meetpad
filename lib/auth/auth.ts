@@ -252,7 +252,7 @@ export function createAuth({ db, env, sendEmail, onOidcSignIn, onUserChanged, tr
   };
 
   return betterAuth({
-    appName: "Meetpad",
+    appName: "MeetPad",
     baseURL: env.APP_URL,
     ...(trustedOrigins?.length && { trustedOrigins }),
     secret: env.AUTH_SECRET,
@@ -516,7 +516,7 @@ export function createAuth({ db, env, sendEmail, onOidcSignIn, onUserChanged, tr
       // password (email link or provider only) set up and turn off two-factor with their session;
       // anyone with a password must give it. Email-link sign-ins get the same challenge
       // (lib/auth/two-factor-challenge.ts).
-      twoFactor({ issuer: "Meetpad", allowPasswordless: true }),
+      twoFactor({ issuer: "MeetPad", allowPasswordless: true }),
       // ADM-016: admins sign in as members who allowed it, and the member is emailed each time;
       // see lib/auth/impersonation.ts.
       impersonation({ db, twoFactorPending: (person) => mustSetUpTwoFactor(db, person, { oidcOnly: env.OIDC_ONLY }), sendEmail, appUrl: env.APP_URL }),

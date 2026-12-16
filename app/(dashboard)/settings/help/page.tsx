@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("settings.nav.sections"))("help") };
 }
 
-/** Settings > Help: the user guide, the keyboard, and which Meetpad this is. */
+/** Settings > Help: the user guide, the keyboard, and which MeetPad this is. */
 export default async function SettingsHelpPage() {
   await requireUser();
   const source = getEnv().SOURCE_URL.replace(/\/+$/, "");

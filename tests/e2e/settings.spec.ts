@@ -83,7 +83,7 @@ test("each person picks their language; the app and its sidebar switch at once a
   await pickOption(page, page.getByRole("combobox", { name: "Language" }), "Deutsch");
   await expect(page.locator("[data-shell=top-bar] h1")).toHaveText("Präferenzen");
   // Inside Settings the sidebar is the Settings nav; its way back reads in German too.
-  await expect(page.locator("[data-shell=panel]").first().getByRole("link", { name: "Zurück zu Meetpad" })).toBeVisible();
+  await expect(page.locator("[data-shell=panel]").first().getByRole("link", { name: "Zurück zu MeetPad" })).toBeVisible();
   await page.goto("/home");
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
   await page.goto("/settings/preferences");
@@ -106,7 +106,7 @@ test("an admin sets the instance's default language in General; new accounts sta
     const visitor = await browser.newContext({ locale: "fr-FR" });
     const login = await visitor.newPage();
     await login.goto("/login");
-    // A browser that asks for a language Meetpad lacks gets the instance's.
+    // A browser that asks for a language MeetPad lacks gets the instance's.
     await expect(login.locator("html")).toHaveAttribute("lang", "de");
     await visitor.close();
   } finally {
@@ -176,7 +176,7 @@ test("settings on a phone: one bar, the sections in the menu in place of the app
   const drawer = page.getByRole("dialog");
   await expect(drawer.locator("[data-nav=settings]")).toBeVisible();
   await expect(drawer.locator("[data-nav=app]")).toHaveCount(0);
-  await expect(drawer.getByRole("link", { name: "Back to Meetpad" })).toHaveAttribute("href", "/home");
+  await expect(drawer.getByRole("link", { name: "Back to MeetPad" })).toHaveAttribute("href", "/home");
   await drawer.getByRole("link", { name: "Help" }).click();
   await expect(page).toHaveURL(/\/settings\/help$/);
   await expect(page.locator("[data-shell=top-bar] h1")).toHaveText("Help");

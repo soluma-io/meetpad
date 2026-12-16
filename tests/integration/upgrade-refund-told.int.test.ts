@@ -6,7 +6,7 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { DEFAULT_MIGRATIONS_FOLDER, runMigrations } from "@/db/migrate";
 
 /**
- * NFR-013 for 0.24.0: a database written by Meetpad 0.23.0 (migrations up to 0035) upgrades without
+ * NFR-013 for 0.24.0: a database written by MeetPad 0.23.0 (migrations up to 0035) upgrades without
  * a manual step. Bookers of cancelled or declined paid bookings told before the upgrade (more than a
  * day ago) are recorded as told, so a later deletion does not email them again; recent ones, ones
  * still holding a notice and bookings still on are left to the paths that tell them.

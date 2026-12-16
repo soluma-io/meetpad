@@ -24,7 +24,7 @@ The **Sign in** choices only list providers your administrator has set up.
 1. Click **Connect calendar**, then **Sign in**.
 2. Pick **Google Calendar** and click **Connect**.
 3. Sign in to your Google account and grant permissions.
-4. You're redirected back to Meetpad and see "Connected." Your Google calendars now appear.
+4. You're redirected back to MeetPad and see "Connected." Your Google calendars now appear.
 
 ### Use Google Calendar features
 
@@ -129,11 +129,11 @@ To fix it, open the account's ⋮ menu:
 2. For **CalDAV** and ICS feeds, click **Reconnect**: the connect sheet opens with the provider chosen; enter the updated details.
 3. For calendars from your sign-in provider, click **Sign in again** (or just sign in again next time).
 
-Until you reconnect, bookings still work, but Meetpad can't check this calendar for conflicts or add bookings to it.
+Until you reconnect, bookings still work, but MeetPad can't check this calendar for conflicts or add bookings to it.
 
 ## Set a destination calendar
 
-New bookings are added to your destination calendar as events. When you connect your first writable calendar, Meetpad picks one automatically (the primary calendar if there is one).
+New bookings are added to your destination calendar as events. When you connect your first writable calendar, MeetPad picks one automatically (the primary calendar if there is one).
 
 1. Click **Calendars**.
 2. Find the calendar you want to use.
@@ -145,12 +145,12 @@ You have one destination calendar. To send a specific event type's bookings else
 
 ### How conflict detection works
 
-When people view your booking page, Meetpad reads busy times from all calendars that check conflicts. To stay fast, results are cached: Google and Microsoft calendars are re-read at least every 2 minutes, CalDAV calendars and ICS feeds every 5 minutes by default. Just before a booking is made, the times are re-checked with data at most 30 seconds old.
+When people view your booking page, MeetPad reads busy times from all calendars that check conflicts. To stay fast, results are cached: Google and Microsoft calendars are re-read at least every 2 minutes, CalDAV calendars and ICS feeds every 5 minutes by default. Just before a booking is made, the times are re-checked with data at most 30 seconds old.
 
 ### How booking sync works
 
 When a booking is confirmed:
-1. Meetpad creates an event on your destination calendar.
+1. MeetPad creates an event on your destination calendar.
 2. The attendees are added to the event.
 3. The meeting location or video link is included.
 4. If the booking is rescheduled, the calendar event is updated.

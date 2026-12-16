@@ -1,10 +1,10 @@
 # System overview
 
-Components, request flows, background jobs, folder layout and module boundaries of Meetpad.
+Components, request flows, background jobs, folder layout and module boundaries of MeetPad.
 
 Last updated: 2026-12-07
 
-Meetpad is a single Next.js 16 App Router application backed by PostgreSQL, with a
+MeetPad is a single Next.js 16 App Router application backed by PostgreSQL, with a
 pg-boss worker running from the same Docker image ([ADR-0003](../adr/0003-self-host-first-single-app.md)).
 Requirements are in [../02-product/requirements.md](../02-product/requirements.md); stack
 choices in [tech-stack.md](./tech-stack.md).

@@ -5,7 +5,7 @@ import { de, expectNoEnglish, makeGerman } from "./i18n";
 test.describe.configure({ timeout: 240_000 });
 
 // Product and format names the pages show as they are.
-const FIXTURES = ["Meetpad", "AGPL-3.0", "SOURCE_URL", "shadcn/ui", "PNG", "JPEG", "WebP", "SVG", "ICO", "JPG", "KB", "iOS", "OAuth", "Favicon", "Google", "Microsoft", "UTC"];
+const FIXTURES = ["MeetPad", "AGPL-3.0", "SOURCE_URL", "shadcn/ui", "PNG", "JPEG", "WebP", "SVG", "ICO", "JPG", "KB", "iOS", "OAuth", "Favicon", "Google", "Microsoft", "UTC"];
 const NAMESPACES = ["admin", "settings", "twoFactor", "shell", "ui", "common"] as const;
 
 test("a German administrator finds Users, Sign-ups, an account's page and Branding in German", async ({ page, browser }) => {

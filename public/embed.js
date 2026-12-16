@@ -1,4 +1,4 @@
-/*! Meetpad embed loader, protocol v1 | AGPL-3.0-only | docs/03-architecture/embeds.md */
+/*! MeetPad embed loader, protocol v1 | AGPL-3.0-only | docs/03-architecture/embeds.md */
 (function (w, d) {
   "use strict";
   // The API is window.Meetpad; window.OpenCalendar is the same object, for embeds written before the rename.
@@ -27,7 +27,7 @@
   var modal = null;
 
   function fail(message) {
-    throw new Error("Meetpad: " + message);
+    throw new Error("MeetPad: " + message);
   }
 
   function css(el, text) {
@@ -80,7 +80,7 @@
         set(key, String(value).replace(/^#/, ""));
       } else if (key === "layout" && value) {
         if (LAYOUTS.indexOf(value) >= 0) set(key, value);
-        else report(new Error('Meetpad: layout must be "month", "week" or "column"'));
+        else report(new Error('MeetPad: layout must be "month", "week" or "column"'));
       } else if (key === "slot" && value) {
         // A Date or epoch milliseconds becomes the ISO 8601 UTC start the page expects.
         var ms = Object.prototype.toString.call(value) === "[object Date]" ? value.getTime() : typeof value === "number" ? value : NaN;
@@ -337,7 +337,7 @@
       var parsed = JSON.parse(raw);
       return parsed && typeof parsed === "object" ? parsed : {};
     } catch {
-      report(new Error("Meetpad: data-meetpad-config is not valid JSON"));
+      report(new Error("MeetPad: data-meetpad-config is not valid JSON"));
       return {};
     }
   }

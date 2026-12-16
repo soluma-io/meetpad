@@ -1,6 +1,6 @@
 # Roadmap
 
-The milestone plan from an empty repository to OpenCalendar v1.0 (the project Meetpad is based on) and beyond.
+The milestone plan from an empty repository to OpenCalendar v1.0 (the project MeetPad is based on) and beyond.
 
 Last updated: 2026-09-28
 

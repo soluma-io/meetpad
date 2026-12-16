@@ -3,9 +3,9 @@ import { accountsOf, AUTHENTIK, closePool, lab, resetRateLimits, signInAtAuthent
 
 /**
  * Single sign-on through authentik (2026.8, set up from dev/authentik/meetpad-blueprint.yaml as the
- * admin guide describes it): SAML started at Meetpad and at authentik, and OpenID Connect.
+ * admin guide describes it): SAML started at MeetPad and at authentik, and OpenID Connect.
  * Run with `SSO_LAB_IDP=authentik tests/sso/lab.sh`. The refusals (signatures, replay, clocks) are
- * Meetpad's own checks and run against Keycloak in the numbered specs.
+ * MeetPad's own checks and run against Keycloak in the numbered specs.
  */
 test.describe.configure({ mode: "serial" });
 test.beforeEach(resetRateLimits);
@@ -13,7 +13,7 @@ test.afterAll(closePool);
 
 const freshPage = async (browser: Browser): Promise<Page> => (await browser.newContext()).newPage();
 
-test("SAML started at Meetpad: authentik's signed response signs Dana in, with the name from displayName", async ({ browser }) => {
+test("SAML started at MeetPad: authentik's signed response signs Dana in, with the name from displayName", async ({ browser }) => {
   const page = await freshPage(browser);
   await startSamlSignIn(page, "dana@fieldwork.test");
   await signInAtAuthentik(page, "dana");
@@ -22,7 +22,7 @@ test("SAML started at Meetpad: authentik's signed response signs Dana in, with t
   expect(dana).toMatchObject({ name: "Dana Reyes", email_verified: true, role: "admin" });
   expect(await accountsOf(dana.id)).toEqual([{ provider_id: AUTHENTIK.providerId, account_id: "dana@fieldwork.test" }]);
 
-  // Signing out is Meetpad's only; authentik's session signs her straight back in.
+  // Signing out is MeetPad's only; authentik's session signs her straight back in.
   await signOut(page);
   await startSamlSignIn(page, "dana@fieldwork.test");
   await expect(page).toHaveURL(/\/home$/);

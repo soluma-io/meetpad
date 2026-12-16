@@ -1,7 +1,7 @@
 /**
  * Offers (ADR-0023, 0.34): one server can sell organizations under more than one name. Each offer
  * has its own base domain, and may have its own sender for mail through the shared SMTP server:
- * hosted Meetpad customers on `{slug}.meetpad.app`, Soluma Cloud businesses on
+ * hosted MeetPad customers on `{slug}.meetpad.app`, Soluma Cloud businesses on
  * `{slug}.meet.soluma.io`, on the same server. An organization's `offer` (set by the platform API
  * or the CLI) picks them. Hosts are rows of their own (`organization_domain`): an offer names the
  * host a new organization gets, and never moves the hosts an organization has.

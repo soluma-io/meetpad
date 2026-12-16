@@ -13,7 +13,7 @@ import { authEndpointVerdict, decideStart, IMPERSONATION_SECONDS, impersonationS
 
 /**
  * Impersonation (ADM-016, ADR-0022) as a small Better Auth plugin, modelled on the admin plugin's
- * impersonate/stop endpoints (which Meetpad does not enable: it has its own roles):
+ * impersonate/stop endpoints (which MeetPad does not enable: it has its own roles):
  *
  * - `POST /impersonation/start` `{ userId, write, reason }`: an admin's own session signs in as a
  *   member who allowed it (`decideStart`). The new session carries `impersonatedBy` and

@@ -4,7 +4,7 @@ Embed your booking page on other websites and get notified of bookings via webho
 
 ## Embed your booking page
 
-Place your Meetpad booking page on your own website inline, as a popup, or behind a floating button.
+Place your MeetPad booking page on your own website inline, as a popup, or behind a floating button.
 
 The embed works with your profile, an event type, a team page or team event type, a dynamic group link, or a routing form. Visitors can see your availability and book you without leaving your site.
 
@@ -22,7 +22,7 @@ The email is a snapshot: it lists the times free when you copied it.
 
 ### How to embed by hand
 
-Add the embed script to your website HTML and a placeholder where the booking page should appear. Replace `https://cal.example.com` with your Meetpad address and `ada/intro` with `{username}/{event-slug}`:
+Add the embed script to your website HTML and a placeholder where the booking page should appear. Replace `https://cal.example.com` with your MeetPad address and `ada/intro` with `{username}/{event-slug}`:
 
 ```html
 <div data-meetpad-inline="ada/intro"></div>
@@ -54,13 +54,13 @@ Any booking link accepts `?layout=week` (or `month`, `column`), `?date=2026-10-0
 
 Your website can also listen for events from the booking page, such as `bookingSuccessful`, with `Meetpad.on("bookingSuccessful", handler)`.
 
-Embeds copied before the rename to Meetpad, with `data-opencalendar-*` attributes or `OpenCalendar.…` calls, keep working unchanged.
+Embeds copied before the rename to MeetPad, with `data-opencalendar-*` attributes or `OpenCalendar.…` calls, keep working unchanged.
 
 See the [Embeds reference](../03-architecture/embeds.md) for the JavaScript API, all options and events, auto-resize, and the framing policy.
 
 ## Webhooks
 
-Meetpad sends an HTTP request to another service when bookings happen or routing forms are
+MeetPad sends an HTTP request to another service when bookings happen or routing forms are
 submitted. Use webhooks to, for example, sync bookings to your CRM or trigger internal workflows.
 
 Webhooks are set up by administrators, under **Settings > Integrations**, tab **Webhooks**
@@ -78,7 +78,7 @@ The events a webhook can send:
 
 ### Webhook payloads
 
-When an event happens, Meetpad sends a POST request with a JSON body to your URL. The body contains:
+When an event happens, MeetPad sends a POST request with a JSON body to your URL. The body contains:
 - `version` (currently `1`), a delivery `id`, the `trigger` (e.g., `BOOKING_CREATED`) and `createdAt`.
 - `payload` — for bookings, the booking details (title, status, start and end, time zone, location, event type, organizer, attendees, answers to booking questions, UTM parameters, no-show flags). A rescheduled booking's payload is the new booking and includes `rescheduledFromUid`, the uid of the original booking.
 
@@ -87,13 +87,13 @@ Each request has these headers:
 - `X-Meetpad-Delivery` — the delivery id.
 - `X-Meetpad-Signature` — `t=<unix seconds>,v1=<signature>`, where the signature is the hex HMAC-SHA256 of `<t>.<raw body>` with your signing secret.
 
-The same three headers are also sent as `X-OpenCalendar-Event`, `X-OpenCalendar-Delivery` and `X-OpenCalendar-Signature`, so a receiver set up before the rename to Meetpad keeps working. These older names are deprecated; use the `X-Meetpad-*` headers for new receivers.
+The same three headers are also sent as `X-OpenCalendar-Event`, `X-OpenCalendar-Delivery` and `X-OpenCalendar-Signature`, so a receiver set up before the rename to MeetPad keeps working. These older names are deprecated; use the `X-Meetpad-*` headers for new receivers.
 
 See the [webhook reference](../03-architecture/api-and-webhooks.md#webhooks) for payload schemas and signature verification.
 
 ### Retry and delivery log
 
-A delivery succeeds when your endpoint answers with a 2xx status within 10 seconds. Redirects are not followed. If it fails, Meetpad retries automatically up to 10 times, with growing delays (starting at about a minute, and at most 6 hours apart). Deliveries to blocked addresses fail at once without retries.
+A delivery succeeds when your endpoint answers with a 2xx status within 10 seconds. Redirects are not followed. If it fails, MeetPad retries automatically up to 10 times, with growing delays (starting at about a minute, and at most 6 hours apart). Deliveries to blocked addresses fail at once without retries.
 
 Each webhook's page under **Settings > Integrations** shows its **Deliveries**, with time, trigger, status, response code, latency and number of attempts. For a delivery that finally failed, **Retry** in its ⋮ menu sends it again.
 
@@ -128,7 +128,7 @@ There are no personal API keys.
 
 ## Third-party integrations
 
-Currently, Meetpad integrates with:
+Currently, MeetPad integrates with:
 
 - **Google Calendar** — Read busy times, add bookings, Google Meet links.
 - **Microsoft 365 / Outlook** — Read busy times, add bookings, Microsoft Teams links.
@@ -141,7 +141,7 @@ Google, Microsoft and Zoom are available when your administrator has set them up
 
 ## Build custom integrations
 
-Use webhooks, which an administrator adds, to connect Meetpad to other systems. Example use cases:
+Use webhooks, which an administrator adds, to connect MeetPad to other systems. Example use cases:
 
 - Sync bookings to a CRM.
 - Create a ticket in your support tool when a booking is made.

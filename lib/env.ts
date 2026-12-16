@@ -31,7 +31,7 @@ const DEFAULT_TRUSTED_PROXIES = "127.0.0.1/32,::1/128,10.0.0.0/8,172.16.0.0/12,1
 
 const PLACEHOLDER_SECRET = /change-me/i;
 
-/** Default SOURCE_URL: the Meetpad repository (AGPL-3.0 §13 source offer, ADR-0001). */
+/** Default SOURCE_URL: the MeetPad repository (AGPL-3.0 §13 source offer, ADR-0001). */
 export const UPSTREAM_SOURCE_URL = "https://github.com/soluma-io/meetpad";
 
 const baseSchema = z.object({
@@ -54,7 +54,7 @@ const baseSchema = z.object({
     .url()
     .transform((value) => value.replace(/\/+$/, "")),
   /**
-   * The domain part of the iCalendar UIDs Meetpad writes into invitations and calendars
+   * The domain part of the iCalendar UIDs MeetPad writes into invitations and calendars
    * (`{uid}@{domain}`), and recognises its own events by. An identifier, not a link: one per
    * server, kept when organizations get or change hosts. Unset: APP_URL's host.
    */
@@ -166,7 +166,7 @@ const baseSchema = z.object({
   /** The offer of an organization created without one; default the first of PLATFORM_BASE_DOMAINS. */
   PLATFORM_DEFAULT_OFFER: z.preprocess(emptyToUndefined, z.string().trim().toLowerCase().optional()),
   /**
-   * Each offer's sender for mail through the shared SMTP server, `hosted=Meetpad <hello@meetpad.app>`
+   * Each offer's sender for mail through the shared SMTP server, `hosted=MeetPad <hello@meetpad.app>`
    * (a bare name keeps SMTP_FROM's address). An offer not listed sends as SMTP_FROM.
    */
   PLATFORM_SENDERS: z.preprocess(emptyToUndefined, z.string().optional()),

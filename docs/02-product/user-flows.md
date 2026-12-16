@@ -1,6 +1,6 @@
 # User Flows
 
-These diagrams show the main host, booker, team and developer journeys in Meetpad and link each step to its requirement IDs.
+These diagrams show the main host, booker, team and developer journeys in MeetPad and link each step to its requirement IDs.
 
 Last updated: 2026-09-28
 
@@ -58,7 +58,7 @@ sequenceDiagram
     autonumber
     actor B as Booker
     participant UI as Booking page
-    participant API as Meetpad server
+    participant API as MeetPad server
     participant ENG as Availability engine
     participant DB as PostgreSQL
     participant PAY as Stripe
@@ -216,8 +216,8 @@ sequenceDiagram
     autonumber
     participant Dev as Developer site (parent)
     participant L as embed.js loader
-    participant IF as Meetpad iframe
-    participant S as Meetpad server
+    participant IF as MeetPad iframe
+    participant S as MeetPad server
     participant WH as Developer backend
 
     Dev->>L: <script> + Meetpad.inline({elementOrSelector, calLink, config})

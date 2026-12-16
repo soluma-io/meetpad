@@ -27,7 +27,7 @@ const ACCEPT: Record<string, string> = {
 
 /**
  * One image (rule 13): a square preview, its name and helper line, Upload and Use default (icon
- * and word). Picking a file uploads it at once; Use default puts Meetpad's back. An error shows
+ * and word). Picking a file uploads it at once; Use default puts MeetPad's back. An error shows
  * under the row. No <form> of its own: the row sits inside the Identity tab's saving form.
  */
 function AssetRow({ slot }: { slot: AssetSlot }) {

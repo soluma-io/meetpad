@@ -1,6 +1,6 @@
 # Security
 
-Threat model, authentication and authorization rules, and the controls Meetpad relies on.
+Threat model, authentication and authorization rules, and the controls MeetPad relies on.
 
 Last updated: 2026-12-07
 
@@ -45,7 +45,7 @@ compromised end-user devices.
   (`tests/integration/oidc.int.test.ts`).
 - SAML sign-in (AUTH-007, `@better-auth/sso` with samlify): the Response or the Assertion must be
   signed by the provider's configured certificate (SHA-1 refused), from its entity ID, for this
-  provider's audience and ACS, with validity timestamps, in answer to a request Meetpad sent in
+  provider's audience and ACS, with validity timestamps, in answer to a request MeetPad sent in
   the last 5 minutes (no IdP-initiated sign-in); each assertion ID is accepted once. The provider
   is chosen by the email's domain on the server; the plugin's own provider-management, OIDC and
   logout endpoints answer 404, so only admins add providers (audited). New accounts must be in

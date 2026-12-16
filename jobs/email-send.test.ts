@@ -54,12 +54,12 @@ describe("createEmailSendHandler", () => {
   it("opens, renders and sends each job with the configured sender", async () => {
     const sent: OutgoingEmail[] = [];
     const mailer: Mailer = { send: async (m) => void sent.push(m) };
-    const handler = createEmailSendHandler({ mailer, from: "Meetpad <no-reply@x.test>", cipher });
+    const handler = createEmailSendHandler({ mailer, from: "MeetPad <no-reply@x.test>", cipher });
 
     await handler([job(magic("https://x.test/m"))]);
 
     expect(sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({ to: "a@b.test", from: "Meetpad <no-reply@x.test>" });
+    expect(sent[0]).toMatchObject({ to: "a@b.test", from: "MeetPad <no-reply@x.test>" });
     expect(sent[0].html).toContain("https://x.test/m");
   });
 
@@ -78,7 +78,7 @@ describe("createEmailSendHandler", () => {
     const request = { to: "a@b.test", fromName: "Acme Support", template: "magic-link" as const, props: { url: "https://x.test/m" } };
     expect(openEmail(cipher, sealEmail(cipher, request))).toMatchObject({ fromName: "Acme Support" });
     expect(() => sealEmail(cipher, { ...request, fromName: "x".repeat(61) })).toThrow();
-    await createEmailSendHandler({ mailer, from: "Meetpad <no-reply@cal.test>", cipher })([job(sealEmail(cipher, request))]);
+    await createEmailSendHandler({ mailer, from: "MeetPad <no-reply@cal.test>", cipher })([job(sealEmail(cipher, request))]);
     await createEmailSendHandler({ mailer, from: "no-reply@cal.test", cipher })([job(sealEmail(cipher, request))]);
     expect(sent.map((m) => m.from)).toEqual(['"Acme Support" <no-reply@cal.test>', '"Acme Support" <no-reply@cal.test>']);
   });
@@ -88,12 +88,12 @@ describe("createEmailSendHandler", () => {
     const sent: OutgoingEmail[] = [];
     const own: Mailer = { send: async (m) => void sent.push(m) };
     const request = { to: "a@b.test", fromName: "Acme Support", template: "magic-link" as const, props: { url: "https://x.test/m" } };
-    await createEmailSendHandler({ mailer: shared, from: "x@x.test", cipher, mailerFor: async () => ({ mailer: own, from: "Meetpad <no-reply@cal.test>", multiTenant: true, organizationName: "Acme" }) })([
+    await createEmailSendHandler({ mailer: shared, from: "x@x.test", cipher, mailerFor: async () => ({ mailer: own, from: "MeetPad <no-reply@cal.test>", multiTenant: true, organizationName: "Acme" }) })([
       job(magic()),
       job(sealEmail(cipher, request), "job-2"),
     ]);
     expect(shared.send).not.toHaveBeenCalled();
-    expect(sent.map((m) => m.from)).toEqual(['"Acme via Meetpad" <no-reply@cal.test>', '"Acme Support via Meetpad" <no-reply@cal.test>']);
+    expect(sent.map((m) => m.from)).toEqual(['"Acme via MeetPad" <no-reply@cal.test>', '"Acme Support via MeetPad" <no-reply@cal.test>']);
   });
 
   it("fails the job when the organization's sender can't be resolved", async () => {

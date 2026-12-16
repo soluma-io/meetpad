@@ -3,8 +3,8 @@ import { expect, type Page } from "@playwright/test";
 import { Pool } from "pg";
 
 /**
- * The SSO lab as tests/sso/lab.sh starts it: Meetpad at APP_URL, Keycloak at SSO_LAB_IDP_URL with
- * the realm in dev/keycloak/meetpad-realm.json, and Meetpad's clock offset in SSO_LAB_CLOCK_FILE.
+ * The SSO lab as tests/sso/lab.sh starts it: MeetPad at APP_URL, Keycloak at SSO_LAB_IDP_URL with
+ * the realm in dev/keycloak/meetpad-realm.json, and MeetPad's clock offset in SSO_LAB_CLOCK_FILE.
  */
 
 const required = (name: string): string => {
@@ -32,17 +32,17 @@ export const lab = {
 };
 
 /**
- * Meetpad's SAML providers in the lab, one per Keycloak client in the realm file (the client ID is
+ * MeetPad's SAML providers in the lab, one per Keycloak client in the realm file (the client ID is
  * the provider's SP entity ID, so the provider IDs are fixed).
  */
 export const PROVIDERS = {
   /** Keycloak's default: the Response is signed, the Assertion not. IdP-initiated sign-in allowed. */
   acme: { providerId: "saml-ac0000000001", name: "Acme (Keycloak)", domain: "acme.test", idpInitiated: "meetpad-acme" },
-  /** Only the Assertion is signed. IdP-initiated sign-in not allowed in Meetpad (Keycloak offers it). */
+  /** Only the Assertion is signed. IdP-initiated sign-in not allowed in MeetPad (Keycloak offers it). */
   globex: { providerId: "saml-ac0000000002", name: "Globex (Keycloak)", domain: "globex.test", idpInitiated: "meetpad-globex" },
   /** Keycloak signs nothing. */
   initech: { providerId: "saml-ac0000000003", name: "Initech (Keycloak)", domain: "initech.test" },
-  /** Keycloak signs the Response; Meetpad holds another certificate for it. */
+  /** Keycloak signs the Response; MeetPad holds another certificate for it. */
   umbrella: { providerId: "saml-ac0000000004", name: "Umbrella (Keycloak)", domain: "umbrella.test" },
 } as const;
 
@@ -60,7 +60,7 @@ export async function closePool(): Promise<void> {
   pool = null;
 }
 
-/** Moves Meetpad's clock (tests/sso/clock.mjs) by `ms` against the identity provider's; 0 resets it. */
+/** Moves MeetPad's clock (tests/sso/clock.mjs) by `ms` against the identity provider's; 0 resets it. */
 export async function skewMeetpadClock(ms: number): Promise<void> {
   writeFileSync(required("SSO_LAB_CLOCK_FILE"), String(ms));
   // The shim re-reads the file at most every 100 ms.
@@ -76,7 +76,7 @@ export async function signInAtKeycloak(page: Page, username: string): Promise<vo
 }
 
 /**
- * Every lab sign-in comes from one address, faster than a person: Meetpad's sign-in rate limits
+ * Every lab sign-in comes from one address, faster than a person: MeetPad's sign-in rate limits
  * (10 SSO starts a minute) would refuse them. Each test starts with none counted.
  */
 export const resetRateLimits = async (): Promise<void> => {
@@ -106,7 +106,7 @@ export async function signInAtAuthentik(page: Page, username: string): Promise<v
   await expect(page).not.toHaveURL(/\/if\/flow\/default-authentication-flow\//, { timeout: 30_000 });
 }
 
-/** "Sign in with SSO" on Meetpad's sign-in page, up to the identity provider's page. */
+/** "Sign in with SSO" on MeetPad's sign-in page, up to the identity provider's page. */
 export async function startSamlSignIn(page: Page, email: string): Promise<void> {
   await page.goto("/login");
   await page.getByRole("button", { name: "Sign in with SSO" }).click();
@@ -114,7 +114,7 @@ export async function startSamlSignIn(page: Page, email: string): Promise<void> 
   await page.getByRole("button", { name: "Continue" }).click();
 }
 
-/** Signs out from Settings (Meetpad's own session only). */
+/** Signs out from Settings (MeetPad's own session only). */
 export async function signOut(page: Page): Promise<void> {
   await page.goto("/settings");
   await page.getByRole("button", { name: "Sign out" }).click();

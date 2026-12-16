@@ -17,7 +17,7 @@ test.describe("German browser, signed out", () => {
     await expect(page.getByRole("link", { name: de("auth", "login.forgot") })).toBeVisible();
     await page.getByRole("button", { name: de("auth", "login.useMagicLink") }).click();
     await expect(page.getByRole("button", { name: de("auth", "login.magicSubmit") })).toBeVisible();
-    await expectNoEnglish(page, ["auth", "common"], ["Meetpad"]);
+    await expectNoEnglish(page, ["auth", "common"], ["MeetPad"]);
   });
 
   test("a wrong password shows the German error", async ({ page }) => {
@@ -33,21 +33,21 @@ test.describe("German browser, signed out", () => {
     await expect(page.getByRole("heading", { name: de("auth", "signup.title") })).toBeVisible();
     await expect(page.getByRole("button", { name: de("auth", "signup.submit") })).toBeVisible();
     await expect(page.getByText(de("auth", "fields.passwordHint"))).toBeVisible();
-    await expectNoEnglish(page, ["auth", "common"], ["Meetpad"]);
+    await expectNoEnglish(page, ["auth", "common"], ["MeetPad"]);
   });
 
   test("forgot-password is German", async ({ page }) => {
     await page.goto("/forgot-password");
     await expect(page.getByRole("heading", { name: de("auth", "forgot.title") })).toBeVisible();
     await expect(page.getByRole("button", { name: de("auth", "forgot.submit") })).toBeVisible();
-    await expectNoEnglish(page, ["auth", "common"], ["Meetpad"]);
+    await expectNoEnglish(page, ["auth", "common"], ["MeetPad"]);
   });
 
   test("check-email is German", async ({ page }) => {
     await page.goto("/check-email?email=erika%40example.test");
     await expect(page.getByRole("heading", { name: de("auth", "checkEmail.title") })).toBeVisible();
     await expect(page.getByRole("link", { name: de("auth", "checkEmail.back") })).toBeVisible();
-    await expectNoEnglish(page, ["auth", "common"], ["Meetpad", "erika@example.test"]);
+    await expectNoEnglish(page, ["auth", "common"], ["MeetPad", "erika@example.test"]);
   });
 
   test("the reset page with a bad link is German", async ({ page }) => {

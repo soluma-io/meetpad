@@ -3,9 +3,9 @@ import { normalizeHost } from "@/lib/tenant/domains";
 /**
  * The reverse proxy's on-demand TLS check (ADR-0023, Stage 7): before it asks a certificate
  * authority for a certificate for a host it has never seen, the proxy (Caddy's `on_demand_tls ask`)
- * asks Meetpad whether the host is one of its own. 200 means yes: a subdomain of the server's
+ * asks MeetPad whether the host is one of its own. 200 means yes: a subdomain of the server's
  * organizations, or a custom domain that is verified, of an organization that is active. Anything
- * else is 404, so nobody gets certificates issued for names Meetpad doesn't serve.
+ * else is 404, so nobody gets certificates issued for names MeetPad doesn't serve.
  *
  * It is cheap: the answer comes from the process's domain directory (cached a minute for a known
  * host, a few seconds for an unknown one), and a fixed window caps the questions per client, so a

@@ -1,6 +1,6 @@
 # German translation: glossary and style guide
 
-The terms and rules for Meetpad's German UI and emails. Every German string in `messages/de/*.json` follows this page. To add a string or a language, see [i18n.md](../i18n.md).
+The terms and rules for MeetPad's German UI and emails. Every German string in `messages/de/*.json` follows this page. To add a string or a language, see [i18n.md](../i18n.md).
 
 Last updated: 2026-12-06
 

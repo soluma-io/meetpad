@@ -7,7 +7,7 @@ import { getTranslations } from "next-intl/server";
 
 /**
  * AGPL-3.0 §13: everyone using the service over the network is offered the source code. The link
- * points at SOURCE_URL, so operators who modify Meetpad point it at their own fork. Admins
+ * points at SOURCE_URL, so operators who modify MeetPad point it at their own fork. Admins
  * may hide the "Powered by" text and move the source link to /about (ADM-011); /about always
  * carries it.
  */

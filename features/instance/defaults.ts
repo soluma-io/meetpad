@@ -48,9 +48,9 @@ export type ResolvedSettings = {
   assets: Partial<Record<AssetKind, AssetRef>>;
 };
 
-/** Today's built-in branding: an uncustomized instance is branded Meetpad. */
+/** Today's built-in branding: an uncustomized instance is branded MeetPad. */
 export const DEFAULT_SETTINGS: ResolvedSettings = {
-  appName: "Meetpad",
+  appName: "MeetPad",
   description: "Open-source scheduling you can host yourself.",
   hidePoweredBy: false,
   hideSourceLink: false,
@@ -65,7 +65,7 @@ export const DEFAULT_SETTINGS: ResolvedSettings = {
   oidcOnly: null,
   landingHeadline: "Scheduling you can host yourself",
   landingBody:
-    "Meetpad is open-source scheduling with everything Cal.com does for scheduling, with no team or paid restrictions. Share a link, let people book time with you, and keep your data on your own server.",
+    "MeetPad is open-source scheduling with everything Cal.com does for scheduling, with no team or paid restrictions. Share a link, let people book time with you, and keep your data on your own server.",
   loginMessage: null,
   oauthGoogleHidden: false,
   oauthMicrosoftHidden: false,

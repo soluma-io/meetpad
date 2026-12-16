@@ -41,7 +41,7 @@ export type CheckoutState =
   | { status: "paid"; externalPaymentId: string | null; amount: number; currency: string }
   | { status: "expired" };
 
-/** A verified provider notification, reduced to what Meetpad acts on. */
+/** A verified provider notification, reduced to what MeetPad acts on. */
 export type PaymentEvent =
   | { type: "paid"; externalId: string; externalPaymentId: string | null; amount: number; currency: string }
   | { type: "failed" | "expired"; externalId: string }
@@ -76,7 +76,7 @@ export interface PaymentAdapter {
   /** Stops a checkout from being paid; a checkout that is already finished is left alone. */
   expireCheckout(ctx: PaymentContext, externalId: string): Promise<void>;
   /**
-   * Verifies the signature over the raw body and parses it. Returns null for events Meetpad does
+   * Verifies the signature over the raw body and parses it. Returns null for events MeetPad does
    * not act on. Throws WebhookSignatureError when the request is not genuine.
    */
   parseWebhook(rawBody: string, headers: Headers, secret: string, now: number): PaymentEvent | null;

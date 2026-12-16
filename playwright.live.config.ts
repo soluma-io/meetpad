@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Live check: a smoke run against a running Meetpad (`npm run live-check`). No database, no
+ * Live check: a smoke run against a running MeetPad (`npm run live-check`). No database, no
  * Mailpit, no web server started here; see docs/04-development/live-check.md. The normal E2E run
  * (playwright.config.ts) only looks in tests/e2e, so it never picks this up.
  */

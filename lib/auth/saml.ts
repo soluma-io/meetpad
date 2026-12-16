@@ -21,7 +21,7 @@ export const IDP_INITIATED_LANDING = "/home";
 /** Whether a provider's SAML configuration accepts responses nobody asked for. */
 export const allowsIdpInitiated = (config: { idpInitiatedCallbackUrl?: string | null } | null | undefined): boolean => Boolean(config?.idpInitiatedCallbackUrl);
 
-/** The plugin's endpoints Meetpad uses; every other `/sso/...` one is refused (see `isSsoEndpointRefused`). */
+/** The plugin's endpoints MeetPad uses; every other `/sso/...` one is refused (see `isSsoEndpointRefused`). */
 const ALLOWED_SSO_PATHS = new Set([SAML_ACS_PATH, SAML_METADATA_PATH]);
 
 type EndpointContext = { path?: string; params?: unknown } | null | undefined;
@@ -96,7 +96,7 @@ export function emailDomain(email: string): string | null {
 }
 
 /**
- * What the identity provider's admin enters for Meetpad: the entity ID (the metadata URL, unique
+ * What the identity provider's admin enters for MeetPad: the entity ID (the metadata URL, unique
  * per provider), the assertion consumer service URL, and the metadata URL.
  */
 export function serviceProviderValues(appUrl: string, providerId: string): { entityId: string; acsUrl: string; metadataUrl: string } {

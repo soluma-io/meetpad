@@ -2,7 +2,7 @@
  * Test-only clock offset for the SSO lab's app server (`node --import ./tests/sso/clock.mjs`):
  * `Date` runs ahead of or behind the real clock by the milliseconds written in
  * `SSO_LAB_CLOCK_FILE` (empty or missing: no offset). The identity provider keeps the real time,
- * so the tests see Meetpad's clock skewed against it, both ways, without touching the host clock.
+ * so the tests see MeetPad's clock skewed against it, both ways, without touching the host clock.
  * Never load it in production.
  */
 import { readFileSync } from "node:fs";

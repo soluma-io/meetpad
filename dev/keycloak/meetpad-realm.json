@@ -1,6 +1,6 @@
 {
   "realm": "meetpad",
-  "displayName": "Meetpad lab",
+  "displayName": "MeetPad lab",
   "enabled": true,
   "sslRequired": "external",
   "accessTokenLifespan": 300,
@@ -141,7 +141,7 @@
   "clients": [
     {
       "clientId": "meetpad",
-      "name": "Meetpad (OpenID Connect)",
+      "name": "MeetPad (OpenID Connect)",
       "protocol": "openid-connect",
       "enabled": true,
       "publicClient": false,
@@ -180,7 +180,7 @@
     },
     {
       "clientId": "${MEETPAD_URL}/api/auth/sso/saml2/sp/metadata?providerId=saml-ac0000000001",
-      "name": "Meetpad (SAML, Acme: signed response, IdP-initiated)",
+      "name": "MeetPad (SAML, Acme: signed response, IdP-initiated)",
       "protocol": "saml",
       "enabled": true,
       "frontchannelLogout": true,
@@ -258,7 +258,7 @@
     },
     {
       "clientId": "${MEETPAD_URL}/api/auth/sso/saml2/sp/metadata?providerId=saml-ac0000000002",
-      "name": "Meetpad (SAML, Globex: signed assertion)",
+      "name": "MeetPad (SAML, Globex: signed assertion)",
       "protocol": "saml",
       "enabled": true,
       "frontchannelLogout": true,
@@ -336,7 +336,7 @@
     },
     {
       "clientId": "${MEETPAD_URL}/api/auth/sso/saml2/sp/metadata?providerId=saml-ac0000000003",
-      "name": "Meetpad (SAML, Initech: unsigned)",
+      "name": "MeetPad (SAML, Initech: unsigned)",
       "protocol": "saml",
       "enabled": true,
       "frontchannelLogout": true,
@@ -413,7 +413,7 @@
     },
     {
       "clientId": "${MEETPAD_URL}/api/auth/sso/saml2/sp/metadata?providerId=saml-ac0000000004",
-      "name": "Meetpad (SAML, Umbrella: other certificate in Meetpad)",
+      "name": "MeetPad (SAML, Umbrella: other certificate in MeetPad)",
       "protocol": "saml",
       "enabled": true,
       "frontchannelLogout": true,

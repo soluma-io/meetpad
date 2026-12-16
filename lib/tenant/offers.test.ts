@@ -7,7 +7,7 @@ const offers: PlatformOffers = {
   domains: { hosted: "meetpad.app", soluma: "meet.soluma.io" },
   defaultOffer: "hosted",
   defaultBaseDomain: "meetpad.app",
-  senders: { hosted: '"Meetpad" <no-reply@soluma.io>' },
+  senders: { hosted: '"MeetPad" <no-reply@soluma.io>' },
 };
 
 describe("parseBaseDomains", () => {
@@ -32,8 +32,8 @@ describe("parseBaseDomains", () => {
 
 describe("parsePairs", () => {
   it("keeps a comma inside a value", () => {
-    expect(parsePairs('hosted="Meetpad, Inc." <a@b.co>,soluma=x')).toEqual([
-      ["hosted", '"Meetpad, Inc." <a@b.co>'],
+    expect(parsePairs('hosted="MeetPad, Inc." <a@b.co>,soluma=x')).toEqual([
+      ["hosted", '"MeetPad, Inc." <a@b.co>'],
       ["soluma", "x"],
     ]);
   });
@@ -41,15 +41,15 @@ describe("parsePairs", () => {
 
 describe("senderFrom", () => {
   it("takes a name and address, a bare address, or a bare name with SMTP_FROM's address", () => {
-    expect(senderFrom("Meetpad <hello@meetpad.app>", SMTP_FROM)).toBe('"Meetpad" <hello@meetpad.app>');
-    expect(senderFrom('"Meetpad" <hello@meetpad.app>', SMTP_FROM)).toBe('"Meetpad" <hello@meetpad.app>');
+    expect(senderFrom("MeetPad <hello@meetpad.app>", SMTP_FROM)).toBe('"MeetPad" <hello@meetpad.app>');
+    expect(senderFrom('"MeetPad" <hello@meetpad.app>', SMTP_FROM)).toBe('"MeetPad" <hello@meetpad.app>');
     expect(senderFrom("hello@meetpad.app", SMTP_FROM)).toBe("hello@meetpad.app");
-    expect(senderFrom("Meetpad", SMTP_FROM)).toBe('"Meetpad" <no-reply@soluma.io>');
-    expect(senderFrom("Meetpad", "no-reply@soluma.io")).toBe('"Meetpad" <no-reply@soluma.io>');
+    expect(senderFrom("MeetPad", SMTP_FROM)).toBe('"MeetPad" <no-reply@soluma.io>');
+    expect(senderFrom("MeetPad", "no-reply@soluma.io")).toBe('"MeetPad" <no-reply@soluma.io>');
   });
 
   it("refuses what isn't a sender", () => {
-    expect(senderFrom("Meetpad <not-an-address>", SMTP_FROM)).toHaveProperty("error");
+    expect(senderFrom("MeetPad <not-an-address>", SMTP_FROM)).toHaveProperty("error");
     expect(senderFrom("Mee<t>pad", SMTP_FROM)).toHaveProperty("error");
     expect(senderFrom("x".repeat(65), SMTP_FROM)).toHaveProperty("error");
   });
@@ -71,8 +71,8 @@ describe("an organization's offer", () => {
   });
 
   it("picks its sender, else SMTP_FROM", () => {
-    expect(senderFor(offers, "hosted", SMTP_FROM)).toBe('"Meetpad" <no-reply@soluma.io>');
-    expect(senderFor(offers, null, SMTP_FROM)).toBe('"Meetpad" <no-reply@soluma.io>');
+    expect(senderFor(offers, "hosted", SMTP_FROM)).toBe('"MeetPad" <no-reply@soluma.io>');
+    expect(senderFor(offers, null, SMTP_FROM)).toBe('"MeetPad" <no-reply@soluma.io>');
     expect(senderFor(offers, "soluma", SMTP_FROM)).toBe(SMTP_FROM);
     expect(senderFor(NO_OFFERS, null, SMTP_FROM)).toBe(SMTP_FROM);
     // Only the offers' own names, never an object's inherited ones.

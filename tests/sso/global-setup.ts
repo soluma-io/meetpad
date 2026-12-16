@@ -6,7 +6,7 @@ import { selfSignedCertificate } from "../integration/fakes/x509";
 import { closePool, lab, PROVIDERS, skewMeetpadClock, sql } from "./lab";
 
 /**
- * Meetpad's SAML providers for the realm's clients, parsed the way the admin service parses them
+ * MeetPad's SAML providers for the realm's clients, parsed the way the admin service parses them
  * (Keycloak's live metadata, or the manual fields for the provider with the wrong certificate).
  * The provider IDs are fixed because Keycloak's clients are configured from a file.
  */

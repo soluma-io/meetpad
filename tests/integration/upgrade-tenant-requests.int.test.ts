@@ -6,7 +6,7 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { DEFAULT_MIGRATIONS_FOLDER, runMigrations } from "@/db/migrate";
 
 /**
- * NFR-013 for 0.29 (ADR-0023, Stage 2): a database written by Meetpad 0.28 (migrations up to 0038)
+ * NFR-013 for 0.29 (ADR-0023, Stage 2): a database written by MeetPad 0.28 (migrations up to 0038)
  * upgrades without a manual step. Nothing is lost, keys that became per organization still refuse
  * duplicates inside one, and the singletons keep their row. Runs in its own database.
  */

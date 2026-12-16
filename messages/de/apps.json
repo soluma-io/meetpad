@@ -1,7 +1,7 @@
 {
   "settings": {
     "appsTitle": "Apps, die für Sie handeln dürfen",
-    "appsDescription": "Ein Administrator hat diese Apps installiert. Jede kann die API von Meetpad in Ihrem Namen nutzen, nie mit Administratorrechten. „Zuletzt genutzt“ ist das letzte Mal, dass sie für Sie gehandelt hat.",
+    "appsDescription": "Ein Administrator hat diese Apps installiert. Jede kann die API von MeetPad in Ihrem Namen nutzen, nie mit Administratorrechten. „Zuletzt genutzt“ ist das letzte Mal, dass sie für Sie gehandelt hat.",
     "appsTable": "Apps, die für Sie handeln dürfen",
     "appsEmpty": "Es sind keine Apps installiert.",
     "appColumns": {

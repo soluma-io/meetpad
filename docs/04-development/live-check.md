@@ -1,6 +1,6 @@
 # Live check
 
-A short Playwright run that proves a running Meetpad works end to end: the health endpoints
+A short Playwright run that proves a running MeetPad works end to end: the health endpoints
 answer, a test account signs in, a guest books on its booking page, the booking shows up under
 Bookings and is cancelled again. It needs only the instance's URL and the test account: no
 database access, no Mailpit, nothing started locally. Run it after every deploy and on a

@@ -13,7 +13,7 @@ labels: bug
 2.
 
 **Environment**
-- Meetpad version / image tag:
+- MeetPad version / image tag:
 - Deployment (Docker Compose, other):
 - Browser (if UI):
 

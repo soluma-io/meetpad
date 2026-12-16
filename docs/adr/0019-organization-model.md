@@ -1,6 +1,6 @@
 # ADR-0019: One server is one organization, with admins, members and team managers
 
-A Meetpad server is one organization with two roles, admin and member. Teams have managers instead of
+A MeetPad server is one organization with two roles, admin and member. Teams have managers instead of
 owner, admin and member roles, and integrations (webhooks and apps) belong to admins. Personal API keys
 and the connect flow are replaced by apps that admins install and that act for a person below admin.
 
@@ -16,7 +16,7 @@ Last updated: 2026-12-09
 
 ## Context
 
-Meetpad runs as one server per organization (ADR-0003). Before 0.11 it carried two permission models
+MeetPad runs as one server per organization (ADR-0003). Before 0.11 it carried two permission models
 on top of each other:
 
 - **Server roles**: `user.role` is `admin` or `user`. Admins ran accounts, sign-ups and branding.
@@ -26,11 +26,11 @@ on top of each other:
   login flow that captured a key per person.
 
 That gave an organization's admins no say over which teams exist, who runs them, or where booking data
-is sent. A suite that integrates Meetpad (a webmail showing bookings, for example) needed every person
+is sent. A suite that integrates MeetPad (a webmail showing bookings, for example) needed every person
 to open a link and approve it before it worked for them. A leaked key carried its owner's full rights,
 admin included. And a team's "admin" and the server's "admin" were two different things with one name.
 
-Meetpad is not released as 1.0, so the change can drop what doesn't fit instead of carrying migration
+MeetPad is not released as 1.0, so the change can drop what doesn't fit instead of carrying migration
 paths.
 
 ## Decision

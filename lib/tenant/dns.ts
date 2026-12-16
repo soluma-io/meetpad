@@ -2,7 +2,7 @@ import { Resolver } from "node:dns/promises";
 
 /**
  * DNS for custom domains (ADR-0023, Stage 7). An organization proves it controls a host by
- * publishing a TXT record `_meetpad-challenge.{host}` with the token Meetpad gave it. Lookups go
+ * publishing a TXT record `_meetpad-challenge.{host}` with the token MeetPad gave it. Lookups go
  * through a resolver only (the system's, or DOMAIN_DNS_SERVERS): no DNS provider's API.
  */
 

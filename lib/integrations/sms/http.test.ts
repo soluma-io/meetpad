@@ -11,7 +11,7 @@ function fake(status: number, body: unknown = {}) {
   return { fetch, calls };
 }
 
-const options = { url: "https://sms.example.test/send", token: "secret", from: "Meetpad" };
+const options = { url: "https://sms.example.test/send", token: "secret", from: "MeetPad" };
 
 describe("createHttpSender", () => {
   it("posts JSON with a bearer token and returns the response id", async () => {
@@ -20,7 +20,7 @@ describe("createHttpSender", () => {
     expect(result).toEqual({ ok: true, providerId: "m-1" });
     expect(calls[0].url).toBe(options.url);
     expect((calls[0].init.headers as Record<string, string>).authorization).toBe("Bearer secret");
-    expect(JSON.parse(calls[0].init.body as string)).toEqual({ to: "+14155550100", from: "Meetpad", body: "Hello" });
+    expect(JSON.parse(calls[0].init.body as string)).toEqual({ to: "+14155550100", from: "MeetPad", body: "Hello" });
   });
 
   it("uses an empty id when the response has none", async () => {

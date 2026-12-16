@@ -3,8 +3,8 @@ import { changedSettingKeys } from "./changes";
 
 describe("changedSettingKeys (ADM-010)", () => {
   it("lists the keys whose value differs from the stored row, sorted", () => {
-    const stored = { appName: "Meetpad", signupMode: "open", requireTwoFactor: false, loginMessage: null };
-    expect(changedSettingKeys(stored, { signupMode: "invite_only", appName: "Meetpad", requireTwoFactor: true })).toEqual(["requireTwoFactor", "signupMode"]);
+    const stored = { appName: "MeetPad", signupMode: "open", requireTwoFactor: false, loginMessage: null };
+    expect(changedSettingKeys(stored, { signupMode: "invite_only", appName: "MeetPad", requireTwoFactor: true })).toEqual(["requireTwoFactor", "signupMode"]);
   });
 
   it("treats a missing row or column like null, and undefined patch values as untouched", () => {

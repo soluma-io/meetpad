@@ -4,7 +4,7 @@ import { accountsOf, acsUrl, closePool, keycloakAdmin, lab, PROVIDERS, resetRate
 /**
  * SAML 2.0 sign-in through a real identity provider (Keycloak 26, realm from
  * dev/keycloak/meetpad-realm.json): SP- and IdP-initiated sign-in, signed Response or Assertion,
- * the attributes Meetpad maps, just-in-time accounts, sign-out, and the responses Meetpad must
+ * the attributes MeetPad maps, just-in-time accounts, sign-out, and the responses MeetPad must
  * refuse (unsigned, another certificate, tampered, replayed, expired, outside the provider's
  * domains, too far off in time).
  */
@@ -18,7 +18,7 @@ test.afterAll(closePool);
 
 const freshPage = async (browser: Browser): Promise<Page> => (await browser.newContext()).newPage();
 
-/** The SAMLResponse the browser posts to Meetpad's ACS, changed on its way when `rewrite` is given. */
+/** The SAMLResponse the browser posts to MeetPad's ACS, changed on its way when `rewrite` is given. */
 async function captureAcsPost(page: Page, providerId: string, options: { rewrite?: (xml: string) => string } = {}) {
   let posted: URLSearchParams | null = null;
   await page.route(acsUrl(providerId), async (route) => {
@@ -50,7 +50,7 @@ async function postAgain(browser: Browser, providerId: string, form: URLSearchPa
   return { status: res.status(), location: new URL(location, lab.appUrl), signedIn: cookies.some((c) => /session_token$/.test(c.name)) };
 }
 
-/** The plugin's own refusal (signature, timestamps): Meetpad's general SSO notice. */
+/** The plugin's own refusal (signature, timestamps): MeetPad's general SSO notice. */
 const expectSsoFailed = async (page: Page) => {
   await expect(page).toHaveURL(/\/login\?error=(saml_error|invalid_saml_response)\b/);
   await expect(page.locator("[data-slot=alert]")).toContainText("Single sign-on didn't complete");
@@ -94,7 +94,7 @@ test("the admin adds Keycloak through Settings > Access by pasting its metadata,
   await expect(sheet.getByRole("heading", { name: "New identity provider" })).toBeVisible();
   const sp = { entityId: (await sheet.getByTestId("sso-sp-entity-id").textContent()) ?? "", acsUrl: (await sheet.getByTestId("sso-sp-acs-url").textContent()) ?? "" };
 
-  // Keycloak's realm metadata says WantAuthnRequestsSigned="true" for every client; Meetpad takes it.
+  // Keycloak's realm metadata says WantAuthnRequestsSigned="true" for every client; MeetPad takes it.
   const metadataXml = await (await fetch(`${lab.realmUrl}/protocol/saml/descriptor`)).text();
   expect(metadataXml).toContain('WantAuthnRequestsSigned="true"');
   await sheet.getByLabel("Name", { exact: true }).fill("Hooli (Keycloak)");
@@ -104,7 +104,7 @@ test("the admin adds Keycloak through Settings > Access by pasting its metadata,
   await expect(sheet).toHaveCount(0);
   await expect(admin.getByRole("row").filter({ hasText: "Hooli (Keycloak)" })).toContainText("hooli.test");
 
-  // Keycloak's admin enters Meetpad's values, as the admin guide says.
+  // Keycloak's admin enters MeetPad's values, as the admin guide says.
   const keycloak = await keycloakAdmin();
   await keycloak.addSamlClient(sp);
   await keycloak.addUser({ username: "hal", email: "hal@hooli.test", firstName: "Hal", lastName: "Hooli" });
@@ -116,7 +116,7 @@ test("the admin adds Keycloak through Settings > Access by pasting its metadata,
   expect(await userByEmail("hal@hooli.test")).toMatchObject({ name: "Hal Hooli", email_verified: true, role: "user" });
 });
 
-test("signing out ends Meetpad's session only; the next SSO sign-in goes through Keycloak's open session", async ({ browser }) => {
+test("signing out ends MeetPad's session only; the next SSO sign-in goes through Keycloak's open session", async ({ browser }) => {
   const page = await freshPage(browser);
   await startSamlSignIn(page, "ada@acme.test");
   await signInAtKeycloak(page, "ada");
@@ -144,7 +144,7 @@ test("IdP-initiated: a provider that doesn't allow it refuses Keycloak's unsolic
   await page.goto(`${lab.realmUrl}/protocol/saml/clients/${PROVIDERS.globex.idpInitiated}`);
   await signInAtKeycloak(page, "carl");
   await expect(page).toHaveURL(/\/login\?error=unsolicited_response/);
-  await expect(page.locator("[data-slot=alert]")).toContainText("Start from Meetpad's sign-in page");
+  await expect(page.locator("[data-slot=alert]")).toContainText("Start from MeetPad's sign-in page");
   expect(await userByEmail("carl@globex.test")).toBeUndefined();
 });
 
@@ -166,7 +166,7 @@ test("an unsigned response is refused", async ({ browser }) => {
   await expectRefused(page, "ian@initech.test");
 });
 
-test("a response signed with a key Meetpad doesn't hold for the provider is refused", async ({ browser }) => {
+test("a response signed with a key MeetPad doesn't hold for the provider is refused", async ({ browser }) => {
   const page = await freshPage(browser);
   await startSamlSignIn(page, "uma@umbrella.test");
   await signInAtKeycloak(page, "uma");
@@ -219,8 +219,8 @@ for (const [label, ms] of [
   });
 }
 
-test("an expired assertion is refused: Meetpad's clock 10 minutes ahead of Keycloak's", async ({ browser }) => {
-  // The skew is set before the sign-in starts, so Meetpad's own request and state are fresh: only
+test("an expired assertion is refused: MeetPad's clock 10 minutes ahead of Keycloak's", async ({ browser }) => {
+  // The skew is set before the sign-in starts, so MeetPad's own request and state are fresh: only
   // the assertion's NotOnOrAfter (Keycloak's time plus a minute) is past, by more than 5 minutes.
   await skewMeetpadClock(10 * 60_000);
   const page = await freshPage(browser);
@@ -229,7 +229,7 @@ test("an expired assertion is refused: Meetpad's clock 10 minutes ahead of Keycl
   await expectSsoFailed(page);
 });
 
-test("an assertion not yet valid is refused: Meetpad's clock 10 minutes behind Keycloak's", async ({ browser }) => {
+test("an assertion not yet valid is refused: MeetPad's clock 10 minutes behind Keycloak's", async ({ browser }) => {
   await skewMeetpadClock(-10 * 60_000);
   const page = await freshPage(browser);
   await startSamlSignIn(page, "bea@acme.test");

@@ -218,7 +218,7 @@ export const eventType = tenantTable(
     weekStart: smallint("week_start"),
     /** Replies to the booker's emails go here instead of to the host. */
     replyToEmail: text("reply_to_email"),
-    /** Calendar events carry no booker notes or answers (they stay in the emails and Meetpad). */
+    /** Calendar events carry no booker notes or answers (they stay in the emails and MeetPad). */
     hideCalendarNotes: boolean("hide_calendar_notes").notNull().default(false),
     /** Managed template: take over a member's clashing slug. */
     managedSlugTakeover: boolean("managed_slug_takeover").notNull().default(false),

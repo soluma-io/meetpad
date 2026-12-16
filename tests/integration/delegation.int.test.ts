@@ -219,7 +219,7 @@ describe("provisioning (INT-020)", () => {
     ]);
   });
 
-  it("connects only addresses Meetpad can take as proven, and drops a connection once it can't", async () => {
+  it("connects only addresses MeetPad can take as proven, and drops a connection once it can't", async () => {
     // Fay's address was never verified; Gus signed up through Microsoft, which vouches for any address its tenant sets.
     await db.insert(user).values([
       { id: "fay", name: "Fay", email: "fay@example.com", emailVerified: false },
@@ -232,7 +232,7 @@ describe("provisioning (INT-020)", () => {
     expect(await delegatedOf("gus")).toEqual([]);
     expect(await delegatedOf("ada")).toHaveLength(1);
 
-    // A password proves it (signing up needed Meetpad's link): Gus is connected.
+    // A password proves it (signing up needed MeetPad's link): Gus is connected.
     await db.insert(account).values({ id: "gus-pw", userId: "gus", accountId: "gus", providerId: "credential" });
     expect(await needsProvisioning(db, "gus")).toBe(true);
     await provisionPerson(integrations(), "gus");
@@ -312,7 +312,7 @@ describe("provisioning (INT-020)", () => {
     expect(res.status).toBe(200);
     const [fay] = await db.select().from(user).where(eq(user.email, "fay@example.com"));
     expect(changed).toContain(fay.id);
-    // Not until Fay proves her address with Meetpad's link.
+    // Not until Fay proves her address with MeetPad's link.
     expect(await needsProvisioning(db, fay.id)).toBe(false);
     await db.update(user).set({ emailVerified: true }).where(eq(user.id, fay.id));
     expect(await needsProvisioning(db, fay.id)).toBe(true);

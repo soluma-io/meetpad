@@ -48,7 +48,7 @@ We read `@better-auth/sso` 1.7.30 and samlify 2.15.1 (which it uses) before buil
   match first, then the first provider whose domain contains it, so overlapping claims are
   ambiguous.
 - *Linking.* An existing account is joined only when the provider is "trusted": a verified domain
-  that holds the address. We have no domain verification; Meetpad's
+  that holds the address. We have no domain verification; MeetPad's
   `disableImplicitLinking: true` then refuses with `account not linked`. That error goes to the
   success URL, not the error URL.
 - *New accounts.* Their address is unverified unless the provider is trusted, which sends a
@@ -59,10 +59,10 @@ We read `@better-auth/sso` 1.7.30 and samlify 2.15.1 (which it uses) before buil
   carry, so an attacker can complete a sign-in into their own account in a victim's browser.
   This is inherent to SP-initiated SAML with POST binding.
 - *Time.* Validation reads `Date.now()`; time can't be injected.
-- *`resolveUser`.* It needs the Drizzle adapter's transactions (off in Meetpad).
+- *`resolveUser`.* It needs the Drizzle adapter's transactions (off in MeetPad).
 - *Deleting.* The plugin's own delete also removes the provider's account links.
 
-None of this blocks us: each gap is closed by configuration or by Meetpad code around the plugin
+None of this blocks us: each gap is closed by configuration or by MeetPad code around the plugin
 (below). The cryptography and protocol checks, the part that's hard to get right, are the
 plugin's and samlify's.
 
@@ -70,7 +70,7 @@ plugin's and samlify's.
 
 We will use `@better-auth/sso` for SAML only. Its OIDC side, its provider management, domain
 verification and single logout stay unused. Providers are managed by instance admins through a
-Meetpad service.
+MeetPad service.
 
 **Plugin.** We register it in `createAuth` before `nextCookies()` with these options:
 
@@ -88,7 +88,7 @@ plugin and decided per provider: the admin's **Allow sign-in from the identity p
 response, a `hooks.before` on the ACS reads its `InResponseTo` (`lib/auth/saml-response.ts`); a
 response without one, for a provider that doesn't allow it, is redirected to
 `/login?error=unsolicited_response` before any account is touched. A response with an
-`InResponseTo` is still checked against the requests Meetpad made, so a made-up one fails. All
+`InResponseTo` is still checked against the requests MeetPad made, so a made-up one fails. All
 other checks (signature, audience, recipient, timestamps, replay, domains) are the same both ways.
 Off by default: an unsolicited response can't be bound to a request, which makes login CSRF and
 injected responses easier.
@@ -129,7 +129,7 @@ transaction.
 
 - *Validation.* Each provider is validated with zod and parsed with samlify and the plugin's own
   IdP construction. Metadata needs a signing certificate and an HTTP-Redirect SingleSignOnService.
-  Meetpad doesn't sign its AuthnRequests; metadata with `WantAuthnRequestsSigned="true"` is stored
+  MeetPad doesn't sign its AuthnRequests; metadata with `WantAuthnRequestsSigned="true"` is stored
   with `false` (amended 2026-12-08: Keycloak's realm metadata says `true` for every client, and
   the setting that matters is the client's own, which the admin guide turns off). The manual fields are entity ID, sign-in URL and a
   PEM certificate.
@@ -146,7 +146,7 @@ made by SAML, so the sign-in audit records the method `sso`.
 
 ### Positive
 
-- Organisations on SAML-only identity providers can use Meetpad, several per server, without a
+- Organisations on SAML-only identity providers can use MeetPad, several per server, without a
   restart or a redeploy.
 - The protocol and signature checks are a maintained library's, run in every sign-in test against
   a test identity provider with a key made at test time.
@@ -156,13 +156,13 @@ made by SAML, so the sign-in audit records the method `sso`.
 - More moving parts in sign-in: two hooks and a database hook around the plugin, which a plugin
   upgrade can shift (the paths it uses are pinned in `lib/auth/saml.ts` and its tests).
 - Login CSRF stays possible, as with any SP-initiated SAML over POST.
-- Single logout is off: signing out of Meetpad doesn't sign out of the identity provider, and
+- Single logout is off: signing out of MeetPad doesn't sign out of the identity provider, and
   the reverse. Removing a provider doesn't end its sessions.
 - Domain discovery tells anyone whether a domain uses SSO here (the 404 on an unknown domain).
 - `samlify` is imported directly and should be listed in `package.json` (it is the plugin's
   dependency today).
 - Times in SAML validation come from `Date.now()`, so tests make fresh, valid responses rather
-  than fixed ones. The SSO lab (`tests/sso`) moves Meetpad's clock against a real Keycloak to
+  than fixed ones. The SSO lab (`tests/sso`) moves MeetPad's clock against a real Keycloak to
   check the 5-minute skew.
 
 ### Follow-ups
@@ -177,7 +177,7 @@ made by SAML, so the sign-in audit records the method `sso`.
 | Option | Pros | Cons | Why not chosen |
 |---|---|---|---|
 | `@better-auth/sso` with its own endpoints open | No admin code | Any member could register a provider for any domain | Account takeover risk |
-| A SAML proxy (Keycloak brokering to OIDC, ADR-0008) | No SAML code in Meetpad | One more service to run; one provider per server | Fine for one organisation, not several; still documented as an option |
+| A SAML proxy (Keycloak brokering to OIDC, ADR-0008) | No SAML code in MeetPad | One more service to run; one provider per server | Fine for one organisation, not several; still documented as an option |
 | Plugin domain verification (DNS TXT) | The plugin's trust and linking by email | Needs a column we don't have; email linking is what ADR-0008 refused | Admin-assigned domains plus the domain check give the same guarantee for new accounts |
 | `wantAssertionsSigned: true` | Requires the Assertion itself signed | Fails with identity providers that sign only the Response | samlify already verifies whichever is signed and reads only from it |
 | `passport-saml` / `node-saml` directly | Widely used | Our own endpoints, request store and replay cache | The plugin already has them, wired to Better Auth sessions |

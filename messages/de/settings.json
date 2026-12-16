@@ -247,7 +247,7 @@
   },
   "help": {
     "guideTitle": "Anleitungen",
-    "guideDescription": "Wie Meetpad funktioniert, Seite für Seite.",
+    "guideDescription": "Wie MeetPad funktioniert, Seite für Seite.",
     "guide": "Benutzerhandbuch",
     "report": "Problem melden",
     "keysTitle": "Tastatur",
@@ -259,7 +259,7 @@
       "save": "Seitenleiste speichern"
     },
     "aboutTitle": "Über",
-    "aboutDescription": "Meetpad {version}, freie Software unter der AGPL.",
+    "aboutDescription": "MeetPad {version}, freie Software unter der AGPL.",
     "source": "Quellcode"
   }
 }

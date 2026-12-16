@@ -85,7 +85,7 @@ export const ssoProvider = tenantTable(
     ssoOrganizationId: text("sso_organization_id"),
     /** Email domain(s) this provider signs in, comma-separated as the plugin stores them. */
     domain: text("domain").notNull(),
-    /** Meetpad: shown on the sign-in page. */
+    /** MeetPad: shown on the sign-in page. */
     name: text("name"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -93,7 +93,7 @@ export const ssoProvider = tenantTable(
     unique("sso_provider_organization_id_provider_id_key").on(t.organizationId, t.providerId),
     index("sso_provider_domain_idx").on(t.domain),
     // ADR-0023: the plugin would hand a provider's sign-ins to its own organization plugin, which
-    // Meetpad doesn't run; the tenant is `organization_id`. Kept for the plugin's schema, always null.
+    // MeetPad doesn't run; the tenant is `organization_id`. Kept for the plugin's schema, always null.
     check("sso_provider_sso_organization_id_unused", sql`${t.ssoOrganizationId} IS NULL`),
   ],
 );

@@ -6,7 +6,7 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { DEFAULT_MIGRATIONS_FOLDER, runMigrations } from "@/db/migrate";
 
 /**
- * NFR-013 for 0.18.0: a database written by Meetpad 0.17.0 (migrations up to 0033) with a paid
+ * NFR-013 for 0.18.0: a database written by MeetPad 0.17.0 (migrations up to 0033) with a paid
  * booking upgrades without a manual step, its payments intact, and from then on a payment outlives
  * its booking (PAY-003/004: refunds and Stripe's webhooks still find it). Runs in its own database.
  */

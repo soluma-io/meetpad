@@ -19,7 +19,7 @@ import { resetDatabase, testDatabase } from "./helpers";
 import { appRoleUrl, createAppRole, removeOtherOrganizations } from "./tenant-helpers";
 
 /**
- * Links Meetpad builds outside a request (job emails, ICS files) point at the organization's own
+ * Links MeetPad builds outside a request (job emails, ICS files) point at the organization's own
  * primary host (ADR-0023, Stage 3), never at another organization's or the server's APP_URL. The
  * iCalendar UID's domain is an identifier, not a link: it stays the server's.
  */
@@ -34,7 +34,7 @@ vi.mock("@/lib/env", async (importOriginal) => {
     AUTH_SECRET: "test-secret-test-secret-test-secret-00",
     ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
     SMTP_HOST: "localhost",
-    SMTP_FROM: "Meetpad <no-reply@meet.test>",
+    SMTP_FROM: "MeetPad <no-reply@meet.test>",
   });
   return { ...actual, getEnv: () => env };
 });

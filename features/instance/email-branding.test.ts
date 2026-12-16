@@ -3,9 +3,9 @@ import { DEFAULT_SETTINGS } from "./defaults";
 import { DEFAULT_EMAIL_BRANDING, emailBranding, emailFooter } from "./email-branding";
 
 describe("emailBranding", () => {
-  it("uses the Meetpad name by default", () => {
+  it("uses the MeetPad name by default", () => {
     expect(DEFAULT_EMAIL_BRANDING).toMatchObject({
-      appName: "Meetpad",
+      appName: "MeetPad",
       logoUrl: null,
       buttonColor: "#111827",
       buttonTextColor: "#ffffff",

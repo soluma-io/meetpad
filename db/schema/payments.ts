@@ -35,9 +35,9 @@ export const payment = tenantTable(
     /** ISO 4217, upper case. */
     currency: text("currency").notNull(),
     status: paymentStatus("status").notNull().default("pending"),
-    /** What goes back in total: Meetpad's refund decision, or more if refunded at the provider. */
+    /** What goes back in total: MeetPad's refund decision, or more if refunded at the provider. */
     refundedAmount: integer("refunded_amount").notNull().default(0),
-    /** What the provider has refunded so far (its reports and Meetpad's own sent refunds). */
+    /** What the provider has refunded so far (its reports and MeetPad's own sent refunds). */
     providerRefundedAmount: integer("provider_refunded_amount").notNull().default(0),
     /** Where the booker pays; only useful while `pending`. */
     checkoutUrl: text("checkout_url"),

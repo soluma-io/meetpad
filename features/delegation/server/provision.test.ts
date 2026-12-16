@@ -8,7 +8,7 @@ describe("addressProven (INT-020)", () => {
     providers: [] as string[],
     samlProvidersForDomain: [] as string[],
   };
-  it("takes Meetpad's own links, a password, Google or the domain's SAML provider as proof", () => {
+  it("takes MeetPad's own links, a password, Google or the domain's SAML provider as proof", () => {
     expect(addressProven(base)).toBe(true);
     expect(addressProven({ ...base, providers: ["credential"] })).toBe(true);
     expect(addressProven({ ...base, providers: ["google"] })).toBe(true);

@@ -27,7 +27,7 @@ describe("OAuth state cookie", () => {
     expect(checkOAuthState(cipher, sealOAuthState(other, state), expected)).toMatchObject({ reason: "tampered" });
   });
 
-  it("seals and opens under the Meetpad label only", () => {
+  it("seals and opens under the MeetPad label only", () => {
     const sealed = sealOAuthState(cipher, state);
     expect(() => cipher.decrypt(sealed, "meetpad:oauth-state")).not.toThrow();
     const before = cipher.encrypt(JSON.stringify(state), "opencalendar:oauth-state");

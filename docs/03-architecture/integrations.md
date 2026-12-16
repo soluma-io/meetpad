@@ -224,7 +224,7 @@ Decision and trade-offs: [ADR-0021](../adr/0021-delegation-credentials.md). An a
 delegation per provider and email domain (Settings > Integrations > Calendars); everyone whose
 address is in the domain and proven gets a calendar connection made for them. Proven
 (`addressProven` in `features/delegation/server/provision.ts`): the account is verified and not
-disabled, and it has no sign-in account row (Meetpad's email links only), a password, Google, or a
+disabled, and it has no sign-in account row (MeetPad's email links only), a password, Google, or a
 SAML provider covering the domain. Microsoft and OIDC alone are not enough: their tenant or
 organisation sets the address. An account that stops qualifying loses its delegated connections on
 the next provisioning.
@@ -347,7 +347,7 @@ What was built ([ADR-0016](../adr/0016-payments-adapter.md)); the draft's per-us
      whose own webhook secret is used) verifies `Stripe-Signature` over the raw body (HMAC-SHA256,
      300 s tolerance) and acts on:
 
-     | Stripe event | Meetpad |
+     | Stripe event | MeetPad |
      |---|---|
      | `checkout.session.completed` (`payment_status=paid`) | Confirm: `accepted`, or `pending` when the host confirms bookings; then `booking.process` runs the usual effects and fires `BOOKING_PAID` |
      | `checkout.session.completed` (unpaid: a method that settles later) | Ignored; the hold stays until the result comes |
@@ -362,8 +362,8 @@ What was built ([ADR-0016](../adr/0016-payments-adapter.md)); the draft's per-us
      still confirms; a checkout finished with a method that settles later is `processing` and keeps
      its hold until Stripe reports the outcome), expires it, asks again, and only then releases the booking: `cancelled` by
      `system`, no emails. The session's own `expires_at` is a minute after the hold, within the
-     30 minutes to 24 hours Stripe accepts, so Meetpad (not Stripe) ends it; with a hold under 30
-     minutes Meetpad expires the session early itself.
+     30 minutes to 24 hours Stripe accepts, so MeetPad (not Stripe) ends it; with a hold under 30
+     minutes MeetPad expires the session early itself.
   5. A payment confirmed for a booking that is no longer `awaiting_payment` (released, or cancelled
      by the booker) is refunded in full.
 - **Cancel, decline, refund.** `booking.process` for a cancelled or declined paid booking calls

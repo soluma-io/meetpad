@@ -247,7 +247,7 @@
   },
   "help": {
     "guideTitle": "Guides",
-    "guideDescription": "How Meetpad works, page by page.",
+    "guideDescription": "How MeetPad works, page by page.",
     "guide": "User guide",
     "report": "Report a problem",
     "keysTitle": "Keyboard",
@@ -259,7 +259,7 @@
       "save": "Save the side panel"
     },
     "aboutTitle": "About",
-    "aboutDescription": "Meetpad {version}, free software under the AGPL.",
+    "aboutDescription": "MeetPad {version}, free software under the AGPL.",
     "source": "Source code"
   }
 }

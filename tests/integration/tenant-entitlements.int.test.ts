@@ -17,7 +17,7 @@ import { appRoleUrl, createAppRole, removeOtherOrganizations } from "./tenant-he
 /**
  * The entitlements seam (ADR-0023, Stage 5): on a hosted server (MULTI_TENANT) the control plane's
  * plan sets an organization's seats, its daily SMS and whether it may add custom domains, and
- * Meetpad checks them when an account is created or enabled, when an SMS goes out and when a
+ * MeetPad checks them when an account is created or enabled, when an SMS goes out and when a
  * domain is added. A server with one organization has no limits. Requests run as the app role
  * under row-level security, like a shared server.
  */

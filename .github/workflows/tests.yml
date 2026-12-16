@@ -211,7 +211,7 @@ jobs:
       APP_URL: http://localhost:3000
       SMTP_HOST: localhost
       SMTP_PORT: "1025"
-      SMTP_FROM: Meetpad <no-reply@localhost>
+      SMTP_FROM: MeetPad <no-reply@localhost>
       WORKER_MODE: inline
       E2E_BASE_URL: http://localhost:3000
       ALLOW_PRIVATE_NETWORK_INTEGRATIONS: "true"

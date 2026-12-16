@@ -34,10 +34,10 @@ function readCertificate(cert: string): { pem: string; fingerprint: string; notA
 const WANTS_SIGNED_REQUESTS = /(<(?:[\w.-]+:)?IDPSSODescriptor\b[^>]*?\bWantAuthnRequestsSigned\s*=\s*)(["'])true\2/g;
 
 /**
- * Meetpad sends unsigned AuthnRequests. Some identity providers publish `WantAuthnRequestsSigned`
+ * MeetPad sends unsigned AuthnRequests. Some identity providers publish `WantAuthnRequestsSigned`
  * for the whole server while each app decides (Keycloak's realm metadata always says true; its
  * client setting "Client signature required" is what counts), and samlify would then try to sign
- * with a key Meetpad doesn't have. The stored metadata says false; an identity provider that
+ * with a key MeetPad doesn't have. The stored metadata says false; an identity provider that
  * really requires signed requests refuses the sign-in on its side, with its own message.
  */
 const withoutSignedRequests = (xml: string): string => xml.replace(WANTS_SIGNED_REQUESTS, '$1"false"');
@@ -59,7 +59,7 @@ function fromMetadata(pasted: string, spEntityId: string): Parsed {
   if (!entityId) return refuse("The metadata has no entity ID");
   const ssoUrl = meta.getSingleSignOnService("redirect");
   if (typeof ssoUrl !== "string" || !ssoUrl) return refuse("The metadata has no HTTP-Redirect sign-in URL");
-  if (meta.isWantAuthnRequestsSigned()) return refuse("The identity provider wants signed sign-in requests, which Meetpad does not send");
+  if (meta.isWantAuthnRequestsSigned()) return refuse("The identity provider wants signed sign-in requests, which MeetPad does not send");
   const certificates = asList(meta.getX509Certificate("signing")).map(readCertificate);
   if (certificates.length === 0) return refuse("The metadata has no signing certificate");
   if (certificates.some((c) => c === null)) return refuse("A signing certificate in the metadata can't be read");

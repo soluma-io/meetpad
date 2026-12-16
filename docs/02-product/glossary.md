@@ -1,6 +1,6 @@
 # Glossary
 
-Definitions of the scheduling terms used across Meetpad's documentation, code and UI.
+Definitions of the scheduling terms used across MeetPad's documentation, code and UI.
 
 Last updated: 2026-12-07
 
@@ -68,13 +68,13 @@ Terms are listed alphabetically. Where the code uses a different identifier from
 : The host's answer when they turn down a booking request that requires confirmation. The UI says **Decline** and **Declined**; the stored status is `REJECTED`, the webhook trigger `BOOKING_REJECTED` (labelled **Booking declined**) and the API route `/reject` (BKG-012).
 
 **Destination calendar**
-: The calendar where Meetpad writes events for new bookings. Each user sets a default, and an event type can override it (INT-007).
+: The calendar where MeetPad writes events for new bookings. Each user sets a default, and an event type can override it (INT-007).
 
 **Dynamic group link**
 : An ad-hoc URL that combines usernames, such as `/alice+bob`. It creates a collective booking among those users without a predefined team event type (TEAM-009).
 
 **Embed**
-: Meetpad booking UI placed on a third-party website as an inline iframe, a popup or a floating button. It communicates with the host page through `postMessage` (EMB-001–005).
+: MeetPad booking UI placed on a third-party website as an inline iframe, a popup or a floating button. It communicates with the host page through `postMessage` (EMB-001–005).
 
 **Event type**
 : A bookable meeting template with its own URL, such as "30 min intro". It defines duration(s), location(s), schedule, buffers, notice, horizon, limits, questions and policies (EVT-*). `EventType`.
@@ -98,7 +98,7 @@ Terms are listed alphabetically. Where the code uses a different identifier from
 : A user who owns or attends a booking on the provider side. A personal event type has one host. A team event type has several, and each host can have a weight, a priority and a schedule. `Host`.
 
 **ICS / iCalendar**
-: The calendar data format defined in RFC 5545. Meetpad attaches ICS files (`METHOD:REQUEST` or `CANCEL`) to emails and can subscribe to read-only ICS feeds (NTF-002, INT-005).
+: The calendar data format defined in RFC 5545. MeetPad attaches ICS files (`METHOD:REQUEST` or `CANCEL`) to emails and can subscribe to read-only ICS feeds (NTF-002, INT-005).
 
 **Landing page**
 : What a visitor sees at the site's address before signing in. Admins set its headline and text under **Administration > Branding**, tab **Pages**.
@@ -167,7 +167,7 @@ Terms are listed alphabetically. Where the code uses a different identifier from
 : A temporary timezone override for a date range. A host who travels keeps the same local working hours in the new timezone (AVL-011).
 
 **Webhook**
-: An HTTP POST that Meetpad sends to a subscriber URL when a booking or form event happens. Each request is signed with HMAC-SHA256, and failed deliveries are retried (API-001–005). Only admins set webhooks up; each covers the whole organization, a team, one person's bookings or one event type.
+: An HTTP POST that MeetPad sends to a subscriber URL when a booking or form event happens. Each request is signed with HMAC-SHA256, and failed deliveries are retried (API-001–005). Only admins set webhooks up; each covers the whole organization, a team, one person's bookings or one event type.
 
 **Weight / Priority**
 : Round-robin tuning. *Weight* sets a host's proportional share of bookings. *Priority* breaks ties between equally loaded hosts (TEAM-006).

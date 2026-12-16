@@ -1,6 +1,6 @@
 # The app shell
 
-Every signed-in page of Meetpad sits in one shell and follows the same four rules. Pages do not
+Every signed-in page of MeetPad sits in one shell and follows the same four rules. Pages do not
 choose their own chrome: the shell and two components (`PageFrame`, `PageHeader`) draw it, and
 `tests/e2e/layout-rules.spec.ts` fails when a page breaks a rule.
 
@@ -29,7 +29,7 @@ There is exactly one nav column on screen at any width. No page draws a second o
 ## 2. Settings and the event type editor swap the sidebar
 
 Inside `/settings` the sidebar *becomes* the Settings nav (`PanelBody` in
-`features/dashboard/components/app-nav.tsx`): its first row is **Back to Meetpad** (to Home), then
+`features/dashboard/components/app-nav.tsx`): its first row is **Back to MeetPad** (to Home), then
 the Settings sections in their groups (Personal; Organization for an admin). The app nav and its
 Settings foot are not drawn. Leaving Settings brings the app nav back. On a phone the drawer shows
 the same Settings nav. Nothing in the page itself lists the Settings sections.

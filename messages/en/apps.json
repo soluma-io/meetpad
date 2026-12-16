@@ -1,7 +1,7 @@
 {
   "settings": {
     "appsTitle": "Apps that may act for you",
-    "appsDescription": "An administrator installed these apps. Each can use Meetpad's API as you, never with administrator rights. Last used is the last time it acted for you.",
+    "appsDescription": "An administrator installed these apps. Each can use MeetPad's API as you, never with administrator rights. Last used is the last time it acted for you.",
     "appsTable": "Apps that may act for you",
     "appsEmpty": "No apps are installed.",
     "appColumns": {

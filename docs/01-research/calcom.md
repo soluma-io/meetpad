@@ -1,6 +1,6 @@
 # Cal.com Analysis
 
-What Cal.com offers, how it is built, why it went closed source in 2026, and what Meetpad should learn from it.
+What Cal.com offers, how it is built, why it went closed source in 2026, and what MeetPad should learn from it.
 
 Last updated: 2026-09-28
 
@@ -19,7 +19,7 @@ Related: [Calendly analysis](./calendly.md) Â· [OSS landscape](./landscape.md) Â
 | Positioning | The README says it is "strictly recommended for personal, non-production use". About 48.7k stars, 15.2k forks and 1,444 open issues; maintained by former interns. | same |
 | Market reaction | Commentators see a gap. The usual suggestions (Easy!Appointments, Nextcloud Calendar, Rallly, Croodle) lack team features. | [Implicator](https://www.implicator.ai/cal-com-goes-private-as-self-hosted-calendly-choices-narrow-in-2026/) |
 
-**Takeaway:** as of September 2026 there is no production-grade, open-source scheduler with team scheduling. That gap is Meetpad's reason to exist (see [landscape](./landscape.md)).
+**Takeaway:** as of September 2026 there is no production-grade, open-source scheduler with team scheduling. That gap is MeetPad's reason to exist (see [landscape](./landscape.md)).
 
 ---
 
@@ -189,7 +189,7 @@ Code: `packages/trpc/server/routers/viewer/slots/util.ts` (`AvailableSlotsServic
 
 Results are cached (`withSlotsCache`). Both the tRPC `viewer.slots.getSchedule` and API v2 `/slots` use this pipeline.
 
-**Assessment:** the set algebra (intersect, union, subtract over UTC ranges) is correct and worth reproducing. It is spread across tRPC, features and DI services, though, and nothing tells the user *why* a slot is missing. Meetpad should implement it as a pure, well-tested library that returns reasons (see [feature matrix differentiators](./feature-matrix.md#differentiators)).
+**Assessment:** the set algebra (intersect, union, subtract over UTC ranges) is correct and worth reproducing. It is spread across tRPC, features and DI services, though, and nothing tells the user *why* a slot is missing. MeetPad should implement it as a pure, well-tested library that returns reasons (see [feature matrix differentiators](./feature-matrix.md#differentiators)).
 
 ---
 
@@ -232,7 +232,7 @@ SMS, WhatsApp and AI credits cost extra.
 
 ---
 
-## 8. Lessons for Meetpad
+## 8. Lessons for MeetPad
 
 ### Take
 

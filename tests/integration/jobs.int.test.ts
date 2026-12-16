@@ -33,7 +33,7 @@ async function startWorker(): Promise<PgBoss> {
       SMTP_HOST: "localhost",
       SMTP_FROM: "t@x.test",
     }),
-    from: "Meetpad <no-reply@test.local>",
+    from: "MeetPad <no-reply@test.local>",
     mailer: {
       send: async (email) => {
         if (failNext > 0) {
@@ -79,7 +79,7 @@ describe("email queue (NTF-001)", () => {
     await enqueueWith(boss, "emailSend", email({ to: "ada@example.com", template: "magic-link", props: { url: "https://x.test/m?token=1" } }));
     const delivered = await waitFor(() => sent.find((m) => m.to === "ada@example.com"));
     expect(delivered.subject).toMatch(/sign in/i);
-    expect(delivered.from).toBe("Meetpad <no-reply@test.local>");
+    expect(delivered.from).toBe("MeetPad <no-reply@test.local>");
   });
 
   it("retries a transport failure within seconds and records it on the job", async () => {

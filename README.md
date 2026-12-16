@@ -1,6 +1,6 @@
 <div align="center">
 
-# Meetpad
+# MeetPad
 
 **Open scheduling you can host yourself.**<br>
 Everything Cal.com does for scheduling, with no team or paid restriction.
@@ -17,7 +17,7 @@ No license keys, no telemetry.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
-  <img alt="Meetpad Home: the sidebar, a set-up checklist, tiles for today, this week, requests to confirm and no-shows, and the next meetings grouped by day" src="docs/images/dashboard.png" width="100%">
+  <img alt="MeetPad Home: the sidebar, a set-up checklist, tiles for today, this week, requests to confirm and no-shows, and the next meetings grouped by day" src="docs/images/dashboard.png" width="100%">
 </picture>
 
 </div>
@@ -25,12 +25,12 @@ No license keys, no telemetry.
 > Based on OpenCalendar by Kudret Yılmaz, changed by Soluma, 2026-12-04.
 > See [NOTICE](./NOTICE) and [what changed](./CHANGELOG.md#010---2026-12-04).
 >
-> **LibreCal is now Meetpad.** Same app, same data: an existing LibreCal install switches by
+> **LibreCal is now MeetPad.** Same app, same data: an existing LibreCal install switches by
 > changing the image name to `ghcr.io/soluma-io/meetpad` ([how](./CHANGELOG.md#0120---2026-12-07)).
 
-## Why Meetpad
+## Why MeetPad
 
-Meetpad's purpose is open scheduling: everything Cal.com does for scheduling, with no team
+MeetPad's purpose is open scheduling: everything Cal.com does for scheduling, with no team
 or paid restriction. Round robin, collective events, routing forms, workflows, webhooks, embeds and
 an API are all in the one free, self-hostable code base, for one person or a whole organisation.
 
@@ -140,7 +140,7 @@ changing only the image ([renamed internal names](./docs/03-architecture/self-ho
 
 ## Documentation
 
-- [User guide](./docs/06-user-guide/README.md): using Meetpad
+- [User guide](./docs/06-user-guide/README.md): using MeetPad
 - [Self-hosting](./docs/03-architecture/self-hosting.md): install, configure, upgrade, back up
 - [Webhooks](./docs/03-architecture/api-and-webhooks.md#webhooks) and [embeds](./docs/03-architecture/embeds.md): reference
 - [Security](./docs/03-architecture/security.md) · [Changelog](./CHANGELOG.md) · [Roadmap](./docs/05-roadmap/roadmap.md)
@@ -168,7 +168,7 @@ Please report vulnerabilities privately; see [SECURITY.md](./SECURITY.md).
 
 ## License and credit
 
-Meetpad is based on [OpenCalendar](https://github.com/kudretyilmazz/opencalendar) by Kudret Yılmaz,
+MeetPad is based on [OpenCalendar](https://github.com/kudretyilmazz/opencalendar) by Kudret Yılmaz,
 changed by Soluma (2026-12-04), and was called LibreCal up to version 0.11; see [NOTICE](./NOTICE).
 
 [GNU Affero General Public License v3.0](./LICENSE). If you run a modified version as a service, you must offer its source to your users. Set `SOURCE_URL` to your fork; the page footer and the `/about` page link to it (admins can hide the footer link, but `/about` always offers the source).

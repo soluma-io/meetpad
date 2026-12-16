@@ -1,19 +1,19 @@
 # ADR-0017: An append-only audit log of sign-ins and administrative changes
 
-Meetpad records who signed in, and who changed accounts, teams, apps, webhooks and server settings,
+MeetPad records who signed in, and who changed accounts, teams, apps, webhooks and server settings,
 in one append-only table that administrators read under Settings > Audit log (ADM-010).
 
 Last updated: 2026-12-08
 
 - **Status:** Accepted
 - **Date:** 2026-12-07
-- **Deciders:** Meetpad maintainers
+- **Deciders:** MeetPad maintainers
 - **Related:** [Administration guide](../06-user-guide/administration.md#audit-log), [Security](../03-architecture/security.md),
   [ADR-0019](./0019-organization-model.md) (one server is one organization), migration `db/migrations/0031_admin_security.sql`
 
 ## Context
 
-An organization that runs Meetpad for its people has to answer "who did this, and when?": who made
+An organization that runs MeetPad for its people has to answer "who did this, and when?": who made
 someone an administrator, who revoked an app, who turned two-factor off for a member, who moved a
 booking to another host, which address a failed sign-in came from. Until now the answers were in the
 application logs at best, which rotate, are not searchable by an administrator, and are not kept

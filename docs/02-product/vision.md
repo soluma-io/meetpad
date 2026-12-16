@@ -1,6 +1,6 @@
 # Product Vision
 
-Meetpad is a production-grade, fully open-source (AGPLv3) scheduling platform that you can self-host in one command, with team features included in the core.
+MeetPad is a production-grade, fully open-source (AGPLv3) scheduling platform that you can self-host in one command, with team features included in the core.
 
 Last updated: 2026-09-28
 
@@ -23,7 +23,7 @@ The market is missing a team scheduler that is open source, ready for production
 ## 2. Positioning statement
 
 > **For** professionals, teams and organizations that want to own their scheduling infrastructure,
-> **Meetpad is** an open-source scheduling platform
+> **MeetPad is** an open-source scheduling platform
 > **that** provides everything from single-user booking pages to round-robin team routing in one AGPLv3 codebase, deployable as a single container configured at runtime,
 > **unlike** Cal.com (now closed source, with a non-production open fork) and Calendly (closed, with team features behind paid tiers),
 > **we** keep the whole product open, run on modest hardware without a license key, support CalDAV calendars (including iCloud) as first-class citizens, and can tell you exactly why any slot is unavailable.

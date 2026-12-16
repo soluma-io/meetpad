@@ -5,7 +5,7 @@ import { serviceProviderValues } from "@/lib/auth/saml";
 import { AUTHENTIK, closePool, lab, skewMeetpadClock, sql } from "./lab";
 
 /**
- * Meetpad's SAML provider for authentik's "meetpad-saml" application (dev/authentik/meetpad-blueprint.yaml),
+ * MeetPad's SAML provider for authentik's "meetpad-saml" application (dev/authentik/meetpad-blueprint.yaml),
  * from the metadata authentik publishes for it, parsed the way the admin service parses it.
  */
 export default async function globalSetup() {

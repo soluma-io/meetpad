@@ -1,6 +1,6 @@
 # ADR-0000: Title of the decision
 
-Template for Meetpad Architecture Decision Records (MADR-style). Copy this file to `NNNN-short-slug.md`.
+Template for MeetPad Architecture Decision Records (MADR-style). Copy this file to `NNNN-short-slug.md`.
 
 Last updated: 2026-09-28
 

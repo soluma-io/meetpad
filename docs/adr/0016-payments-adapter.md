@@ -1,6 +1,6 @@
 # ADR-0016: Payments through one instance account, a small adapter and Stripe Checkout over plain fetch
 
-Paid event types charge through one Stripe account per Meetpad server. Core code talks to the
+Paid event types charge through one Stripe account per MeetPad server. Core code talks to the
 provider only through the adapter contract in `lib/payments/types.ts`; the Stripe adapter calls the
 REST API with plain `fetch`. The signed webhook is the source of truth, and an expiry job asks the
 provider before it releases an unpaid hold. Refunds are decided once and sent with idempotency keys.
@@ -54,7 +54,7 @@ per job, so a key change applies at once. Without an account, paid event types c
 | `createCheckout(ctx, input)` | Opens a hosted checkout for one booking; returns `redirectUrl` and the provider's `externalId`. Our payment row id is the idempotency key. |
 | `getCheckout(ctx, externalId)` | `open`, `paid` (with the captured payment id, amount, currency) or `expired`. |
 | `expireCheckout(ctx, externalId)` | Stops a checkout from being paid; a finished checkout is left alone. |
-| `parseWebhook(rawBody, headers, secret, now)` | Verifies the signature over the raw body, then reduces the event to `paid`, `failed`, `expired` or `refunded` (or `null` for events Meetpad ignores). Throws `WebhookSignatureError`. |
+| `parseWebhook(rawBody, headers, secret, now)` | Verifies the signature over the raw body, then reduces the event to `paid`, `failed`, `expired` or `refunded` (or `null` for events MeetPad ignores). Throws `WebhookSignatureError`. |
 | `refund(ctx, { externalPaymentId, amount, idempotencyKey })` | Refunds an amount in minor units; the same key never refunds twice. |
 | `keyMode(secretKey)` | `test` or `live`, for the admin screen. |
 
@@ -92,7 +92,7 @@ for the session first, so a payment that was made but whose webhook is late or l
 the booking, and a `processing` checkout keeps its hold. Otherwise it expires the session and asks once more (closing the race with a payment in
 flight), and only then releases the booking: cancelled by the system, with no emails, since the
 booker never had a confirmation. The session's own `expires_at` is a minute after the hold (within
-the 30 minutes to 24 hours Stripe accepts), so Meetpad, not Stripe, decides when it ends. A
+the 30 minutes to 24 hours Stripe accepts), so MeetPad, not Stripe, decides when it ends. A
 payment that still arrives for a released or cancelled booking is refunded in full.
 
 **Refunds are decided once and sent with idempotency keys.** Cancelling or declining a paid

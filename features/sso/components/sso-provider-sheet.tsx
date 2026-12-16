@@ -37,7 +37,7 @@ const FORM_ID = "sso-provider-form";
 const EXAMPLES = { domain: "example.com", metadata: '<md:EntityDescriptor entityID="…">', url: "https://", certificate: "-----BEGIN CERTIFICATE-----" };
 type Sheet = NonNullable<SsoSectionData["sheet"]>;
 
-/** Meetpad's side, to enter at the identity provider: each value with a copy button. */
+/** MeetPad's side, to enter at the identity provider: each value with a copy button. */
 function ServiceProviderValues({ sp, saved }: { sp: { entityId: string; acsUrl: string; metadataUrl: string }; saved: boolean }) {
   const t = useTranslations("sso.sheet.sp");
   const rows = [
@@ -68,7 +68,7 @@ function ServiceProviderValues({ sp, saved }: { sp: { entityId: string; acsUrl: 
 
 /**
  * A SAML identity provider in the sheet (AUTH-007): name, email domains, and the identity provider
- * as metadata XML or as entity ID, sign-in URL and certificate; Meetpad's values to copy across;
+ * as metadata XML or as entity ID, sign-in URL and certificate; MeetPad's values to copy across;
  * Save in the footer, Remove in its ⋮ behind a confirmation. Saving and removing return to the list.
  */
 export function SsoProviderSheet({ sheet, closeHref }: { sheet: Sheet; closeHref: string }) {

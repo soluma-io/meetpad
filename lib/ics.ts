@@ -83,7 +83,7 @@ export function buildIcsCalendar(events: readonly IcsEvent[], method?: IcsMethod
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Meetpad//EN",
+    "PRODID:-//MeetPad//EN",
     "CALSCALE:GREGORIAN",
     ...(method ? [`METHOD:${method}`] : []),
     ...events.flatMap((e) => vevent({ ...e, method })),
