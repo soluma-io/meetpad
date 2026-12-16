@@ -4,6 +4,7 @@ import type { AuditSource } from "@/features/audit/server/source";
 import { teamAuditSource } from "@/features/audit/server/source";
 import { booking, eventType, membership, team, teamInvitation, user } from "@/db/schema";
 import { createTeamDefaultReminder } from "@/features/workflows/server/service";
+import { overTrialInvites } from "@/features/hosted/server/invite-limit";
 import { ensureDefaultSchedule } from "@/features/schedules/server/service";
 import { actorLabel } from "@/features/audit/server/record";
 import { newId } from "@/lib/ids";
@@ -272,6 +273,7 @@ export async function createInvitation(
     .innerJoin(user, eq(user.id, membership.userId))
     .where(and(eq(membership.teamId, teamId), sql`lower(${user.email}) = ${email}`));
   if (existing) throw new TeamError("ALREADY_MEMBER");
+  if (await overTrialInvites(db, [email], new Date(now))) throw new TeamError("RATE_LIMITED", "bulk");
   const row = await db.transaction(async (tx) => {
     const [made] = await tx
       .insert(teamInvitation)

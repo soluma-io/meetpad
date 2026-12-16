@@ -24,9 +24,9 @@
     "title": "Übersicht",
     "newEventType": "Terminart",
     "greeting": {
-      "morning": "Guten Morgen, {firstName}.",
-      "afternoon": "Guten Tag, {firstName}.",
-      "evening": "Guten Abend, {firstName}."
+      "morning": "Guten Morgen{named, select, yes {, {firstName}} other {}}.",
+      "afternoon": "Guten Tag{named, select, yes {, {firstName}} other {}}.",
+      "evening": "Guten Abend{named, select, yes {, {firstName}} other {}}."
     },
     "summary": {
       "none": "Heute keine Termine.",

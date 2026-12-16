@@ -344,6 +344,13 @@
       "when": 1797455947004,
       "tag": "0048_audit_organization_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797461157715,
+      "tag": "0049_hosted_paused_notice",
+      "breakpoints": true
     }
   ]
 }

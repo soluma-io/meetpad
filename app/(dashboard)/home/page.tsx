@@ -85,7 +85,7 @@ export default async function DashboardPage() {
     <PageFrame kind="list" header={<PageHeader actions={<PrimaryAction href="/event-types/new" label={t("newEventType")} />} />}>
       <div data-home="greeting" data-type-exception className="flex flex-col gap-0.5">
         <p className="text-[15px]">
-          <span className="font-semibold">{t(hello.key as GreetingKey, { firstName })}</span> {t(summary.key as SummaryKey, summary.values as { count: number; wait: string })}
+          <span className="font-semibold">{t(hello.key as GreetingKey, { firstName, named: firstName ? "yes" : "no" })}</span> {t(summary.key as SummaryKey, summary.values as { count: number; wait: string })}
         </p>
         {week.length > 0 && (
           <p data-home="week" className="text-[13px] text-muted-foreground">

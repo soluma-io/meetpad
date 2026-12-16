@@ -39,7 +39,7 @@ export const isCollectable = (status: string | null): boolean => isPaying(status
 
 export type BillingAccount = Pick<
   HostedAccountRow,
-  "interval" | "trialEndsAt" | "customerId" | "subscriptionStatus" | "seats" | "currentPeriodEnd" | "cancelAtPeriodEnd" | "endedAt"
+  "interval" | "trialEndsAt" | "customerId" | "subscriptionStatus" | "seats" | "currentPeriodEnd" | "cancelAtPeriodEnd" | "endedAt" | "pausedNoticeAt"
 >;
 
 export type BillingView = {

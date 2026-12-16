@@ -7,6 +7,7 @@ const account = (over: Partial<Parameters<typeof hostedState>[0]> = {}) => ({
   trialEndsAt: new Date(NOW + 7 * DAY_MS),
   subscriptionStatus: null,
   endedAt: null,
+  pausedNoticeAt: null,
   ...over,
 });
 
@@ -33,9 +34,17 @@ describe("hostedState", () => {
     expect(hostedState(account({ trialEndsAt: new Date(NOW - DAY_MS), subscriptionStatus }), TERMS, NOW).kind).toBe("paused");
   });
 
+  it("keeps the data its whole time from the email about the pause, however late that went", () => {
+    const over = { trialEndsAt: new Date(NOW - 60 * DAY_MS) };
+    const since = NOW - 60 * DAY_MS;
+    expect(hostedState(account(over), TERMS, NOW)).toEqual({ kind: "paused", since, deleteAt: NOW + 30 * DAY_MS });
+    const told = NOW - 10 * DAY_MS;
+    expect(hostedState(account({ ...over, pausedNoticeAt: new Date(told) }), TERMS, NOW)).toEqual({ kind: "paused", since, deleteAt: told + 30 * DAY_MS });
+  });
+
   it("counts the pause from the end of the subscription when that came after the trial", () => {
     const endedAt = new Date(NOW - 2 * DAY_MS);
-    const state = hostedState(account({ trialEndsAt: new Date(NOW - 100 * DAY_MS), subscriptionStatus: "canceled", endedAt }), TERMS, NOW);
+    const state = hostedState(account({ trialEndsAt: new Date(NOW - 100 * DAY_MS), subscriptionStatus: "canceled", endedAt, pausedNoticeAt: new Date(NOW - 90 * DAY_MS) }), TERMS, NOW);
     expect(state).toEqual({ kind: "paused", since: endedAt.getTime(), deleteAt: endedAt.getTime() + 30 * DAY_MS });
   });
 

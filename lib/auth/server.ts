@@ -56,8 +56,9 @@ function provisionDelegatedAfterResponse(organizationId: string, userId: string)
   );
 }
 
-/** Set while `signInLinkFor` makes a link: it is handed back instead of emailed. */
-const linkWanted = new AsyncLocalStorage<{ url?: string }>();
+/** Set while `signInLinkFor` makes a link: it is handed back instead of emailed. Kept on globalThis like the instances, which another bundle may have made. */
+const globalForLink = globalThis as unknown as { __meetpadLinkWanted?: AsyncLocalStorage<{ url?: string }> };
+const linkWanted = (globalForLink.__meetpadLinkWanted ??= new AsyncLocalStorage());
 
 /**
  * A single-use sign-in link to `path` for someone who just proved their address on the sign-up host

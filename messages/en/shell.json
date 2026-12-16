@@ -24,9 +24,9 @@
     "title": "Home",
     "newEventType": "Event type",
     "greeting": {
-      "morning": "Good morning, {firstName}.",
-      "afternoon": "Good afternoon, {firstName}.",
-      "evening": "Good evening, {firstName}."
+      "morning": "Good morning{named, select, yes {, {firstName}} other {}}.",
+      "afternoon": "Good afternoon{named, select, yes {, {firstName}} other {}}.",
+      "evening": "Good evening{named, select, yes {, {firstName}} other {}}."
     },
     "summary": {
       "none": "No meetings today.",

@@ -1,5 +1,6 @@
 import { getDb } from "@/db/client";
 import { requestAuditSource } from "@/features/audit/server/request";
+import { overTrialInvites } from "@/features/hosted/server/invite-limit";
 import { organizationEnv } from "@/features/instance/server/service";
 import type { ActionState } from "@/lib/actions";
 import { hitAccountLimit } from "@/lib/auth/lockout";
@@ -14,6 +15,7 @@ import type { InviteUsersInput } from "../schemas";
 import { INSTANCE_INVITE_LIMIT, instanceInvitationEmail, inviteToInstance } from "./invitations";
 
 export const RATE_LIMITED: ActionState = { status: "error", message: "Too many invitations sent. Try again in an hour." };
+export const TRIAL_LIMITED: ActionState = { status: "error", message: "Too many invitations sent today. Try again tomorrow." };
 
 export const overInviteLimit = (actorId: string) => hitAccountLimit(getDb(), { key: `instance-invite:${actorId}`, ...INSTANCE_INVITE_LIMIT });
 
@@ -24,6 +26,7 @@ export const overInviteLimit = (actorId: string) => hitAccountLimit(getDb(), { k
 export async function invitePeople(admin: SessionUser, input: InviteUsersInput): Promise<ActionState | null> {
   const db = getDb();
   if (await overInviteLimit(admin.id)) return RATE_LIMITED;
+  if (await overTrialInvites(db, input.emails)) return TRIAL_LIMITED;
   const result = await inviteToInstance(db, admin.id, input, Date.now(), await requestAuditSource(admin));
   if (!result.ok) {
     return {

@@ -233,17 +233,35 @@ describe("the emails of an organization that never pays", () => {
 });
 
 describe("when no worker ran for a while", () => {
-  it("only what is still true goes out, and the deletion waits two days for its notice", async () => {
+  it("only what is still true goes out, and the data is kept its whole time from then", async () => {
     await signUp();
     const back = DELETE_AT + 7 * DAY_MS;
     await run(back);
+    expect(await mails()).toMatchObject([{ stage: "ended", date: back + 30 * DAY_MS }]);
+    await run(back + 28 * DAY_MS);
     expect(await stages()).toEqual(["deletion", "ended"]);
-    expect((await mails()).map((mail) => mail.date)).toEqual([back + 2 * DAY_MS, back + 2 * DAY_MS]);
-    await run(back + 2 * DAY_MS - 1);
+    await run(back + 30 * DAY_MS - 1);
     expect(await exists()).toBe(true);
-    expect(await mails()).toHaveLength(2);
-    await run(back + 2 * DAY_MS);
+    await run(back + 30 * DAY_MS);
     expect(await exists()).toBe(false);
+  });
+
+  it("billing that is switched on late, or off and on again, starts the time anew", async () => {
+    await signUp();
+    const free = { terms: { retentionDays: 30, billing: false } };
+    for (const day of [1, 30, 59]) await run(TRIAL_END + day * DAY_MS, free);
+    expect(await mails()).toEqual([]);
+    const on = TRIAL_END + 60 * DAY_MS;
+    for (const day of [0, 1, 2, 3, 27]) await run(on + day * DAY_MS);
+    expect(await mails()).toMatchObject([{ stage: "ended", date: on + 30 * DAY_MS }]);
+    expect(await exists()).toBe(true);
+    // Off for a while: the pause and what was said about it are gone.
+    await run(on + 28 * DAY_MS, free);
+    expect(await account()).toMatchObject({ sentStages: ["welcome"], pausedNoticeAt: null });
+    const again = on + 90 * DAY_MS;
+    for (const day of [0, 2, 27]) await run(again + day * DAY_MS);
+    expect((await mails()).map((mail) => mail.date)).toEqual([on + 30 * DAY_MS, again + 30 * DAY_MS]);
+    expect(await exists()).toBe(true);
   });
 
   it("nothing is deleted while there is nobody to tell", async () => {

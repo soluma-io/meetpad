@@ -33,6 +33,8 @@ export const hostedAccount = tenantTable(
     /** Lifecycle emails already queued (features/hosted/server/lifecycle.ts), and when the last notice went. */
     sentStages: text("sent_stages").array().notNull().default(sql`'{}'::text[]`),
     deletionNoticeAt: timestamp("deletion_notice_at", { withTimezone: true }),
+    /** When the email that the booking pages are paused went; the time its data is kept counts from then. */
+    pausedNoticeAt: timestamp("paused_notice_at", { withTimezone: true }),
     /** Checklist steps an administrator marked done on Home. */
     setupDone: text("setup_done").array().notNull().default(sql`'{}'::text[]`),
   },

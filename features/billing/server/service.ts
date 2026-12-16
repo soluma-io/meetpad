@@ -289,6 +289,7 @@ async function store(db: Database, was: HostedAccountRow, version: string, subsc
           interval: subscription.interval ?? was.interval,
           sentStages: was.sentStages.filter((stage) => !AFTER_THE_END.includes(stage)),
           deletionNoticeAt: null,
+          pausedNoticeAt: null,
         }),
       })
       .where(and(eq(hostedAccount.organizationId, organizationId), sql`${hostedAccount}.xmin::text = ${version}`))

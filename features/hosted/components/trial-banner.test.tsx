@@ -22,7 +22,7 @@ vi.mock("next-intl/server", () => ({
 }));
 const { TrialBannerSlot } = await import("./trial-banner-slot");
 
-const account = (trialEndsInDays: number, extra: object = {}) => ({ trialEndsAt: new Date(NOW + trialEndsInDays * DAY_MS), subscriptionStatus: null, endedAt: null, ...extra });
+const account = (trialEndsInDays: number, extra: object = {}) => ({ trialEndsAt: new Date(NOW + trialEndsInDays * DAY_MS), subscriptionStatus: null, endedAt: null, pausedNoticeAt: trialEndsInDays > 0 ? null : new Date(NOW + trialEndsInDays * DAY_MS), ...extra });
 async function banner(role: "admin" | "user") {
   const node = await TrialBannerSlot({ user: { role, timeZone: "Europe/Berlin" } as never });
   return node && renderToStaticMarkup(node);

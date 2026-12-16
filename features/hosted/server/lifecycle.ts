@@ -35,7 +35,7 @@ import { type FunnelStep, recordFunnel } from "./funnel";
 
 export type Stage = "calendar" | "ending" | "ended" | "deletion";
 
-export type LifecycleAccount = Pick<HostedAccountRow, "createdAt" | "trialEndsAt" | "subscriptionStatus" | "endedAt" | "sentStages" | "deletionNoticeAt">;
+export type LifecycleAccount = Pick<HostedAccountRow, "createdAt" | "trialEndsAt" | "subscriptionStatus" | "endedAt" | "sentStages" | "deletionNoticeAt" | "pausedNoticeAt">;
 
 export type LifecycleFacts = {
   hasCalendar: boolean;
@@ -122,8 +122,11 @@ export async function lockHostedAccount(tx: Tx, organizationId: string, options:
   return org ? { account, org } : null;
 }
 
-const mark = (tx: Tx, organizationId: string, set: Partial<Pick<HostedAccountRow, "sentStages" | "deletionNoticeAt">>) =>
+const mark = (tx: Tx, organizationId: string, set: Partial<Pick<HostedAccountRow, "sentStages" | "deletionNoticeAt" | "pausedNoticeAt">>) =>
   tx.update(hostedAccount).set(set).where(eq(hostedAccount.organizationId, organizationId));
+
+/** A pause that is over takes its email's date along, so the next one counts its days anew. */
+const forgotten = (standing: string[]) => (standing.includes("ended") ? {} : { pausedNoticeAt: null });
 
 /**
  * Queues the emails that are due to the organization's administrators and marks them sent, in one
@@ -147,7 +150,7 @@ export async function sendDueStages(db: Database, organizationId: string, deps: 
       const stages = dueStages(account, { hasCalendar: Boolean(calendar), servedSince: org.servedSince }, deps.terms, now);
       const standing = standingStages(account, deps.terms, now);
       if (stages.length === 0) {
-        if (standing.length < account.sentStages.length) await mark(tx, organizationId, { sentStages: standing });
+        if (standing.length < account.sentStages.length) await mark(tx, organizationId, { sentStages: standing, ...forgotten(standing) });
         return [];
       }
       const admins = await tx
@@ -168,6 +171,8 @@ export async function sendDueStages(db: Database, organizationId: string, deps: 
       };
       await mark(tx, organizationId, {
         sentStages: [...new Set([...standing, ...stages])],
+        ...forgotten(standing),
+        ...(stages.includes("ended") && { pausedNoticeAt: new Date(now) }),
         ...(stages.includes("deletion") && { deletionNoticeAt: new Date(now) }),
       });
       const cipher = deps.cipher(organizationId);

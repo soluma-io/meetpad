@@ -9,13 +9,14 @@ import { type ActionState, parsePayload } from "@/lib/actions";
 import { requireAdminAction } from "@/lib/auth/session";
 import { cipherFromEnv } from "@/lib/crypto/encryption";
 import { organizationEnv } from "@/features/instance/server/service";
+import { overTrialInvites } from "@/features/hosted/server/invite-limit";
 import { getEnv } from "@/lib/env";
 import { enqueue } from "@/lib/jobs/enqueue";
 import { sealEmail } from "@/lib/jobs/queues";
 import { logger } from "@/lib/logger";
 import { inviteUsersSchema } from "../schemas";
-import { instanceInvitationEmail, renewInstanceInvitation, revokeInstanceInvitation } from "./invitations";
-import { invitePeople, overInviteLimit, RATE_LIMITED } from "./invite-people";
+import { instanceInvitationEmail, invitedAddress, renewInstanceInvitation, revokeInstanceInvitation } from "./invitations";
+import { invitePeople, overInviteLimit, RATE_LIMITED, TRIAL_LIMITED } from "./invite-people";
 import { organizationAppUrl } from "@/lib/tenant/origin";
 
 const USERS_PATH = "/settings/users";
@@ -48,6 +49,8 @@ export async function resendInvitationAction(_prev: ActionState, formData: FormD
   const parsed = invitationId.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { status: "error", message: "Invalid request." };
   if (await overInviteLimit(admin.id)) return RATE_LIMITED;
+  const address = await invitedAddress(getDb(), parsed.data.invitationId);
+  if (address && (await overTrialInvites(getDb(), [address]))) return TRIAL_LIMITED;
   const renewed = await renewInstanceInvitation(getDb(), admin.id, parsed.data.invitationId, Date.now(), await requestAuditSource(admin));
   revalidatePath(USERS_PATH);
   if (!renewed) return GONE;

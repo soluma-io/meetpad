@@ -40,6 +40,7 @@ describe("billingView", () => {
     currentPeriodEnd: null,
     cancelAtPeriodEnd: false,
     endedAt: null,
+    pausedNoticeAt: null,
     ...over,
   });
   const view = (over: Partial<BillingAccount> = {}, env: { stripe?: boolean; retentionDays?: number } = {}) => {
@@ -72,7 +73,7 @@ describe("billingView", () => {
   });
 
   it("paused: since when, the date of the deletion, and Add billing again", () => {
-    const over = { trialEndsAt: new Date(NOW - 3 * DAY), customerId: "cus_1", subscriptionStatus: "canceled", endedAt: new Date(NOW - DAY) };
+    const over = { trialEndsAt: new Date(NOW - 3 * DAY), customerId: "cus_1", subscriptionStatus: "canceled", endedAt: new Date(NOW - DAY), pausedNoticeAt: new Date(NOW - DAY) };
     expect(view(over)).toMatchObject({ state: { kind: "paused", deleteAt: NOW + 29 * DAY }, billed: 3, canAdd: true, canManage: true });
     expect(view(over, { retentionDays: 0 }).state).toEqual({ kind: "paused", deleteAt: null });
   });

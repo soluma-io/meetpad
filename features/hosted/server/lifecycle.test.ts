@@ -19,6 +19,7 @@ const account = (over: Partial<HostedAccountRow> = {}): LifecycleAccount => ({
   endedAt: null,
   sentStages: ["welcome"],
   deletionNoticeAt: null,
+  pausedNoticeAt: over.sentStages?.includes("ended") ? new Date(TRIAL_END) : null,
   ...over,
 });
 const due = (now: number, over: Partial<HostedAccountRow> = {}, hasCalendar = true, terms = TERMS) => dueStages(account(over), { hasCalendar }, terms, now);
@@ -98,8 +99,12 @@ describe("the deletion notice", () => {
     expect(due(DELETE_AT + 900 * DAY_MS, { sentStages }, true, { retentionDays: 0, billing: true })).toEqual([]);
   });
 
-  it("still goes when no worker ran until after the day, with the pause before it", () => {
-    expect(due(DELETE_AT + 7 * DAY_MS)).toEqual(["ended", "deletion"]);
+  it("never goes before the pause was told, and then a whole retention later", () => {
+    const told = DELETE_AT + 7 * DAY_MS;
+    expect(due(told)).toEqual(["ended"]);
+    const late = { sentStages, pausedNoticeAt: new Date(told) };
+    expect(due(told + 28 * DAY_MS - 1, late)).toEqual([]);
+    expect(due(told + 28 * DAY_MS, late)).toEqual(["deletion"]);
   });
 
   it("of an earlier pause counts for nothing", () => {
@@ -128,10 +133,11 @@ describe("the deletion notice", () => {
 describe("the day of the deletion", () => {
   it("is the day the data runs out, or two days after a late notice", () => {
     expect(deletionDate(account(), TERMS, TRIAL_END)).toBe(DELETE_AT);
-    expect(deletionDate(account(), TERMS, DELETE_AT - 2 * DAY_MS)).toBe(DELETE_AT);
-    expect(deletionDate(account(), TERMS, DELETE_AT + 5 * DAY_MS)).toBe(DELETE_AT + 7 * DAY_MS);
+    const paused = account({ sentStages: ["ended"] });
+    expect(deletionDate(paused, TERMS, DELETE_AT - 2 * DAY_MS)).toBe(DELETE_AT);
+    expect(deletionDate(paused, TERMS, DELETE_AT + 5 * DAY_MS)).toBe(DELETE_AT + 7 * DAY_MS);
     // Once told, the day stands.
-    const told = account({ deletionNoticeAt: new Date(DELETE_AT + 5 * DAY_MS) });
+    const told = account({ sentStages: ["ended"], deletionNoticeAt: new Date(DELETE_AT + 5 * DAY_MS) });
     expect(deletionDate(told, TERMS, DELETE_AT + 6 * DAY_MS)).toBe(DELETE_AT + 7 * DAY_MS);
   });
 
@@ -143,10 +149,10 @@ describe("the day of the deletion", () => {
 
   it("comes only with a notice that is two days old", () => {
     expect(deletionDue(account(), TERMS, DELETE_AT + 900 * DAY_MS)).toBe(false);
-    const onTime = account({ deletionNoticeAt: new Date(DELETE_AT - 2 * DAY_MS) });
+    const onTime = account({ sentStages: ["ended"], deletionNoticeAt: new Date(DELETE_AT - 2 * DAY_MS) });
     expect(deletionDue(onTime, TERMS, DELETE_AT - 1)).toBe(false);
     expect(deletionDue(onTime, TERMS, DELETE_AT)).toBe(true);
-    const late = account({ deletionNoticeAt: new Date(DELETE_AT + DAY_MS) });
+    const late = account({ sentStages: ["ended"], deletionNoticeAt: new Date(DELETE_AT + DAY_MS) });
     expect(deletionDue(late, TERMS, DELETE_AT + 3 * DAY_MS - 1)).toBe(false);
     expect(deletionDue(late, TERMS, DELETE_AT + 3 * DAY_MS)).toBe(true);
     expect(deletionDue({ ...onTime, subscriptionStatus: "active" }, TERMS, DELETE_AT)).toBe(false);

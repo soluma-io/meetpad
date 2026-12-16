@@ -4,7 +4,7 @@ import type { Database } from "@/db/client";
 import { eventType, eventTypeHost, eventTypeLocation, hostedAccount, instanceInvitation, membership, organization, organizationDomain, schedule, scheduleRule, session, team, user } from "@/db/schema";
 import { createTenantDatabase, runAsTenant } from "@/db/tenant";
 import { applyTemplate, organizationSteps, suggestUsername } from "@/features/hosted/server/onboarding";
-import { createTeam } from "@/features/teams/server/service";
+import { createTeam, inviteMember } from "@/features/teams/server/service";
 import type { Locale, Namespace } from "@/lib/i18n/config";
 import { translator } from "@/lib/i18n/translator";
 import { idle } from "@/lib/actions";
@@ -58,6 +58,8 @@ const queued = vi.hoisted(() => ({ jobs: [] as string[] }));
 vi.mock("@/lib/jobs/enqueue", () => ({ enqueue: async (name: string) => void queued.jobs.push(name) }));
 
 const actions = await import("@/features/hosted/server/onboarding-actions");
+const { resendInvitationAction } = await import("@/features/admin-users/server/invite-actions");
+const { invitePeople } = await import("@/features/admin-users/server/invite-people");
 
 let owner: ReturnType<typeof testDatabase>;
 let app: { db: Database; close: () => Promise<void> };
@@ -216,6 +218,43 @@ describe("inviting the team", () => {
     expect((await invite("bob")).state?.fieldErrors?.emails).toContain("bob");
     expect((await invite("mo@example.com")).state?.fieldErrors?.emails).toContain("mo@example.com");
     expect(queued.jobs).toEqual([]);
+  });
+});
+
+describe("how many invitations an organization can send before it pays", () => {
+  const many = (from: number, count: number) => Array.from({ length: count }, (_, i) => `p${from + i}@example.com`).join(", ");
+  const LIMITED = { state: { status: "error", message: "Too many invitations sent today. Try again tomorrow." } };
+  const resend = async (id: string) => run(A, () => resendInvitationAction(idle, form({ invitationId: id })));
+  const pay = () => owner.db.update(hostedAccount).set({ subscriptionStatus: "active" }).where(eq(hostedAccount.organizationId, A));
+
+  it("stops at 50 addresses a day, saving and sending nothing more, until it pays", async () => {
+    for (const from of [0, 20]) expect(await invite(many(from, 20))).toEqual({ to: "/home" });
+    expect(await invite(many(40, 11))).toEqual(LIMITED);
+    expect(queued.jobs).toHaveLength(40);
+    expect(await owner.db.$count(instanceInvitation)).toBe(40);
+    await pay();
+    expect(await invite(many(40, 11))).toEqual({ to: "/home" });
+  });
+
+  it("writes to one address three times a day at most, whichever way it is sent", async () => {
+    expect(await invite("bob@example.com")).toEqual({ to: "/home" });
+    const [{ id }] = await owner.db.select({ id: instanceInvitation.id }).from(instanceInvitation);
+    expect((await resend(id)).state?.status).toBe("success");
+    const maya = { id: "maya", role: "admin" as const };
+    const teamId = await runAsTenant(A, () => createTeam(db, "maya", { name: "Sales", slug: "sales" } as never));
+    const toTeam = (email: string) => runAsTenant(A, () => inviteMember(db, maya as never, teamId, { email } as never, Date.now()));
+    await toTeam("Bob@example.com");
+    await expect(toTeam("bob@example.com")).rejects.toMatchObject({ code: "RATE_LIMITED" });
+    expect(await resend(id)).toEqual(LIMITED);
+    expect(await invite("bob@example.com")).toEqual(LIMITED);
+    expect(queued.jobs).toHaveLength(2);
+  });
+
+  it("doesn't count for an organization that did not sign itself up", async () => {
+    signedIn.userId = "bo";
+    const input = (from: number) => ({ emails: many(from, 20).split(", "), role: "user" as const });
+    const [bo] = await owner.db.select().from(user).where(eq(user.id, "bo"));
+    for (const from of [0, 20, 40]) expect(await runAsTenant(B, () => invitePeople(bo as never, input(from)))).toBeNull();
   });
 });
 
