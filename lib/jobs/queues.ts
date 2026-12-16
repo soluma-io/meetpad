@@ -431,6 +431,13 @@ export const QUEUES = {
     schema: z.object({}).passthrough(),
     options: { retryLimit: 2, retryDelay: 300, deleteAfterSeconds: 3600 },
   },
+  /** Cron: self-serve organizations' emails, funnel steps and deletion (ADR-0024). */
+  hostedLifecycle: {
+    name: "hosted.lifecycle",
+    deadLetter: "hosted.lifecycle.dead",
+    schema: z.object({}).passthrough(),
+    options: { retryLimit: 2, retryDelay: 60, deleteAfterSeconds: 3600 },
+  },
   maintenance: {
     name: "maintenance.prune-auth",
     deadLetter: "maintenance.prune-auth.dead",
@@ -445,6 +452,7 @@ export const SCHEDULES = [
   { queue: QUEUES.platformUsage.name, cron: "*/15 * * * *" },
   { queue: QUEUES.billingSeats.name, cron: "7,22,37,52 * * * *" },
   { queue: QUEUES.domainRecheck.name, cron: "23 * * * *" },
+  { queue: QUEUES.hostedLifecycle.name, cron: "41 * * * *" },
 ] as const;
 
 export type QueueKey = keyof typeof QUEUES;

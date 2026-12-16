@@ -38,6 +38,8 @@ import { resolveBookingTarget, type TargetKey } from "./targets";
 import { loadPaymentConfig, paymentFetch } from "@/features/payments/server/config";
 import { CheckoutFailure, holdForPayment, startCheckout } from "@/features/payments/server/service";
 import { enqueueInTx } from "@/features/payments/server/runtime";
+import { bookingPaused } from "@/features/hosted/server/account";
+import { visitorPausedText } from "@/features/hosted/server/pause";
 import { organizationAppUrl } from "@/lib/tenant/origin";
 
 /**
@@ -72,8 +74,15 @@ const FAILURE_MESSAGES: Record<string, string> = {
   REASON_REQUIRED: "Please give a reason for cancelling.",
 };
 
-const failureMessage = (error: BookingFailure, fallback: string) =>
-  (error.code === "BLOCKED" && error.detail === "guest" ? FAILURE_MESSAGES.BLOCKED_GUEST : FAILURE_MESSAGES[error.code]) ?? fallback;
+const failureMessage = (error: BookingFailure, fallback: string) => {
+  if (error.code === "PAUSED") return visitorPausedText();
+  return (error.code === "BLOCKED" && error.detail === "guest" ? FAILURE_MESSAGES.BLOCKED_GUEST : FAILURE_MESSAGES[error.code]) ?? fallback;
+};
+
+/** The refusal of a paused organization (ADR-0024), asked before any work is done or email sent. */
+async function pausedRefusal(db: ReturnType<typeof getDb>): Promise<{ ok: false; message: string } | null> {
+  return (await bookingPaused(db)) ? { ok: false, message: visitorPausedText() } : null;
+}
 
 /** ADM-015, checked early so a blocked address gets no code email and costs no booking work; `createBooking` checks again. */
 async function blockedMessage(db: ReturnType<typeof getDb>, people: { email: string; role: BlockedRole }[], eventTypeId: string): Promise<string | null> {
@@ -96,6 +105,8 @@ export async function holdSlotAction(raw: unknown): Promise<PublicResult> {
   if (!parsed.success) return { ok: false, message: "Invalid request." };
   const target = await resolve(parsed.data);
   if (!target) return { ok: false, message: FAILURE_MESSAGES.NOT_FOUND };
+  const paused = await pausedRefusal(target.db);
+  if (paused) return paused;
   // Holds are per host; a team slot's host is only known at booking time, so none is taken.
   if (target.target.hosts) return { ok: true };
   if (target.eventType.linkOnly && !(await isUsablePrivateLink(target.db, target.eventType.id, parsed.data.link, Date.now()))) {
@@ -148,6 +159,8 @@ export async function sendBookerCodeAction(raw: unknown): Promise<PublicResult> 
   const { email } = parsed.data;
   const target = await resolve(parsed.data);
   if (!target) return { ok: false, message: "This booking page is not available." };
+  const paused = await pausedRefusal(target.db);
+  if (paused) return paused;
   const { eventType } = target;
   if (!eventType.requiresBookerEmailVerification) return { ok: false, message: "This event doesn't ask for an email code." };
   if (!emailAllowed(eventType.emailDomainRule, email)) return { ok: false, message: FAILURE_MESSAGES.EMAIL_DOMAIN };
@@ -215,6 +228,8 @@ export async function createBookingAction(raw: CreateBookingPayload): Promise<Cr
   }
   const target = await resolve(input);
   if (!target) return { ok: false, message: "This booking page is not available." };
+  const paused = await pausedRefusal(target.db);
+  if (paused) return paused;
   // RTE-007: a routed response narrows the pool to the members its route chose (after TEAM-018, before sticky).
   const routed = target.target.hosts ? await routedHostsFor(target.db, input.routing, target.eventType.id) : null;
   let teamHosts = target.target.hosts;

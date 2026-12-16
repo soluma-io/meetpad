@@ -217,6 +217,7 @@
     "awaitingPaymentStays": "Diese Buchung wartet auf ihre Zahlung und bleibt bei ihrem Gastgeber.",
     "blocked": "Diese E-Mail-Adresse kann hier nicht für Buchungen verwendet werden.",
     "blockedGuest": "Die E-Mail-Adresse eines Gastes kann hier nicht für Buchungen verwendet werden.",
-    "reasonRequired": "Bitte geben Sie einen Grund für die Absage an."
+    "reasonRequired": "Bitte geben Sie einen Grund für die Absage an.",
+    "paused": "Neue Buchungen sind pausiert, bis Sie die Abrechnung einrichten."
   }
 }

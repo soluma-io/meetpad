@@ -4647,7 +4647,7 @@
             }
           },
           "403": {
-            "description": "forbidden (reason not_in_app_audience: no such active person; without a reason: the app lacks the scope)",
+            "description": "forbidden (reason not_in_app_audience: no such active person; without a reason: the app lacks the scope), booking_paused",
             "content": {
               "application/json": {
                 "schema": {
@@ -6435,7 +6435,7 @@
             }
           },
           "403": {
-            "description": "forbidden (reason not_in_app_audience: no such active person; without a reason: the app lacks the scope)",
+            "description": "forbidden (reason not_in_app_audience: no such active person; without a reason: the app lacks the scope), booking_paused",
             "content": {
               "application/json": {
                 "schema": {
@@ -10143,7 +10143,7 @@
             }
           },
           "403": {
-            "description": "forbidden (reason not_in_app_audience: no such active person; without a reason: the app lacks the scope)",
+            "description": "forbidden (reason not_in_app_audience: no such active person; without a reason: the app lacks the scope), booking_paused",
             "content": {
               "application/json": {
                 "schema": {
@@ -15433,7 +15433,7 @@
             }
           },
           "403": {
-            "description": "forbidden (reason not_in_app_audience: no such active person; without a reason: the app lacks the scope)",
+            "description": "forbidden (reason not_in_app_audience: no such active person; without a reason: the app lacks the scope), booking_paused",
             "content": {
               "application/json": {
                 "schema": {
@@ -15883,7 +15883,7 @@
             }
           },
           "403": {
-            "description": "forbidden (reason not_in_app_audience: no such active person; without a reason: the app lacks the scope)",
+            "description": "forbidden (reason not_in_app_audience: no such active person; without a reason: the app lacks the scope), booking_paused",
             "content": {
               "application/json": {
                 "schema": {

@@ -5,6 +5,9 @@ import { getDb } from "@/db/client";
 import { EventTypeList } from "@/features/bookings/components/event-type-list";
 import { groupUsernames, resolveBookingTarget, safeDecode } from "@/features/bookings/server/targets";
 import { findPublicHost, listPublicEventTypes } from "@/features/event-types/server/service";
+import { BookingPaused } from "@/features/hosted/components/booking-paused";
+import { bookingPaused } from "@/features/hosted/server/account";
+import { pausedMetadata } from "@/features/hosted/server/pause";
 
 type Loaded = { heading: string; basePath: string; eventTypes: Awaited<ReturnType<typeof listPublicEventTypes>> };
 
@@ -28,12 +31,13 @@ async function load(raw: string): Promise<Loaded | null> {
 
 export async function generateMetadata({ params }: PageProps<"/[username]">): Promise<Metadata> {
   const found = await load((await params).username);
-  return { title: found ? found.heading : (await getTranslations("booking.meta"))("notFound") };
+  return { title: found ? found.heading : (await getTranslations("booking.meta"))("notFound"), ...(await pausedMetadata(getDb())) };
 }
 
 export default async function ProfilePage({ params, searchParams }: PageProps<"/[username]">) {
   const found = await load((await params).username);
   if (!found) notFound();
+  if (await bookingPaused(getDb())) return <BookingPaused />;
   const { lang } = await searchParams;
   return (
     <EventTypeList

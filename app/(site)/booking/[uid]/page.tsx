@@ -13,6 +13,7 @@ import { cancelReasonRequired } from "@/features/bookings/cancel-reason";
 import { bookingPagePath } from "@/features/bookings/server/booking-path";
 import { attendeeMayCancel, remainingOccurrences } from "@/features/bookings/server/decisions";
 import { findBookingForManage } from "@/features/bookings/server/service";
+import { bookingPaused } from "@/features/hosted/server/account";
 import { googleCalendarUrl, outlookCalendarUrl } from "@/lib/calendar-links";
 import { requestTime } from "@/lib/clock";
 import { getEnv } from "@/lib/env";
@@ -70,7 +71,9 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
   const series = found.canManage && b.recurringSeriesId ? await remainingOccurrences(getDb(), b.recurringSeriesId, now) : [];
   // Where to book this event type again: /team/{team}/{slug} for team event types, not the
   // organizer's own page (that one 404s for them). Only looked up when a link is shown.
-  const bookingPath = selfReschedule || cancelled ? await bookingPagePath(getDb(), b.eventTypeId, b.organizerId) : null;
+  // None while the organization takes no new bookings (ADR-0024).
+  const bookingPath =
+    (selfReschedule || cancelled) && !(await bookingPaused(getDb())) ? await bookingPagePath(getDb(), b.eventTypeId, b.organizerId) : null;
   const location = canManage ? b.locationValue : null;
   const icsUrl = `/api/bookings/${encodeURIComponent(uid)}/ics${tokenValue ? `?token=${encodeURIComponent(tokenValue)}` : ""}`;
   // Without the manage token nobody learns who booked: show the event type, not the booking title.

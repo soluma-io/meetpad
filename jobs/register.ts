@@ -32,7 +32,7 @@ import { createEmailSendHandler } from "./email-send";
 import { createMaintenanceHandler } from "./maintenance";
 import { createSmsSendHandler } from "./sms-send";
 import { createPaymentDeadHandler, createPaymentExpireHandler, createPaymentRefundHandler, createPaymentTellHandler } from "./payments";
-import { billingDeps } from "@/features/billing/server/service";
+import { billingDeps, hasLiveSubscription } from "@/features/billing/server/service";
 import { paymentFetch } from "@/features/payments/server/config";
 import { closeUnpaidCheckout, type TxEnqueue } from "@/features/payments/server/service";
 import { decideRefundForJob, tellRefund } from "@/features/payments/server/deletion";
@@ -43,6 +43,8 @@ import { createPlatformEventHandler } from "./platform-event";
 import { createPlatformUsageHandler } from "./platform-usage";
 import { createDomainRecheckHandler } from "./domain-recheck";
 import { signupCipher } from "@/features/signup/server/mail";
+import { createHostedLifecycleHandler } from "./hosted-lifecycle";
+import { hostedTerms } from "@/features/hosted/server/account";
 import { ServingCache } from "@/lib/tenant/status";
 import { logger } from "@/lib/logger";
 
@@ -277,5 +279,18 @@ export async function registerWorkers(boss: PgBoss, deps: WorkerDeps): Promise<v
     }),
   );
   await boss.work(QUEUES.billingSeats.name, createBillingSeatsHandler({ db: deps.ownerDb, billing: billingDeps(deps.env) }));
+  await boss.work(
+    QUEUES.hostedLifecycle.name,
+    createHostedLifecycleHandler({
+      db: deps.ownerDb,
+      enabled: Boolean(deps.env.selfServe) && isMultiTenant(),
+      terms: hostedTerms(deps.env),
+      cipher: (organizationId) => deps.cipher.forOrganization(organizationId),
+      enqueue: enqueueInTx,
+      appUrl: (organizationId) => organizationAppUrl(organizationId, deps.env.APP_URL),
+      hasLiveSubscription: (customerId) => hasLiveSubscription(customerId, billingDeps(deps.env)),
+      onDeleted: () => domainDirectory().clear(),
+    }),
+  );
   for (const { queue, cron } of SCHEDULES) await boss.schedule(queue, cron);
 }

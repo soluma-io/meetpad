@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
 import { BookingPageView } from "@/features/bookings/components/booking-page";
 import { resolveBookingTarget, safeDecode } from "@/features/bookings/server/targets";
+import { pausedMetadata } from "@/features/hosted/server/pause";
 
 async function load(params: PageProps<"/[username]/[slug]">["params"]) {
   const { username, slug } = await params;
@@ -13,7 +14,7 @@ async function load(params: PageProps<"/[username]/[slug]">["params"]) {
 export async function generateMetadata({ params }: PageProps<"/[username]/[slug]">): Promise<Metadata> {
   const target = await load(params);
   // Reschedule and private links carry tokens in the URL: no referrer.
-  return { title: target ? `${target.eventType.title} · ${target.displayName}` : (await getTranslations("booking.meta"))("notFound"), referrer: "no-referrer" };
+  return { title: target ? `${target.eventType.title} · ${target.displayName}` : (await getTranslations("booking.meta"))("notFound"), referrer: "no-referrer", ...(await pausedMetadata(getDb())) };
 }
 
 /** Personal booking page, or a dynamic group's (`/ada+bob/intro`, TEAM-009). */

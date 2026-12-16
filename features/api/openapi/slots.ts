@@ -27,7 +27,7 @@ export const fragment: OpenApiFragment = {
         scope: "slots:read",
         query: slotsQuery,
         response: slotsResponse,
-        errors: ["unauthorized", "forbidden", "validation_failed", "not_found", "rate_limited"],
+        errors: ["unauthorized", "forbidden", "booking_paused", "validation_failed", "not_found", "rate_limited"],
       },
     },
     "/api/v1/slots/reservations": {
@@ -37,7 +37,7 @@ export const fragment: OpenApiFragment = {
         body: reserveInput,
         response: reservationResponse,
         status: 201,
-        errors: ["unauthorized", "forbidden", "validation_failed", "not_found", "slot_unavailable", "rate_limited"],
+        errors: ["unauthorized", "forbidden", "booking_paused", "validation_failed", "not_found", "slot_unavailable", "rate_limited"],
       },
     },
     "/api/v1/slots/reservations/{uid}": {

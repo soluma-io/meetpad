@@ -334,9 +334,13 @@ export async function syncSubscription(db: Database, organizationId: string, sub
 }
 
 /**
- * Whether Stripe may still charge this customer. Asked before an organization is deleted, so it
- * throws when there is no certain answer: Stripe can't be reached, or billing is off.
+ * Whether Stripe may still charge this customer: for a subscription, or for a Checkout somebody has
+ * open and may pay this minute. Asked before an organization is deleted, so it throws when there is
+ * no certain answer: Stripe can't be reached, or billing is off. The open Checkouts are asked for
+ * first: one that is paid in between is then among the subscriptions.
  */
 export async function hasLiveSubscription(customerId: string, deps: BillingDeps): Promise<boolean> {
-  return (await listSubscriptions(contextOf(deps), customerId)).some((s) => isCollectable(s.status));
+  const ctx = contextOf(deps);
+  if ((await listOpenCheckouts(ctx, customerId)).length > 0) return true;
+  return (await listSubscriptions(ctx, customerId)).some((s) => isCollectable(s.status));
 }

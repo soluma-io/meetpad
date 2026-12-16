@@ -214,8 +214,12 @@ Every JSON response uses `{ data, error, meta }`:
   `(sort_key, id)`. No offset pagination.
 - **Times**: ISO 8601 UTC with `Z` in responses; requests accept any offset. Time zones are IANA names.
 - **Error codes** (stable strings) with HTTP status: `validation_failed` 400, `unauthorized` 401,
-  `forbidden` 403, `not_found` 404, `slot_unavailable` 409, `idempotency_conflict` 409,
+  `forbidden` 403, `booking_paused` 403, `not_found` 404, `slot_unavailable` 409, `idempotency_conflict` 409,
   `rate_limited` 429, `integration_error` 502, `internal` 500. Internal messages are never leaked.
+- `booking_paused`: the organization takes no new bookings until billing is added (hosted self-serve,
+  ADR-0024). Creating and rescheduling a booking, asking the attendee for a new time, the open times
+  and slot reservations answer it. Reading, cancelling, confirming and declining bookings still work. It is not
+  kept for an `Idempotency-Key`, so the same request goes through once booking is open again.
 - `Idempotency-Key` on POST creates: same key + same body returns the original response for 24 h;
   same key + different body returns `idempotency_conflict`.
 

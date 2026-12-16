@@ -1,6 +1,7 @@
 import { and, eq, gt, inArray } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import { booking, eventType } from "@/db/schema";
+import { bookingPaused } from "@/features/hosted/server/account";
 import type { Cipher } from "@/lib/crypto/encryption";
 import type { EmailRequest } from "@/lib/jobs/queues";
 import { prefers12Hour } from "@/lib/format";
@@ -13,7 +14,8 @@ import { type BookingDetails, findBookingById } from "./service";
 /** Bookings the attendee can move to another time themselves (BKG-009): same rules as their own Reschedule button. */
 export const RESCHEDULABLE_STATUSES = ["accepted", "pending"] as const;
 
-export type RescheduleRequestRefusal = "NOT_FOUND" | "NOT_MOVABLE";
+/** `PAUSED`: the organization takes no new bookings (ADR-0024), so the booker's link would lead nowhere. */
+export type RescheduleRequestRefusal = "NOT_FOUND" | "NOT_MOVABLE" | "PAUSED";
 export type RescheduleRequest = { ok: true; details: BookingDetails; rescheduleUrl: string; manageUrl: string } | { ok: false; reason: RescheduleRequestRefusal };
 
 /**
@@ -27,6 +29,7 @@ export async function requestReschedule(
   cipher: Cipher,
   input: { hostId: string; bookingId: string; message?: string; now: number; appUrl: string },
 ): Promise<RescheduleRequest> {
+  if (await bookingPaused(db, input.now)) return { ok: false, reason: "PAUSED" };
   const prepared = await db.transaction(async (tx) => {
     const [row] = await tx
       .select({ b: booking, disableRescheduling: eventType.disableRescheduling, seatsPerSlot: eventType.seatsPerSlot })

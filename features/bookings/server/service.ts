@@ -32,6 +32,7 @@ import { hostsWithinMaxLead, limitScopesFor } from "./assign";
 import { roundRobinStats } from "./rr-counts";
 import { assertCancelReason, attendeeMayCancel, findSeat, lockSeries, policyFor } from "./decisions";
 import { teamBookingWhere } from "./team-list";
+import { bookingPaused } from "@/features/hosted/server/account";
 import { invalidateHostDisplayCache, loadHostInput, loadHostInputForDisplay, refreshDisplay } from "./host-data";
 
 export {
@@ -186,6 +187,7 @@ export async function holdSlot(
     externalBusy?: ExternalBusyFn;
   },
 ): Promise<void> {
+  if (await bookingPaused(db, input.now)) throw new BookingFailure("PAUSED");
   if (!durationsOf(input.eventType).includes(input.durationMin)) throw new BookingFailure("INVALID_DURATION");
   assertPlausibleStart(input.start, input.now);
   const sessionTokenHash = hashToken(input.token);

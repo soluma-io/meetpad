@@ -6,6 +6,7 @@ import { createTenantDatabase, runAsTenant } from "@/db/tenant";
 import { createBillingSeatsHandler } from "@/jobs/billing-seats";
 import { type BillingDeps, BillingError, hasLiveSubscription, openPortal, startCheckout, syncSubscription } from "@/features/billing/server/service";
 import { bookingPaused, clearHostedCache } from "@/features/hosted/server/account";
+import { deleteHostedOrganization } from "@/features/hosted/server/delete";
 import { DAY_MS } from "@/features/hosted/state";
 import { PaymentProviderError } from "@/lib/payments/types";
 import { createFakeStripe, type FakeStripe } from "./fakes/stripe";
@@ -424,7 +425,8 @@ describe("hasLiveSubscription", () => {
     ["canceled", false],
     ["incomplete_expired", false],
   ])("a subscription that is %s: %s", async (status, live) => {
-    await start();
+    const session = sessionOf((await start()).url);
+    session.status = "expired";
     const { customerId } = await row();
     stripe.subscribe(customerId!, { status });
     expect(await hasLiveSubscription(customerId!, deps())).toBe(live);
@@ -433,6 +435,29 @@ describe("hasLiveSubscription", () => {
   it.each(DOWN)("throws when Stripe %s: nobody is deleted on a guess", async (_name, down) => {
     before = down;
     await expect(hasLiveSubscription("cus_1", deps())).rejects.toThrow(PaymentProviderError);
+  });
+
+  it("counts a Checkout that can still be paid", async () => {
+    const session = sessionOf((await start()).url);
+    const { customerId } = await row();
+    expect(await hasLiveSubscription(customerId!, deps())).toBe(true);
+    session.status = "expired";
+    expect(await hasLiveSubscription(customerId!, deps())).toBe(false);
+  });
+
+  it("an organization whose time is up goes only when nobody can pay for it any more", async () => {
+    const session = sessionOf((await start()).url);
+    await change({ trialEndsAt: new Date(Date.now() - 40 * DAY_MS), deletionNoticeAt: new Date(Date.now() - 5 * DAY_MS) });
+    const remove = () =>
+      deleteHostedOrganization(owner.db, A, { terms: { retentionDays: 30, billing: true }, hasLiveSubscription: (id) => hasLiveSubscription(id, deps()) });
+    expect(await remove()).toBe("kept");
+    session.status = "expired";
+    before = broken;
+    expect(await remove()).toBe("kept");
+    before = () => {};
+    expect(await remove()).toBe("deleted");
+    expect(await row()).toBeUndefined();
+    expect(await row(B)).toBeDefined();
   });
 
   it("throws when billing is off", async () => {

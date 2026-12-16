@@ -337,6 +337,13 @@
       "when": 1797455887004,
       "tag": "0047_hosted_self_serve",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797455947004,
+      "tag": "0048_audit_organization_delete",
+      "breakpoints": true
     }
   ]
 }

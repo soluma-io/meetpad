@@ -5,6 +5,7 @@ import type { RoutingAction, RoutingAnswers, RoutingField } from "@/db/schema/ro
 import { startFormWorkflows } from "@/features/workflows/server/start";
 import { TeamError } from "@/features/teams/server/access";
 import { type TeamActor, isAdmin, requireTeamFor } from "@/features/teams/server/actor";
+import { bookingPaused } from "@/features/hosted/server/account";
 import { emitFormSubmitted } from "@/features/webhooks/server/emit-form";
 import { newId } from "@/lib/ids";
 import { enqueue } from "@/lib/jobs/enqueue";
@@ -27,7 +28,8 @@ import { responseTitles } from "./overview";
 export { responsesCsv };
 
 export type RoutingFormRow = typeof routingForm.$inferSelect;
-export type RoutingErrorCode = "NOT_FOUND" | "INVALID_TARGET" | "INVALID_ANSWERS";
+/** `PAUSED`: the organization takes no new bookings (ADR-0024), so a form leads nobody on and stores nothing. */
+export type RoutingErrorCode = "NOT_FOUND" | "INVALID_TARGET" | "INVALID_ANSWERS" | "PAUSED";
 
 export class RoutingError extends Error {
   constructor(
@@ -346,6 +348,7 @@ export async function submitResponse(
 ): Promise<{ responseId: string; target: RoutingTarget }> {
   const [form] = await db.select().from(routingForm).where(eq(routingForm.id, formId));
   if (!form || form.disabled) throw new RoutingError("NOT_FOUND");
+  if (await bookingPaused(db, deps.now?.())) throw new RoutingError("PAUSED");
 
   const parsed = answersSchema(form.fields).safeParse(rawAnswers);
   if (!parsed.success) {

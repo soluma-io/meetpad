@@ -35,7 +35,8 @@ export async function GET(request: Request, ctx: RouteContext<"/forms/[id]/route
     return see(target.kind === "redirect" ? target.url : `/forms/${encodeURIComponent(id)}?message=${encodeURIComponent(responseId)}`);
   } catch (error) {
     if (error instanceof RoutingError) {
-      return error.code === "INVALID_ANSWERS" ? see(`/forms/${encodeURIComponent(id)}${query ? `?${query}` : ""}`) : new Response("Not found", { status: 404 });
+      // A paused form page says so itself.
+      return error.code === "INVALID_ANSWERS" || error.code === "PAUSED" ? see(`/forms/${encodeURIComponent(id)}${query ? `?${query}` : ""}`) : new Response("Not found", { status: 404 });
     }
     throw error;
   }
