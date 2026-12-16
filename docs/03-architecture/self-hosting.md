@@ -928,6 +928,9 @@ SELF_SERVE_RETENTION_DAYS=30
   addresses, next to the existing ones. Signing up and signing in to every organization on the server
   return through it.
 
+Anyone can sign up, so an organization that doesn't pay can invite 50 people a day. If the server sends
+text messages, set `SMS_SERVER_DAILY_LIMIT` too: trials send on your account.
+
 Only organizations that signed up this way have a trial. Those you make with the platform API or the
 command line are never paused, billed or deleted by MeetPad.
 
@@ -950,13 +953,20 @@ BILLING_MIN_SEATS=3
 
 A subscription's seats are the accounts that aren't disabled, at least `BILLING_MIN_SEATS`.
 
+- Suspending or cancelling an organization with the platform API doesn't end its subscription: cancel
+  that in Stripe.
+- Going from test keys to live ones, Stripe doesn't know the test customers. Delete the organizations
+  that tried billing in test mode first.
+
 #### What happens when a trial ends
 
 With billing on, an organization without a subscription stops taking bookings when its trial ends. Its
 pages show `SELF_SERVE_PAUSED_TEXT`, existing bookings stay, and its administrators can still sign in
-and add billing. After `SELF_SERVE_RETENTION_DAYS` its data is deleted, always at least two days after
-an email says so, and only when Stripe confirms that no subscription is live and no checkout is open. Emails go out on day one,
-two days before the trial ends, when it ends, and before the deletion.
+and add billing. `SELF_SERVE_RETENTION_DAYS` after the email about it, the data is deleted: always at
+least two days after a second email, and only when Stripe confirms that no subscription is live and no
+checkout is open. Emails go out on day one, two days before the trial ends, when it ends, and before
+the deletion. If you switch billing on later, organizations whose trial is over are paused then, and
+their data is kept the whole time from that day.
 
 Each organization's first steps (signed up, connected a calendar, got a booking, added billing) are in
 the table `funnel_event` and in the log as `funnel.step`, without anything about a person.

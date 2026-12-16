@@ -50,10 +50,14 @@ The forces:
    finds, so order, repeats and gaps don't matter. Seats are the accounts in use, brought to Stripe by a job.
 8. **A pause stops new bookings only.** Booking pages show a neutral text. Existing bookings keep their
    emails and can be cancelled, and administrators can sign in and add billing.
-9. **Deletion has to be certain.** It needs the pause, the retention period, a notice sent at least two
-   days before, and Stripe's own answer that no subscription is live and no Checkout is open. If Stripe can't be asked, nothing
-   is deleted.
+9. **Deletion has to be certain.** It needs the pause, the whole retention period since the email that
+   said so, a notice sent at least two days before, and Stripe's own answer that no subscription is
+   live and no Checkout is open. If Stripe can't be asked, nothing is deleted. The period counts from
+   the email, not from the trial's end, so switching billing on later gives everyone all of it.
 10. **Nothing pauses where nothing can be bought.** Without a billing key a trial has no consequences.
+
+11. **A trial can't mail strangers in bulk.** Until an organization pays, it can invite 50 addresses a
+    day, and one address gets at most three such invitations a day from all of them together.
 
 ## Consequences
 
