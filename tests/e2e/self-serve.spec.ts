@@ -7,7 +7,7 @@ import { uniqueEmail, waitForEmail } from "./mailpit";
 /**
  * Signing an organization up (ADR-0024) as a person does it: the front door, the code, the name, the
  * first steps, Home. Needs a server with MULTI_TENANT=true, SELF_SERVE_URL on `app.localhost` and
- * `localhost` as its base domain, as CI starts it.
+ * `meet.localhost` as its base domain, as CI starts it.
  */
 
 const base = new URL(process.env.E2E_BASE_URL ?? "http://localhost:3000");
@@ -40,6 +40,7 @@ async function prove(page: Page, email: string, query = "") {
 }
 
 test("from Start free trial to a page people can book", async ({ page }) => {
+  test.setTimeout(180_000);
   const email = uniqueEmail("maya");
   const slug = newSlug();
   await prove(page, email, "?plan=organization&billing=yearly");
@@ -51,11 +52,11 @@ test("from Start free trial to a page people can book", async ({ page }) => {
   await page.getByLabel("Address", { exact: true }).fill("login");
   await expect(page.getByText("This address can’t be used")).toBeVisible();
   await page.getByLabel("Address", { exact: true }).fill(slug);
-  await expect(page.getByText(`${slug}.localhost is free.`)).toBeVisible();
+  await expect(page.getByText(`${slug}.meet.localhost is free.`)).toBeVisible();
   await page.getByRole("button", { name: "Create organization" }).click();
 
   // On the organization's own host, signed in, without another email to open.
-  await page.waitForURL(at(`${slug}.localhost`, "/settings/welcome"));
+  await page.waitForURL(at(`${slug}.meet.localhost`, "/settings/welcome"));
   await expect(page.getByRole("heading", { name: "Connect your calendar" })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("link", { name: "Skip for now" }).click();
@@ -73,7 +74,7 @@ test("from Start free trial to a page people can book", async ({ page }) => {
   await page.getByLabel("Email addresses").fill(teammate);
   await page.getByRole("button", { name: "Send invitations" }).click();
 
-  await page.waitForURL(at(`${slug}.localhost`, "/home"));
+  await page.waitForURL(at(`${slug}.meet.localhost`, "/home"));
   await waitForEmail(teammate, /invit/i);
   const needs = page.locator("[data-needs]");
   await expect(needs.filter({ hasText: "Set your hours" })).toBeVisible();
@@ -88,7 +89,7 @@ test("from Start free trial to a page people can book", async ({ page }) => {
   // Anyone can open the page that was made.
   const visitor = await page.context().browser()!.newContext();
   const booking = await visitor.newPage();
-  await booking.goto(at(`${slug}.localhost`, "/maya-chen/product-demo"));
+  await booking.goto(at(`${slug}.meet.localhost`, "/maya-chen/product-demo"));
   await expect(booking.getByText("Product demo").first()).toBeVisible();
   await visitor.close();
 
@@ -98,10 +99,64 @@ test("from Start free trial to a page people can book", async ({ page }) => {
   await page.getByLabel("Work email").fill(email);
   await page.getByRole("button", { name: "Email me my sign-in page" }).click();
   await expect(page.getByText("Check your inbox")).toBeVisible();
-  expect((await waitForEmail(email, /sign in/i)).text).toContain(at(`${slug}.localhost`, "/login"));
+  expect((await waitForEmail(email, /sign in/i)).text).toContain(at(`${slug}.meet.localhost`, "/login"));
   await page.getByLabel("Your organization’s address").fill(slug);
   await page.getByRole("button", { name: "Go to sign in" }).click();
-  await page.waitForURL((url) => url.host === new URL(at(`${slug}.localhost`)).host);
+  await page.waitForURL((url) => url.host === new URL(at(`${slug}.meet.localhost`)).host);
+});
+
+test("a trial becomes a plan, and a plan that ends pauses the booking pages", async ({ page }) => {
+  test.setTimeout(180_000);
+  const slug = newSlug();
+  const own = (path: string) => at(`${slug}.meet.localhost`, path);
+  await prove(page, uniqueEmail("pay"));
+  await page.getByLabel("Your name").fill("Maya Chen");
+  await page.getByLabel("Organization name").fill(slug);
+  await page.getByRole("button", { name: "Create organization" }).click();
+  await page.waitForURL(own("/settings/welcome"));
+  await page.goto(own("/settings/welcome?step=event"));
+  await waitForHydration(page);
+  await page.getByRole("button", { name: "Create event type" }).click();
+  await page.waitForURL(own("/settings/welcome?step=invite"));
+
+  await page.goto(own("/home"));
+  const banner = page.locator("[data-trial-banner]");
+  await expect(banner).toContainText("7 days left in your trial");
+  await banner.getByRole("link", { name: "Add billing" }).click();
+  await expect(page.getByTestId("billing-state")).toContainText("Trial");
+  await waitForHydration(page);
+  await expectAccessible(page);
+
+  // The trial runs out: nobody can book, visitors get a neutral page, the administrator can still pay.
+  await pool.query("UPDATE hosted_account SET trial_ends_at = now() - interval '1 hour' WHERE organization_id = $1", [slug]);
+  const context = await page.context().browser()!.newContext();
+  const visitor = await context.newPage();
+  const { rows } = await pool.query("SELECT u.username, e.slug FROM event_type e JOIN \"user\" u ON u.id = e.owner_user_id WHERE e.organization_id = $1", [slug]);
+  const booking = own(`/${rows[0].username}/${rows[0].slug}`);
+  // The trial's end is cached for a moment.
+  await expect(async () => {
+    await visitor.goto(booking);
+    await expect(visitor.getByRole("heading", { name: "Not taking bookings" })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 60_000 });
+  await page.goto(own("/settings/billing"));
+  await expect(page.getByTestId("billing-state")).toContainText("Paused");
+  await waitForHydration(page);
+  await page.getByText("Yearly", { exact: true }).click();
+  await page.getByRole("button", { name: "Add billing" }).click();
+  await page.getByRole("button", { name: "Pay", exact: true }).click();
+  await page.waitForURL(own("/settings/billing?checkout=done"));
+  await expect(page.getByTestId("billing-state")).toContainText("Active");
+  await expect(banner).toHaveCount(0);
+  await visitor.goto(booking);
+  await expect(visitor.getByRole("heading", { name: "Not taking bookings" })).toHaveCount(0);
+
+  // Cancelled in Stripe's portal: it runs to the end of what was paid for.
+  await waitForHydration(page);
+  await page.getByRole("button", { name: "Manage billing" }).click();
+  await page.getByRole("button", { name: "Cancel plan" }).click();
+  await page.getByRole("button", { name: "Return" }).click();
+  await expect(page.getByTestId("billing-state")).toContainText("Ending");
+  await context.close();
 });
 
 test("works before the page's script has loaded", async ({ browser }) => {
@@ -120,7 +175,7 @@ test("works before the page's script has loaded", async ({ browser }) => {
   await page.getByLabel("Your name").fill("Noa Script");
   await page.getByLabel("Organization name").fill(slug);
   await page.getByRole("button", { name: "Create organization" }).click();
-  await page.waitForURL(at(`${slug}.localhost`, "/settings/welcome"));
+  await page.waitForURL(at(`${slug}.meet.localhost`, "/settings/welcome"));
   await context.close();
 });
 

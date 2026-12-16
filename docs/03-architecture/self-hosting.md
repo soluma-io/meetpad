@@ -942,8 +942,8 @@ BILLING_MIN_SEATS=3
 ```
 
 1. In Stripe, add a webhook endpoint at `{SELF_SERVE_URL}/api/billing/stripe/webhook` for
-   `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` and
-   `customer.subscription.deleted`.
+   `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `customer.subscription.paused` and `customer.subscription.resumed`.
 2. Save the customer portal's settings once in Stripe (**Settings > Billing > Customer portal**), or
    Stripe refuses to open it. Leave changing quantities off: MeetPad sets the seats.
 3. Set the two keys. Products and prices need no setup: the prices come from the variables above.

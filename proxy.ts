@@ -89,6 +89,20 @@ function frontDoorFor(request: NextRequest) {
   return config && normalizeHost(request.headers.get("host")) === config.host ? config : null;
 }
 
+/**
+ * A request this server makes to itself in another host's name. When a Server Action redirects,
+ * Next.js fetches the next page from its own address (localhost) to send it along, and that request
+ * loses its Host. Where localhost is an organization's host too (development, CI) its page would be
+ * shown in the other one's place. Refused, so Next.js has the browser ask for the page itself.
+ * The forwarded host only ever refuses a request; it never chooses an organization.
+ */
+function isOwnRequestForAnotherHost(request: NextRequest): boolean {
+  const host = normalizeHost(request.headers.get("host"));
+  if (host !== "localhost" && host !== "127.0.0.1") return false;
+  const forwarded = normalizeHost(request.headers.get("x-forwarded-host")?.split(",")[0]);
+  return forwarded !== null && forwarded !== host;
+}
+
 const nothingHere = () =>
   new NextResponse("There is nothing at this address.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 
@@ -106,6 +120,7 @@ function isPrefetch(request: NextRequest): boolean {
 export async function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
 
+  if (isMultiTenant() && !SERVER_WIDE_PATHS.test(pathname) && !PLATFORM_PATHS.test(pathname) && isOwnRequestForAnotherHost(request)) return nothingHere();
   // Asked first: no organization's host can take the front door's place.
   const front = SERVER_WIDE_PATHS.test(pathname) ? null : frontDoorFor(request);
   if (front && pathname === "/") return NextResponse.redirect(new URL("/login", front.url), 307);

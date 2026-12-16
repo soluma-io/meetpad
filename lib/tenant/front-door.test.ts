@@ -87,6 +87,19 @@ describe("every other host", () => {
     expect(marked(api)).toBeNull();
   });
 
+  // After a form's redirect Next.js asks itself for the next page, on localhost: the host is lost.
+  // Where localhost is an organization's host too, its page would answer for the other one's.
+  it("has no page for a request the server makes to itself for another host", async () => {
+    hosts.set("localhost", "default");
+    for (const forwarded of ["app.meetpad.test", "acme.meetpad.test:3000"]) {
+      expect((await ask("localhost:3000", "/signup", { headers: { "x-forwarded-host": forwarded } })).status).toBe(404);
+    }
+    expect((await ask("localhost:3000", "/signup", { headers: { "x-forwarded-host": "localhost:3000" } })).status).toBe(200);
+    expect((await ask("localhost:3000", "/signup")).status).toBe(200);
+    // The header never chooses an organization, and a real host is not refused for it.
+    expect((await ask("acme.meetpad.test", "/signup", { headers: { "x-forwarded-host": "other.meetpad.test" } })).status).toBe(200);
+  });
+
   it("keeps its own sign-in and sign-up", async () => {
     expect(servedFrom(await ask("acme.meetpad.test", "/login"))).toBeNull();
   });

@@ -225,9 +225,9 @@ jobs:
       STRIPE_WEBHOOK_SECRET: whsec_e2e_fake
       STRIPE_API_BASE: http://localhost:12112
       FAKE_STRIPE_PORT: "12112"
-      # People sign organizations up on app.localhost and get {slug}.localhost (tests/e2e/self-serve.spec.ts).
+      # People sign organizations up on app.localhost and get {slug}.meet.localhost (tests/e2e/self-serve.spec.ts).
       SELF_SERVE_URL: http://app.localhost:3000
-      PLATFORM_BASE_DOMAIN: localhost
+      PLATFORM_BASE_DOMAIN: meet.localhost
       # They pay through the same fake Stripe, with keys of their own.
       BILLING_STRIPE_SECRET_KEY: sk_test_e2e_billing
       BILLING_STRIPE_WEBHOOK_SECRET: whsec_e2e_billing
