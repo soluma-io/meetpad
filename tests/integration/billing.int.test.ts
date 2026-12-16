@@ -173,12 +173,12 @@ describe("starting Checkout", () => {
     expect((await row()).checkoutSessionId).toBe(second.id);
   });
 
-  it("two at once make one customer and leave one open Checkout, which both get", async () => {
-    const [one, two] = await Promise.all([start(), start()]);
+  // One may be done before the other is counted, which then closes the first's Checkout; the next two tests force the overlap.
+  it("two at once make one customer and leave one open Checkout: the stored one, which at least one of them got", async () => {
+    const urls = (await Promise.all([start(), start()])).map((s) => s.url);
     expect(stripe.customers.size).toBe(1);
-    expect(open()).toHaveLength(1);
-    expect(one.url).toBe(two.url);
-    expect(one.url).toBe(open()[0].url);
+    expect(open().map((s) => s.id)).toEqual([(await row()).checkoutSessionId]);
+    expect(urls).toContain(open()[0].url);
   });
 
   it("two at once, the older one slow to open its Checkout: it gives its own up and returns the newer one", async () => {
@@ -364,6 +364,16 @@ describe("storing what Stripe says", () => {
     stripe.pay(session.id);
     await syncSubscription(owner.db, A, old.id, deps());
     expect(await row()).toMatchObject({ subscriptionId: session.subscription, subscriptionStatus: "trialing", endedAt: null });
+  });
+
+  it("a live subscription counts, even when another one ended after it began", async () => {
+    const other = await subscribed();
+    const { customerId } = await row();
+    const live = stripe.subscribe(customerId!);
+    stripe.end(other.id);
+    stripe.subscriptions.get(other.id)!.ended_at = live.created + 3600;
+    await syncSubscription(owner.db, A, other.id, deps());
+    expect(await row()).toMatchObject({ subscriptionId: live.id, subscriptionStatus: "active", endedAt: null });
   });
 
   it("a subscription that was never paid for changes nothing", async () => {
