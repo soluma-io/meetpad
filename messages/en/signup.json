@@ -1,0 +1,75 @@
+{
+  "start": {
+    "title": "Start your free trial",
+    "trial": "{days, plural, one {# day} other {# days}} free, no card needed.",
+    "thenMonthly": "Then {price} per seat a month, {seats, plural, one {# seat} other {# seats}} or more.",
+    "thenYearly": "Then {price} per seat a month, billed yearly, {seats, plural, one {# seat} other {# seats}} or more.",
+    "email": "Work email",
+    "submit": "Continue",
+    "legal": "By continuing you accept the <terms>terms</terms> and the <privacy>privacy policy</privacy>.",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in"
+  },
+  "code": {
+    "title": "Check your email",
+    "description": "We sent a code to {email}.",
+    "label": "Code",
+    "hint": "Six digits. It works for 10 minutes.",
+    "submit": "Continue",
+    "resend": "Send a new code",
+    "restart": "Use another address",
+    "resent": "We sent a new code. The last one no longer works."
+  },
+  "organization": {
+    "title": "Name your organization",
+    "description": "You are signing up as {email}.",
+    "yourName": "Your name",
+    "name": "Organization name",
+    "address": "Address",
+    "addressHint": "Your booking pages and sign-in are at this address.",
+    "checking": "Checking…",
+    "free": "{address} is free.",
+    "submit": "Create organization",
+    "pending": "Creating…",
+    "restart": "Use another email address"
+  },
+  "open": {
+    "title": "{organization} is ready",
+    "description": "Its address is {host}.",
+    "submit": "Open MeetPad"
+  },
+  "login": {
+    "title": "Sign in",
+    "description": "Every organization has its own sign-in page. We’ll email you the way to yours.",
+    "email": "Work email",
+    "submit": "Email me my sign-in page",
+    "sent": "Check your inbox: we sent {email} the organizations it can sign in to.",
+    "address": "Your organization’s address",
+    "go": "Go to sign in",
+    "noAccount": "New to MeetPad?",
+    "signUp": "Start free trial"
+  },
+  "errors": {
+    "failed": "Something went wrong. Please try again.",
+    "limit": "Too many attempts. Please wait a while and try again.",
+    "email": "Enter a valid email address.",
+    "codeShape": "Enter the six digits from the email.",
+    "codeWrong": "That code isn’t right. Check the latest email.",
+    "codeExpired": "This code no longer works. Send a new one.",
+    "name": "Enter your name, up to 100 characters.",
+    "organization": "Enter a name, up to 100 characters.",
+    "tooMany": "This email address already has the most organizations it can start. Sign in to one of them instead.",
+    "open": "Your organization is ready, but signing you in didn’t work. Please try again, or use the link in your welcome email.",
+    "address": "We found no organization at this address.",
+    "denied": "Sign-in was cancelled. Try again, or use your work email.",
+    "provider": "That sign-in didn’t work. Try again, or use your work email.",
+    "noAddress": "The provider shared no email address. Use your work email instead.",
+    "signIn": "Sign-in didn’t complete. Open your organization’s sign-in page and try again.",
+    "slug": {
+      "short": "Use at least 3 characters.",
+      "invalid": "Use letters, numbers and dashes between them, up to 40 characters.",
+      "reserved": "This address can’t be used. Choose another one.",
+      "taken": "This address is taken. Choose another one."
+    }
+  }
+}

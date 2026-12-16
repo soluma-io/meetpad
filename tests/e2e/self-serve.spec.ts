@@ -1,0 +1,138 @@
+import { randomInt } from "node:crypto";
+import { Pool } from "pg";
+import { expect, type Page, test } from "./fixtures";
+import { expectAccessible, waitForHydration } from "./helpers";
+import { uniqueEmail, waitForEmail } from "./mailpit";
+
+/**
+ * Signing an organization up (ADR-0024) as a person does it: the front door, the code, the name, the
+ * first steps, Home. Needs a server with MULTI_TENANT=true, SELF_SERVE_URL on `app.localhost` and
+ * `localhost` as its base domain, as CI starts it.
+ */
+
+const base = new URL(process.env.E2E_BASE_URL ?? "http://localhost:3000");
+const at = (host: string, path = "/") => `${base.protocol}//${host}${base.port ? `:${base.port}` : ""}${path}`;
+const FRONT = "app.localhost";
+
+test.skip(!process.env.E2E_SELF_SERVE, "needs a server with SELF_SERVE_URL (CI's E2E job)");
+test.skip(({ browserName }) => browserName !== "chromium", "*.localhost resolves to this machine in Chromium");
+
+let pool: Pool;
+test.beforeAll(() => {
+  pool = new Pool({ connectionString: process.env.E2E_DATABASE_URL ?? process.env.DATABASE_URL, max: 2 });
+});
+test.afterAll(async () => {
+  await pool.end();
+});
+
+const codeOf = async (email: string) => (await waitForEmail(email, /code|Code/)).subject.match(/\d{6}/)?.[0] ?? "";
+const newSlug = () => `e2e-${Date.now().toString(36)}${randomInt(1000)}`;
+
+async function prove(page: Page, email: string, query = "") {
+  await page.goto(at(FRONT, `/signup${query}`));
+  await waitForHydration(page);
+  await page.getByLabel("Work email").fill(email);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.getByLabel("Code").fill(await codeOf(email));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Name your organization" })).toBeVisible();
+}
+
+test("from Start free trial to a page people can book", async ({ page }) => {
+  const email = uniqueEmail("maya");
+  const slug = newSlug();
+  await prove(page, email, "?plan=organization&billing=yearly");
+  await expectAccessible(page);
+
+  await page.getByLabel("Your name").fill("Maya Chen");
+  await page.getByLabel("Organization name").fill("Acme & Co");
+  await expect(page.getByLabel("Address", { exact: true })).toHaveValue("acme-and-co");
+  await page.getByLabel("Address", { exact: true }).fill("login");
+  await expect(page.getByText("This address can’t be used")).toBeVisible();
+  await page.getByLabel("Address", { exact: true }).fill(slug);
+  await expect(page.getByText(`${slug}.localhost is free.`)).toBeVisible();
+  await page.getByRole("button", { name: "Create organization" }).click();
+
+  // On the organization's own host, signed in, without another email to open.
+  await page.waitForURL(at(`${slug}.localhost`, "/settings/welcome"));
+  await expect(page.getByRole("heading", { name: "Connect your calendar" })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("link", { name: "Skip for now" }).click();
+
+  await expect(page.getByRole("heading", { name: "Create your first event type" })).toBeVisible();
+  await waitForHydration(page);
+  await expectAccessible(page);
+  await expect(page.getByLabel("Your booking page")).toHaveValue("maya-chen");
+  await page.getByText("Product demo").click();
+  await page.getByRole("button", { name: "Create event type" }).click();
+
+  await expect(page.getByRole("heading", { name: "Invite your team" })).toBeVisible();
+  await waitForHydration(page);
+  const teammate = uniqueEmail("mo");
+  await page.getByLabel("Email addresses").fill(teammate);
+  await page.getByRole("button", { name: "Send invitations" }).click();
+
+  await page.waitForURL(at(`${slug}.localhost`, "/home"));
+  await waitForEmail(teammate, /invit/i);
+  const needs = page.locator("[data-needs]");
+  await expect(needs.filter({ hasText: "Set your hours" })).toBeVisible();
+  await expect(needs.filter({ hasText: "Share your booking link" })).toBeVisible();
+  await expect(needs.filter({ hasText: "Invite your team" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Mark as done: Set up single sign-on" }).click();
+  await expect(needs.filter({ hasText: "single sign-on" })).toHaveCount(0);
+
+  const { rows } = await pool.query("SELECT plan, interval FROM hosted_account WHERE organization_id = $1", [slug]);
+  expect(rows).toEqual([{ plan: "organization", interval: "yearly" }]);
+
+  // Anyone can open the page that was made.
+  const visitor = await page.context().browser()!.newContext();
+  const booking = await visitor.newPage();
+  await booking.goto(at(`${slug}.localhost`, "/maya-chen/product-demo"));
+  await expect(booking.getByText("Product demo").first()).toBeVisible();
+  await visitor.close();
+
+  // Back at the front door later: the way to sign in comes by email, or by typing the address.
+  await page.goto(at(FRONT, "/login"));
+  await waitForHydration(page);
+  await page.getByLabel("Work email").fill(email);
+  await page.getByRole("button", { name: "Email me my sign-in page" }).click();
+  await expect(page.getByText("Check your inbox")).toBeVisible();
+  expect((await waitForEmail(email, /sign in/i)).text).toContain(at(`${slug}.localhost`, "/login"));
+  await page.getByLabel("Your organization’s address").fill(slug);
+  await page.getByRole("button", { name: "Go to sign in" }).click();
+  await page.waitForURL((url) => url.host === new URL(at(`${slug}.localhost`)).host);
+});
+
+test("works before the page's script has loaded", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  const email = uniqueEmail("nojs");
+  const slug = newSlug();
+  await page.goto(at(FRONT, "/signup"));
+  await page.getByLabel("Work email").fill(email);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Code").fill("12");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Enter the six digits")).toBeVisible();
+  await page.getByLabel("Code").fill(await codeOf(email));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Your name").fill("Noa Script");
+  await page.getByLabel("Organization name").fill(slug);
+  await page.getByRole("button", { name: "Create organization" }).click();
+  await page.waitForURL(at(`${slug}.localhost`, "/settings/welcome"));
+  await context.close();
+});
+
+test("the sign-up host has its own pages and no others", async ({ request }) => {
+  const get = async (path: string) => {
+    const res = await request.get(at(FRONT, path), { maxRedirects: 0 });
+    return [res.status(), res.headers().location ?? null];
+  };
+  expect(await get("/signup")).toEqual([200, null]);
+  expect(await get("/login")).toEqual([200, null]);
+  expect((await get("/signup/organization"))[0]).toBe(307);
+  for (const path of ["/home", "/settings/welcome", "/front_door/signup", "/someone"]) expect((await get(path))[0], path).toBe(404);
+  // And an organization's own host doesn't have them.
+  expect((await request.get(at(base.hostname, "/front_door/signup"))).status()).toBe(404);
+});

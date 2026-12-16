@@ -13,6 +13,7 @@ import { buildNav, settingsNode } from "@/features/dashboard/nav";
 import { settingsGroups } from "@/features/settings/sections";
 import { countInvalidCredentials } from "@/features/calendars/server/connections";
 import { ImpersonationBannerSlot } from "@/features/impersonation/components/impersonation-banner-slot";
+import { TrialBannerSlot } from "@/features/hosted/components/trial-banner-slot";
 import { countHostBookings } from "@/features/bookings/server/service";
 import { getProfile } from "@/features/settings/server/service";
 import { listMyTeams } from "@/features/teams/server/service";
@@ -74,6 +75,7 @@ export default async function DashboardLayout({ children, nav }: { children: Rea
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {/* ADM-016: while an admin is signed in as this member; stays put above the scrolling view. */}
           <ImpersonationBannerSlot />
+          <TrialBannerSlot user={user} />
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
             <main data-shell="main" className="flex flex-1 flex-col">
               {children}

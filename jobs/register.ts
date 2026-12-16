@@ -40,6 +40,7 @@ import { createWorkflowRunHandler } from "./workflow-run";
 import { createPlatformEventHandler } from "./platform-event";
 import { createPlatformUsageHandler } from "./platform-usage";
 import { createDomainRecheckHandler } from "./domain-recheck";
+import { signupCipher } from "@/features/signup/server/mail";
 import { ServingCache } from "@/lib/tenant/status";
 import { logger } from "@/lib/logger";
 
@@ -240,6 +241,17 @@ export async function registerWorkers(boss: PgBoss, deps: WorkerDeps): Promise<v
     QUEUES.platformEvent.name,
     { batchSize: 1, ...polling },
     createPlatformEventHandler({ url: deps.env.PLATFORM_EVENTS_URL, secret: deps.env.PLATFORM_EVENTS_SECRET }),
+  );
+  // The sign-up host's mail (ADR-0024) belongs to no organization: MeetPad's own name and look, from
+  // the sender of the offer its organizations get.
+  await boss.work(
+    QUEUES.signupEmail.name,
+    { batchSize: 1, localConcurrency: 2, ...polling },
+    createEmailSendHandler({
+      mailer: deps.mailer,
+      from: senderFor(deps.env.platform, deps.env.selfServe?.offer ?? null, deps.from),
+      cipher: signupCipher(deps.cipher),
+    }),
   );
   // System work across organizations, on the owner's connection (no organization, no wrapper).
   await boss.work(QUEUES.maintenance.name, createMaintenanceHandler({ db: deps.ownerDb }));

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireOrganization } from "@/db/tenant";
 import { TWO_FACTOR_SETUP_PATH } from "@/features/account/two-factor-policy";
 import { refusalHref } from "@/lib/auth/impersonation-policy";
+import { calendarsReturn } from "@/features/calendars/return";
 import { getSession, impersonationRefusal, twoFactorSetupPending } from "@/lib/auth/session";
 import { cipherFromEnv } from "@/lib/crypto/encryption";
 import { getEnv } from "@/lib/env";
@@ -23,7 +24,8 @@ export async function GET(request: Request, ctx: RouteContext<"/api/integrations
   const env = getEnv();
   const organizationId = await requireOrganization();
   const origin = await requestOriginFor(request, organizationId, env.APP_URL);
-  const back = (error: string) => NextResponse.redirect(`${origin}/calendars?error=${error}`);
+  const from = new URL(request.url).searchParams.get("from") === "welcome" ? ("welcome" as const) : undefined;
+  const back = (error: string) => NextResponse.redirect(`${origin}${calendarsReturn(from, `error=${error}`)}`);
   const session = await getSession();
   if (!session) return NextResponse.redirect(`${origin}/login?next=%2Fcalendars`);
   // The instance requires two-factor and they have none: setup first, as on every page.
@@ -41,7 +43,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/integrations
   const { verifier, challenge } = createPkce();
   const cipher = cipherFromEnv(env).forOrganization(organizationId);
   const expiresAt = Date.now() + OAUTH_STATE_TTL_MS;
-  const state = sealReturnState(cipher, organizationId, { nonce: randomToken(24), origin, provider: id, exp: expiresAt });
+  const state = sealReturnState(cipher, organizationId, { nonce: randomToken(24), origin, provider: id, exp: expiresAt, from });
   const url = buildAuthorizeUrl(oauth, {
     clientId: client.clientId,
     redirectUri: `${env.APP_URL}/api/integrations/${id}/callback`,

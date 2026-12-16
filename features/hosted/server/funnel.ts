@@ -9,6 +9,8 @@ import { logger } from "@/lib/logger";
  * Nothing about a person is kept: the organization, the step and the time.
  */
 export const FUNNEL_STEPS = [
+  "signup_started",
+  "email_verified",
   "trial_started",
   "organization_created",
   "calendar_connected",

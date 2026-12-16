@@ -193,5 +193,19 @@
       "cta": "Abrechnung einrichten",
       "note": "Das lässt sich nicht rückgängig machen. Wenn Sie {organization} nicht mehr brauchen, müssen Sie nichts tun."
     }
+  },
+  "signupCode": {
+    "subject": "{code} ist Ihr Code für {appName}",
+    "preview": "Ihr Code für den Start mit {appName}",
+    "heading": "Ihr Code",
+    "intro": "Geben Sie diesen Code auf {host} ein, um Ihre Registrierung fortzusetzen.",
+    "note": "Er gilt 10 Minuten. Wenn Sie ihn nicht angefordert haben, ignorieren Sie diese E-Mail: Ohne den Code passiert nichts."
+  },
+  "signInPlaces": {
+    "subject": "Ihre Anmeldeseite für {appName}",
+    "heading": "Hier melden Sie sich an",
+    "intro": "{count, plural, one {Diese E-Mail-Adresse gehört zu dieser Organisation. Öffnen Sie ihre Adresse, um sich anzumelden.} other {Diese E-Mail-Adresse gehört zu diesen Organisationen. Öffnen Sie eine Adresse, um sich anzumelden.}}",
+    "none": "Wir haben zu dieser E-Mail-Adresse keine Organisation bei {appName} gefunden. Vielleicht wurden Sie mit einer anderen Adresse eingeladen: Fragen Sie eine Administratorin oder einen Administrator Ihrer Organisation. Sie können auch eine eigene Organisation anlegen.",
+    "start": "Kostenlos testen"
   }
 }

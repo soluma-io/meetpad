@@ -1,28 +1,26 @@
-import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, gt, isNull, lt } from "drizzle-orm";
 import type { Database, Tx } from "@/db/client";
 import { bookerEmailCode } from "@/db/schema";
-import { getEnv } from "@/lib/env";
+import { EMAIL_CODE_MAX_ATTEMPTS, EMAIL_CODE_TTL_MS, emailCodeMatches, hashEmailCode, newEmailCode } from "@/lib/crypto/email-code";
 import { newId } from "@/lib/ids";
 
 /** Booker email verification (EVT-022): a six-digit code, stored only as a keyed hash. */
 
-export const BOOKER_CODE_TTL_MS = 10 * 60_000;
-export const BOOKER_CODE_MAX_ATTEMPTS = 5;
+export const BOOKER_CODE_TTL_MS = EMAIL_CODE_TTL_MS;
+export const BOOKER_CODE_MAX_ATTEMPTS = EMAIL_CODE_MAX_ATTEMPTS;
 const PRUNE_AFTER_EXPIRY_MS = 24 * 60 * 60_000;
 
-const hashCode = (eventTypeId: string, email: string, code: string): Buffer =>
-  createHmac("sha256", getEnv().AUTH_SECRET).update(`${eventTypeId}:${email}:${code}`).digest();
+const scopeOf = (eventTypeId: string, email: string): string => `${eventTypeId}:${email}`;
 
 /** Creates a code for this address and event type. The caller emails it; it is never logged. */
 export async function sendBookerCode(db: Database, input: { eventTypeId: string; email: string; now: number }): Promise<{ code: string }> {
   const email = input.email.toLowerCase();
-  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const code = newEmailCode();
   await db.insert(bookerEmailCode).values({
     id: newId(),
     eventTypeId: input.eventTypeId,
     email,
-    codeHash: hashCode(input.eventTypeId, email, code).toString("hex"),
+    codeHash: hashEmailCode(scopeOf(input.eventTypeId, email), code),
     expiresAt: new Date(input.now + BOOKER_CODE_TTL_MS),
     createdAt: new Date(input.now),
   });
@@ -62,9 +60,7 @@ export async function checkBookerCode(db: Database, input: { eventTypeId: string
       .for("update");
     if (!row) return null;
     const attempts = row.attempts + 1;
-    const expected = Buffer.from(row.codeHash, "hex");
-    const given = hashCode(input.eventTypeId, email, input.code);
-    const ok = attempts <= BOOKER_CODE_MAX_ATTEMPTS && expected.length === given.length && timingSafeEqual(expected, given);
+    const ok = attempts <= BOOKER_CODE_MAX_ATTEMPTS && emailCodeMatches(scopeOf(input.eventTypeId, email), input.code, row.codeHash);
     await tx.update(bookerEmailCode).set({ attempts }).where(eq(bookerEmailCode.id, row.id));
     return ok ? row.id : null;
   });

@@ -70,6 +70,8 @@ const returnSchema = z.object({
   origin: z.string(),
   provider: z.string(),
   exp: z.number(),
+  /** Started from the welcome steps: back there, not to Calendars. A fixed choice, never an address. */
+  from: z.literal("welcome").optional(),
 });
 export type OAuthReturn = z.infer<typeof returnSchema>;
 export type OpenedReturn = OAuthReturn & { organizationId: string };

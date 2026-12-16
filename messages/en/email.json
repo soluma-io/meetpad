@@ -193,5 +193,19 @@
       "cta": "Add billing",
       "note": "This can’t be undone. If you don’t need {organization} any more, there is nothing to do."
     }
+  },
+  "signupCode": {
+    "subject": "{code} is your {appName} code",
+    "preview": "Your code to start with {appName}",
+    "heading": "Your code",
+    "intro": "Enter this code on {host} to go on with your sign-up.",
+    "note": "It works for 10 minutes. If you didn’t ask for it, ignore this email: nothing happens without the code."
+  },
+  "signInPlaces": {
+    "subject": "Where to sign in to {appName}",
+    "heading": "Where you sign in",
+    "intro": "{count, plural, one {This email address belongs to this organization. Open its address to sign in.} other {This email address belongs to these organizations. Open an address to sign in.}}",
+    "none": "We found no {appName} organization for this email address. Your colleagues may have used another address for you: ask an administrator of your organization. You can also start an organization of your own.",
+    "start": "Start free trial"
   }
 }

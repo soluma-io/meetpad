@@ -18,7 +18,7 @@ import { withLangParam } from "@/lib/i18n/links";
 
 type Status = { tone: "error" | "success"; message: string } | null;
 
-function StatusAlert({ status }: { status: NonNullable<Status> }) {
+export function StatusAlert({ status }: { status: NonNullable<Status> }) {
   return (
     <Alert variant={status.tone === "error" ? "destructive" : "success"}>
       <AlertDescription>{status.message}</AlertDescription>
@@ -26,7 +26,7 @@ function StatusAlert({ status }: { status: NonNullable<Status> }) {
   );
 }
 
-function AuthCardHeader({ title, description }: { title: string; description?: string }) {
+export function AuthCardHeader({ title, description }: { title: string; description?: string }) {
   return (
     <CardHeader>
       <CardTitle>
@@ -71,7 +71,7 @@ function useErrorMessage(): (error: AuthError) => string {
 }
 
 /** Keeps the visitor's `?lang=` on in-site links. */
-function useLangHref(): (href: string) => string {
+export function useLangHref(): (href: string) => string {
   const lang = useSearchParams().get("lang");
   return (href) => withLangParam(href, lang);
 }
@@ -96,7 +96,7 @@ function useSubmit() {
 
 export type SocialProvider = "google" | "microsoft";
 // Provider brand names are not translated.
-const PROVIDER_LABELS: Record<SocialProvider, string> = { google: "Google", microsoft: "Microsoft" };
+export const PROVIDER_LABELS: Record<SocialProvider, string> = { google: "Google", microsoft: "Microsoft" };
 
 /** The instance's OpenID Connect provider (AUTH-007); `name` labels its button. */
 export type SingleSignOn = { name: string };
@@ -151,6 +151,16 @@ function SamlSignIn({ next, onBack }: { next: string; onBack: () => void }) {
   );
 }
 
+/** "or" between the provider buttons and the form below them. */
+export function OrDivider() {
+  const t = useTranslations("auth.providers");
+  return (
+    <div className="my-2 flex items-center gap-3 text-xs text-muted-foreground">
+      <Separator className="flex-1" /> {t("or")} <Separator className="flex-1" />
+    </div>
+  );
+}
+
 function SocialButtons({ providers, sso, saml = false, emailSignIn = true, next = "/home" }: SignInOptions & { next?: string }) {
   const t = useTranslations("auth.providers");
   const errorMessage = useErrorMessage();
@@ -185,9 +195,7 @@ function SocialButtons({ providers, sso, saml = false, emailSignIn = true, next 
         ))}
       {status && <StatusAlert status={status} />}
       {emailSignIn && (
-        <div className="my-2 flex items-center gap-3 text-xs text-muted-foreground">
-          <Separator className="flex-1" /> {t("or")} <Separator className="flex-1" />
-        </div>
+        <OrDivider />
       )}
     </div>
   );

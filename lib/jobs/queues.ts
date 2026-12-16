@@ -89,6 +89,13 @@ export const emailContent = z.discriminatedUnion("template", [
       timeZone: z.string().max(64),
     }),
   }),
+  /** ADR-0024: proves the address of someone signing an organization up. */
+  z.object({ template: z.literal("signup-code"), props: z.object({ code: z.string().regex(/^\d{6}$/), url, locale: z.string().max(35) }) }),
+  /** ADR-0024: where an address can sign in (none: how to start). Asked for on the sign-up host's sign-in page. */
+  z.object({
+    template: z.literal("sign-in-places"),
+    props: z.object({ organizations: z.array(z.object({ name, url })).max(20), signupUrl: url, locale: z.string().max(35) }),
+  }),
   z.object({
     template: z.literal("booking-scheduled"),
     props: bookingView.extend({
@@ -313,6 +320,17 @@ export const QUEUES = {
     schema: emailJobPayload,
     // ~1s, 2s, 4s … capped at 10 min. Finished jobs are deleted after an hour.
     options: { notify: true, retryLimit: 8, retryDelay: 1, retryBackoff: true, retryDelayMax: 600, deleteAfterSeconds: 3600 },
+  },
+  /**
+   * The sign-up host's own mail (ADR-0024): codes and the list of a person's organizations. It
+   * belongs to no organization, so it has its own queue and is sent as MeetPad itself.
+   */
+  signupEmail: {
+    name: "signup.email",
+    deadLetter: "signup.email.dead",
+    schema: emailJobPayload,
+    // A code lives 10 minutes: retries stop soon after.
+    options: { notify: true, retryLimit: 6, retryDelay: 1, retryBackoff: true, retryDelayMax: 300, deleteAfterSeconds: 3600 },
   },
   bookingProcess: {
     name: "booking.process",

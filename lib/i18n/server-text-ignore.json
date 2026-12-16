@@ -720,6 +720,11 @@
     "why": "internal error, never shown"
   },
   {
+    "file": "features/platform/server/organizations.ts",
+    "text": "The host {0} is the server's own",
+    "why": "platform API and CLI error for the control plane: the API speaks English"
+  },
+  {
     "file": "features/schedules/server/service.ts",
     "text": "Working hours",
     "why": "name of the default schedule, stored as user data"
@@ -838,5 +843,10 @@
     "file": "features/apps/server/operator.ts",
     "text": "No app \"{0}\" in {1} (revoked apps don't count).",
     "why": "CLI error for the server operator (cli create-app, add-member): the CLI speaks English"
+  },
+  {
+    "file": "features/signup/server/service.ts",
+    "text": "SELECT pg_advisory_xact_lock(hashtext({0}))",
+    "why": "SQL fragment"
   }
 ]

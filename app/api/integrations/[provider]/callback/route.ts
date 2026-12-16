@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { DEFAULT_ORGANIZATION_ID } from "@/db/schema/organization";
 import { isMultiTenant, runAsTenant } from "@/db/tenant";
+import { calendarsReturn } from "@/features/calendars/return";
 import { connectAccount } from "@/features/calendars/server/connections";
 import { getIntegrationDeps } from "@/features/calendars/server/runtime";
 import { TWO_FACTOR_SETUP_PATH } from "@/features/account/two-factor-policy";
@@ -28,9 +29,9 @@ function safeDecode(value: string): string | undefined {
   }
 }
 
-/** The redirect back to `origin`'s calendars page, dropping the state cookie. */
-function finish(origin: string, query: string): NextResponse {
-  const response = NextResponse.redirect(`${origin}/calendars?${query}`);
+/** The redirect back to `origin`'s calendars page (or the welcome steps), dropping the state cookie. */
+function finish(origin: string, query: string, from?: OpenedReturn["from"]): NextResponse {
+  const response = NextResponse.redirect(`${origin}${calendarsReturn(from, query)}`);
   response.cookies.set(OAUTH_COOKIE, "", { path: "/api/integrations", maxAge: 0 });
   return response;
 }
@@ -78,7 +79,11 @@ export async function GET(request: Request, ctx: RouteContext<"/api/integrations
 /** The callback on the organization's own host (APP_URL with one organization). */
 async function complete(request: Request, id: string, env: Env, organizationId: string, origin: string): Promise<NextResponse> {
   const params = new URL(request.url).searchParams;
-  const done = (query: string) => finish(origin, query);
+  const state = params.get("state");
+  const cipher = cipherFromEnv(env).forOrganization(organizationId);
+  const now = Date.now();
+  const opened = openReturnState(cipher, state, now);
+  const done = (query: string) => finish(origin, query, opened?.from);
   if (!isProviderId(id)) return done("error=unknown_provider");
   if (params.get("error")) return done("error=denied"); // the user declined consent
 
@@ -89,10 +94,6 @@ async function complete(request: Request, id: string, env: Env, organizationId: 
     response.headers.set("location", `${origin}${TWO_FACTOR_SETUP_PATH}`);
     return response;
   }
-  const state = params.get("state");
-  const cipher = cipherFromEnv(env).forOrganization(organizationId);
-  const now = Date.now();
-  const opened = openReturnState(cipher, state, now);
   const cookie = oauthCookieFrom(request.headers.get("cookie"));
   const check = checkOAuthState(cipher, cookie ? safeDecode(cookie) : undefined, { state, provider: id, userId: session?.user.id, now });
   const code = params.get("code");

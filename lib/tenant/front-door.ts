@@ -30,6 +30,11 @@ export function selfServe(): SelfServe | null {
   return getEnv().selfServe ?? null;
 }
 
+/** Self-serve's configuration for a request `proxy.ts` let in at the front door; null anywhere else, where its pages and actions don't exist. */
+export function frontDoorOf(headers: Pick<Headers, "get">): SelfServe | null {
+  return headers.get(FRONT_DOOR_HEADER) === "1" ? selfServe() : null;
+}
+
 /** Where a path of the front door is served from, or null when it has no such page. */
 export function frontDoorTarget(pathname: string): string | null {
   if (Object.hasOwn(PAGES, pathname)) return PAGES[pathname];

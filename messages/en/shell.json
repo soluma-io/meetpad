@@ -93,6 +93,44 @@
       "use": "Use {zone}",
       "set": "Set time zone",
       "failed": "That didn't work."
+    },
+    "organization": {
+      "done": "Done",
+      "doneLabel": "Mark as done: {step}",
+      "hours": {
+        "title": "Set your hours",
+        "hint": "People can book you Monday to Friday, 9:00 to 17:00, until you change it.",
+        "action": "Set hours"
+      },
+      "share": {
+        "title": "Share your booking link",
+        "hint": "Send it to someone, or put it in your email signature.",
+        "action": "Copy link"
+      },
+      "invite": {
+        "title": "Invite your team",
+        "hint": "Everyone gets their own booking page.",
+        "action": "Invite"
+      },
+      "sso": {
+        "title": "Set up single sign-on",
+        "hint": "Your team signs in with the accounts they already have.",
+        "action": "Set up"
+      },
+      "domain": {
+        "title": "Use your own domain",
+        "hint": "Show your booking pages at an address like book.example.com.",
+        "action": "Add domain"
+      }
     }
+  },
+  "trial": {
+    "left": "{days, plural, one {# day} other {# days}} left in your trial",
+    "until": "It ends on {date}. Add billing to keep your booking pages open after that.",
+    "paused": "Your booking pages are paused",
+    "pausedAdmin": "Nobody can book until you add billing.",
+    "pausedUntil": "Nobody can book until you add billing. On {date} your organization's data will be deleted.",
+    "pausedMember": "Nobody can book for now. Ask an administrator of your organization.",
+    "addBilling": "Add billing"
   }
 }

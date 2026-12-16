@@ -25,6 +25,15 @@ export const PUBLIC_LIMITS = {
   bookerCode: { windowMs: 3_600_000, max: 5 },
   bookerCodeIp: { windowMs: 3_600_000, max: 20 },
   connect: { windowMs: 60_000, max: 10 },
+  /**
+   * ADR-0024, the sign-up host: emails per address and per client, code tries and new
+   * organizations per client, and the address check while typing. Counted for the whole server.
+   */
+  signupEmail: { windowMs: 60 * 60_000, max: 5 },
+  signupClient: { windowMs: 60 * 60_000, max: 20 },
+  signupCode: { windowMs: 15 * 60_000, max: 30 },
+  signupCreate: { windowMs: 60 * 60_000, max: 10 },
+  signupSlug: { windowMs: 60_000, max: 60 },
   connectPoll: { windowMs: 60_000, max: 60 },
 } as const;
 
@@ -98,4 +107,12 @@ export async function overAddressLimit(kind: PublicLimit, address: string): Prom
   const own = await overLimit(kind, address);
   const serverWide = await hitAddressLimit(getDb(), { key: `pub:${kind}:${sha256(address.toLowerCase())}`, windowMs, max: max * SERVER_WIDE_FACTOR });
   return own || serverWide;
+}
+
+/**
+ * A limit on the sign-up host (ADR-0024), which has no organization to count for: one counter for
+ * the server, keyed by a hash of the address or client.
+ */
+export async function overServerLimit(kind: PublicLimit, subject: string): Promise<boolean> {
+  return hitAddressLimit(getDb(), { key: `pub:${kind}:${sha256(subject.toLowerCase())}`, ...PUBLIC_LIMITS[kind] });
 }
