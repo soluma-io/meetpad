@@ -58,6 +58,10 @@ export const ACTION_LABEL_KEYS = {
   "payment.refund_failed": "paymentRefundFailed",
   "payment.amount_mismatch": "paymentAmountMismatch",
   "payment.reviewed": "paymentReviewed",
+  "billing.checkout_opened": "billingCheckoutOpened",
+  "billing.started": "billingStarted",
+  "billing.changed": "billingChanged",
+  "billing.ended": "billingEnded",
 } as const satisfies Record<AuditAction, string>;
 
 /** The message key of each category's "All … events" option (audit.log.categories.*). */
@@ -76,4 +80,5 @@ export const CATEGORY_LABEL_KEYS = {
   domain: "domain",
   delegation: "delegation",
   payment: "payment",
+  billing: "billing",
 } as const satisfies Record<AuditCategory, string>;

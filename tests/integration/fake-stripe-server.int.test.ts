@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { stripe } from "@/lib/payments/stripe";
 import type { CheckoutInput, PaymentContext, PaymentEvent } from "@/lib/payments/types";
+import { createCustomer, createPortalSession, createSubscriptionCheckout, listSubscriptions } from "@/lib/payments/stripe-billing";
+import { verifyStripeSignature } from "@/lib/payments/stripe";
 import { type FakeStripeServer, startFakeStripeServer } from "../e2e/fake-stripe-server";
 
 /**
@@ -59,6 +61,44 @@ const input = (paymentId: string): CheckoutInput => ({
 
 const post = (path: string) => fetch(`${fake.url}${path}`, { method: "POST", redirect: "manual" });
 const sessionPath = (redirectUrl: string) => new URL(redirectUrl).pathname;
+
+describe("MeetPad's own subscriptions on the fake Stripe server (ADR-0024)", () => {
+  it("starts one at the checkout page and cancels it in the portal, and tells the billing endpoint with its own secret", async () => {
+    const seen: { url: string; type: string }[] = [];
+    const billing = await startFakeStripeServer({
+      port: 0,
+      appUrl: APP,
+      webhookSecret: SECRET,
+      billingWebhookSecret: "whsec_e2e_billing",
+      fetch: async (input, init) => {
+        verifyStripeSignature(String(init?.body), new Headers(init?.headers).get("stripe-signature"), "whsec_e2e_billing", Date.now());
+        seen.push({ url: String(input), type: (JSON.parse(String(init?.body)) as { type: string }).type });
+        return new Response("{}");
+      },
+    });
+    try {
+      const on = { ...ctx, apiBase: billing.url };
+      const customerId = await createCustomer(on, { organizationId: "acme", name: "Acme", email: "maya@acme.example" });
+      const returnUrl = `${APP}/settings/billing`;
+      const checkout = await createSubscriptionCheckout(on, {
+        organizationId: "acme", attempt: 1, customerId, productName: "MeetPad Organization", currency: "USD", seats: 3, interval: "monthly",
+        monthlyPrice: 1000, yearlyPrice: 800, trialEndsAt: 0, returnUrl, now: Date.now(),
+      });
+      expect(await (await fetch(checkout.url)).text()).toContain("$30.00");
+      const paid = await fetch(`${checkout.url}/pay`, { method: "POST", redirect: "manual" });
+      expect(paid.headers.get("location")).toBe(`${returnUrl}?checkout=done`);
+      const portal = await createPortalSession(on, { customerId, returnUrl });
+      expect(await (await fetch(portal)).text()).toContain("Cancel plan");
+      expect((await fetch(`${portal}/cancel`, { method: "POST", redirect: "manual" })).status).toBe(303);
+      expect((await fetch(`${portal}/return`, { method: "POST", redirect: "manual" })).headers.get("location")).toBe(returnUrl);
+      expect(await listSubscriptions(on, customerId)).toMatchObject([{ status: "active", seats: 3, cancelAtPeriodEnd: true }]);
+      const url = `${APP}/api/billing/stripe/webhook`;
+      expect(seen).toEqual([{ url, type: "checkout.session.completed" }, { url, type: "customer.subscription.updated" }]);
+    } finally {
+      await billing.close();
+    }
+  });
+});
 
 describe("the fake Stripe server", () => {
   it("opens a checkout the adapter can read, once per idempotency key", async () => {
@@ -151,7 +191,7 @@ describe("the fake Stripe server", () => {
   });
 
   it("answers unknown paths like Stripe", async () => {
-    const response = await fetch(`${fake.url}/v1/customers`, { headers: { authorization: "Bearer sk_test_e2e_fake" } });
+    const response = await fetch(`${fake.url}/v1/payouts`, { headers: { authorization: "Bearer sk_test_e2e_fake" } });
     expect(response.status).toBe(404);
     expect((await fetch(`${fake.url}/pay/cs_test_missing`)).status).toBe(404);
   });

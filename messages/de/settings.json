@@ -242,6 +242,7 @@
       "access": "Zugang",
       "branding": "Branding",
       "payments": "Zahlungen",
+      "billing": "Abrechnung",
       "audit-log": "Prüfprotokoll"
     }
   },

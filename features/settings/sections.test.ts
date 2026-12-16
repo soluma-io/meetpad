@@ -17,6 +17,12 @@ describe("settings sections (one home per setting)", () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
+  it("show Billing only to administrators of an organization that signed itself up", () => {
+    const shown = (isAdmin: boolean, billing: boolean) => settingsGroups(isAdmin, { billing }).some((g) => g.sections.some((s) => s.id === "billing"));
+    expect([shown(true, true), shown(true, false), shown(false, true), shown(false, false)]).toEqual([true, false, false, false]);
+    expect(sectionAt("/settings/billing")).toBe("billing");
+  });
+
   it("find the section of an address, a sub-page included", () => {
     expect(sectionAt("/settings")).toBe("profile");
     expect(sectionAt("/settings/preferences")).toBe("preferences");

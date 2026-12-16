@@ -8,8 +8,8 @@ import { enqueueInTx } from "./runtime";
 import { handlePaymentWebhook, PAYMENTS_NOT_CONFIGURED } from "./webhook";
 
 /** Bodies Stripe sends are a few kilobytes; anything far larger is not Stripe. */
-const MAX_BODY = 512 * 1024;
-const NO_STORE = { "cache-control": "no-store" };
+export const MAX_WEBHOOK_BODY = 512 * 1024;
+export const NO_STORE = { "cache-control": "no-store" };
 
 /**
  * Stripe's signed notifications for one organization (PAY-003, ADR-0023). Everything runs as the
@@ -20,7 +20,7 @@ const NO_STORE = { "cache-control": "no-store" };
  */
 export async function receiveStripeWebhook(request: Request, organizationId: string): Promise<Response> {
   const raw = await request.text();
-  if (raw.length > MAX_BODY) return Response.json({ error: "Too large" }, { status: 413, headers: NO_STORE });
+  if (raw.length > MAX_WEBHOOK_BODY) return Response.json({ error: "Too large" }, { status: 413, headers: NO_STORE });
   const result = ORGANIZATION_ID_PATTERN.test(organizationId)
     ? await runAsTenant(organizationId, async () => {
         const env = getEnv();

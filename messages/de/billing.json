@@ -1,0 +1,73 @@
+{
+  "title": "Abrechnung",
+  "notice": {
+    "unconfirmed": "Stripe hat Ihre Zahlung noch nicht bestätigt. Laden Sie diese Seite gleich neu.",
+    "outOfDate": "Stripe ist gerade nicht erreichbar, daher ist diese Seite vielleicht nicht aktuell. Laden Sie sie gleich neu."
+  },
+  "plan": {
+    "title": "Tarif",
+    "name": "Organisation",
+    "testMode": "Testmodus",
+    "badge": {
+      "trial": "Testphase",
+      "starts": "Zahlung hinterlegt",
+      "active": "Aktiv",
+      "payment_failed": "Zahlung fehlgeschlagen",
+      "ending": "Endet",
+      "paused": "Pausiert",
+      "free": "Kostenlos"
+    },
+    "trial": "Noch {days, plural, one {# Tag} other {# Tage}}. Ihre Testphase endet am {date}.",
+    "starts": "Die Zahlung ist eingerichtet. Die erste Zahlung ist am {date} fällig.",
+    "startsSoon": "Die Zahlung ist eingerichtet. Die erste Zahlung ist am Ende Ihrer Testphase fällig.",
+    "active": "Die nächste Zahlung ist am {date} fällig.",
+    "activeNoDate": "Ihr Tarif ist bezahlt.",
+    "paymentFailed": "Ihre letzte Zahlung ist fehlgeschlagen. Prüfen Sie Ihre Karte unter „Abrechnung verwalten“. Stripe versucht es erneut.",
+    "ending": "Ihr Tarif endet am {date}. Danach nehmen Ihre Buchungsseiten keine Buchungen mehr an.",
+    "endingSoon": "Ihr Tarif ist gekündigt und endet bald. Danach nehmen Ihre Buchungsseiten keine Buchungen mehr an.",
+    "pausedAdd": "Ihre Buchungsseiten nehmen keine Buchungen an. Hinterlegen Sie eine Zahlung, um sie wieder zu öffnen.",
+    "pausedManage": "Ihre Buchungsseiten nehmen keine Buchungen an, weil Stripe Ihre letzte Zahlung nicht einziehen konnte. Bezahlen Sie sie unter „Abrechnung verwalten“.",
+    "deletedOn": "Ihre Daten werden am {date} gelöscht.",
+    "kept": "Ihre Daten bleiben erhalten.",
+    "free": "Ihre Testphase ist vorbei. Sie können MeetPad weiter nutzen."
+  },
+  "seats": {
+    "title": "Plätze",
+    "description": "Jedes Konto belegt einen Platz, außer deaktivierte Konten. Der Tarif beginnt bei {min, plural, one {# Platz} other {# Plätzen}}.",
+    "used": "Belegte Plätze",
+    "billed": "Berechnete Plätze",
+    "follows": "Die berechneten Plätze folgen Ihren Konten von selbst."
+  },
+  "off": {
+    "title": "Die Abrechnung ist auf diesem Server noch nicht eingerichtet",
+    "text": "Es wird nichts berechnet."
+  },
+  "add": {
+    "title": "Zahlung hinterlegen",
+    "description": "Sie bezahlen auf der sicheren Seite von Stripe. MeetPad sieht Ihre Karte nie.",
+    "legend": "Zahlungsweise",
+    "monthly": "Monatlich",
+    "yearly": "Jährlich",
+    "perSeat": "{price} pro Platz im Monat",
+    "monthlyTotal": "{total} im Monat für {seats, plural, one {# Platz} other {# Plätze}}",
+    "yearlyTotal": "{total} im Jahr für {seats, plural, one {# Platz} other {# Plätze}}",
+    "saving": "Sie sparen {saving} im Jahr",
+    "chargedOn": "Die erste Zahlung ist am Ende Ihrer Testphase fällig, am {date}.",
+    "chargedNow": "Die erste Zahlung ist heute fällig.",
+    "button": "Zahlung hinterlegen",
+    "opening": "Stripe wird geöffnet"
+  },
+  "manage": {
+    "title": "Abrechnung verwalten",
+    "description": "Ändern Sie Ihre Karte, sehen Sie Ihre Rechnungen oder kündigen Sie Ihren Tarif auf der Seite von Stripe.",
+    "button": "Abrechnung verwalten",
+    "opening": "Stripe wird geöffnet"
+  },
+  "server": {
+    "forbidden": "Nur Administratoren können die Abrechnung ändern.",
+    "interval": "Wählen Sie eine Zahlungsweise.",
+    "off": "Die Abrechnung ist hier nicht eingerichtet.",
+    "subscribed": "Ihre Organisation hat bereits einen Tarif. Ändern Sie ihn unter „Abrechnung verwalten“.",
+    "unavailable": "Stripe ist gerade nicht erreichbar. Es wurde nichts berechnet. Bitte versuchen Sie es erneut."
+  }
+}

@@ -635,6 +635,41 @@
     "why": "operational error kept in booking_reference.last_error and calendar event bodies for external calendars; English by design"
   },
   {
+    "file": "features/billing/server/service.ts",
+    "text": "Billing: {0}",
+    "why": "internal error, never shown: the action says its own sentence for the code"
+  },
+  {
+    "file": "features/billing/server/service.ts",
+    "text": "SELECT set_config('app.organization_id', {0}, true)",
+    "why": "SQL, not text"
+  },
+  {
+    "file": "features/billing/server/service.ts",
+    "text": "Subscription {0} is not {1}'s",
+    "why": "internal error, logged by the webhook, never shown"
+  },
+  {
+    "file": "features/billing/server/service.ts",
+    "text": "Stripe lists no subscription {0} for {1}",
+    "why": "internal error, logged by the webhook, never shown"
+  },
+  {
+    "file": "features/billing/server/webhook.ts",
+    "text": "Billing is not configured",
+    "why": "answer to Stripe's webhook call, never shown to a person"
+  },
+  {
+    "file": "features/billing/server/webhook.ts",
+    "text": "Invalid signature",
+    "why": "answer to Stripe's webhook call, never shown to a person"
+  },
+  {
+    "file": "features/billing/server/webhook.ts",
+    "text": "Try again later",
+    "why": "answer to Stripe's webhook call, never shown to a person"
+  },
+  {
     "file": "features/domains/server/service.ts",
     "text": "SELECT set_config('app.organization_id', {0}, true)",
     "why": "SQL, not text"

@@ -399,6 +399,13 @@ export const QUEUES = {
     schema: z.object({}).passthrough(),
     options: { retryLimit: 2, retryDelay: 60, deleteAfterSeconds: 3600 },
   },
+  /** Cron: the seats MeetPad bills follow the accounts in use (ADR-0024). */
+  billingSeats: {
+    name: "billing.seats",
+    deadLetter: "billing.seats.dead",
+    schema: z.object({}).passthrough(),
+    options: { retryLimit: 2, retryDelay: 60, deleteAfterSeconds: 3600 },
+  },
   /** Cron: looks each custom domain's TXT record up again (ADR-0023, Stage 7). */
   domainRecheck: {
     name: "domains.recheck",
@@ -418,6 +425,7 @@ export const QUEUES = {
 export const SCHEDULES = [
   { queue: QUEUES.maintenance.name, cron: "*/15 * * * *" },
   { queue: QUEUES.platformUsage.name, cron: "*/15 * * * *" },
+  { queue: QUEUES.billingSeats.name, cron: "7,22,37,52 * * * *" },
   { queue: QUEUES.domainRecheck.name, cron: "23 * * * *" },
 ] as const;
 
