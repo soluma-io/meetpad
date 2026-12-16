@@ -955,7 +955,7 @@ A subscription's seats are the accounts that aren't disabled, at least `BILLING_
 With billing on, an organization without a subscription stops taking bookings when its trial ends. Its
 pages show `SELF_SERVE_PAUSED_TEXT`, existing bookings stay, and its administrators can still sign in
 and add billing. After `SELF_SERVE_RETENTION_DAYS` its data is deleted, always at least two days after
-an email says so, and only when Stripe confirms that no subscription is live. Emails go out on day one,
+an email says so, and only when Stripe confirms that no subscription is live and no checkout is open. Emails go out on day one,
 two days before the trial ends, when it ends, and before the deletion.
 
 Each organization's first steps (signed up, connected a calendar, got a booking, added billing) are in

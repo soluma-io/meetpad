@@ -5,9 +5,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoginForm } from "@/features/auth/components/auth-forms";
 import { getDb } from "@/db/client";
 import { singleSignOn, visibleSocialProviders } from "@/features/auth/server/queries";
+import { currentHostedState } from "@/features/hosted/server/account";
 import { organizationEnv } from "@/features/instance/server/service";
 import { hasSamlProvider } from "@/features/sso/server/lookup";
 import { getSession } from "@/lib/auth/session";
+import { requestTime } from "@/lib/clock";
 import { getEnv } from "@/lib/env";
 import { safeRedirectPath } from "@/lib/security/redirect";
 
@@ -67,6 +69,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         sso={singleSignOn(env)}
         saml={!env.OIDC_ONLY && (await hasSamlProvider(getDb()))}
         emailSignIn={!env.OIDC_ONLY}
+        // People of an organization that signed itself up (ADR-0024) start without a password.
+        emailLinkFirst={(await currentHostedState(getDb(), requestTime())) !== null}
         next={next}
       />
     </div>

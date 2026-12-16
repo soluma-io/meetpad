@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { Pool } from "pg";
 import { expect, type Page, test } from "./fixtures";
 import { expectAccessible, waitForHydration } from "./helpers";
-import { uniqueEmail, waitForEmail } from "./mailpit";
+import { uniqueEmail, waitForEmail, waitForEmailLink } from "./mailpit";
 
 /**
  * Signing an organization up (ADR-0024) as a person does it: the front door, the code, the name, the
@@ -37,6 +37,16 @@ async function prove(page: Page, email: string, query = "") {
   await page.getByLabel("Code").fill(await codeOf(email));
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Name your organization" })).toBeVisible();
+}
+
+async function signInByLink(page: Page, login: string, email: string) {
+  await page.goto(login);
+  await waitForHydration(page);
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByRole("status")).toContainText(/check your inbox/i);
+  await page.goto(await waitForEmailLink(email, /your sign in link/i, /https?:\/\/\S+magic-link\S+/));
+  await page.waitForURL(/\/home/);
 }
 
 test("from Start free trial to a page people can book", async ({ page }) => {
@@ -76,6 +86,11 @@ test("from Start free trial to a page people can book", async ({ page }) => {
 
   await page.waitForURL(at(`${slug}.meet.localhost`, "/home"));
   await waitForEmail(teammate, /invit/i);
+  // As the invitation says: the sign-in page, their address, a link by email.
+  const mate = await (await page.context().browser()!.newContext()).newPage();
+  await signInByLink(mate, at(`${slug}.meet.localhost`, "/login"), teammate);
+  await expect(mate.locator("[data-trial-banner]")).toHaveCount(0);
+  await mate.context().close();
   const needs = page.locator("[data-needs]");
   await expect(needs.filter({ hasText: "Set your hours" })).toBeVisible();
   await expect(needs.filter({ hasText: "Share your booking link" })).toBeVisible();
@@ -103,6 +118,12 @@ test("from Start free trial to a page people can book", async ({ page }) => {
   await page.getByLabel("Your organization’s address").fill(slug);
   await page.getByRole("button", { name: "Go to sign in" }).click();
   await page.waitForURL((url) => url.host === new URL(at(`${slug}.meet.localhost`)).host);
+
+  // On another device, the administrator gets in without the password they never chose.
+  const device = await (await page.context().browser()!.newContext()).newPage();
+  await signInByLink(device, at(`${slug}.meet.localhost`, "/login"), email);
+  await expect(device.locator("[data-needs]").first()).toBeVisible();
+  await device.context().close();
 });
 
 test("a trial becomes a plan, and a plan that ends pauses the booking pages", async ({ page }) => {

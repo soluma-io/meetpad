@@ -51,7 +51,7 @@ The forces:
 8. **A pause stops new bookings only.** Booking pages show a neutral text. Existing bookings keep their
    emails and can be cancelled, and administrators can sign in and add billing.
 9. **Deletion has to be certain.** It needs the pause, the retention period, a notice sent at least two
-   days before, and Stripe's own answer that no subscription is live. If Stripe can't be asked, nothing
+   days before, and Stripe's own answer that no subscription is live and no Checkout is open. If Stripe can't be asked, nothing
    is deleted.
 10. **Nothing pauses where nothing can be bought.** Without a billing key a trial has no consequences.
 

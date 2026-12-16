@@ -201,12 +201,13 @@ function SocialButtons({ providers, sso, saml = false, emailSignIn = true, next 
   );
 }
 
-export function LoginForm({ providers, sso, saml, emailSignIn = true, next = "/home" }: SignInOptions & { next?: string }) {
+/** `emailLinkFirst`: opens on the email link, for an organization whose people start without a password. */
+export function LoginForm({ providers, sso, saml, emailSignIn = true, emailLinkFirst = false, next = "/home" }: SignInOptions & { emailLinkFirst?: boolean; next?: string }) {
   const router = useRouter();
   const t = useTranslations("auth");
   const errorMessage = useErrorMessage();
   const langHref = useLangHref();
-  const [mode, setMode] = useState<"password" | "magic">("password");
+  const [mode, setMode] = useState<"password" | "magic">(emailLinkFirst ? "magic" : "password");
   const { pending, status, run } = useSubmit();
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
