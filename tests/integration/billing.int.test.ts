@@ -447,7 +447,11 @@ describe("hasLiveSubscription", () => {
 
   it("an organization whose time is up goes only when nobody can pay for it any more", async () => {
     const session = sessionOf((await start()).url);
-    await change({ trialEndsAt: new Date(Date.now() - 40 * DAY_MS), deletionNoticeAt: new Date(Date.now() - 5 * DAY_MS) });
+    await change({
+      trialEndsAt: new Date(Date.now() - 40 * DAY_MS),
+      pausedNoticeAt: new Date(Date.now() - 39 * DAY_MS),
+      deletionNoticeAt: new Date(Date.now() - 5 * DAY_MS),
+    });
     const remove = () =>
       deleteHostedOrganization(owner.db, A, { terms: { retentionDays: 30, billing: true }, hasLiveSubscription: (id) => hasLiveSubscription(id, deps()) });
     expect(await remove()).toBe("kept");
