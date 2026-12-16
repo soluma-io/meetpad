@@ -6,7 +6,7 @@ import { createTenantDatabase, runAsTenant } from "@/db/tenant";
 import { bookingPaused, clearHostedCache, currentHostedState, forgetHosted } from "@/features/hosted/server/account";
 import { recordFunnel } from "@/features/hosted/server/funnel";
 import { DAY_MS } from "@/features/hosted/state";
-import { type PlatformDeps, PlatformError, provisionOrganization, type ProvisionInput } from "@/features/platform/server/organizations";
+import { addOrganizationDomain, type PlatformDeps, PlatformError, provisionOrganization, type ProvisionInput } from "@/features/platform/server/organizations";
 import { cipherFromEnv } from "@/lib/crypto/encryption";
 import { renderEmail } from "@/lib/email/templates";
 import { type EmailJobPayload, openEmail } from "@/lib/jobs/queues";
@@ -120,6 +120,15 @@ describe("a self-serve organization", () => {
     const attempt = provisionOrganization(owner.db, { ...ACME, slug: "app" }, deps());
     await expect(attempt).rejects.toThrow(PlatformError);
     await expect(attempt).rejects.toMatchObject({ code: "conflict" });
+  });
+
+  it("can't be given it later either", async () => {
+    vi.stubEnv("SELF_SERVE_URL", SELF_SERVE.url);
+    await provisionOrganization(owner.db, ACME, deps());
+    for (const kind of ["subdomain", "custom"] as const) {
+      await expect(addOrganizationDomain(owner.db, { host: SELF_SERVE.host, organizationId: "acme", kind })).rejects.toMatchObject({ code: "conflict" });
+    }
+    expect(await owner.db.select().from(organizationDomain).where(eq(organizationDomain.host, SELF_SERVE.host))).toEqual([]);
   });
 
   it("leaves the platform API's organizations as they were: an invitation and no trial", async () => {

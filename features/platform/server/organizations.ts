@@ -16,6 +16,7 @@ import type { Env } from "@/lib/env";
 import { newId } from "@/lib/ids";
 import { sealEmail, type QueueKey, type QueuePayload } from "@/lib/jobs/queues";
 import { normalizeHost, originForHost } from "@/lib/tenant/domains";
+import { selfServe } from "@/lib/tenant/front-door";
 import { baseDomainFor, chooseOffer, type PlatformOffers } from "@/lib/tenant/offers";
 
 /**
@@ -397,6 +398,7 @@ export async function addOrganizationDomain(
 ): Promise<{ verificationToken?: string }> {
   const host = normalizeHost(input.host);
   if (!host) throw new PlatformError("invalid", "host: a host name without scheme, port or path");
+  if (host === selfServe()?.host) throw new PlatformError("conflict", `The host ${host} is the server's own`);
   const kind = input.kind ?? "subdomain";
   const [found] = await db.select({ id: organization.id }).from(organization).where(eq(organization.id, input.organizationId));
   if (!found) throw new PlatformError("not_found", `No organization ${input.organizationId}`);
