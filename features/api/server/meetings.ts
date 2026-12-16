@@ -119,7 +119,8 @@ export async function createApiMeeting(deps: MeetingDeps, userId: string, input:
   const credentialId = deps.zoom ? await deps.zoom.credentialFor(userId) : null;
   const kind = chooseMeetingKind({ server: Boolean(deps.server), zoom: Boolean(credentialId) }, input.kind);
   const id = newId();
-  // The meeting server keys rooms by booking uid (a retry gets the same room); ours carry a prefix of their own.
+  // The meeting server keys rooms by booking uid; ours carry a prefix of their own. The uid is new for each request,
+  // so a retry after a lost answer makes a second room (the first one stays unused, as when the process dies below).
   const meeting = { title: input.title, start: input.start, end: input.end };
   const room = await makeRoom(deps, kind, credentialId, inputOf({ id }, meeting));
   try {
