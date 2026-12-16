@@ -15,3 +15,4 @@ export * from "./attributes";
 export * from "./health";
 export * from "./admin";
 export * from "./payments";
+export * from "./hosted";

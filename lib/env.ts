@@ -1,3 +1,4 @@
+import { type Billing, checkHosted, hostedConfig, hostedFields, type SelfServe } from "./env-hosted";
 import { z } from "zod";
 import { SUPPORTED_LOCALES } from "@/lib/i18n/config";
 import { EmbedOriginsError, parseEmbedAllowedOrigins } from "@/lib/security/csp";
@@ -176,6 +177,7 @@ const baseSchema = z.object({
    */
   PLATFORM_EVENTS_URL: z.preprocess(emptyToUndefined, z.string().url().regex(/^https?:\/\//i, "must be an http(s) URL").optional()),
   PLATFORM_EVENTS_SECRET: z.preprocess(emptyToUndefined, z.string().min(32, "must be at least 32 characters").optional()),
+  ...hostedFields,
   /**
    * Custom domains (ADR-0023, Stage 7): the DNS servers that look up a domain's TXT record
    * (`_meetpad-challenge.{host}`), comma-separated IP addresses with an optional port
@@ -371,6 +373,7 @@ const schema = baseSchema.superRefine((env, ctx) => {
     const missing = env.STRIPE_SECRET_KEY ? "STRIPE_WEBHOOK_SECRET" : "STRIPE_SECRET_KEY";
     ctx.addIssue({ code: "custom", path: [missing], message: "is required when the other Stripe variable is set" });
   }
+  checkHosted(env, (name, message) => ctx.addIssue({ code: "custom", path: [name], message }));
   const oidcConfigured = Boolean(env.OIDC_ISSUER && env.OIDC_CLIENT_ID && env.OIDC_CLIENT_SECRET);
   // Without a provider, OIDC_ONLY would leave no way to sign in at all.
   if (env.OIDC_ONLY && !oidcConfigured) {
@@ -417,6 +420,9 @@ export type Env = RawEnv & {
   oidc: OidcProvider | null;
   /** Offers, their base domains and senders (lib/tenant/offers.ts); empty on most servers. */
   platform: PlatformOffers;
+  /** Hosted self-serve and its billing (lib/env-hosted.ts): null, and Stripe off, on most servers. */
+  selfServe: SelfServe | null;
+  billing: Billing;
 };
 
 export class EnvValidationError extends Error {
@@ -443,6 +449,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   const env = result.data;
   const microsoft = pair(env.MICROSOFT_CLIENT_ID, env.MICROSOFT_CLIENT_SECRET);
   const oidc = pair(env.OIDC_CLIENT_ID, env.OIDC_CLIENT_SECRET);
+  const platform = platformOffers(env);
   return {
     ...env,
     oauth: {
@@ -454,7 +461,8 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
       env.MEETING_SERVER_URL && env.MEETING_SERVER_SECRET
         ? { url: env.MEETING_SERVER_URL, secret: env.MEETING_SERVER_SECRET, name: env.MEETING_SERVER_NAME }
         : null,
-    platform: platformOffers(env),
+    platform,
+    ...hostedConfig(env, platform),
     oidc:
       oidc && env.OIDC_ISSUER
         ? {

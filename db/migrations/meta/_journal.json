@@ -323,6 +323,13 @@
       "when": 1797447532835,
       "tag": "0045_meetpad_spelling",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797451926786,
+      "tag": "0046_hosted_self_serve",
+      "breakpoints": true
     }
   ]
 }
