@@ -24,6 +24,8 @@ permission has an automated test that proves a different user **cannot** access 
 | Admin | Privilege escalation | Separate `role=admin`, audit log, re-auth for sensitive actions |
 | Apps (REST API) | Leaked app secret | Only the hash stored, rotate and revoke at once, never admin rights, writes logged |
 | Availability explanation | Leak of calendar event titles | Owner-only; never for anonymous bookers |
+| Self-serve sign-up (hosted servers) | Mass sign-ups, someone else's address, learning who has an account | Address proven by code or provider, rate limits per client and address, three organizations per address, the same answer at `/login` whoever asks |
+| Self-serve billing (hosted servers) | Forged webhooks, deleting a paying customer's data | Signed webhooks that only trigger a read from Stripe; deletion asks Stripe first and stops when it can't |
 
 Out of scope for v1: malicious instance operators (they own the database and key), and
 compromised end-user devices.
@@ -215,6 +217,19 @@ Details: [api-and-webhooks.md](./api-and-webhooks.md#ssrf-protection).
 - Blocklist (M6): instance/team-level email and domain blocklist; blocked bookings silently
   succeed from the booker's view but are not created (prevents probing).
 - Host notification throttling: a burst of bookings from one IP triggers review.
+
+## Self-serve sign-up
+
+On a hosted server with `SELF_SERVE_URL` ([ADR-0024](../adr/0024-self-serve-sign-up-and-billing.md)):
+
+- The sign-up host belongs to no organization. The proxy serves its few pages and answers 404 for
+  the rest, and those pages don't exist on any other host.
+- A sign-up is a row only the database owner's role can read. The browser holds a random token for it in
+  a host-only, HTTP-only cookie; the table keeps the token's hash.
+- A code is valid for ten minutes and five tries. Nobody learns which organization addresses are
+  taken before their own address is proven.
+- `/login` says "check your email" to everyone and sends the sign-in addresses to the inbox.
+- The way from sign-up to the new organization is a single-use sign-in link. It is never emailed.
 
 ## Headers and CSP
 

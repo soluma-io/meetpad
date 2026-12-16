@@ -5,7 +5,8 @@ import { currentOrganization } from "@/db/tenant";
 import { isMultiTenant } from "@/lib/tenant/mode";
 
 /**
- * The entitlements seam (ADR-0023, Stage 5). MeetPad bills nobody: on a hosted server the control
+ * The entitlements seam (ADR-0023, Stage 5). It bills nobody (that is features/billing, ADR-0024, for
+ * organizations that signed themselves up): on a hosted server the control
  * plane's plan sets an organization's limits through the platform API, and this module is the one
  * place that reads them. A server with one organization (no MULTI_TENANT) has no limits at all, so
  * self-hosters keep "no team or paid restriction". A limit of null means none.
