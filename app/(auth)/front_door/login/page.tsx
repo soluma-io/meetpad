@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("signup.login"))("title") };
 }
 
-/** /login on the sign-up host (ADR-0024): the way to the organization's own sign-in page. */
+/** /start/login on the sign-up host (ADR-0024): the way to the organization's own sign-in page. */
 export default async function FindSignInPage({ searchParams }: PageProps<"/front_door/login">) {
   const config = frontDoorOf(await headers());
   if (!config) notFound();

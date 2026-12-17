@@ -36,7 +36,7 @@ const HOST = "New bookings are paused until billing is added.";
 const REASONS = /trial|billing|plan|paid|payment|subscri|invoice|test|abo\b|zahl|rechnung|tarif/i;
 
 const ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
-const SELF_SERVE = { url: "https://app.meetpad.test", host: "app.meetpad.test", offer: null, baseDomain: "meetpad.test", trialDays: 7, retentionDays: 30 };
+const SELF_SERVE = { url: "https://meetpad.test/start", host: "meetpad.test", offer: null, baseDomain: "meetpad.test", trialDays: 7, retentionDays: 30 };
 const ENV = {
   APP_URL: "https://meet.example.com",
   AUTH_SECRET: "test-secret-test-secret-test-secret-00",

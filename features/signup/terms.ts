@@ -1,4 +1,4 @@
-/** What the pricing page's links say: `/signup?plan=&billing=` (ADR-0024). Anything unknown gets the default, never an error. */
+/** What the pricing page's links say: `/start?plan=&billing=` (ADR-0024). Anything unknown gets the default, never an error. */
 
 /** The plan people can start themselves. "dedicated" is arranged with a person (SELF_SERVE_DEMO_URL). */
 export type Plan = "organization";

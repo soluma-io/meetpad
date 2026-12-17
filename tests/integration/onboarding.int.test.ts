@@ -114,7 +114,7 @@ beforeEach(async () => {
     oidc: null,
     meetingServer: null,
     platform: { domains: {}, defaultOffer: null, defaultBaseDomain: "meetpad.test", senders: {} },
-    selfServe: { url: "https://app.meetpad.test", host: "app.meetpad.test", baseDomain: "meetpad.test", trialDays: 7, retentionDays: 30 },
+    selfServe: { url: "https://meetpad.test/start", host: "meetpad.test", baseDomain: "meetpad.test", trialDays: 7, retentionDays: 30 },
     billing: { stripe: null },
   };
   locale.current = "en";

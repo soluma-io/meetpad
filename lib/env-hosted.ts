@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isCurrency, toMinorUnits } from "@/lib/payments/money";
+import { FRONT_DOOR_PATH } from "@/lib/tenant/front-door-path";
 import type { PlatformOffers } from "@/lib/tenant/offers";
 
 /**
@@ -17,7 +18,7 @@ const flag = z.preprocess(
 );
 
 export const hostedFields = {
-  /** Where people sign up and find their organization's sign-in: an origin of its own, e.g. https://app.meetpad.app. */
+  /** Where people sign up and, below it, find their organization's sign-in: /start on a host no organization has, e.g. https://meetpad.app/start. */
   SELF_SERVE_URL: z.preprocess(
     blankAsUnset,
     z
@@ -25,9 +26,9 @@ export const hostedFields = {
       .url()
       .refine((value) => {
         const url = URL.canParse(value) ? new URL(value) : null;
-        return url !== null && /^https?:$/.test(url.protocol) && url.pathname === "/" && !url.search && !url.hash && !url.username;
-      }, "must be an origin, e.g. https://app.example.com")
-      .transform((value) => new URL(value).origin)
+        return url !== null && /^https?:$/.test(url.protocol) && url.pathname.replace(/\/$/, "") === FRONT_DOOR_PATH && !url.search && !url.hash && !url.username;
+      }, `must end in ${FRONT_DOOR_PATH}, e.g. https://example.com${FRONT_DOOR_PATH}`)
+      .transform((value) => `${new URL(value).origin}${FRONT_DOOR_PATH}`)
       .optional(),
   ),
   /** The offer its organizations get (PLATFORM_BASE_DOMAINS); default PLATFORM_DEFAULT_OFFER. */
@@ -71,7 +72,7 @@ type HostedEnv = z.infer<z.ZodObject<typeof hostedFields>> & {
 };
 
 export type SelfServe = {
-  /** Its origin, without a trailing slash, and the host alone. */
+  /** The sign-up page, e.g. https://meetpad.app/start (its other pages are below it), and the host alone. */
   url: string;
   host: string;
   offer: string | null;

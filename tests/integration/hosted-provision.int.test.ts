@@ -19,7 +19,7 @@ import { appRoleUrl, createAppRole, pgError, removeOtherOrganizations, RLS_REFUS
  */
 
 const NOW = Date.UTC(2030, 2, 10, 12);
-const SELF_SERVE = { url: "https://app.meetpad.test", host: "app.meetpad.test", offer: null, baseDomain: "meetpad.test", trialDays: 7, retentionDays: 30 };
+const SELF_SERVE = { url: "https://meetpad.test/start", host: "meetpad.test", offer: null, baseDomain: "meetpad.test", trialDays: 7, retentionDays: 30 };
 const ENV = {
   APP_URL: "https://meet.example.com",
   ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
@@ -117,7 +117,7 @@ describe("a self-serve organization", () => {
   });
 
   it("can't have the address people sign up on", async () => {
-    const attempt = provisionOrganization(owner.db, { ...ACME, slug: "app" }, deps());
+    const attempt = provisionOrganization(owner.db, { ...ACME, host: SELF_SERVE.host }, deps());
     await expect(attempt).rejects.toThrow(PlatformError);
     await expect(attempt).rejects.toMatchObject({ code: "conflict" });
   });

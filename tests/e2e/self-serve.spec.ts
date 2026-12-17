@@ -6,13 +6,13 @@ import { uniqueEmail, waitForEmail, waitForEmailLink } from "./mailpit";
 
 /**
  * Signing an organization up (ADR-0024) as a person does it: the front door, the code, the name, the
- * first steps, Home. Needs a server with MULTI_TENANT=true, SELF_SERVE_URL on `app.localhost` and
- * `meet.localhost` as its base domain, as CI starts it.
+ * first steps, Home. Needs a server with MULTI_TENANT=true, SELF_SERVE_URL=http://meet.localhost:3000/start
+ * and `meet.localhost` as its base domain, as CI starts it.
  */
 
 const base = new URL(process.env.E2E_BASE_URL ?? "http://localhost:3000");
 const at = (host: string, path = "/") => `${base.protocol}//${host}${base.port ? `:${base.port}` : ""}${path}`;
-const FRONT = "app.localhost";
+const FRONT = "meet.localhost";
 
 test.skip(!process.env.E2E_SELF_SERVE, "needs a server with SELF_SERVE_URL (CI's E2E job)");
 test.skip(({ browserName }) => browserName !== "chromium", "*.localhost resolves to this machine in Chromium");
@@ -29,7 +29,7 @@ const codeOf = async (email: string) => (await waitForEmail(email, /code|Code/))
 const newSlug = () => `e2e-${Date.now().toString(36)}${randomInt(1000)}`;
 
 async function prove(page: Page, email: string, query = "") {
-  await page.goto(at(FRONT, `/signup${query}`));
+  await page.goto(at(FRONT, `/start${query}`));
   await waitForHydration(page);
   await page.getByLabel("Work email").fill(email);
   await page.getByRole("button", { name: "Continue" }).click();
@@ -109,7 +109,7 @@ test("from Start free trial to a page people can book", async ({ page }) => {
   await visitor.close();
 
   // Back at the front door later: the way to sign in comes by email, or by typing the address.
-  await page.goto(at(FRONT, "/login"));
+  await page.goto(at(FRONT, "/start/login"));
   await waitForHydration(page);
   await page.getByLabel("Work email").fill(email);
   await page.getByRole("button", { name: "Email me my sign-in page" }).click();
@@ -180,12 +180,39 @@ test("a trial becomes a plan, and a plan that ends pauses the booking pages", as
   await context.close();
 });
 
+// Another site has the rest of the host, its own /_next included: a page that asks for anything there is broken or half loaded.
+test("asks for nothing outside /start", async ({ page }) => {
+  const outside: string[] = [];
+  const loaded: string[] = [];
+  await page.route(
+    (url) => url.host === new URL(at(FRONT)).host,
+    (route) => {
+      const { pathname } = new URL(route.request().url());
+      const own = pathname === "/start" || pathname.startsWith("/start/");
+      (own ? loaded : outside).push(pathname);
+      return own ? route.continue() : route.fulfill({ status: 404, contentType: "text/html", body: "Another site" });
+    },
+  );
+  const failed: string[] = [];
+  page.on("response", (res) => void (res.status() >= 400 && failed.push(`${res.status()} ${res.url()}`)));
+  await prove(page, uniqueEmail("route"));
+  await page.goto(at(FRONT, "/start/login"));
+  await waitForHydration(page);
+  await page.evaluate(() => document.fonts.ready);
+  const icon = await page.locator('link[rel="icon"]').first().getAttribute("href");
+  expect((await page.request.get(new URL(icon!, page.url()).href)).status(), icon!).toBe(200);
+  expect(new URL(icon!, page.url()).pathname).toMatch(/^\/start\//);
+  expect(loaded.some((path) => path.startsWith("/start/_next/static/"))).toBe(true);
+  expect(outside).toEqual([]);
+  expect(failed).toEqual([]);
+});
+
 test("works before the page's script has loaded", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   const email = uniqueEmail("nojs");
   const slug = newSlug();
-  await page.goto(at(FRONT, "/signup"));
+  await page.goto(at(FRONT, "/start"));
   await page.getByLabel("Work email").fill(email);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Code").fill("12");
@@ -205,10 +232,11 @@ test("the sign-up host has its own pages and no others", async ({ request }) => 
     const res = await request.get(at(FRONT, path), { maxRedirects: 0 });
     return [res.status(), res.headers().location ?? null];
   };
-  expect(await get("/signup")).toEqual([200, null]);
-  expect(await get("/login")).toEqual([200, null]);
-  expect((await get("/signup/organization"))[0]).toBe(307);
-  for (const path of ["/home", "/settings/welcome", "/front_door/signup", "/someone"]) expect((await get(path))[0], path).toBe(404);
+  expect(await get("/start")).toEqual([200, null]);
+  expect(await get("/start/login")).toEqual([200, null]);
+  expect((await get("/start/organization"))[0]).toBe(307);
+  for (const path of ["/", "/signup"]) expect(await get(`${path}?billing=yearly`)).toEqual([307, at(FRONT, "/start?billing=yearly")]);
+  for (const path of ["/home", "/login", "/settings/welcome", "/front_door/signup", "/start/front_door/signup", "/someone"]) expect((await get(path))[0], path).toBe(404);
   // And an organization's own host doesn't have them.
   expect((await request.get(at(base.hostname, "/front_door/signup"))).status()).toBe(404);
 });

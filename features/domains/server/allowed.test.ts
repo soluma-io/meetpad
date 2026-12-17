@@ -26,10 +26,10 @@ describe("isAllowedDomain", () => {
 
   it("allows the host people sign up on, which serves no organization", async () => {
     const { deps: d, asked } = deps({});
-    expect(await isAllowedDomain("app.meetpad.test", { ...d, frontDoor: "app.meetpad.test" })).toBe(true);
-    expect(await isAllowedDomain("app.meetpad.test", { ...d, frontDoor: null })).toBe(false);
-    expect(await isAllowedDomain("x.app.meetpad.test", { ...d, frontDoor: "app.meetpad.test" })).toBe(false);
-    expect(asked).toEqual(["app.meetpad.test", "x.app.meetpad.test"]);
+    expect(await isAllowedDomain("meetpad.test", { ...d, frontDoor: "meetpad.test" })).toBe(true);
+    expect(await isAllowedDomain("meetpad.test", { ...d, frontDoor: null })).toBe(false);
+    expect(await isAllowedDomain("x.meetpad.test", { ...d, frontDoor: "meetpad.test" })).toBe(false);
+    expect(asked).toEqual(["meetpad.test", "x.meetpad.test"]);
   });
 
   it("refuses what isn't exactly a host name, without a lookup", async () => {

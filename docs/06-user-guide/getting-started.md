@@ -6,13 +6,13 @@ Set up your account and publish your booking page in a few minutes.
 
 On a hosted MeetPad with a free trial, you set up your organization yourself:
 
-1. On the sign-up page, continue with Google or Microsoft, or enter your **Work email** and the code you get by email.
+1. Open the sign-up page (the site's address with `/start`), and continue with Google or Microsoft, or enter your **Work email** and the code you get by email.
 2. Enter your name and your organization's, and choose its address. The page says whether the address is free.
 3. Follow the first steps: connect a calendar, create an event type from a template, and invite your team. **Skip for now** leaves a step for later.
 
 **Home** lists what is left to set up. Your trial needs no card; see [Billing](./administration.md#billing) for what comes after it.
 
-To get back in, open your organization's own sign-in page, enter your email and click **Email me a sign-in link**. If you don't know its address, enter your work email on the sign-in page of the site you signed up on, and you get a link to it.
+To get back in, open your organization's own sign-in page, enter your email and click **Email me a sign-in link**. If you don't know its address, enter your work email at `/start/login` on the site you signed up on, and you get a link to it.
 
 If your organization is there already, sign up as below.
 

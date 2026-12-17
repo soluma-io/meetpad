@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { AuthCardHeader, OrDivider, PROVIDER_LABELS, type SocialProvider, StatusAlert, useLangHref } from "@/features/auth/components/auth-forms";
+import { FRONT_DOOR_PATH } from "@/lib/tenant/front-door-path";
 import { checkSlugAction, codeAction, createAction, findAction, goAction, resendAction, restartAction, startAction } from "../server/actions";
 import { SLUG_MAX, slugProblem, suggestSlug } from "../slug";
 import type { FormState, SlugState } from "../state";
@@ -60,7 +61,7 @@ export function StartForm({ providers, plan, interval, description, legal, probl
             {providers.map((provider) => (
               <Button key={provider} asChild variant="outline">
                 {/* A plain link: it leaves the app for the provider. */}
-                <a href={langHref(`/api/signup/${provider}?billing=${interval}${timeZone && `&tz=${encodeURIComponent(timeZone)}`}`)}>{tp("social", { provider: PROVIDER_LABELS[provider] })}</a>
+                <a href={langHref(`${FRONT_DOOR_PATH}/api/signup/${provider}?billing=${interval}${timeZone && `&tz=${encodeURIComponent(timeZone)}`}`)}>{tp("social", { provider: PROVIDER_LABELS[provider] })}</a>
               </Button>
             ))}
             <OrDivider />
@@ -79,7 +80,7 @@ export function StartForm({ providers, plan, interval, description, legal, probl
         {legal}
         <p className="text-center text-sm text-muted-foreground">
           {t("start.haveAccount")}{" "}
-          <Link href={langHref("/login")} className="font-medium text-foreground underline-offset-4 hover:underline">
+          <Link href={langHref(`${FRONT_DOOR_PATH}/login`)} className="font-medium text-foreground underline-offset-4 hover:underline">
             {t("start.signIn")}
           </Link>
         </p>
@@ -263,7 +264,7 @@ export function FindForm({ baseDomain, problem }: { baseDomain: string; problem:
         </form>
         <p className="text-center text-sm text-muted-foreground">
           {t("noAccount")}{" "}
-          <Link href={langHref("/signup")} className="font-medium text-foreground underline-offset-4 hover:underline">
+          <Link href={langHref(FRONT_DOOR_PATH)} className="font-medium text-foreground underline-offset-4 hover:underline">
             {t("signUp")}
           </Link>
         </p>

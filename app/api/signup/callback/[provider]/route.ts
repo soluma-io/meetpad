@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Where Google and Microsoft send everyone back (ADR-0024): the sign-up host's
- * /api/auth/callback/{provider}. A sign-up this browser started is finished here. Anything else is
+ * /start/api/auth/callback/{provider}. A sign-up this browser started is finished here. Anything else is
  * an organization's sign-in: the browser goes on, query and all, to the sign-in host of the
  * organization that stored the state, and only there is it checked and spent.
  */
@@ -39,7 +39,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/signup/callb
 
   // Once: the same answer again finds no flow.
   jar.set(oauthCookie(config), "", expired(config));
-  const back = (error: string) => go(`${config.url}/signup?error=${error}&billing=${flow.interval}`);
+  const back = (error: string) => go(`${config.url}?error=${error}&billing=${flow.interval}`);
   const code = url.searchParams.get("code");
   if (url.searchParams.get("error") || !code) return back("denied");
   let person;
@@ -60,5 +60,5 @@ export async function GET(request: Request, ctx: RouteContext<"/api/signup/callb
     timeZone: flow.timeZone,
     provider: { id: provider, accountId: person.accountId, emailVerified: person.emailVerified },
   });
-  return go(`${config.url}${proven ? "/signup/organization" : "/signup"}`);
+  return go(proven ? `${config.url}/organization` : config.url);
 }

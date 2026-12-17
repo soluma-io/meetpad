@@ -11,6 +11,7 @@ import { chosenTerms, isDedicated } from "@/features/signup/terms";
 import { getEnv } from "@/lib/env";
 import { formatMoney } from "@/lib/payments/money";
 import { frontDoorOf } from "@/lib/tenant/front-door";
+import { FRONT_DOOR_PATH } from "@/lib/tenant/front-door-path";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("signup.start"))("title") };
@@ -18,14 +19,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const PROBLEMS = { denied: "denied", provider: "provider", address: "noAddress", limit: "limit" } as const;
 
-/** /signup on the sign-up host (ADR-0024): the address, then its code. `proxy.ts` serves it there and nowhere else. */
+/** /start on the sign-up host (ADR-0024): the address, then its code. `proxy.ts` serves it there and nowhere else. */
 export default async function SignupStartPage({ searchParams }: PageProps<"/front_door/signup">) {
   const config = frontDoorOf(await headers());
   if (!config) notFound();
   const params = await searchParams;
   if (isDedicated(params.plan) && config.demoUrl) redirect(config.demoUrl);
   const row = await currentSignup(getOwnerDb(), config);
-  if (row?.verifiedAt) redirect("/signup/organization");
+  if (row?.verifiedAt) redirect(`${FRONT_DOOR_PATH}/organization`);
   if (row) return <CodeForm email={row.email} />;
 
   const env = getEnv();

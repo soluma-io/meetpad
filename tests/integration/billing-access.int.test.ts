@@ -29,7 +29,7 @@ const ENV = {
   OIDC_ONLY: false,
   oidc: null,
   EMBED_ALLOWED_ORIGINS: [],
-  selfServe: { url: "https://app.meetpad.test", host: "app.meetpad.test", offer: null, baseDomain: "meetpad.test", trialDays: 7, retentionDays: 30 },
+  selfServe: { url: "https://meetpad.test/start", host: "meetpad.test", offer: null, baseDomain: "meetpad.test", trialDays: 7, retentionDays: 30 },
   billing: { currency: "USD", monthlyPrice: 1000, yearlyPrice: 800, minSeats: 3, stripe: { secretKey: "sk_test_billing", webhookSecret: "whsec_billing" } },
 };
 

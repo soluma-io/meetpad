@@ -3,7 +3,7 @@ import { SIGNUP_TTL_MS } from "./service";
 
 /**
  * The sign-up host's two cookies (ADR-0024). Over https they carry the `__Host-` prefix: an
- * organization's host is a sibling name, and without it a sibling could set them for this one.
+ * organization's host is a name below this one, and without it that host could set them for this one.
  */
 const name = (config: SelfServe, base: string): string => (config.url.startsWith("https://") ? `__Host-${base}` : base);
 

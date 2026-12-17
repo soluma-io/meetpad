@@ -123,7 +123,7 @@ export async function proxy(request: NextRequest) {
   if (isMultiTenant() && !SERVER_WIDE_PATHS.test(pathname) && !PLATFORM_PATHS.test(pathname) && isOwnRequestForAnotherHost(request)) return nothingHere();
   // Asked first: no organization's host can take the front door's place.
   const front = SERVER_WIDE_PATHS.test(pathname) ? null : frontDoorFor(request);
-  if (front && pathname === "/") return NextResponse.redirect(new URL("/login", front.url), 307);
+  if (front && (pathname === "/" || pathname === "/signup")) return NextResponse.redirect(`${front.url}${search}`, 307);
   const target = front && frontDoorTarget(pathname);
   if (front && !target) return nothingHere();
   const { organizationId, custom } = front ? { organizationId: "", custom: false } : await organizationFor(request);
@@ -138,7 +138,8 @@ export async function proxy(request: NextRequest) {
   // its pages show that it is not available, and nobody signs in. Its data is kept. Only asked on a
   // server with several organizations (`organizationId` is "" otherwise), cached briefly.
   const unavailable = organizationId !== "" && !(await domainDirectory().isServing(organizationId));
-  const isApi = pathname.startsWith("/api/") || pathname === "/api";
+  const served = target ?? pathname;
+  const isApi = served.startsWith("/api/") || served === "/api";
   if (unavailable && (isApi || (request.method === "POST" && request.headers.has("next-action")))) {
     return NextResponse.json(
       { error: "This organization is not available.", code: "ORGANIZATION_SUSPENDED" },
@@ -205,6 +206,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything but the build's static files: each request needs its organization (above).
-  matcher: ["/((?!_next/static|_next/image).*)"],
+  // Everything but the build's static files (also under assetPrefix, next.config.ts): each request
+  // needs its organization (above).
+  matcher: ["/((?!_next/static|_next/image|start/_next/static).*)"],
 };

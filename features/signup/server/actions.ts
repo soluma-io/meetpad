@@ -13,6 +13,7 @@ import { requestLocale } from "@/lib/i18n/request";
 import { errorSummary, logger } from "@/lib/logger";
 import { clientIp, overLocalLimit, overServerLimit } from "@/lib/security/public-limits";
 import { frontDoorOf } from "@/lib/tenant/front-door";
+import { FRONT_DOOR_PATH } from "@/lib/tenant/front-door-path";
 import { organizationSignInUrl } from "@/lib/tenant/origin";
 import { slugProblem, suggestSlug } from "../slug";
 import type { FormState, SlugState } from "../state";
@@ -27,7 +28,7 @@ import { createOrganization, dropSignup, organizationAt, renewSignupCode, signIn
  * whether the request came in at the front door, and then for this browser's own sign-up.
  */
 
-const ORGANIZATION_STEP = "/signup/organization";
+const ORGANIZATION_STEP = `${FRONT_DOOR_PATH}/organization`;
 /** Where a new organization's administrator lands, signed in. */
 const FIRST_PAGE = WELCOME_PATH;
 
@@ -57,7 +58,7 @@ export async function startAction(_prev: FormState, form: FormData): Promise<For
     locale: await requestLocale(),
     timeZone: knownTimeZone(text(form, "tz")),
   });
-  redirect("/signup");
+  redirect(FRONT_DOOR_PATH);
 }
 
 export async function resendAction(): Promise<FormState> {
@@ -66,7 +67,7 @@ export async function resendAction(): Promise<FormState> {
   if (!front) return { error: t("errors.failed") };
   const db = getOwnerDb();
   const row = await currentSignup(db, front.config);
-  if (!row) redirect("/signup");
+  if (!row) redirect(FRONT_DOOR_PATH);
   if ((await overServerLimit("signupClient", front.client)) || (await overServerLimit("signupEmail", row.email))) return { error: t("errors.limit") };
   const renewed = await renewSignupCode(db, row.id);
   if (!renewed) redirect(ORGANIZATION_STEP);
@@ -80,7 +81,7 @@ export async function codeAction(_prev: FormState, form: FormData): Promise<Form
   if (!front) return { error: t("failed") };
   const db = getOwnerDb();
   const row = await currentSignup(db, front.config);
-  if (!row) redirect("/signup");
+  if (!row) redirect(FRONT_DOOR_PATH);
   if (await overServerLimit("signupCode", front.client)) return { error: t("limit") };
   const code = text(form, "code").replace(/\s/g, "");
   if (!/^\d{6}$/.test(code)) return { fieldErrors: { code: t("codeShape") } };
@@ -97,7 +98,7 @@ export async function restartAction(): Promise<void> {
   const row = await currentSignup(db, front.config);
   if (row) await dropSignup(db, row.id);
   (await cookies()).set(signupCookie(front.config), "", expired(front.config));
-  redirect("/signup");
+  redirect(FRONT_DOOR_PATH);
 }
 
 /** The address while it is typed. Only for someone who proved their own, so nobody can list organizations from outside. */
@@ -130,7 +131,7 @@ export async function createAction(_prev: FormState, form: FormData): Promise<Fo
   const { config } = front;
   const db = getOwnerDb();
   const row = await currentSignup(db, config);
-  if (!row?.verifiedAt) redirect("/signup");
+  if (!row?.verifiedAt) redirect(FRONT_DOOR_PATH);
   const values = { name: text(form, "name"), organization: text(form, "organization"), slug: "" };
   // Left empty (or sent before the page could suggest one): made from the name.
   values.slug = text(form, "slug").toLowerCase() || suggestSlug(values.organization);
@@ -151,7 +152,7 @@ export async function createAction(_prev: FormState, form: FormData): Promise<Fo
         logger.error("signup.create_failed", errorSummary(error));
         return { error: t("failed"), values };
       }
-      if (error.code === "unproven") redirect("/signup");
+      if (error.code === "unproven") redirect(FRONT_DOOR_PATH);
       if (error.code === "too_many") return { error: t("tooMany"), values };
       return { fieldErrors: { slug: t(`slug.${error.code}`) }, values };
     }
@@ -174,7 +175,7 @@ export async function findAction(_prev: FormState, form: FormData): Promise<Form
   if ((await overServerLimit("signupClient", front.client)) || (await overServerLimit("signupEmail", address.data))) return { error: t("errors.limit"), values };
   const places = await signInPlaces(getOwnerDb(), address.data);
   const organizations = await Promise.all(places.map(async ({ organizationId, name }) => ({ name: name.slice(0, 200), url: `${await organizationSignInUrl(organizationId)}/login` })));
-  await sendSignupEmail({ to: address.data, template: "sign-in-places", props: { organizations, signupUrl: `${config.url}/signup`, locale: await requestLocale() } });
+  await sendSignupEmail({ to: address.data, template: "sign-in-places", props: { organizations, signupUrl: config.url, locale: await requestLocale() } });
   return { notice: t("login.sent", { email: address.data }), values };
 }
 

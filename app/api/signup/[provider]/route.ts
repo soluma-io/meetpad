@@ -10,12 +10,12 @@ import { frontDoorOf } from "@/lib/tenant/front-door";
 
 export const dynamic = "force-dynamic";
 
-/** GET /api/signup/{google,microsoft} on the sign-up host (ADR-0024): on to the provider. */
+/** GET /start/api/signup/{google,microsoft} on the sign-up host (ADR-0024): on to the provider. */
 export async function GET(request: Request, ctx: RouteContext<"/api/signup/[provider]">) {
   const config = frontDoorOf(request.headers);
   const { provider } = await ctx.params;
   if (!config || !isProvider(provider)) return new Response(null, { status: 404 });
-  const back = (error: string) => NextResponse.redirect(`${config.url}/signup?error=${error}`, 303);
+  const back = (error: string) => NextResponse.redirect(`${config.url}?error=${error}`, 303);
   if (await overServerLimit("signupClient", clientIp(request.headers))) return back("limit");
   const env = getEnv();
   const params = new URL(request.url).searchParams;

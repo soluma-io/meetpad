@@ -135,7 +135,7 @@ with a readable error listing missing/invalid values.
 | `PLATFORM_SENDERS` | no | unset | An offer's sender for mail through the shared SMTP server, `hosted=MeetPad <hello@meetpad.app>`; a bare name (`hosted=MeetPad`) keeps `SMTP_FROM`'s address. Offers not listed send as `SMTP_FROM` ([email per organization](#email-per-organization)) |
 | `DOMAIN_DNS_SERVERS` | no | the system's resolver | With `MULTI_TENANT`: the DNS servers that look up custom domains' TXT records ([custom domains](#custom-domains-and-on-demand-tls)), comma-separated IP addresses with an optional port, e.g. `1.1.1.1,9.9.9.9:53` |
 | `PLATFORM_EVENTS_URL`, `PLATFORM_EVENTS_SECRET` | no | unset | With `MULTI_TENANT`: where MeetPad POSTs organization events (created, suspended, seats changed), signed with the secret (32+ characters) like webhooks |
-| `SELF_SERVE_URL` | no | unset | With `MULTI_TENANT`: where people sign up their own organization, e.g. `https://app.example.com` ([self-serve sign-up](#self-serve-sign-up)). Unset, there is no such sign-up, no trial and no billing |
+| `SELF_SERVE_URL` | no | unset | With `MULTI_TENANT`: where people sign up their own organization, e.g. `https://example.com/start`; it always ends in `/start` ([self-serve sign-up](#self-serve-sign-up)). Unset, there is no such sign-up, no trial and no billing |
 | `SELF_SERVE_OFFER` | no | `PLATFORM_DEFAULT_OFFER` | The [offer](#offers-a-base-domain-and-sender-each) of organizations that sign up themselves |
 | `SELF_SERVE_TRIAL_DAYS` / `SELF_SERVE_RETENTION_DAYS` | no | `7` / `30` | Days a trial lasts, and days an unpaid organization's data is kept after it ends (`0` keeps it for good) |
 | `SELF_SERVE_PAUSED_TEXT` | no | a translated sentence | What visitors read on a paused booking page (up to 300 characters, shown as it is in every language) |
@@ -576,8 +576,10 @@ every request keeps belonging to the `default` organization whatever its host.
 
 ### Upgrading to 0.39: self-serve sign-up
 
-Nothing changes unless you set `SELF_SERVE_URL`, and nothing needs doing.
+People see no change unless you set `SELF_SERVE_URL`.
 
+- Pages load their scripts and styles from `/start/_next/static` instead of `/_next/static`. Only a
+  reverse proxy with a rule of its own for that path needs a change; both paths work.
 - The migrations add three empty tables (`hosted_account`, `funnel_event`, `signup`) and change the
   trigger that protects the audit log: the tables' owner can now delete an organization's entries, but
   only those of the one organization it is deleting.
@@ -913,16 +915,32 @@ People can sign up their own organization, try it and pay for it, without you do
 for someone who sells hosted MeetPad; a server for one organization doesn't need it.
 
 ```sh
-SELF_SERVE_URL=https://app.example.com   # a host no organization uses
+SELF_SERVE_URL=https://example.com/start   # always /start, on a host no organization uses
 SELF_SERVE_TRIAL_DAYS=7
 SELF_SERVE_RETENTION_DAYS=30
 ```
 
 - It needs `MULTI_TENANT=true` and a base domain (`PLATFORM_BASE_DOMAINS` or `PLATFORM_BASE_DOMAIN`).
-- Point the host's DNS at the server and serve it with the other hosts; the
-  [ask endpoint](#custom-domains-and-on-demand-tls) allows its certificate.
-- `/signup` takes `?plan=organization&billing=monthly` or `billing=yearly`, so a pricing page can pass
-  on what someone picked. `/login` helps people find their organization's sign-in page.
+- The host can be your website's. Send `/start` and everything below it to MeetPad, with the query and
+  the `Host` header unchanged, and the rest to your website, which then can't use `/start` itself. With
+  Caddy:
+
+  ```
+  example.com {
+      @meetpad path /start /start/*
+      handle @meetpad {
+          reverse_proxy 127.0.0.1:3000
+      }
+      handle {
+          reverse_proxy 127.0.0.1:4000   # your website
+      }
+  }
+  ```
+
+- If a CDN such as Cloudflare stands in front of that host, have the reverse proxy take the visitor's
+  address from it (Caddy's `trusted_proxies`). Otherwise all visitors share one rate limit.
+- `/start` takes `?plan=organization&billing=monthly` or `billing=yearly`, so a pricing page can pass
+  on what someone picked. `/start/login` helps people find their organization's sign-in page.
 - Google and Microsoft show up there when they are set up for the server. Add
   `{SELF_SERVE_URL}/api/auth/callback/google` (or `microsoft`) to the provider's list of redirect
   addresses, next to the existing ones. Signing up and signing in to every organization on the server
@@ -944,7 +962,7 @@ BILLING_YEARLY_PRICE=8
 BILLING_MIN_SEATS=3
 ```
 
-1. In Stripe, add a webhook endpoint at `{SELF_SERVE_URL}/api/billing/stripe/webhook` for
+1. In Stripe, add a webhook endpoint at `{APP_URL}/api/billing/stripe/webhook` for
    `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
    `customer.subscription.deleted`, `customer.subscription.paused` and `customer.subscription.resumed`.
 2. Save the customer portal's settings once in Stripe (**Settings > Billing > Customer portal**), or

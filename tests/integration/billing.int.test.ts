@@ -29,7 +29,7 @@ const BILLING = { currency: "USD", monthlyPrice: 1000, yearlyPrice: 800, minSeat
 const ENV = {
   APP_URL: "https://meet.example.com",
   ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
-  selfServe: { url: "https://app.meetpad.test", host: "app.meetpad.test", offer: null, baseDomain: "meetpad.test", trialDays: 7, retentionDays: 30 },
+  selfServe: { url: "https://meetpad.test/start", host: "meetpad.test", offer: null, baseDomain: "meetpad.test", trialDays: 7, retentionDays: 30 },
   billing: BILLING,
 };
 

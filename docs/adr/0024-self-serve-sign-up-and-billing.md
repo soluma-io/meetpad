@@ -2,7 +2,7 @@
 
 A hosted MeetPad server can let people sign up their own organization: they prove an email address,
 name the organization, get `{slug}.{base domain}`, try it, and pay per seat through Stripe. Sign-up
-lives in the app, on a host of its own. It is off unless `SELF_SERVE_URL` is set, and billing is off
+lives in the app, under `/start` on the product's own domain. It is off unless `SELF_SERVE_URL` is set, and billing is off
 unless it has its own Stripe key, so a self-hosted server doesn't change.
 
 Last updated: 2026-12-16
@@ -30,9 +30,12 @@ The forces:
 
 ## Decision
 
-1. **A front door on its own host.** `SELF_SERVE_URL` names a host that belongs to no organization.
-   The proxy serves sign-up and "find my sign-in" there and answers 404 for everything else. No
-   organization can take that host.
+1. **A front door at `/start`.** `SELF_SERVE_URL` (`https://example.com/start`) names a host that
+   belongs to no organization. The proxy serves sign-up at `/start` and "find my sign-in" at
+   `/start/login`, and answers 404 for everything else there. No organization can take that host. The
+   rest of it can be a website's: whatever those pages load is below `/start` too, the app's scripts
+   included, so one route at the reverse proxy is enough. Scripts carry that prefix on every host,
+   because Next.js fixes it when the app is built; that is why the path is not a setting.
 2. **An address is proven first**, by a six-digit code or by Google or Microsoft. An address the
    provider doesn't vouch for still gets a code. Only then can someone see which organization
    addresses are free, or create one.
@@ -69,8 +72,9 @@ The forces:
 ### Negative / costs
 
 - The proxy has a third kind of host, with a list of paths to keep short.
+- A website next to the front door shares its origin, so it has to be as trustworthy as the app.
 - Google and Microsoft accept a fixed list of return addresses, so every organization's sign-in on such
-  a server returns through the front door's host.
+  a server returns through the front door.
 - The audit log's "no deletes" trigger has one exception: the tables' owner, for the rows of the one
   organization it is deleting.
 
@@ -83,6 +87,7 @@ The forces:
 | Option | Pros | Cons | Why not chosen |
 |---|---|---|---|
 | Sign-up in a marketing site, calling the platform API | No new host in the app | The site holds the platform token and its own codes and OAuth | A second sign-up to secure and maintain |
+| A host of its own, such as `app.example.com` | No shared origin, no asset prefix | One more name for people to learn, and one fewer for organizations | One domain is easier to remember and to link to |
 | Sign-up as a page of one ordinary organization | No proxy change | People signing up become that organization's accounts | Mixes strangers into an organization |
 | Send people from `/login` straight to their organization | One step fewer | Tells anyone where a given address has an account | The sign-in addresses go to the inbox instead |
 | Delete at a date written down in advance | Simple | A payment in between could be missed | A paying customer's data could go |

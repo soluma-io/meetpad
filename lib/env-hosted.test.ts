@@ -13,7 +13,7 @@ const base = {
   PLATFORM_BASE_DOMAINS: "hosted=meetpad.app,soluma=meet.soluma.io",
   PLATFORM_DEFAULT_OFFER: "soluma",
 };
-const on = { ...base, SELF_SERVE_URL: "https://app.meetpad.app/", SELF_SERVE_OFFER: "hosted" };
+const on = { ...base, SELF_SERVE_URL: "https://meetpad.app/start/", SELF_SERVE_OFFER: "hosted" };
 const stripe = { BILLING_STRIPE_SECRET_KEY: "sk_test_abc", BILLING_STRIPE_WEBHOOK_SECRET: "whsec_abc" };
 
 describe("self-serve configuration", () => {
@@ -26,8 +26,8 @@ describe("self-serve configuration", () => {
   it("has the planned terms as defaults", () => {
     const env = parseEnv(on);
     expect(env.selfServe).toEqual({
-      url: "https://app.meetpad.app",
-      host: "app.meetpad.app",
+      url: "https://meetpad.app/start",
+      host: "meetpad.app",
       offer: "hosted",
       baseDomain: "meetpad.app",
       trialDays: 7,
@@ -68,7 +68,9 @@ describe("self-serve configuration", () => {
     ["a server with one organization", { ...on, MULTI_TENANT: "false" }, /SELF_SERVE_URL needs MULTI_TENANT=true/],
     ["no base domain", { ...on, PLATFORM_BASE_DOMAINS: "", PLATFORM_DEFAULT_OFFER: "", SELF_SERVE_OFFER: "" }, /SELF_SERVE_URL needs a base domain/],
     ["an offer that doesn't exist", { ...on, SELF_SERVE_OFFER: "gold" }, /SELF_SERVE_OFFER must be one of .*hosted, soluma/],
-    ["a path in the URL", { ...on, SELF_SERVE_URL: "https://meetpad.app/start" }, /SELF_SERVE_URL must be an origin/],
+    ["another path than /start", { ...on, SELF_SERVE_URL: "https://meetpad.app/signup" }, /SELF_SERVE_URL must end in \/start/],
+    ["a host alone", { ...on, SELF_SERVE_URL: "https://meetpad.app" }, /SELF_SERVE_URL must end in \/start/],
+    ["a query in the URL", { ...on, SELF_SERVE_URL: "https://meetpad.app/start?plan=organization" }, /SELF_SERVE_URL must end in \/start/],
     ["a live key", { ...on, ...stripe, BILLING_STRIPE_SECRET_KEY: "sk_live_abc" }, /BILLING_STRIPE_SECRET_KEY is a live key.*BILLING_STRIPE_LIVE=true/],
     ["a live restricted key", { ...on, ...stripe, BILLING_STRIPE_SECRET_KEY: "rk_live_abc" }, /BILLING_STRIPE_LIVE=true/],
     ["a key without its webhook secret", { ...on, BILLING_STRIPE_SECRET_KEY: "sk_test_abc" }, /BILLING_STRIPE_WEBHOOK_SECRET is required/],

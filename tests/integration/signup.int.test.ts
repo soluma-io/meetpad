@@ -19,7 +19,7 @@ import { appRoleUrl, createAppRole, removeOtherOrganizations } from "./tenant-he
  * server with MULTI_TENANT=true whose app connects as the app role under row-level security.
  */
 
-const FRONT = "https://app.meetpad.test";
+const FRONT = "https://meetpad.test/start";
 const BASE = "meetpad.test";
 const MAYA = "maya@acme.example";
 
@@ -105,7 +105,7 @@ const enterCode = (code: string) => run(() => actions.codeAction({}, form({ code
 const create = (slug = "acme", organization = "Acme", name = "Maya Chen") => run(() => actions.createAction({}, form({ name, organization, slug })));
 async function proven(email = MAYA, extra?: Record<string, string>) {
   await begin(email, extra);
-  expect(await enterCode(await lastCode())).toEqual({ to: "/signup/organization" });
+  expect(await enterCode(await lastCode())).toEqual({ to: "/start/organization" });
 }
 
 /** Opens a link on an organization's own host, as a browser following it. */
@@ -155,7 +155,7 @@ beforeEach(async () => {
     OIDC_ONLY: false,
     oidc: null,
     platform: { domains: {}, defaultOffer: null, defaultBaseDomain: BASE, senders: {} },
-    selfServe: { url: FRONT, host: "app.meetpad.test", offer: null, baseDomain: BASE, trialDays: 7, retentionDays: 30 },
+    selfServe: { url: FRONT, host: "meetpad.test", offer: null, baseDomain: BASE, trialDays: 7, retentionDays: 30 },
     billing: { currency: "USD", monthlyPrice: 1000, yearlyPrice: 800, minSeats: 3, stripe: null },
   };
   locale.current = "en";
@@ -171,12 +171,12 @@ beforeEach(async () => {
 describe("from the first form to a signed-in administrator", () => {
   it("proves the address with a code, makes the organization and opens it signed in", async () => {
     locale.current = "de";
-    expect(await begin(" Maya@Acme.example ", { plan: "organization", billing: "yearly", tz: "Europe/Berlin" })).toEqual({ to: "/signup" });
+    expect(await begin(" Maya@Acme.example ", { plan: "organization", billing: "yearly", tz: "Europe/Berlin" })).toEqual({ to: "/start" });
     const [sent] = await mail();
     expect(sent).toMatchObject({ to: MAYA, template: "signup-code", props: { locale: "de" } });
     const { to: _to, ...content } = sent;
     expect((await renderEmail(content)).subject).toBe(`${await lastCode()} ist Ihr Code für MeetPad`);
-    expect(await enterCode(await lastCode())).toEqual({ to: "/signup/organization" });
+    expect(await enterCode(await lastCode())).toEqual({ to: "/start/organization" });
 
     const { to } = await create();
     expect(to).toMatch(/^https:\/\/acme\.meetpad\.test\/api\/auth\/magic-link\/verify\?token=/);
@@ -213,7 +213,7 @@ describe("the code", () => {
     for (let i = 0; i < 5; i += 1) expect((await enterCode(other(code))).state?.fieldErrors?.code).toContain("isn’t right");
     expect((await enterCode(code)).state?.fieldErrors?.code).toContain("no longer works");
     expect((await run(() => actions.resendAction())).state?.notice).toContain("new code");
-    expect(await enterCode(await lastCode())).toEqual({ to: "/signup/organization" });
+    expect(await enterCode(await lastCode())).toEqual({ to: "/start/organization" });
   });
 
   it("counts tries sent at the same moment one by one", async () => {
@@ -241,7 +241,7 @@ describe("the code", () => {
     await begin();
     const code = await lastCode();
     newBrowser();
-    expect(await enterCode(code)).toEqual({ to: "/signup" });
+    expect(await enterCode(code)).toEqual({ to: "/start" });
     await begin("eve@evil.example");
     newBrowserCookieCheck();
     expect((await enterCode(code)).state?.fieldErrors?.code).toBeDefined();
@@ -251,12 +251,12 @@ describe("the code", () => {
   it("is limited by address, whoever asks, and by client, whatever the address", async () => {
     for (let i = 0; i < 5; i += 1) {
       newBrowser();
-      expect(await begin()).toEqual({ to: "/signup" });
+      expect(await begin()).toEqual({ to: "/start" });
     }
     newBrowser();
     expect((await begin()).state?.error).toContain("Too many");
     newBrowser();
-    for (let i = 0; i < 20; i += 1) expect(await begin(`p${i}@acme.example`)).toEqual({ to: "/signup" });
+    for (let i = 0; i < 20; i += 1) expect(await begin(`p${i}@acme.example`)).toEqual({ to: "/start" });
     expect((await begin("p20@acme.example")).state?.error).toContain("Too many");
     expect(await mail()).toHaveLength(25);
   });
@@ -274,9 +274,9 @@ function newBrowserCookieCheck() {
 
 describe("creating the organization", () => {
   it("needs a proven address", async () => {
-    expect(await create()).toEqual({ to: "/signup" });
+    expect(await create()).toEqual({ to: "/start" });
     await begin();
-    expect(await create()).toEqual({ to: "/signup" });
+    expect(await create()).toEqual({ to: "/start" });
     const [row] = await owner.db.select().from(signup);
     const input = { personName: "Maya", organizationName: "Acme", slug: "acme" };
     const selfServe = env.current.selfServe as never;
@@ -396,7 +396,7 @@ describe("Google and Microsoft", () => {
     expect(url.searchParams.get("redirect_uri")).toBe(`${FRONT}/api/auth/callback/google`);
     answer(GOOGLE);
     const state = url.searchParams.get("state") ?? "";
-    expect(await comeBack({ state, code: "c" })).toBe(`${FRONT}/signup/organization`);
+    expect(await comeBack({ state, code: "c" })).toBe(`${FRONT}/organization`);
     expect(await mail()).toEqual([]);
     expect(await create("acme", "Acme", "Maya")).toMatchObject({ to: expect.stringContaining("https://acme.meetpad.test/") });
     expect(await owner.db.select().from(account)).toMatchObject([{ organizationId: "acme", providerId: "google", accountId: "g-1" }]);
@@ -429,9 +429,9 @@ describe("Google and Microsoft", () => {
     const url = await toProvider("microsoft");
     expect(url.searchParams.get("redirect_uri")).toBe(`${FRONT}/api/auth/callback/microsoft`);
     answer({ oid: "m-1", email: MAYA, name: "Maya Chen" });
-    expect(await comeBack({ state: url.searchParams.get("state") ?? "", code: "c" }, "microsoft")).toBe(`${FRONT}/signup`);
-    expect(await create()).toEqual({ to: "/signup" });
-    expect(await enterCode(await lastCode())).toEqual({ to: "/signup/organization" });
+    expect(await comeBack({ state: url.searchParams.get("state") ?? "", code: "c" }, "microsoft")).toBe(FRONT);
+    expect(await create()).toEqual({ to: "/start" });
+    expect(await enterCode(await lastCode())).toEqual({ to: "/start/organization" });
   });
 
   it("comes back with a message when consent is denied, the provider fails, or names no address", async () => {
@@ -471,7 +471,7 @@ describe("Google and Microsoft", () => {
     newBrowser();
     expect(await comeBack({ state, code: "c" })).toBe(`${FRONT}/login?error=provider`);
     browser.jar = jar;
-    expect(await comeBack({ state, code: "c" })).toBe(`${FRONT}/signup/organization`);
+    expect(await comeBack({ state, code: "c" })).toBe(`${FRONT}/organization`);
     expect(await comeBack({ state, code: "c" })).toBe(`${FRONT}/login?error=provider`);
     expect(await owner.db.$count(signup)).toBe(1);
   });
@@ -491,7 +491,7 @@ describe("finding the way to sign in", () => {
     expect(known.state?.notice?.replace(MAYA, "X")).toBe(unknown.state?.notice?.replace("nobody@else.example", "X"));
     expect(await mail()).toMatchObject([
       { to: MAYA, template: "sign-in-places", props: { organizations: [{ name: "Acme", url: "https://acme.meetpad.test/login" }] } },
-      { to: "nobody@else.example", template: "sign-in-places", props: { organizations: [], signupUrl: `${FRONT}/signup` } },
+      { to: "nobody@else.example", template: "sign-in-places", props: { organizations: [], signupUrl: FRONT } },
     ]);
   });
 

@@ -49,7 +49,7 @@ const HOUR = 60 * 60_000;
 const SIGNED_UP = Date.UTC(2030, 2, 10, 12);
 const TRIAL_END = SIGNED_UP + 7 * DAY_MS;
 const DELETE_AT = TRIAL_END + 30 * DAY_MS;
-const SELF_SERVE = { url: "https://app.meetpad.test", host: "app.meetpad.test", offer: null, baseDomain: "meetpad.test", trialDays: 7, retentionDays: 30 };
+const SELF_SERVE = { url: "https://meetpad.test/start", host: "meetpad.test", offer: null, baseDomain: "meetpad.test", trialDays: 7, retentionDays: 30 };
 const ENV = {
   APP_URL: "https://meet.example.com",
   AUTH_SECRET: "test-secret-test-secret-test-secret-00",

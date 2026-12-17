@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppTile, BrandLogo } from "@/components/brand/logo";
@@ -6,6 +7,7 @@ import { getDb } from "@/db/client";
 import { getInstanceSettings } from "@/features/instance/server/service";
 import { AUTH_NAMESPACES } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/provider";
+import { frontDoorOf } from "@/lib/tenant/front-door";
 
 /**
  * Public frame for sign-in and sign-up: muted ground, one 400 px card, centred across and from the top
@@ -15,6 +17,8 @@ import { I18nProvider } from "@/lib/i18n/provider";
  */
 export default async function AuthLayout({ children }: { children: ReactNode }) {
   const { loginMessage, appName, assets } = await getInstanceSettings(getDb());
+  // At the front door `/` is another site's: a plain link, which Next.js doesn't load ahead or inside the app.
+  const Home = frontDoorOf(await headers()) ? "a" : Link;
   return (
     <div className="flex min-h-svh flex-1 flex-col bg-muted">
       <main className="flex flex-1 flex-col items-center gap-4 pt-6 medium:px-4 medium:py-12">
@@ -22,10 +26,10 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
         {assets.logo ? (
           <BrandLogo href="/" />
         ) : (
-          <Link href="/" className="flex items-center gap-2 text-sm font-semibold">
+          <Home href="/" className="flex items-center gap-2 text-sm font-semibold">
             <AppTile />
             {appName}
-          </Link>
+          </Home>
         )}
         {/* Admin-set notice (ADM-009), plain text: React escapes it. */}
         {loginMessage && (

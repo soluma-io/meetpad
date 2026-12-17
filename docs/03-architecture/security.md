@@ -222,13 +222,15 @@ Details: [api-and-webhooks.md](./api-and-webhooks.md#ssrf-protection).
 
 On a hosted server with `SELF_SERVE_URL` ([ADR-0024](../adr/0024-self-serve-sign-up-and-billing.md)):
 
-- The sign-up host belongs to no organization. The proxy serves its few pages and answers 404 for
-  the rest, and those pages don't exist on any other host.
+- The sign-up host belongs to no organization. The proxy serves a few pages under `/start` and answers
+  404 for the rest, and those pages don't exist on any other host.
+- A website on the same host shares its origin: a script there could use the sign-up pages as the
+  visitor. Nothing of an organization is on that host, and no session.
 - A sign-up is a row only the database owner's role can read. The browser holds a random token for it in
   a host-only, HTTP-only cookie; the table keeps the token's hash.
 - A code is valid for ten minutes and five tries. Nobody learns which organization addresses are
   taken before their own address is proven.
-- `/login` says "check your email" to everyone and sends the sign-in addresses to the inbox.
+- `/start/login` says "check your email" to everyone and sends the sign-in addresses to the inbox.
 - The way from sign-up to the new organization is a single-use sign-in link. It is never emailed.
 
 ## Headers and CSP
