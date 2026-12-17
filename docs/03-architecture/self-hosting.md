@@ -135,6 +135,14 @@ with a readable error listing missing/invalid values.
 | `PLATFORM_SENDERS` | no | unset | An offer's sender for mail through the shared SMTP server, `hosted=MeetPad <hello@meetpad.app>`; a bare name (`hosted=MeetPad`) keeps `SMTP_FROM`'s address. Offers not listed send as `SMTP_FROM` ([email per organization](#email-per-organization)) |
 | `DOMAIN_DNS_SERVERS` | no | the system's resolver | With `MULTI_TENANT`: the DNS servers that look up custom domains' TXT records ([custom domains](#custom-domains-and-on-demand-tls)), comma-separated IP addresses with an optional port, e.g. `1.1.1.1,9.9.9.9:53` |
 | `PLATFORM_EVENTS_URL`, `PLATFORM_EVENTS_SECRET` | no | unset | With `MULTI_TENANT`: where MeetPad POSTs organization events (created, suspended, seats changed), signed with the secret (32+ characters) like webhooks |
+| `SELF_SERVE_URL` | no | unset | With `MULTI_TENANT`: where people sign up their own organization, e.g. `https://example.com/start`; it always ends in `/start` ([self-serve sign-up](#self-serve-sign-up)). Unset, there is no such sign-up, no trial and no billing |
+| `SELF_SERVE_OFFER` | no | `PLATFORM_DEFAULT_OFFER` | The [offer](#offers-a-base-domain-and-sender-each) of organizations that sign up themselves |
+| `SELF_SERVE_TRIAL_DAYS` / `SELF_SERVE_RETENTION_DAYS` | no | `7` / `30` | Days a trial lasts, and days an unpaid organization's data is kept after it ends (`0` keeps it for good) |
+| `SELF_SERVE_PAUSED_TEXT` | no | a translated sentence | What visitors read on a paused booking page (up to 300 characters, shown as it is in every language) |
+| `SELF_SERVE_DEMO_URL`, `SELF_SERVE_TERMS_URL`, `SELF_SERVE_PRIVACY_URL` | no | unset | Where `?plan=dedicated` sends people, and the links under the sign-up form |
+| `BILLING_STRIPE_SECRET_KEY`, `BILLING_STRIPE_WEBHOOK_SECRET` | no | unset | The Stripe account organizations pay you through. Not `STRIPE_SECRET_KEY`, which takes booking payments. Unset, billing is off and no trial has consequences |
+| `BILLING_STRIPE_LIVE` | no | `false` | Accept a live key. Without it a live key stops the server at startup |
+| `BILLING_CURRENCY`, `BILLING_MONTHLY_PRICE`, `BILLING_YEARLY_PRICE`, `BILLING_MIN_SEATS` | no | `USD`, `10`, `8`, `3` | Price per seat per month, paid monthly or yearly, and the fewest seats a subscription has. New prices apply to new subscriptions |
 | `POSTGRES_USER`, `POSTGRES_DB` | `docker-compose.yml` only | `meetpad` (in `.env.example`) | Name of the bundled Postgres's user and database. Left out, they are `opencalendar`: an install made before 0.21 keeps its names ([database names](#database-and-volume-names)) |
 | `APP_URL` | yes | `https://cal.example.com` | Public base URL (links, OAuth callbacks, ICS, CSP); runtime, no rebuild. With `MULTI_TENANT`, links in pages, emails, calendar files and API answers use each organization's primary host instead; OAuth callbacks, SAML and the SMS inbound webhook stay on `APP_URL` |
 | `ICAL_UID_DOMAIN` | no | host of `APP_URL` | Domain part of the calendar event UIDs MeetPad writes (`…@cal.example.com`) and recognises its own events by. One per server, whatever the organizations' hosts; set it before you change `APP_URL`'s host, to the old host, so existing events keep matching |
@@ -566,6 +574,18 @@ every request keeps belonging to the `default` organization whatever its host.
   run as `default`, which is where every row of a 0.28 database is.
 - To serve several organizations, follow [database roles](#database-roles).
 
+### Upgrading to 0.39: self-serve sign-up
+
+People see no change unless you set `SELF_SERVE_URL`.
+
+- Pages load their scripts and styles from `/start/_next/static` instead of `/_next/static`. Only a
+  reverse proxy with a rule of its own for that path needs a change; both paths work.
+- The migrations add three empty tables (`hosted_account`, `funnel_event`, `signup`) and change the
+  trigger that protects the audit log: the tables' owner can now delete an organization's entries, but
+  only those of the one organization it is deleting.
+- Rolling back to 0.38 works with the same database: 0.38 ignores the tables. It doesn't pause booking
+  pages or delete anything.
+
 ### Upgrading to 0.34: offers, a base domain each
 
 Nothing changes for a server with one organization, or one that keeps `PLATFORM_BASE_DOMAIN`, and
@@ -888,6 +908,87 @@ PLATFORM_SENDERS=hosted=MeetPad          # "Acme via MeetPad" <SMTP_FROM's addre
   ([custom domains](#custom-domains-and-on-demand-tls)); the ask endpoint answers for each
   organization's hosts, whatever the base domain.
 - `node cli.js list-organizations [<id>]` shows organizations with their offer, base domain and hosts.
+
+### Self-serve sign-up
+
+People can sign up their own organization, try it and pay for it, without you doing anything. This is
+for someone who sells hosted MeetPad; a server for one organization doesn't need it.
+
+```sh
+SELF_SERVE_URL=https://example.com/start   # always /start, on a host no organization uses
+SELF_SERVE_TRIAL_DAYS=7
+SELF_SERVE_RETENTION_DAYS=30
+```
+
+- It needs `MULTI_TENANT=true` and a base domain (`PLATFORM_BASE_DOMAINS` or `PLATFORM_BASE_DOMAIN`).
+- The host can be your website's. Send `/start` and everything below it to MeetPad, with the query and
+  the `Host` header unchanged, and the rest to your website, which then can't use `/start` itself. With
+  Caddy:
+
+  ```
+  example.com {
+      @meetpad path /start /start/*
+      handle @meetpad {
+          reverse_proxy 127.0.0.1:3000
+      }
+      handle {
+          reverse_proxy 127.0.0.1:4000   # your website
+      }
+  }
+  ```
+
+- If a CDN such as Cloudflare stands in front of that host, have the reverse proxy take the visitor's
+  address from it (Caddy's `trusted_proxies`). Otherwise all visitors share one rate limit.
+- `/start` takes `?plan=organization&billing=monthly` or `billing=yearly`, so a pricing page can pass
+  on what someone picked. `/start/login` helps people find their organization's sign-in page.
+- Google and Microsoft show up there when they are set up for the server. Add
+  `{SELF_SERVE_URL}/api/auth/callback/google` (or `microsoft`) to the provider's list of redirect
+  addresses, next to the existing ones. Signing up and signing in to every organization on the server
+  return through it.
+
+Anyone can sign up, so an organization that doesn't pay can invite 50 people a day. If the server sends
+text messages, set `SMS_SERVER_DAILY_LIMIT` too: trials send on your account.
+
+Only organizations that signed up this way have a trial. Those you make with the platform API or the
+command line are never paused, billed or deleted by MeetPad.
+
+#### Billing
+
+```sh
+BILLING_STRIPE_SECRET_KEY=sk_test_...
+BILLING_STRIPE_WEBHOOK_SECRET=whsec_...
+BILLING_MONTHLY_PRICE=10
+BILLING_YEARLY_PRICE=8
+BILLING_MIN_SEATS=3
+```
+
+1. In Stripe, add a webhook endpoint at `{APP_URL}/api/billing/stripe/webhook` for
+   `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `customer.subscription.paused` and `customer.subscription.resumed`.
+2. Save the customer portal's settings once in Stripe (**Settings > Billing > Customer portal**), or
+   Stripe refuses to open it. Leave changing quantities off: MeetPad sets the seats.
+3. Set the two keys. Products and prices need no setup: the prices come from the variables above.
+
+A subscription's seats are the accounts that aren't disabled, at least `BILLING_MIN_SEATS`.
+
+- Suspending or cancelling an organization with the platform API doesn't end its subscription: cancel
+  that in Stripe.
+- Going from test keys to live ones, Stripe doesn't know the test customers: an organization that tried
+  billing in test mode still counts as paying and can't open its billing page. Before you switch, set
+  `customer_id`, `checkout_session_id` and every `subscription_` column in `hosted_account` to null.
+
+#### What happens when a trial ends
+
+With billing on, an organization without a subscription stops taking bookings when its trial ends. Its
+pages show `SELF_SERVE_PAUSED_TEXT`, existing bookings stay, and its administrators can still sign in
+and add billing. `SELF_SERVE_RETENTION_DAYS` after the email about it, the data is deleted: always at
+least two days after a second email, and only when Stripe confirms that no subscription is live and no
+checkout is open. Emails go out on day one, two days before the trial ends, when it ends, and before
+the deletion. If you switch billing on later, organizations whose trial is over are paused then, and
+their data is kept the whole time from that day.
+
+Each organization's first steps (signed up, connected a calendar, got a booking, added billing) are in
+the table `funnel_event` and in the log as `funnel.step`, without anything about a person.
 
 ### Custom domains and on-demand TLS
 

@@ -42,6 +42,9 @@ export const NAMESPACES = [
   "audit",
   "payments",
   "domains",
+  "signup",
+  "welcome",
+  "billing",
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
@@ -76,8 +79,11 @@ export const NAMESPACE_FILES: Record<Namespace, string> = {
   audit: "audit",
   payments: "payments",
   domains: "domains",
+  signup: "signup",
+  welcome: "welcome",
+  billing: "billing",
 };
 
-export const AUTH_NAMESPACES: readonly Namespace[] = ["common", "ui", "auth", "twoFactor"];
+export const AUTH_NAMESPACES: readonly Namespace[] = ["common", "ui", "auth", "twoFactor", "signup"];
 export const SITE_NAMESPACES: readonly Namespace[] = ["common", "ui", "booking", "manage", "decision"];
-export const DASHBOARD_NAMESPACES: readonly Namespace[] = NAMESPACES.filter((ns) => ns !== "auth" && ns !== "email");
+export const DASHBOARD_NAMESPACES: readonly Namespace[] = NAMESPACES.filter((ns) => ns !== "auth" && ns !== "email" && ns !== "signup" && ns !== "welcome");

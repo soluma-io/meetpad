@@ -182,6 +182,19 @@ describe("on a server with several organizations", () => {
     expect(await credentials()).toEqual([{ organizationId: B, userId: `${B}_maya`, label: "maya@zoom.example" }]);
   });
 
+  it("comes back to the welcome steps when started from there, and to no address a client names", async () => {
+    const from = async (value: string) => {
+      signedIn.userId = `${B}_maya`;
+      const res = await runAsTenant(B, () => connect(request("b.meet.test", `/api/integrations/zoom/connect?from=${encodeURIComponent(value)}`), params as never));
+      const state = new URL(res.headers.get("location")!).searchParams.get("state")!;
+      const denied = await callback(request("b.meet.test", `/api/integrations/zoom/callback?${new URLSearchParams({ error: "access_denied", state })}`), params);
+      const done = await callback(request("b.meet.test", callbackPath(state), res.headers.get("set-cookie")!.split(";")[0]), params);
+      return [denied, done].map((r) => r.headers.get("location"));
+    };
+    expect(await from("welcome")).toEqual(["https://b.meet.test/settings/welcome?step=calendar&error=denied", "https://b.meet.test/settings/welcome?step=calendar&connected=zoom"]);
+    expect(await from("https://evil.example")).toEqual(["https://b.meet.test/calendars?error=denied", "https://b.meet.test/calendars?connected=zoom"]);
+  });
+
   it("refuses a state whose organization was changed, and never sends the browser to that organization", async () => {
     const { state, cookie } = await start(B, "b.meet.test");
     const forged = `${A}.${body(state)}`;

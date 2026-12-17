@@ -58,6 +58,8 @@ export type AuthDeps = {
    * organization's primary origin; requests from these are accepted as well.
    */
   trustedOrigins?: string[];
+  /** Where Google and Microsoft send people back, when not to this organization's own host (ADR-0024). */
+  socialCallbackOrigin?: string;
 };
 
 const SIGN_IN_EMAIL = "/sign-in/email";
@@ -200,7 +202,7 @@ export function samlFailureRedirect(location: string | null | undefined, appUrl:
 const acceptLanguageOf = (context: { headers?: Headers; request?: Request } | null | undefined): string | null =>
   context?.request?.headers.get("accept-language") ?? context?.headers?.get("accept-language") ?? null;
 
-export function createAuth({ db, env, sendEmail, onOidcSignIn, onUserChanged, trustedOrigins }: AuthDeps) {
+export function createAuth({ db, env, sendEmail, onOidcSignIn, onUserChanged, trustedOrigins, socialCallbackOrigin }: AuthDeps) {
   const userChanged = (userId: string) => {
     try {
       onUserChanged?.(userId);
@@ -208,9 +210,10 @@ export function createAuth({ db, env, sendEmail, onOidcSignIn, onUserChanged, tr
       logger.error("auth.user_changed_hook_failed", errorSummary(error));
     }
   };
+  const callback = (provider: "google" | "microsoft") => socialCallbackOrigin && { redirectURI: `${socialCallbackOrigin}/api/auth/callback/${provider}` };
   const socialProviders = {
-    ...(env.oauth.google && { google: { ...env.oauth.google, prompt: "select_account" as const } }),
-    ...(env.oauth.microsoft && { microsoft: env.oauth.microsoft }),
+    ...(env.oauth.google && { google: { ...env.oauth.google, prompt: "select_account" as const, ...callback("google") } }),
+    ...(env.oauth.microsoft && { microsoft: { ...env.oauth.microsoft, ...callback("microsoft") } }),
   };
 
   /**

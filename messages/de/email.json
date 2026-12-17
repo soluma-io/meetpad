@@ -154,5 +154,58 @@
     "cta": "Einstellungen > Sicherheit öffnen",
     "note": "Dort ist jede Anmeldung eines Administrators als Sie aufgeführt. Wenn Sie das nicht mehr möchten, stellen Sie „Administratoren dürfen sich zur Hilfe als Sie anmelden“ auf Aus; damit endet auch eine noch laufende Sitzung.",
     "footer": "Gesendet von {appName}, jedes Mal wenn sich ein Administrator als Sie anmeldet."
+  },
+  "hosted": {
+    "footer": "Gesendet von {appName} an die Administratoren von {organization}.",
+    "welcome": {
+      "subject": "{organization} ist auf {appName} bereit",
+      "heading": "{organization} ist bereit",
+      "intro": "Ihre kostenlose Testphase läuft bis {date}, ohne Kreditkarte. Öffnen Sie {appName}, um Ihren Kalender zu verbinden und Ihre erste Buchungsseite zu teilen.",
+      "cta": "{appName} öffnen",
+      "note": "Ihre Adresse ist {host}. Melden Sie sich dort mit dieser E-Mail-Adresse an."
+    },
+    "calendar": {
+      "subject": "Verbinden Sie Ihren Kalender mit {appName}",
+      "heading": "Kalender verbinden",
+      "intro": "Solange kein Kalender verbunden ist, sieht {appName} nicht, wann Sie beschäftigt sind, und es können Zeiten gebucht werden, die Sie nicht haben. Mit der Verbindung steht außerdem jede Buchung in Ihrem Kalender.",
+      "cta": "Kalender verbinden",
+      "note": "Sie brauchen keinen Kalender? Dann müssen Sie nichts tun."
+    },
+    "ending": {
+      "subject": "Ihre Testphase von {appName} endet am {date}",
+      "heading": "Ihre Testphase endet am {date}",
+      "intro": "Um danach weiter Buchungen anzunehmen, richten Sie die Abrechnung für {organization} ein. Andernfalls pausieren Ihre Buchungsseiten mit dem Ende der Testphase. Bestehende Buchungen bleiben erhalten.",
+      "cta": "Abrechnung einrichten",
+      "note": "Wenn Sie nicht weitermachen möchten, müssen Sie nichts tun."
+    },
+    "ended": {
+      "subject": "Die Buchungsseiten von {organization} sind pausiert",
+      "heading": "Ihre Buchungsseiten sind pausiert",
+      "intro": "{organization} hat keinen aktiven Tarif, daher können keine neuen Zeiten gebucht werden. Bestehende Buchungen bleiben erhalten. Sobald Sie die Abrechnung einrichten, sind die Seiten wieder offen. Andernfalls werden {organization} und alle Daten am {date} gelöscht.",
+      "introKept": "{organization} hat keinen aktiven Tarif, daher können keine neuen Zeiten gebucht werden. Bestehende Buchungen bleiben erhalten. Sobald Sie die Abrechnung einrichten, sind die Seiten wieder offen.",
+      "cta": "Abrechnung einrichten",
+      "note": "Ihre Einstellungen und Buchungsseiten bleiben unverändert."
+    },
+    "deletion": {
+      "subject": "{organization} wird am {date} gelöscht",
+      "heading": "{organization} wird am {date} gelöscht",
+      "intro": "{organization} hat seit der Pausierung der Buchungsseiten keinen aktiven Tarif. Am {date} wird alles endgültig gelöscht: Konten, Buchungsseiten und Buchungen. Um das zu verhindern, richten Sie vorher die Abrechnung ein.",
+      "cta": "Abrechnung einrichten",
+      "note": "Das lässt sich nicht rückgängig machen. Wenn Sie {organization} nicht mehr brauchen, müssen Sie nichts tun."
+    }
+  },
+  "signupCode": {
+    "subject": "{code} ist Ihr Code für {appName}",
+    "preview": "Ihr Code für den Start mit {appName}",
+    "heading": "Ihr Code",
+    "intro": "Geben Sie diesen Code auf {host} ein, um Ihre Registrierung fortzusetzen.",
+    "note": "Er gilt 10 Minuten. Wenn Sie ihn nicht angefordert haben, ignorieren Sie diese E-Mail: Ohne den Code passiert nichts."
+  },
+  "signInPlaces": {
+    "subject": "Ihre Anmeldeseite für {appName}",
+    "heading": "Hier melden Sie sich an",
+    "intro": "{count, plural, one {Diese E-Mail-Adresse gehört zu dieser Organisation. Öffnen Sie ihre Adresse, um sich anzumelden.} other {Diese E-Mail-Adresse gehört zu diesen Organisationen. Öffnen Sie eine Adresse, um sich anzumelden.}}",
+    "none": "Wir haben zu dieser E-Mail-Adresse keine Organisation bei {appName} gefunden. Vielleicht wurden Sie mit einer anderen Adresse eingeladen: Fragen Sie eine Administratorin oder einen Administrator Ihrer Organisation. Sie können auch eine eigene Organisation anlegen.",
+    "start": "Kostenlos testen"
   }
 }

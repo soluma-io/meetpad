@@ -75,6 +75,27 @@ export const emailContent = z.discriminatedUnion("template", [
       url,
     }),
   }),
+  /**
+   * Self-serve (ADR-0024): where an organization's trial or plan stands, to its administrators.
+   * `date`: the day the trial ends, or the data is deleted (absent on `ended` when it is kept).
+   */
+  z.object({
+    template: z.literal("hosted-lifecycle"),
+    props: z.object({
+      stage: z.enum(["welcome", "calendar", "ending", "ended", "deletion"]),
+      organizationName: name,
+      url,
+      date: z.number().int().optional(),
+      timeZone: z.string().max(64),
+    }),
+  }),
+  /** ADR-0024: proves the address of someone signing an organization up. */
+  z.object({ template: z.literal("signup-code"), props: z.object({ code: z.string().regex(/^\d{6}$/), url, locale: z.string().max(35) }) }),
+  /** ADR-0024: where an address can sign in (none: how to start). Asked for on the sign-up host's sign-in page. */
+  z.object({
+    template: z.literal("sign-in-places"),
+    props: z.object({ organizations: z.array(z.object({ name, url })).max(20), signupUrl: url, locale: z.string().max(35) }),
+  }),
   z.object({
     template: z.literal("booking-scheduled"),
     props: bookingView.extend({
@@ -300,6 +321,17 @@ export const QUEUES = {
     // ~1s, 2s, 4s … capped at 10 min. Finished jobs are deleted after an hour.
     options: { notify: true, retryLimit: 8, retryDelay: 1, retryBackoff: true, retryDelayMax: 600, deleteAfterSeconds: 3600 },
   },
+  /**
+   * The sign-up host's own mail (ADR-0024): codes and the list of a person's organizations. It
+   * belongs to no organization, so it has its own queue and is sent as MeetPad itself.
+   */
+  signupEmail: {
+    name: "signup.email",
+    deadLetter: "signup.email.dead",
+    schema: emailJobPayload,
+    // A code lives 10 minutes: retries stop soon after.
+    options: { notify: true, retryLimit: 6, retryDelay: 1, retryBackoff: true, retryDelayMax: 300, deleteAfterSeconds: 3600 },
+  },
   bookingProcess: {
     name: "booking.process",
     deadLetter: "booking.process.dead",
@@ -385,12 +417,26 @@ export const QUEUES = {
     schema: z.object({}).passthrough(),
     options: { retryLimit: 2, retryDelay: 60, deleteAfterSeconds: 3600 },
   },
+  /** Cron: the seats MeetPad bills follow the accounts in use (ADR-0024). */
+  billingSeats: {
+    name: "billing.seats",
+    deadLetter: "billing.seats.dead",
+    schema: z.object({}).passthrough(),
+    options: { retryLimit: 2, retryDelay: 60, deleteAfterSeconds: 3600 },
+  },
   /** Cron: looks each custom domain's TXT record up again (ADR-0023, Stage 7). */
   domainRecheck: {
     name: "domains.recheck",
     deadLetter: "domains.recheck.dead",
     schema: z.object({}).passthrough(),
     options: { retryLimit: 2, retryDelay: 300, deleteAfterSeconds: 3600 },
+  },
+  /** Cron: self-serve organizations' emails, funnel steps and deletion (ADR-0024). */
+  hostedLifecycle: {
+    name: "hosted.lifecycle",
+    deadLetter: "hosted.lifecycle.dead",
+    schema: z.object({}).passthrough(),
+    options: { retryLimit: 2, retryDelay: 60, deleteAfterSeconds: 3600 },
   },
   maintenance: {
     name: "maintenance.prune-auth",
@@ -404,7 +450,9 @@ export const QUEUES = {
 export const SCHEDULES = [
   { queue: QUEUES.maintenance.name, cron: "*/15 * * * *" },
   { queue: QUEUES.platformUsage.name, cron: "*/15 * * * *" },
+  { queue: QUEUES.billingSeats.name, cron: "7,22,37,52 * * * *" },
   { queue: QUEUES.domainRecheck.name, cron: "23 * * * *" },
+  { queue: QUEUES.hostedLifecycle.name, cron: "41 * * * *" },
 ] as const;
 
 export type QueueKey = keyof typeof QUEUES;

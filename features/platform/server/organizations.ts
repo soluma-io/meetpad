@@ -1,11 +1,13 @@
 import { and, asc, count, eq, gte, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import type { Database, Tx } from "@/db/client";
-import { booking, instanceInvitation, organization, organizationDomain, organizationSettings } from "@/db/schema";
+import { account, booking, hostedAccount, instanceInvitation, organization, organizationDomain, organizationSettings } from "@/db/schema";
 import { ORGANIZATION_ID_PATTERN } from "@/db/schema/organization";
 import { runAsTenant } from "@/db/tenant";
+import { insertMember } from "@/features/admin-users/server/add-member";
 import { instanceInvitationEmail, INSTANCE_INVITATION_TTL_MS } from "@/features/admin-users/server/invitations";
 import { recordAudit } from "@/features/audit/server/record";
 import { newVerificationToken, withdrawCustomDomains } from "@/features/domains/server/service";
+import { recordFunnel } from "@/features/hosted/server/funnel";
 import { resolveOidcOnly } from "@/features/instance/defaults";
 import { loadOidcProvider } from "@/features/sso/server/oidc-provider";
 import type { Cipher } from "@/lib/crypto/encryption";
@@ -14,6 +16,7 @@ import type { Env } from "@/lib/env";
 import { newId } from "@/lib/ids";
 import { sealEmail, type QueueKey, type QueuePayload } from "@/lib/jobs/queues";
 import { normalizeHost, originForHost } from "@/lib/tenant/domains";
+import { selfServe } from "@/lib/tenant/front-door";
 import { baseDomainFor, chooseOffer, type PlatformOffers } from "@/lib/tenant/offers";
 
 /**
@@ -52,11 +55,13 @@ export type OrganizationView = {
 export type TxEnqueue = <K extends QueueKey>(tx: Tx, key: K, payload: QueuePayload<K>, options?: { id?: string }) => Promise<void>;
 
 export type PlatformDeps = {
-  env: Pick<Env, "APP_URL" | "OIDC_ONLY" | "oidc" | "platform" | "PLATFORM_EVENTS_URL">;
+  env: Pick<Env, "APP_URL" | "OIDC_ONLY" | "oidc" | "platform" | "PLATFORM_EVENTS_URL"> & Partial<Pick<Env, "DEFAULT_LOCALE" | "selfServe">>;
   /** Seals the first admin's invitation email, bound to the new organization. */
   cipher: (organizationId: string) => Cipher;
   enqueue: TxEnqueue;
   now?: () => number;
+  /** Runs inside the transaction once everything is there: what must be true together with the organization. */
+  within?: (tx: Tx) => Promise<void>;
 };
 
 export class PlatformError extends Error {
@@ -131,6 +136,14 @@ export type ProvisionInput = Limits & {
   offer?: string | null;
   /** Its primary host; default `{slug}.{the base domain of its offer}`. */
   host?: string;
+  /**
+   * A self-serve sign-up (ADR-0024): `firstAdminEmail` is proven already, so its account is made here
+   * and nobody is invited. `provider`: the Google or Microsoft account it was proven with, which
+   * signs them in from then on.
+   */
+  owner?: { name: string; locale?: string; timeZone?: string; provider?: { id: "google" | "microsoft"; accountId: string } };
+  /** The trial a self-serve organization starts with. */
+  trial?: { endsAt: Date; plan: string; interval: "monthly" | "yearly" };
 };
 
 /** Sets the transaction's organization, so column defaults (and the audit log) belong to it. */
@@ -147,7 +160,8 @@ function validSlug(input: string): string {
  * Creates an organization for the control plane (D4): its row, its primary host, its settings with
  * sign-ups by invitation only, and an invitation for its first administrator, emailed to them. All
  * in one transaction, with the email and the `organization.created` event queued inside it.
- * Public sign-up never creates an organization: only this does (and `cli create-organization`).
+ * With `owner` it is a self-serve sign-up (ADR-0024) instead: the administrator's account in place of
+ * the invitation, the trial, and the welcome email. Nothing else creates an organization.
  */
 export async function provisionOrganization(db: Database, input: ProvisionInput, deps: PlatformDeps): Promise<OrganizationView> {
   const slug = validSlug(input.slug);
@@ -161,6 +175,8 @@ export async function provisionOrganization(db: Database, input: ProvisionInput,
   if (!wanted) throw new PlatformError("invalid", "host: required when the server has no base domain (PLATFORM_BASE_DOMAINS or PLATFORM_BASE_DOMAIN)");
   const host = normalizeHost(wanted);
   if (!host || host !== wanted.trim().toLowerCase()) throw new PlatformError("invalid", "host: a host name without scheme, port or path");
+  // The host where people sign up is the server's own: an organization there would never be reached.
+  if (host === deps.env.selfServe?.host) throw new PlatformError("conflict", `The host ${host} is the server's own`);
   const now = (deps.now ?? Date.now)();
   const id = slug;
 
@@ -185,28 +201,75 @@ export async function provisionOrganization(db: Database, input: ProvisionInput,
       });
       await tx.insert(organizationDomain).values({ host, organizationId: id, kind: "subdomain", isPrimary: true });
       await tx.insert(organizationSettings).values({ organizationId: id, signupMode: "invite_only" });
-      const [invitation] = await tx
-        .insert(instanceInvitation)
-        .values({ id: newId(), organizationId: id, email, role: "admin", invitedBy: null, createdAt: new Date(now), expiresAt: new Date(now + INSTANCE_INVITATION_TTL_MS) })
-        .returning({ id: instanceInvitation.id });
-      await recordAudit(tx, {
-        action: "user.invited",
-        actor: null,
-        target: { type: "email", id: email, label: email },
-        data: { invitationId: invitation.id, role: "admin", via: "platform" },
-      });
       const appUrl = originForHost(host, deps.env.APP_URL);
-      // The sign-in the new organization offers, not the server's: OIDC_* is `default`'s provider
-      // alone, so the invitation names an identity provider only if the organization has its own.
-      const oidc = await loadOidcProvider(tx, deps.env, id);
-      const signIn = { oidc, OIDC_ONLY: resolveOidcOnly({ oidcOnly: null }, { OIDC_ONLY: deps.env.OIDC_ONLY, oidc }) };
-      await deps.enqueue(tx, "emailSend", sealEmail(deps.cipher(id), instanceInvitationEmail({ ...signIn, appUrl }, { inviterName: name, role: "admin" }, email)));
+      if (input.owner) {
+        await openTrial(tx, id, { ...input, name, email, owner: input.owner, appUrl }, deps, now);
+      } else {
+        await inviteFirstAdmin(tx, id, { name, email, appUrl }, deps, now);
+      }
       await queueEvent(tx, deps, "organization.created", now, { slug, name, plan: input.plan ?? null, offer, primaryHost: host });
+      await deps.within?.(tx);
     }),
   );
   const view = await getOrganization(db, id, deps.env.platform);
   if (!view) throw new Error(`Organization ${id} vanished after it was created`);
   return view;
+}
+
+async function inviteFirstAdmin(tx: Tx, id: string, { name, email, appUrl }: { name: string; email: string; appUrl: string }, deps: PlatformDeps, now: number): Promise<void> {
+  const [invitation] = await tx
+    .insert(instanceInvitation)
+    .values({ id: newId(), organizationId: id, email, role: "admin", invitedBy: null, createdAt: new Date(now), expiresAt: new Date(now + INSTANCE_INVITATION_TTL_MS) })
+    .returning({ id: instanceInvitation.id });
+  await recordAudit(tx, {
+    action: "user.invited",
+    actor: null,
+    target: { type: "email", id: email, label: email },
+    data: { invitationId: invitation.id, role: "admin", via: "platform" },
+  });
+  // The sign-in the new organization offers, not the server's: OIDC_* is `default`'s provider
+  // alone, so the invitation names an identity provider only if the organization has its own.
+  const oidc = await loadOidcProvider(tx, deps.env, id);
+  const signIn = { oidc, OIDC_ONLY: resolveOidcOnly({ oidcOnly: null }, { OIDC_ONLY: deps.env.OIDC_ONLY, oidc }) };
+  await deps.enqueue(tx, "emailSend", sealEmail(deps.cipher(id), instanceInvitationEmail({ ...signIn, appUrl }, { inviterName: name, role: "admin" }, email)));
+}
+
+/**
+ * A self-serve organization (ADR-0024): its first administrator's account, already proven, the sign-in
+ * it was proven with, the trial, the first steps of the funnel and the welcome email.
+ */
+async function openTrial(
+  tx: Tx,
+  id: string,
+  input: Pick<ProvisionInput, "trial"> & { owner: NonNullable<ProvisionInput["owner"]>; name: string; email: string; appUrl: string },
+  deps: PlatformDeps,
+  now: number,
+): Promise<void> {
+  const { owner, trial, email } = input;
+  const userId = await insertMember(tx, id, { email, name: owner.name, role: "admin", via: "signup", own: owner }, { defaultLocale: deps.env.DEFAULT_LOCALE, now: new Date(now) });
+  if (owner.provider) {
+    await tx.insert(account).values({ id: newId(), organizationId: id, userId, providerId: owner.provider.id, accountId: owner.provider.accountId });
+  }
+  if (!trial) return;
+  await tx.insert(hostedAccount).values({
+    id: newId(),
+    organizationId: id,
+    plan: trial.plan,
+    interval: trial.interval,
+    trialEndsAt: trial.endsAt,
+    createdAt: new Date(now),
+    sentStages: ["welcome"],
+  });
+  for (const step of ["trial_started", "organization_created"] as const) await recordFunnel(tx, id, step, new Date(now));
+  await deps.enqueue(
+    tx,
+    "emailSend",
+    sealEmail(deps.cipher(id), {
+      template: "hosted-lifecycle",
+      to: email,
+      props: { stage: "welcome", organizationName: input.name, url: `${input.appUrl}/home`, date: trial.endsAt.getTime(), timeZone: owner.timeZone ?? "UTC" },
+    }),
+  );
 }
 
 export type OrganizationPatch = Limits & { name?: string; slug?: string; offer?: string | null; status?: OrganizationStatus };
@@ -335,6 +398,7 @@ export async function addOrganizationDomain(
 ): Promise<{ verificationToken?: string }> {
   const host = normalizeHost(input.host);
   if (!host) throw new PlatformError("invalid", "host: a host name without scheme, port or path");
+  if (host === selfServe()?.host) throw new PlatformError("conflict", `The host ${host} is the server's own`);
   const kind = input.kind ?? "subdomain";
   const [found] = await db.select({ id: organization.id }).from(organization).where(eq(organization.id, input.organizationId));
   if (!found) throw new PlatformError("not_found", `No organization ${input.organizationId}`);

@@ -1,0 +1,59 @@
+{
+  "title": "Willkommen bei MeetPad",
+  "progress": "Schritt {step} von {steps}",
+  "skip": "Vorerst überspringen",
+  "calendar": {
+    "title": "Kalender verbinden",
+    "description": "Belegte Zeiten sperren Ihre Buchungsseite, und Buchungen erscheinen in Ihrem Kalender.",
+    "connectProvider": "{name} verbinden",
+    "other": "iCloud, Fastmail oder ein anderer Kalender",
+    "back": "Zurück",
+    "connect": "Verbinden",
+    "connected": "{name} ist verbunden.",
+    "next": "Weiter",
+    "problems": {
+      "denied": "Der Kalender wurde nicht verbunden: Der Zugriff wurde abgelehnt.",
+      "state": "Das Verbinden hat zu lange gedauert oder wurde woanders begonnen. Versuchen Sie es noch einmal.",
+      "not_configured": "Dieser Kalender lässt sich hier noch nicht verbinden. Wählen Sie einen anderen.",
+      "connect_failed": "Der Kalender konnte nicht verbunden werden. Versuchen Sie es noch einmal."
+    }
+  },
+  "event": {
+    "title": "Ihren ersten Termintyp anlegen",
+    "description": "Beginnen Sie mit einer dieser Vorlagen. Sie können später alles ändern.",
+    "option": "{title}, {minutes} Min.",
+    "link": "Ihre Buchungsseite",
+    "linkHint": "Teilen Sie diesen Link, und andere wählen eine Zeit, die beiden passt.",
+    "submit": "Termintyp anlegen"
+  },
+  "invite": {
+    "title": "Ihr Team einladen",
+    "description": "Alle erhalten eine eigene Buchungsseite und verbinden ihren Kalender.",
+    "emails": "E-Mail-Adressen",
+    "hint": "Eine pro Zeile oder durch Kommas getrennt, höchstens {max}.",
+    "submit": "Einladungen senden"
+  },
+  "templates": {
+    "intro": {
+      "title": "Kennenlerngespräch",
+      "description": "Ein kurzes erstes Gespräch."
+    },
+    "demo": {
+      "title": "Produktvorführung",
+      "description": "Zeit, Ihr Angebot zu zeigen und Fragen zu beantworten."
+    },
+    "consultation": {
+      "title": "Beratung",
+      "description": "Eine ganze Stunde für ein Thema."
+    },
+    "team": {
+      "title": "Teamgespräch",
+      "description": "Gemeinsam: Wer im Team frei ist, übernimmt den Termin."
+    }
+  },
+  "server": {
+    "onlyAdmins": "Nur Administratoren können das tun.",
+    "fixFields": "Bitte korrigieren Sie die markierten Felder.",
+    "pickTemplate": "Wählen Sie eine Vorlage"
+  }
+}

@@ -40,6 +40,12 @@ export async function enqueue<K extends QueueKey>(
   return enqueueWith(boss, key, payload, options);
 }
 
+/** Queues the sign-up host's own mail (ADR-0024), which belongs to no organization and so carries none. */
+export async function enqueueSignupEmail(payload: QueuePayload<"signupEmail">): Promise<void> {
+  const boss = await getProducer(ownerDatabaseUrl(getEnv()));
+  await boss.send(QUEUES.signupEmail.name, QUEUES.signupEmail.schema.parse(payload));
+}
+
 /**
  * The organization a job was queued for. Jobs queued before organizations existed (an upgrade
  * with jobs still waiting, such as reminders days ahead) carry none: they all belong to `default`.

@@ -6,27 +6,25 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { requestAuditSource } from "@/features/audit/server/request";
 import { type ActionState, parsePayload } from "@/lib/actions";
-import { hitAccountLimit } from "@/lib/auth/lockout";
 import { requireAdminAction } from "@/lib/auth/session";
 import { cipherFromEnv } from "@/lib/crypto/encryption";
 import { organizationEnv } from "@/features/instance/server/service";
+import { overTrialInvites } from "@/features/hosted/server/invite-limit";
 import { getEnv } from "@/lib/env";
 import { enqueue } from "@/lib/jobs/enqueue";
 import { sealEmail } from "@/lib/jobs/queues";
 import { logger } from "@/lib/logger";
 import { inviteUsersSchema } from "../schemas";
-import { INSTANCE_INVITE_LIMIT, instanceInvitationEmail, inviteToInstance, renewInstanceInvitation, revokeInstanceInvitation } from "./invitations";
+import { instanceInvitationEmail, invitedAddress, renewInstanceInvitation, revokeInstanceInvitation } from "./invitations";
+import { invitePeople, overInviteLimit, RATE_LIMITED, TRIAL_LIMITED } from "./invite-people";
 import { organizationAppUrl } from "@/lib/tenant/origin";
 
 const USERS_PATH = "/settings/users";
 
 const FORBIDDEN: ActionState = { status: "error", message: "Only admins can invite people." };
-const RATE_LIMITED: ActionState = { status: "error", message: "Too many invitations sent. Try again in an hour." };
 const GONE: ActionState = { status: "error", message: "This invitation is no longer pending." };
 
 const invitationId = z.object({ invitationId: z.string().min(1).max(100) });
-
-const overLimit = (actorId: string) => hitAccountLimit(getDb(), { key: `instance-invite:${actorId}`, ...INSTANCE_INVITE_LIMIT });
 
 /**
  * Settings > Users > Invite: invites every address with the picked role and emails each a link to
@@ -38,24 +36,8 @@ export async function inviteUsersAction(_prev: ActionState, formData: FormData):
   if (!admin) return FORBIDDEN;
   const parsed = parsePayload(formData, inviteUsersSchema);
   if (!parsed.ok) return parsed.state;
-  const db = getDb();
-  if (await overLimit(admin.id)) return RATE_LIMITED;
-  const result = await inviteToInstance(db, admin.id, parsed.data, Date.now(), await requestAuditSource(admin));
-  if (!result.ok) {
-    return {
-      status: "error",
-      message: "Please fix the highlighted fields.",
-      fieldErrors: { emails: `Already has an account: ${result.registered.slice(0, 5).join(", ")}` },
-    };
-  }
-  // The organization's OIDC-only choice decides what the email says.
-  const env = await organizationEnv(db, getEnv());
-  const cipher = cipherFromEnv(env);
-  const appUrl = await organizationAppUrl();
-  for (const { email } of result.invitations) {
-    await enqueue("emailSend", sealEmail(cipher, instanceInvitationEmail({ ...env, appUrl }, { inviterName: result.inviterName, role: parsed.data.role }, email)));
-  }
-  logger.info("admin.users_invited", { actorId: admin.id, count: result.invitations.length, role: parsed.data.role });
+  const refused = await invitePeople(admin, parsed.data);
+  if (refused) return refused;
   revalidatePath(USERS_PATH);
   redirect(USERS_PATH);
 }
@@ -66,7 +48,9 @@ export async function resendInvitationAction(_prev: ActionState, formData: FormD
   if (!admin) return FORBIDDEN;
   const parsed = invitationId.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { status: "error", message: "Invalid request." };
-  if (await overLimit(admin.id)) return RATE_LIMITED;
+  if (await overInviteLimit(admin.id)) return RATE_LIMITED;
+  const address = await invitedAddress(getDb(), parsed.data.invitationId);
+  if (address && (await overTrialInvites(getDb(), [address]))) return TRIAL_LIMITED;
   const renewed = await renewInstanceInvitation(getDb(), admin.id, parsed.data.invitationId, Date.now(), await requestAuditSource(admin));
   revalidatePath(USERS_PATH);
   if (!renewed) return GONE;

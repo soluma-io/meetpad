@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
+import { BookingPaused } from "@/features/hosted/components/booking-paused";
+import { bookingPaused } from "@/features/hosted/server/account";
+import { pausedMetadata } from "@/features/hosted/server/pause";
 import { PublicRoutingForm, RoutingMessage } from "@/features/routing-forms/components/public-form";
 import { rawAnswersFromParams } from "@/features/routing-forms/schemas";
 import { submitRoutingFormAction } from "@/features/routing-forms/server/actions";
@@ -14,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/forms/[id]">): Pr
   const { id } = await params;
   const form = await getPublicForm(getDb(), id);
   const t = await getTranslations("manage.form");
-  return { title: form?.name ?? t("notFound") };
+  return { title: form?.name ?? t("notFound"), ...(await pausedMetadata(getDb())) };
 }
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -34,6 +37,8 @@ export default async function RoutingFormPage({ params, searchParams }: PageProp
   const messageId = one(query.message);
   const message = messageId ? await getResponseMessage(db, id, messageId) : null;
   const embed = parseEmbedOptions(query);
+  // The message an earlier submission ended in stays readable.
+  if (!message && (await bookingPaused(db))) return <BookingPaused embed={embed} />;
   const theme = embed?.theme === "dark" ? "dark" : embed?.theme === "light" ? "light" : undefined;
   const brand = brandStyle(embed?.brand);
 

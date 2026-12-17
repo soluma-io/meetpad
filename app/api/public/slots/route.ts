@@ -3,6 +3,8 @@ import { getDb } from "@/db/client";
 import { bookingHost } from "@/db/schema";
 import { slotsQuerySchema } from "@/features/bookings/schemas";
 import { narrowHosts } from "@/features/bookings/selective-hosts";
+import { bookingPaused } from "@/features/hosted/server/account";
+import { visitorPausedText } from "@/features/hosted/server/pause";
 import { logger } from "@/lib/logger";
 import { narrowToRouted, routedHostsFor } from "@/features/bookings/server/routed-hosts";
 import { stickyHosts } from "@/features/bookings/sticky";
@@ -60,6 +62,8 @@ async function compute(request: Request, input: unknown) {
   if (eventType.linkOnly && !rescheduleUid && !(await isUsablePrivateLink(db, eventType.id, q.link, Date.now()))) {
     return json({ error: "Not found" }, 404);
   }
+  // ADR-0024: a page opened before the pause shows the message in place of its times.
+  if (await bookingPaused(db)) return json({ error: "PAUSED", message: visitorPausedText() }, 403);
   try {
     const request = { eventType, durationMin: q.duration, window: { start: q.start, end: q.end }, now: Date.now(), rescheduleUid, ownHoldToken: q.hold, displayCache: true };
     // TEAM-012: a reschedule with "same host" offers only the previous hosts' times (plus fixed hosts).

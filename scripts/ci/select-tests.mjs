@@ -26,6 +26,7 @@ const E2E_DIR = "tests/e2e";
 
 /** Areas of the app: their specs, and whether the SSO lab (tests/sso, Keycloak) runs too. */
 export const AREAS = {
+  "self-serve": { specs: ["self-serve"] },
   auth: { specs: ["foundation", "i18n-auth", "two-factor", "admin-sso", "settings", "tenants"], sso: true },
   sso: { specs: ["admin-sso"], sso: true },
   shell: { specs: ["navigation", "shell", "layout-rules", "system-rules", "i18n-shell", "focus", "view-tabs", "settings"] },
@@ -87,6 +88,7 @@ export const RULES = [
   [/^public\/embed\.js$/, { areas: ["embed"] }],
   [/^public\//, { areas: ["shell"] }],
   // Public pages.
+  [/^app\/\(auth\)\/(front_door|settings\/welcome)\//, { areas: ["self-serve"] }],
   [/^app\/\(auth\)\//, { areas: ["auth"] }],
   [/^app\/\(site\)\/(\[username\]|booking|page\.tsx|layout\.tsx)/, { areas: ["booking"] }],
   [/^app\/\(site\)\/team\//, { areas: ["teams", "booking"] }],
@@ -105,6 +107,7 @@ export const RULES = [
   [/^app\/\(dashboard\)\/teams\//, { areas: ["teams"] }],
   [/^app\/\(dashboard\)\/settings\/\(organization\)\//, { areas: ["admin"] }],
   [/^app\/\(dashboard\)\/settings\/integrations\//, { areas: ["calendars", "automation", "apps"] }],
+  [/^app\/\(dashboard\)\/settings\/\(organization\)\/billing\//, { areas: ["self-serve"] }],
   [/^app\/\(dashboard\)\/settings\/payments\//, { areas: ["payments"] }],
   [/^app\/\(dashboard\)\/settings\/security\//, { areas: ["security"] }],
   [/^app\/\(dashboard\)\/settings\//, { areas: ["settings"] }],
@@ -120,6 +123,7 @@ export const RULES = [
   [/^app\/api\/public\//, { areas: ["booking", "embed"] }],
   [/^app\/api\/routing-forms\//, { areas: ["routing-forms"] }],
   [/^app\/api\/(v1|metrics)\//, { areas: ["api"] }],
+  [/^app\/api\/(signup|billing)\//, { areas: ["self-serve"] }],
   [/^app\/api\/sms\//, { areas: ["automation"] }],
   // Features, by directory.
   [/^features\/(account|settings)\//, { areas: ["settings"] }],
@@ -145,6 +149,7 @@ export const RULES = [
   [/^features\/payments\//, { areas: ["payments"] }],
   [/^features\/platform\//, { areas: ["platform"] }],
   [/^features\/routing-forms\//, { areas: ["routing-forms"] }],
+  [/^features\/(signup|hosted|billing)\//, { areas: ["self-serve"] }],
   [/^features\/sso\//, { areas: ["sso"] }],
   [/^features\/(webhooks|workflows)\//, { areas: ["automation"] }],
   // Parts of lib/ that belong to one area; the rest of lib/ is shared and runs everything (lib/auth
@@ -153,9 +158,11 @@ export const RULES = [
   [/^lib\/email\//, { areas: ["mail"] }],
   [/^lib\/embed\//, { areas: ["embed"] }],
   [/^lib\/integrations\//, { areas: ["calendars"] }],
+  [/^lib\/payments\/stripe-billing/, { areas: ["self-serve"] }],
   [/^lib\/payments\//, { areas: ["payments"] }],
   [/^lib\/(navigation|shell)\//, { areas: ["shell"] }],
   [/^lib\/api\//, { areas: ["api"] }],
+  [/^jobs\/(billing-seats|hosted-[a-z-]+)\.ts$/, { areas: ["self-serve"] }],
   [/^jobs\/payments\.ts$/, { areas: ["payments"] }],
   [/^jobs\/platform-[^/]+\.ts$/, { areas: ["platform"] }],
   [/^jobs\/domain-recheck\.ts$/, { areas: ["domains"] }],
@@ -175,6 +182,7 @@ export const MESSAGE_AREAS = {
   automation: ["automation", "routing-forms"],
   availability: ["availability"],
   blocklist: ["blocklist"],
+  billing: ["self-serve"],
   booking: ["booking"],
   bookings: ["bookings"],
   decision: ["booking"],
@@ -189,11 +197,13 @@ export const MESSAGE_AREAS = {
   "routing-forms": ["routing-forms"],
   settings: ["settings"],
   shell: ["shell"],
+  signup: ["self-serve"],
   sso: ["sso"],
   "team-members": ["teams"],
   "team-schedules": ["teams", "availability"],
   teams: ["teams"],
   "two-factor": ["security"],
+  welcome: ["self-serve"],
 };
 
 const spec = (name) => `${E2E_DIR}/${name}.spec.ts`;

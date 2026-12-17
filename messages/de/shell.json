@@ -24,9 +24,9 @@
     "title": "Übersicht",
     "newEventType": "Terminart",
     "greeting": {
-      "morning": "Guten Morgen, {firstName}.",
-      "afternoon": "Guten Tag, {firstName}.",
-      "evening": "Guten Abend, {firstName}."
+      "morning": "Guten Morgen{named, select, yes {, {firstName}} other {}}.",
+      "afternoon": "Guten Tag{named, select, yes {, {firstName}} other {}}.",
+      "evening": "Guten Abend{named, select, yes {, {firstName}} other {}}."
     },
     "summary": {
       "none": "Heute keine Termine.",
@@ -93,6 +93,44 @@
       "use": "{zone} verwenden",
       "set": "Zeitzone festlegen",
       "failed": "Das hat nicht geklappt."
+    },
+    "organization": {
+      "done": "Erledigt",
+      "doneLabel": "Als erledigt markieren: {step}",
+      "hours": {
+        "title": "Ihre Zeiten festlegen",
+        "hint": "Sie sind Montag bis Freitag von 9:00 bis 17:00 Uhr buchbar, bis Sie das ändern.",
+        "action": "Zeiten festlegen"
+      },
+      "share": {
+        "title": "Ihren Buchungslink teilen",
+        "hint": "Senden Sie ihn jemandem oder setzen Sie ihn in Ihre E-Mail-Signatur.",
+        "action": "Link kopieren"
+      },
+      "invite": {
+        "title": "Ihr Team einladen",
+        "hint": "Alle erhalten eine eigene Buchungsseite.",
+        "action": "Einladen"
+      },
+      "sso": {
+        "title": "Single Sign-on einrichten",
+        "hint": "Ihr Team meldet sich mit den Konten an, die es schon hat.",
+        "action": "Einrichten"
+      },
+      "domain": {
+        "title": "Eigene Domain verwenden",
+        "hint": "Zeigen Sie Ihre Buchungsseiten unter einer Adresse wie termine.example.com.",
+        "action": "Domain hinzufügen"
+      }
     }
+  },
+  "trial": {
+    "left": "Noch {days, plural, one {# Tag} other {# Tage}} in Ihrem Testzeitraum",
+    "until": "Er endet am {date}. Richten Sie die Abrechnung ein, damit Ihre Buchungsseiten danach geöffnet bleiben.",
+    "paused": "Ihre Buchungsseiten sind pausiert",
+    "pausedAdmin": "Bis Sie die Abrechnung einrichten, kann niemand buchen.",
+    "pausedUntil": "Bis Sie die Abrechnung einrichten, kann niemand buchen. Am {date} werden die Daten Ihrer Organisation gelöscht.",
+    "pausedMember": "Zurzeit kann niemand buchen. Wenden Sie sich an einen Administrator Ihrer Organisation.",
+    "addBilling": "Abrechnung einrichten"
   }
 }

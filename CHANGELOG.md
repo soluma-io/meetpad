@@ -6,6 +6,22 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.39.0] - 2026-12-17
+
+A hosted MeetPad can now let people start a free trial, set up their own organization and pay per seat. On your own server nothing changes unless you turn it on.
+
+### New
+- Start a free trial at /start with Google, Microsoft or your work email, name your organization and pick its address.
+- First steps help you connect a calendar, create an event type from a template and invite your team; you can skip any of them.
+- Home lists what is left to set up, and you can tick off what you don't need.
+- Administrators see the days left in the trial, and add, change or cancel a plan under Settings > Billing, paid monthly or yearly.
+- When a trial or plan ends, booking pages stop taking new bookings until billing is added; bookings already made stay.
+- Emails tell administrators before a trial ends, when it has ended and before any data is deleted.
+- Forgot your organization's address? Enter your work email at /start/login and get a link to it.
+
+### Fixed
+- Home greets people who haven't given their name yet without a stray comma.
+
 ## [0.38.1] - 2026-12-16
 
 The 0.38.0 release did not build; 0.38.1 brings its changes.

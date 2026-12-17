@@ -382,6 +382,7 @@
     "accountDeleted": "Account deleted.",
     "onlyAdminsInvite": "Only admins can invite people.",
     "tooManyInvitations": "Too many invitations sent. Try again in an hour.",
+    "tooManyInvitationsToday": "Too many invitations sent today. Try again tomorrow.",
     "invitationGone": "This invitation is no longer pending.",
     "invitationResent": "Invitation sent again to {email}.",
     "invitationRevoked": "Invitation revoked.",

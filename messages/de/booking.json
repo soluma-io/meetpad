@@ -136,7 +136,11 @@
     "bookingFailed": "Die Buchung ist fehlgeschlagen.",
     "cancellationFailed": "Die Absage ist fehlgeschlagen.",
     "blocked": "Diese E-Mail-Adresse kann hier nicht für Buchungen verwendet werden.",
-    "blockedGuest": "Die E-Mail-Adresse eines Gastes kann hier nicht für Buchungen verwendet werden."
+    "blockedGuest": "Die E-Mail-Adresse eines Gastes kann hier nicht für Buchungen verwendet werden.",
+    "paused": "Auf dieser Seite sind zurzeit keine Buchungen möglich. Bitte wenden Sie sich direkt an den Organisator."
+  },
+  "paused": {
+    "heading": "Keine Buchungen möglich"
   },
   "unavailable": {
     "title": "Nicht verfügbar",

@@ -1,4 +1,4 @@
-import { Body, Button, Container, Head, Heading, Hr, Html, Img, Preview, render, Text } from "@react-email/components";
+import { Body, Button, Container, Head, Heading, Hr, Html, Img, Link, Preview, render, Text } from "@react-email/components";
 import type { CSSProperties, ReactElement } from "react";
 import { DEFAULT_EMAIL_BRANDING, type EmailBranding } from "@/features/instance/email-branding";
 import type { CalendarPart } from "@/lib/email/transport";
@@ -37,6 +37,7 @@ const styles = {
   heading: { fontSize: 20, margin: "0 0 16px" },
   text: { color: "#334155", fontSize: 14, lineHeight: "22px" },
   muted: { color: "#64748b", fontSize: 12, lineHeight: "18px" },
+  code: { color: "#0f172a", fontSize: 28, fontWeight: 600, letterSpacing: "6px", lineHeight: "36px" },
   logo: { height: 32, margin: "0 0 20px", width: "auto" },
 };
 
@@ -385,6 +386,66 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
             url={input.props.url}
             note={t("instanceInvitation.note")}
           />
+        ),
+      };
+    }
+    case "hosted-lifecycle": {
+      // ADR-0024: about the recipient's own organization, so no ignore-me footer.
+      const p = input.props;
+      const date = p.date === undefined ? "" : formatDateLong(p.date, { locale, timeZone: p.timeZone, hour12: false });
+      const values = { appName: b.appName, organization: p.organizationName, date, host: new URL(p.url).host };
+      const text = (key: "subject" | "heading" | "intro" | "cta" | "note") => t(`hosted.${p.stage}.${key}`, values);
+      return {
+        subject: text("subject"),
+        element: (
+          <ActionEmail
+            {...action}
+            footer={b.customFooter ?? t("hosted.footer", values)}
+            preview={text("subject")}
+            heading={text("heading")}
+            intro={p.stage === "ended" && p.date === undefined ? t("hosted.ended.introKept", values) : text("intro")}
+            cta={text("cta")}
+            url={p.url}
+            note={text("note")}
+          />
+        ),
+      };
+    }
+    case "signup-code": {
+      const { code, url } = input.props;
+      return {
+        subject: t("signupCode.subject", { code, appName: b.appName }),
+        element: (
+          <Layout branding={b} locale={locale} preview={t("signupCode.preview", { appName: b.appName })} heading={t("signupCode.heading")} footer={ACCOUNT_FOOTER}>
+            <Text style={styles.text}>{t("signupCode.intro", { host: new URL(url).host })}</Text>
+            <Text style={styles.code}>{code}</Text>
+            <Text style={styles.muted}>{t("signupCode.note")}</Text>
+          </Layout>
+        ),
+      };
+    }
+    case "sign-in-places": {
+      const { organizations, signupUrl } = input.props;
+      const found = organizations.length > 0;
+      const subject = t("signInPlaces.subject", { appName: b.appName });
+      return {
+        subject,
+        element: (
+          <Layout branding={b} locale={locale} preview={subject} heading={t("signInPlaces.heading")} footer={ACCOUNT_FOOTER}>
+            <Text style={styles.text}>{found ? t("signInPlaces.intro", { count: organizations.length }) : t("signInPlaces.none", { appName: b.appName })}</Text>
+            {organizations.map(({ name, url }) => (
+              <Text key={url} style={styles.text}>
+                <strong>{name}</strong>
+                <br />
+                <Link href={url}>{url}</Link>
+              </Text>
+            ))}
+            {!found && (
+              <Button href={signupUrl} style={buttonStyle(b)}>
+                {t("signInPlaces.start")}
+              </Button>
+            )}
+          </Layout>
         ),
       };
     }

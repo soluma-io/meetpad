@@ -15,7 +15,7 @@ export const SAME_ORIGIN_FRAMING: readonly string[] = ["'self'"];
 export const EMBED_PREVIEW_PATH = "/embed/preview";
 export const DEFAULT_EMBED_ANCESTORS: readonly string[] = ["*"];
 
-export function buildCsp(nonce: string, options: { dev: boolean; frameAncestors?: readonly string[] }): string {
+export function buildCsp(nonce: string, options: { dev: boolean; frameAncestors?: readonly string[]; formTargets?: readonly string[] }): string {
   const ancestors = options.frameAncestors?.length ? options.frameAncestors : NO_FRAMING;
   const directives = [
     "default-src 'self'",
@@ -26,11 +26,18 @@ export function buildCsp(nonce: string, options: { dev: boolean; frameAncestors?
     `connect-src 'self'${options.dev ? " ws:" : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self' https://accounts.google.com https://login.microsoftonline.com",
+    ["form-action 'self' https://accounts.google.com https://login.microsoftonline.com", ...(options.formTargets ?? [])].join(" "),
     `frame-ancestors ${ancestors.join(" ")}`,
   ];
   return directives.join("; ");
 }
+
+/** Settings > Billing (ADR-0024) posts its buttons to the app, which sends the browser on to Stripe's own pages. */
+const BILLING_PATH = "/settings/billing";
+const STRIPE_PAGES: readonly string[] = ["https://checkout.stripe.com", "https://billing.stripe.com"];
+
+/** Where the forms of a page may lead besides the app and the sign-in providers. */
+export const formTargetsFor = (pathname: string): readonly string[] => (pathname === BILLING_PATH ? STRIPE_PAGES : []);
 
 export function createNonce(): string {
   return Buffer.from(crypto.randomUUID()).toString("base64");

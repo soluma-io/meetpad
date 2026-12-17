@@ -46,7 +46,8 @@
       "sso": "All single sign-on events",
       "domain": "All custom domain events",
       "delegation": "All delegation events",
-      "payment": "All payment events"
+      "payment": "All payment events",
+      "billing": "All billing events"
     },
     "actions": {
       "authSignIn": "Signed in",
@@ -104,7 +105,11 @@
       "paymentCheckoutCloseFailed": "Checkout could not be closed",
       "paymentRefundFailed": "Refund could not be sent",
       "paymentAmountMismatch": "Payment charged at another amount than the price",
-      "paymentReviewed": "Payment marked as checked"
+      "paymentReviewed": "Payment marked as checked",
+      "billingCheckoutOpened": "Checkout opened to add billing",
+      "billingStarted": "Plan started",
+      "billingChanged": "Plan changed",
+      "billingEnded": "Plan ended"
     },
     "export": "Download CSV"
   }

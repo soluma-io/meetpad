@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { after } from "next/server";
 import { getDb } from "@/db/client";
 import { DEFAULT_ORGANIZATION_ID } from "@/db/schema/organization";
@@ -9,6 +10,7 @@ import { cipherFromEnv } from "@/lib/crypto/encryption";
 import { getEnv } from "@/lib/env";
 import { enqueue } from "@/lib/jobs/enqueue";
 import { sealEmail } from "@/lib/jobs/queues";
+import { selfServe } from "@/lib/tenant/front-door";
 import { organizationOrigins } from "@/lib/tenant/origin";
 import { type Auth, createAuth } from "./auth";
 import type { OidcSignIn } from "./oidc-tokens";
@@ -54,6 +56,25 @@ function provisionDelegatedAfterResponse(organizationId: string, userId: string)
   );
 }
 
+/** Set while `signInLinkFor` makes a link: it is handed back instead of emailed. Kept on globalThis like the instances, which another bundle may have made. */
+const globalForLink = globalThis as unknown as { __meetpadLinkWanted?: AsyncLocalStorage<{ url?: string }> };
+const linkWanted = (globalForLink.__meetpadLinkWanted ??= new AsyncLocalStorage());
+
+/**
+ * A single-use sign-in link to `path` for someone who just proved their address on the sign-up host
+ * (ADR-0024): the organization's ordinary email link, with its expiry, checks and two-factor step,
+ * given to the browser that asked instead of sent by email. The caller has checked the address.
+ */
+export async function signInLinkFor(organizationId: string, email: string, path: string): Promise<string> {
+  return runAsTenant(organizationId, async () => {
+    const auth = await getAuth();
+    const wanted: { url?: string } = {};
+    await linkWanted.run(wanted, () => auth.api.signInMagicLink({ body: { email, callbackURL: path, errorCallbackURL: "/login" }, headers: new Headers() }));
+    if (!wanted.url) throw new Error("No sign-in link was made");
+    return wanted.url;
+  });
+}
+
 /** The auth instance of the current organization (the request's host, or `runAsTenant`'s). */
 export async function getAuth(): Promise<Auth> {
   const organizationId = isMultiTenant() ? await requireOrganization() : DEFAULT_ORGANIZATION_ID;
@@ -81,7 +102,14 @@ export async function getAuth(): Promise<Auth> {
       env: { ...env, APP_URL: signIn, OIDC_ONLY: oidcOnly, oidc },
       trustedOrigins: trusted,
       // Links carry one-time tokens: they are sealed before they reach the job table.
-      sendEmail: (request) => runAsTenant(organizationId, () => enqueue("emailSend", sealEmail(cipher, request)).then(() => undefined)),
+      sendEmail: async (request) => {
+        const wanted = linkWanted.getStore();
+        if (wanted && request.template === "magic-link") wanted.url = request.props.url;
+        else await runAsTenant(organizationId, () => enqueue("emailSend", sealEmail(cipher, request)));
+      },
+      // Google and Microsoft take a fixed list of addresses: with self-serve, the sign-up host's
+      // stands for every organization's, and sends the browser on (app/api/signup/callback).
+      socialCallbackOrigin: selfServe()?.url,
       onOidcSignIn: (signIn) => connectCalendarsAfterResponse(organizationId, signIn),
       onUserChanged: (userId) => provisionDelegatedAfterResponse(organizationId, userId),
     });

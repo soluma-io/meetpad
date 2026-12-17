@@ -1,6 +1,7 @@
 import type { Database } from "@/db/client";
 import { apiBookingTarget } from "@/features/api/server/booking-create";
 import { externalBusyFor } from "@/features/calendars/server/runtime";
+import { HOST_PAUSED } from "@/features/hosted/server/pause";
 import type { Cipher } from "@/lib/crypto/encryption";
 import { getEnv } from "@/lib/env";
 import type { enqueue } from "@/lib/jobs/enqueue";
@@ -41,6 +42,7 @@ const MESSAGES: Partial<Record<BookingFailure["code"], string>> = {
   NO_SCHEDULE: "The host has no availability set up.",
   DUPLICATE: "This booking was already submitted.",
   NOT_FOUND,
+  PAUSED: HOST_PAUSED,
 };
 
 /**

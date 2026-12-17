@@ -16,8 +16,10 @@ and the record of what happened. Only administrators see:
   - **Payments**: the server's Stripe account, which takes payments for paid event types (see
     [Payments](#payments)).
   - **Audit log**: sign-ins and administrative changes, with who, when and from where.
+  - **Billing**: your plan and seats, when you signed up for hosted MeetPad yourself (see
+    [Billing](#billing)).
 
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-16
 
 ## Who is an administrator
 
@@ -514,6 +516,24 @@ after the person in them is deleted, with the name and email they had. MeetPad n
 events by itself; whoever runs the server can prune them deliberately (see
 [ADR-0017](../adr/0017-audit-log.md)). The log holds names, email addresses and IP addresses of
 everyone who signs in, so mention it in your privacy notice.
+
+## Billing
+
+This is for organizations that signed up for hosted MeetPad themselves. If someone else runs your
+MeetPad server, you don't see it.
+
+Your trial needs no card. A notice at the top of the app tells administrators how many days are left.
+
+1. Open **Settings > Billing** (`/settings/billing`) and pick monthly or yearly.
+2. Select **Add billing**. Stripe's page takes the card; MeetPad never sees it.
+
+You pay for each account in use, with a minimum number of seats the page shows. Invite or disable
+people and the seats follow by themselves. **Manage billing** opens Stripe's page for invoices, the
+card, and cancelling.
+
+If the trial ends without billing, your booking pages stop taking new bookings. Bookings you already
+have stay, and their emails still go out. Add billing and the pages open again at once. The page also
+says when your organization's data will be deleted if you don't; you get an email before that happens.
 
 ## Payments
 

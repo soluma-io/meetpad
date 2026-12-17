@@ -16,6 +16,9 @@ import { weekNumbers } from "@/features/dashboard/components/week-numbers";
 import { greeting, type HomeMessage, todaySummary } from "@/features/dashboard/overview";
 import { loadDashboard } from "@/features/dashboard/server/overview";
 import { listEventTypes } from "@/features/event-types/server/service";
+import { openOrganizationSteps, OrganizationSteps } from "@/features/hosted/components/organization-steps";
+import { loadHostedAccount } from "@/features/hosted/server/account";
+import { organizationSteps } from "@/features/hosted/server/onboarding";
 import { getProfile } from "@/features/settings/server/service";
 import { listMyInvitations } from "@/features/teams/server/service";
 import { requireUser } from "@/lib/auth/session";
@@ -52,6 +55,9 @@ export default async function DashboardPage() {
     listConnections(db, user.id),
     listMyInvitations(db, { id: user.id, email: user.email, emailVerified: user.emailVerified }, now),
   ]);
+  // Setting up the organization itself is for its administrators, and only where it signed itself up.
+  const hosted = user.role === "admin" ? await loadHostedAccount(db) : null;
+  const organizationOpen = hosted ? openOrganizationSteps(await organizationSteps(db, user.id, hosted)) : [];
   const until = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone });
 
   const appUrl = await organizationAppUrl();
@@ -63,11 +69,13 @@ export default async function DashboardPage() {
     { id: "email", done: Boolean(profile?.emailVerified), description: t("setup.description.email", { email: profile?.email ?? user.email }) },
     { id: "username", done: Boolean(username), description: t("setup.description.username", { host }) },
     { id: "timeZone", done: timeZone !== "UTC" },
-    { id: "eventType", done: eventTypes.length > 0, description: t("setup.description.eventType") },
+    { id: "eventType", done: eventTypes.length > 0 || Boolean(hosted?.setupDone.includes("eventType")), description: t("setup.description.eventType") },
     { id: "calendar", done: connections.length > 0, description: t("setup.description.calendar") },
   ];
   const broken = connections.filter((c) => c.invalid);
-  const needsCount = (data.pendingCount > 0 ? 1 : 0) + broken.length + openSteps(steps).length;
+  const bookingPage = username ? `${appUrl}/${username}` : null;
+  const organizationRows = organizationOpen.filter((step) => step !== "share" || bookingPage);
+  const needsCount = (data.pendingCount > 0 ? 1 : 0) + broken.length + openSteps(steps).length + organizationRows.length;
 
   const hello = greeting(now, timeZone);
   const summary = todaySummary(data.today, now, locale);
@@ -77,7 +85,7 @@ export default async function DashboardPage() {
     <PageFrame kind="list" header={<PageHeader actions={<PrimaryAction href="/event-types/new" label={t("newEventType")} />} />}>
       <div data-home="greeting" data-type-exception className="flex flex-col gap-0.5">
         <p className="text-[15px]">
-          <span className="font-semibold">{t(hello.key as GreetingKey, { firstName })}</span> {t(summary.key as SummaryKey, summary.values as { count: number; wait: string })}
+          <span className="font-semibold">{t(hello.key as GreetingKey, { firstName, named: firstName ? "yes" : "no" })}</span> {t(summary.key as SummaryKey, summary.values as { count: number; wait: string })}
         </p>
         {week.length > 0 && (
           <p data-home="week" className="text-[13px] text-muted-foreground">
@@ -117,6 +125,7 @@ export default async function DashboardPage() {
                   />
                 ))}
                 <SetupSteps steps={steps} />
+                <OrganizationSteps steps={organizationRows} bookingPage={bookingPage} />
               </>
             }
             // Only a verified owner of the address sees who invited it where; anyone else gets a count.
@@ -127,7 +136,7 @@ export default async function DashboardPage() {
             }
             unverified={user.emailVerified ? 0 : invitations.length}
           />
-          {username && <BookingPageLine url={`${appUrl}/${username}`} />}
+          {bookingPage && <BookingPageLine url={bookingPage} />}
         </div>
         <ComingUp bookings={data.upcoming} prefs={prefs} now={now} />
       </div>

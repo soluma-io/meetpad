@@ -2,7 +2,7 @@
 
 Index of accepted and proposed architecture decisions for OpenCalendar.
 
-Last updated: 2026-12-09
+Last updated: 2026-12-16
 
 We use a lightweight [MADR](https://adr.github.io/madr/) format. Copy
 [0000-template.md](./0000-template.md) for new decisions, number sequentially, and open a PR.
@@ -28,6 +28,7 @@ Decisions are never deleted; they are superseded by a newer ADR.
 | [0021](./0021-delegation-credentials.md) | Delegation credentials for Google Workspace and Microsoft 365 | Accepted | 2026-12-07 |
 | [0022](./0022-impersonation.md) | Admins sign in as a member only with consent, read-only by default, audited | Accepted | 2026-12-07 |
 | [0023](./0023-many-organizations-in-one-server.md) | Many organizations in one server | Accepted | 2026-12-09 |
+| [0024](./0024-self-serve-sign-up-and-billing.md) | Self-serve sign-up, trial and billing on a hosted server | Accepted | 2026-12-16 |
 
 ## Candidate future ADRs
 

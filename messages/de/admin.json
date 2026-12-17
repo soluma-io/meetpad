@@ -382,6 +382,7 @@
     "accountDeleted": "Konto gelöscht.",
     "onlyAdminsInvite": "Nur Admins können Personen einladen.",
     "tooManyInvitations": "Zu viele Einladungen gesendet. Versuchen Sie es in einer Stunde erneut.",
+    "tooManyInvitationsToday": "Für heute wurden zu viele Einladungen gesendet. Versuchen Sie es morgen erneut.",
     "invitationGone": "Diese Einladung ist nicht mehr offen.",
     "invitationResent": "Einladung erneut an {email} gesendet.",
     "invitationRevoked": "Einladung widerrufen.",

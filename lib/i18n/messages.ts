@@ -28,8 +28,11 @@ import enBlocklist from "../../messages/en/blocklist.json";
 import enImpersonation from "../../messages/en/impersonation.json";
 import enSso from "../../messages/en/sso.json";
 import enAudit from "../../messages/en/audit.json";
+import enBilling from "../../messages/en/billing.json";
 import enPayments from "../../messages/en/payments.json";
 import enDomains from "../../messages/en/domains.json";
+import enSignup from "../../messages/en/signup.json";
+import enWelcome from "../../messages/en/welcome.json";
 
 import deAdmin from "../../messages/de/admin.json";
 import deAuth from "../../messages/de/auth.json";
@@ -59,8 +62,11 @@ import deBlocklist from "../../messages/de/blocklist.json";
 import deImpersonation from "../../messages/de/impersonation.json";
 import deSso from "../../messages/de/sso.json";
 import deAudit from "../../messages/de/audit.json";
+import deBilling from "../../messages/de/billing.json";
 import dePayments from "../../messages/de/payments.json";
 import deDomains from "../../messages/de/domains.json";
+import deSignup from "../../messages/de/signup.json";
+import deWelcome from "../../messages/de/welcome.json";
 
 const EN = {
   common: enCommon,
@@ -92,7 +98,10 @@ const EN = {
   sso: enSso,
   audit: enAudit,
   payments: enPayments,
+  billing: enBilling,
   domains: enDomains,
+  signup: enSignup,
+  welcome: enWelcome,
 };
 
 const DE: Record<Namespace, unknown> = {
@@ -125,7 +134,10 @@ const DE: Record<Namespace, unknown> = {
   sso: deSso,
   audit: deAudit,
   payments: dePayments,
+  billing: deBilling,
   domains: deDomains,
+  signup: deSignup,
+  welcome: deWelcome,
 };
 
 export type Messages = typeof EN;

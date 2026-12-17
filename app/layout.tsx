@@ -7,6 +7,7 @@ import { getDb } from "@/db/client";
 import { assetUrl } from "@/features/instance/defaults";
 import { getInstanceSettings } from "@/features/instance/server/service";
 import { themeCss } from "@/features/instance/theme/css";
+import { frontDoorHref, frontDoorOf } from "@/lib/tenant/front-door";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -14,13 +15,14 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 /** Title, description and icons come from the instance branding (ADM-011). */
 export async function generateMetadata(): Promise<Metadata> {
-  const settings = await getInstanceSettings(getDb());
+  const [requestHeaders, settings] = await Promise.all([headers(), getInstanceSettings(getDb())]);
+  const icon = (kind: "favicon" | "apple_icon") => (frontDoorOf(requestHeaders) ? frontDoorHref(assetUrl(settings, kind)) : assetUrl(settings, kind));
   return {
     title: { default: settings.appName, template: `%s · ${settings.appName}` },
     description: settings.description,
     icons: {
-      icon: assetUrl(settings, "favicon"),
-      ...(settings.assets.apple_icon && { apple: assetUrl(settings, "apple_icon") }),
+      icon: icon("favicon"),
+      ...(settings.assets.apple_icon && { apple: icon("apple_icon") }),
     },
   };
 }

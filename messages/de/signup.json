@@ -1,0 +1,75 @@
+{
+  "start": {
+    "title": "Kostenlos testen",
+    "trial": "{days, plural, one {# Tag} other {# Tage}} kostenlos, ohne Karte.",
+    "thenMonthly": "Danach {price} pro Platz und Monat, ab {seats, plural, one {# Platz} other {# Plätzen}}.",
+    "thenYearly": "Danach {price} pro Platz und Monat bei jährlicher Zahlung, ab {seats, plural, one {# Platz} other {# Plätzen}}.",
+    "email": "Geschäftliche E-Mail-Adresse",
+    "submit": "Weiter",
+    "legal": "Mit dem Fortfahren akzeptieren Sie die <terms>Nutzungsbedingungen</terms> und die <privacy>Datenschutzerklärung</privacy>.",
+    "haveAccount": "Sie haben schon ein Konto?",
+    "signIn": "Anmelden"
+  },
+  "code": {
+    "title": "Prüfen Sie Ihre E-Mails",
+    "description": "Wir haben einen Code an {email} gesendet.",
+    "label": "Code",
+    "hint": "Sechs Ziffern. Er gilt 10 Minuten.",
+    "submit": "Weiter",
+    "resend": "Neuen Code senden",
+    "restart": "Andere Adresse verwenden",
+    "resent": "Wir haben einen neuen Code gesendet. Der letzte gilt nicht mehr."
+  },
+  "organization": {
+    "title": "Ihre Organisation benennen",
+    "description": "Sie registrieren sich als {email}.",
+    "yourName": "Ihr Name",
+    "name": "Name der Organisation",
+    "address": "Adresse",
+    "addressHint": "Unter dieser Adresse finden Sie Ihre Buchungsseiten und die Anmeldung.",
+    "checking": "Wird geprüft…",
+    "free": "{address} ist frei.",
+    "submit": "Organisation anlegen",
+    "pending": "Wird angelegt…",
+    "restart": "Andere E-Mail-Adresse verwenden"
+  },
+  "open": {
+    "title": "{organization} ist bereit",
+    "description": "Die Adresse lautet {host}.",
+    "submit": "MeetPad öffnen"
+  },
+  "login": {
+    "title": "Anmelden",
+    "description": "Jede Organisation hat eine eigene Anmeldeseite. Wir senden Ihnen den Weg zu Ihrer.",
+    "email": "Geschäftliche E-Mail-Adresse",
+    "submit": "Anmeldeseite zusenden",
+    "sent": "Prüfen Sie Ihren Posteingang: Wir haben an {email} die Organisationen gesendet, bei denen Sie sich damit anmelden können.",
+    "address": "Adresse Ihrer Organisation",
+    "go": "Zur Anmeldung",
+    "noAccount": "Neu bei MeetPad?",
+    "signUp": "Kostenlos testen"
+  },
+  "errors": {
+    "failed": "Etwas ist schiefgelaufen. Bitte versuchen Sie es noch einmal.",
+    "limit": "Zu viele Versuche. Bitte warten Sie eine Weile und versuchen Sie es noch einmal.",
+    "email": "Geben Sie eine gültige E-Mail-Adresse ein.",
+    "codeShape": "Geben Sie die sechs Ziffern aus der E-Mail ein.",
+    "codeWrong": "Der Code stimmt nicht. Sehen Sie in der neuesten E-Mail nach.",
+    "codeExpired": "Dieser Code gilt nicht mehr. Lassen Sie sich einen neuen senden.",
+    "name": "Geben Sie Ihren Namen ein, höchstens 100 Zeichen.",
+    "organization": "Geben Sie einen Namen ein, höchstens 100 Zeichen.",
+    "tooMany": "Mit dieser E-Mail-Adresse wurden schon so viele Organisationen angelegt, wie möglich sind. Melden Sie sich bei einer davon an.",
+    "open": "Ihre Organisation ist bereit, aber die Anmeldung hat nicht geklappt. Versuchen Sie es noch einmal oder nutzen Sie den Link in Ihrer Willkommens-E-Mail.",
+    "address": "Unter dieser Adresse haben wir keine Organisation gefunden.",
+    "denied": "Die Anmeldung wurde abgebrochen. Versuchen Sie es noch einmal oder nutzen Sie Ihre geschäftliche E-Mail-Adresse.",
+    "provider": "Diese Anmeldung hat nicht geklappt. Versuchen Sie es noch einmal oder nutzen Sie Ihre geschäftliche E-Mail-Adresse.",
+    "noAddress": "Der Anbieter hat keine E-Mail-Adresse mitgeteilt. Nutzen Sie stattdessen Ihre geschäftliche E-Mail-Adresse.",
+    "signIn": "Die Anmeldung wurde nicht abgeschlossen. Öffnen Sie die Anmeldeseite Ihrer Organisation und versuchen Sie es noch einmal.",
+    "slug": {
+      "short": "Verwenden Sie mindestens 3 Zeichen.",
+      "invalid": "Verwenden Sie Buchstaben, Ziffern und Bindestriche dazwischen, höchstens 40 Zeichen.",
+      "reserved": "Diese Adresse ist nicht möglich. Wählen Sie eine andere.",
+      "taken": "Diese Adresse ist vergeben. Wählen Sie eine andere."
+    }
+  }
+}

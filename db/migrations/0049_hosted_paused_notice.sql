@@ -1,0 +1,1 @@
+ALTER TABLE "hosted_account" ADD COLUMN "paused_notice_at" timestamp with time zone;

@@ -635,9 +635,59 @@
     "why": "operational error kept in booking_reference.last_error and calendar event bodies for external calendars; English by design"
   },
   {
+    "file": "features/billing/server/service.ts",
+    "text": "Billing: {0}",
+    "why": "internal error, never shown: the action says its own sentence for the code"
+  },
+  {
+    "file": "features/billing/server/service.ts",
+    "text": "SELECT set_config('app.organization_id', {0}, true)",
+    "why": "SQL, not text"
+  },
+  {
+    "file": "features/billing/server/service.ts",
+    "text": "Subscription {0} is not {1}'s",
+    "why": "internal error, logged by the webhook, never shown"
+  },
+  {
+    "file": "features/billing/server/service.ts",
+    "text": "Stripe lists no subscription {0} for {1}",
+    "why": "internal error, logged by the webhook, never shown"
+  },
+  {
+    "file": "features/billing/server/webhook.ts",
+    "text": "Billing is not configured",
+    "why": "answer to Stripe's webhook call, never shown to a person"
+  },
+  {
+    "file": "features/billing/server/webhook.ts",
+    "text": "Invalid signature",
+    "why": "answer to Stripe's webhook call, never shown to a person"
+  },
+  {
+    "file": "features/billing/server/webhook.ts",
+    "text": "Try again later",
+    "why": "answer to Stripe's webhook call, never shown to a person"
+  },
+  {
     "file": "features/domains/server/service.ts",
     "text": "SELECT set_config('app.organization_id', {0}, true)",
     "why": "SQL, not text"
+  },
+  {
+    "file": "features/hosted/server/delete.ts",
+    "text": "SELECT to_regclass('pgboss.job') IS NOT NULL AS there",
+    "why": "SQL"
+  },
+  {
+    "file": "features/hosted/server/delete.ts",
+    "text": "DELETE FROM pgboss.job WHERE data->>{0} = {1}",
+    "why": "SQL"
+  },
+  {
+    "file": "features/hosted/server/delete.ts",
+    "text": "SELECT set_config('app.audit_delete_organization', {0}, true)",
+    "why": "SQL"
   },
   {
     "file": "features/insights/schemas.ts",
@@ -718,6 +768,11 @@
     "file": "features/platform/server/organizations.ts",
     "text": "Organization {0} vanished after it was created",
     "why": "internal error, never shown"
+  },
+  {
+    "file": "features/platform/server/organizations.ts",
+    "text": "The host {0} is the server's own",
+    "why": "platform API and CLI error for the control plane: the API speaks English"
   },
   {
     "file": "features/schedules/server/service.ts",
@@ -858,5 +913,10 @@
     "file": "features/apps/server/operator.ts",
     "text": "No app \"{0}\" in {1} (revoked apps don't count).",
     "why": "CLI error for the server operator (cli create-app, add-member): the CLI speaks English"
+  },
+  {
+    "file": "features/signup/server/service.ts",
+    "text": "SELECT pg_advisory_xact_lock(hashtext({0}))",
+    "why": "SQL fragment"
   }
 ]

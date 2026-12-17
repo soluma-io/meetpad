@@ -37,7 +37,9 @@ export type BookingError =
   /** The booker's email domain is excluded by the event type's allow or block list (EVT-022). */
   | "EMAIL_DOMAIN"
   /** The booker (or, `detail` "guest", a guest) is on the server's blocklist (ADM-015); the message never says so. */
-  | "BLOCKED";
+  | "BLOCKED"
+  /** The organization takes no new bookings: its trial or plan is over (ADR-0024). */
+  | "PAUSED";
 
 export class BookingFailure extends Error {
   constructor(

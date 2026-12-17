@@ -26,11 +26,13 @@ import { createBookingEndedHandler } from "./booking-ended";
 import { createBookingStartedHandler } from "./booking-started";
 import { createFormNoBookingHandler } from "./form-no-booking";
 import { createBookingProcessHandler } from "./booking-process";
+import { createBillingSeatsHandler } from "./billing-seats";
 import { createDelegationProvisionHandler } from "./delegation-provision";
 import { createEmailSendHandler } from "./email-send";
 import { createMaintenanceHandler } from "./maintenance";
 import { createSmsSendHandler } from "./sms-send";
 import { createPaymentDeadHandler, createPaymentExpireHandler, createPaymentRefundHandler, createPaymentTellHandler } from "./payments";
+import { billingDeps, hasLiveSubscription } from "@/features/billing/server/service";
 import { paymentFetch } from "@/features/payments/server/config";
 import { closeUnpaidCheckout, type TxEnqueue } from "@/features/payments/server/service";
 import { decideRefundForJob, tellRefund } from "@/features/payments/server/deletion";
@@ -40,6 +42,9 @@ import { createWorkflowRunHandler } from "./workflow-run";
 import { createPlatformEventHandler } from "./platform-event";
 import { createPlatformUsageHandler } from "./platform-usage";
 import { createDomainRecheckHandler } from "./domain-recheck";
+import { signupCipher } from "@/features/signup/server/mail";
+import { createHostedLifecycleHandler } from "./hosted-lifecycle";
+import { hostedTerms } from "@/features/hosted/server/account";
 import { ServingCache } from "@/lib/tenant/status";
 import { logger } from "@/lib/logger";
 
@@ -241,6 +246,17 @@ export async function registerWorkers(boss: PgBoss, deps: WorkerDeps): Promise<v
     { batchSize: 1, ...polling },
     createPlatformEventHandler({ url: deps.env.PLATFORM_EVENTS_URL, secret: deps.env.PLATFORM_EVENTS_SECRET }),
   );
+  // The sign-up host's mail (ADR-0024) belongs to no organization: MeetPad's own name and look, from
+  // the sender of the offer its organizations get.
+  await boss.work(
+    QUEUES.signupEmail.name,
+    { batchSize: 1, localConcurrency: 2, ...polling },
+    createEmailSendHandler({
+      mailer: deps.mailer,
+      from: senderFor(deps.env.platform, deps.env.selfServe?.offer ?? null, deps.from),
+      cipher: signupCipher(deps.cipher),
+    }),
+  );
   // System work across organizations, on the owner's connection (no organization, no wrapper).
   await boss.work(QUEUES.maintenance.name, createMaintenanceHandler({ db: deps.ownerDb }));
   await boss.work(
@@ -260,6 +276,20 @@ export async function registerWorkers(boss: PgBoss, deps: WorkerDeps): Promise<v
       lookup: resolverTxtLookup(deps.env.DOMAIN_DNS_SERVERS),
       enabled: isMultiTenant(),
       onChanged: () => domainDirectory().clear(),
+    }),
+  );
+  await boss.work(QUEUES.billingSeats.name, createBillingSeatsHandler({ db: deps.ownerDb, billing: billingDeps(deps.env) }));
+  await boss.work(
+    QUEUES.hostedLifecycle.name,
+    createHostedLifecycleHandler({
+      db: deps.ownerDb,
+      enabled: Boolean(deps.env.selfServe) && isMultiTenant(),
+      terms: hostedTerms(deps.env),
+      cipher: (organizationId) => deps.cipher.forOrganization(organizationId),
+      enqueue: enqueueInTx,
+      appUrl: (organizationId) => organizationAppUrl(organizationId, deps.env.APP_URL),
+      hasLiveSubscription: (customerId) => hasLiveSubscription(customerId, billingDeps(deps.env)),
+      onDeleted: () => domainDirectory().clear(),
     }),
   );
   for (const { queue, cron } of SCHEDULES) await boss.schedule(queue, cron);

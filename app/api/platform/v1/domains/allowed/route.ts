@@ -1,6 +1,7 @@
 import { ALLOWED_LIMIT, isAllowedDomain, WindowLimiter } from "@/features/domains/server/allowed";
 import { clientIp } from "@/lib/security/public-limits";
 import { domainDirectory } from "@/lib/tenant/domains";
+import { selfServe } from "@/lib/tenant/front-door";
 import { isMultiTenant } from "@/lib/tenant/mode";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export async function GET(request: Request) {
   const allowed = await isAllowedDomain(domain, {
     organizationFor: (host) => directory.organizationFor(host),
     isServing: (organizationId) => directory.isServing(organizationId),
+    frontDoor: selfServe()?.host,
   });
   return allowed ? answer(200, "OK") : answer(404, "Not found");
 }

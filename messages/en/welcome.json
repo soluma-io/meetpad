@@ -1,0 +1,59 @@
+{
+  "title": "Welcome to MeetPad",
+  "progress": "Step {step} of {steps}",
+  "skip": "Skip for now",
+  "calendar": {
+    "title": "Connect your calendar",
+    "description": "Busy times block your booking page, and bookings land on your calendar.",
+    "connectProvider": "Connect {name}",
+    "other": "iCloud, Fastmail or another calendar",
+    "back": "Back",
+    "connect": "Connect",
+    "connected": "{name} is connected.",
+    "next": "Continue",
+    "problems": {
+      "denied": "The calendar was not connected: access was declined.",
+      "state": "Connecting took too long or was started elsewhere. Try again.",
+      "not_configured": "This calendar can't be connected here yet. Choose another one.",
+      "connect_failed": "The calendar could not be connected. Try again."
+    }
+  },
+  "event": {
+    "title": "Create your first event type",
+    "description": "Start from one of these. You can change everything later.",
+    "option": "{title}, {minutes} min",
+    "link": "Your booking page",
+    "linkHint": "Share this link and people pick a time that suits you both.",
+    "submit": "Create event type"
+  },
+  "invite": {
+    "title": "Invite your team",
+    "description": "Everyone gets their own booking page and calendar.",
+    "emails": "Email addresses",
+    "hint": "One per line or separated by commas, up to {max}.",
+    "submit": "Send invitations"
+  },
+  "templates": {
+    "intro": {
+      "title": "Intro call",
+      "description": "A short first conversation."
+    },
+    "demo": {
+      "title": "Product demo",
+      "description": "Time to show what you do, with questions."
+    },
+    "consultation": {
+      "title": "Consultation",
+      "description": "A full hour on one topic."
+    },
+    "team": {
+      "title": "Team call",
+      "description": "Shared: whoever in the team is free takes the meeting."
+    }
+  },
+  "server": {
+    "onlyAdmins": "Only admins can do this.",
+    "fixFields": "Please fix the highlighted fields.",
+    "pickTemplate": "Pick one to start with"
+  }
+}

@@ -14,7 +14,7 @@ type Who = { id: string; role: string; twoFactorEnabled?: boolean };
 const state = vi.hoisted(() => ({ admin: null as Who | null, session: null as { user: Who } | null, pending: false }));
 vi.mock("@/db/client", async (orig) => ({ ...(await orig<typeof import("@/db/client")>()), getDb: () => db }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {} }));
-vi.mock("@/lib/env", () => ({ getEnv: () => ({ APP_URL: "https://cal.test", OIDC_ONLY: false }) }));
+vi.mock("@/lib/env", () => ({ getEnv: () => ({ APP_URL: "https://cal.test", OIDC_ONLY: false, ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64") }) }));
 vi.mock("@/features/audit/server/request", () => ({ requestAuditSource: async (u: { id: string }) => ({ actor: { id: u.id } }) }));
 vi.mock("@/lib/auth/session", () => ({
   requireAdminAction: async () => state.admin,

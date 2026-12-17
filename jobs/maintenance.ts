@@ -1,6 +1,6 @@
 import { and, isNotNull, lt, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
-import { booking, ipRateLimit, payment, rateLimit } from "@/db/schema";
+import { booking, ipRateLimit, payment, rateLimit, signup } from "@/db/schema";
 import { pruneAppRequests } from "@/features/apps/server/service";
 import { pruneExpiredHolds } from "@/features/bookings/server/service";
 import { pruneBookerCodes } from "@/features/bookings/server/verify-email";
@@ -35,6 +35,8 @@ export function createMaintenanceHandler(deps: { db: Database; now?: () => Date 
     await pruneAppRequests(deps.db, now.getTime());
     await deps.db.delete(rateLimit).where(lt(rateLimit.lastRequest, now.getTime() - RATE_LIMIT_RETENTION_MS));
     await deps.db.delete(ipRateLimit).where(lt(ipRateLimit.lastRequest, now.getTime() - RATE_LIMIT_RETENTION_MS));
+    // People who stopped part-way through signing up (ADR-0024).
+    await deps.db.delete(signup).where(lt(signup.expiresAt, now));
     await deps.db
       .update(booking)
       .set({ manageTokenSealed: null })

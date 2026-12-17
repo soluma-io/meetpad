@@ -1,0 +1,242 @@
+import { randomInt } from "node:crypto";
+import { Pool } from "pg";
+import { expect, type Page, test } from "./fixtures";
+import { expectAccessible, waitForHydration } from "./helpers";
+import { uniqueEmail, waitForEmail, waitForEmailLink } from "./mailpit";
+
+/**
+ * Signing an organization up (ADR-0024) as a person does it: the front door, the code, the name, the
+ * first steps, Home. Needs a server with MULTI_TENANT=true, SELF_SERVE_URL=http://meet.localhost:3000/start
+ * and `meet.localhost` as its base domain, as CI starts it.
+ */
+
+const base = new URL(process.env.E2E_BASE_URL ?? "http://localhost:3000");
+const at = (host: string, path = "/") => `${base.protocol}//${host}${base.port ? `:${base.port}` : ""}${path}`;
+const FRONT = "meet.localhost";
+
+test.skip(!process.env.E2E_SELF_SERVE, "needs a server with SELF_SERVE_URL (CI's E2E job)");
+test.skip(({ browserName }) => browserName !== "chromium", "*.localhost resolves to this machine in Chromium");
+
+let pool: Pool;
+test.beforeAll(() => {
+  pool = new Pool({ connectionString: process.env.E2E_DATABASE_URL ?? process.env.DATABASE_URL, max: 2 });
+});
+test.afterAll(async () => {
+  await pool.end();
+});
+
+const codeOf = async (email: string) => (await waitForEmail(email, /code|Code/)).subject.match(/\d{6}/)?.[0] ?? "";
+const newSlug = () => `e2e-${Date.now().toString(36)}${randomInt(1000)}`;
+
+async function prove(page: Page, email: string, query = "") {
+  await page.goto(at(FRONT, `/start${query}`));
+  await waitForHydration(page);
+  await page.getByLabel("Work email").fill(email);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.getByLabel("Code").fill(await codeOf(email));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Name your organization" })).toBeVisible();
+}
+
+async function signInByLink(page: Page, login: string, email: string) {
+  await page.goto(login);
+  await waitForHydration(page);
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByRole("status")).toContainText(/check your inbox/i);
+  await page.goto(await waitForEmailLink(email, /your sign in link/i, /https?:\/\/\S+magic-link\S+/));
+  await page.waitForURL(/\/home/);
+}
+
+test("from Start free trial to a page people can book", async ({ page }) => {
+  test.setTimeout(180_000);
+  const email = uniqueEmail("maya");
+  const slug = newSlug();
+  await prove(page, email, "?plan=organization&billing=yearly");
+  await expectAccessible(page);
+
+  await page.getByLabel("Your name").fill("Maya Chen");
+  await page.getByLabel("Organization name").fill("Acme & Co");
+  await expect(page.getByLabel("Address", { exact: true })).toHaveValue("acme-and-co");
+  await page.getByLabel("Address", { exact: true }).fill("login");
+  await expect(page.getByText("This address can’t be used")).toBeVisible();
+  await page.getByLabel("Address", { exact: true }).fill(slug);
+  await expect(page.getByText(`${slug}.meet.localhost is free.`)).toBeVisible();
+  await page.getByRole("button", { name: "Create organization" }).click();
+
+  // On the organization's own host, signed in, without another email to open.
+  await page.waitForURL(at(`${slug}.meet.localhost`, "/settings/welcome"));
+  await expect(page.getByRole("heading", { name: "Connect your calendar" })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("link", { name: "Skip for now" }).click();
+
+  await expect(page.getByRole("heading", { name: "Create your first event type" })).toBeVisible();
+  await waitForHydration(page);
+  await expectAccessible(page);
+  await expect(page.getByLabel("Your booking page")).toHaveValue("maya-chen");
+  await page.getByText("Product demo").click();
+  await page.getByRole("button", { name: "Create event type" }).click();
+
+  await expect(page.getByRole("heading", { name: "Invite your team" })).toBeVisible();
+  await waitForHydration(page);
+  const teammate = uniqueEmail("mo");
+  await page.getByLabel("Email addresses").fill(teammate);
+  await page.getByRole("button", { name: "Send invitations" }).click();
+
+  await page.waitForURL(at(`${slug}.meet.localhost`, "/home"));
+  await waitForEmail(teammate, /invit/i);
+  // As the invitation says: the sign-in page, their address, a link by email.
+  const mate = await (await page.context().browser()!.newContext()).newPage();
+  await signInByLink(mate, at(`${slug}.meet.localhost`, "/login"), teammate);
+  await expect(mate.locator("[data-trial-banner]")).toHaveCount(0);
+  await mate.context().close();
+  const needs = page.locator("[data-needs]");
+  await expect(needs.filter({ hasText: "Set your hours" })).toBeVisible();
+  await expect(needs.filter({ hasText: "Share your booking link" })).toBeVisible();
+  await expect(needs.filter({ hasText: "Invite your team" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Mark as done: Set up single sign-on" }).click();
+  await expect(needs.filter({ hasText: "single sign-on" })).toHaveCount(0);
+
+  const { rows } = await pool.query("SELECT plan, interval FROM hosted_account WHERE organization_id = $1", [slug]);
+  expect(rows).toEqual([{ plan: "organization", interval: "yearly" }]);
+
+  // Anyone can open the page that was made.
+  const visitor = await page.context().browser()!.newContext();
+  const booking = await visitor.newPage();
+  await booking.goto(at(`${slug}.meet.localhost`, "/maya-chen/product-demo"));
+  await expect(booking.getByText("Product demo").first()).toBeVisible();
+  await visitor.close();
+
+  // Back at the front door later: the way to sign in comes by email, or by typing the address.
+  await page.goto(at(FRONT, "/start/login"));
+  await waitForHydration(page);
+  await page.getByLabel("Work email").fill(email);
+  await page.getByRole("button", { name: "Email me my sign-in page" }).click();
+  await expect(page.getByText("Check your inbox")).toBeVisible();
+  expect((await waitForEmail(email, /sign in/i)).text).toContain(at(`${slug}.meet.localhost`, "/login"));
+  await page.getByLabel("Your organization’s address").fill(slug);
+  await page.getByRole("button", { name: "Go to sign in" }).click();
+  await page.waitForURL((url) => url.host === new URL(at(`${slug}.meet.localhost`)).host);
+
+  // On another device, the administrator gets in without the password they never chose.
+  const device = await (await page.context().browser()!.newContext()).newPage();
+  await signInByLink(device, at(`${slug}.meet.localhost`, "/login"), email);
+  await expect(device.locator("[data-needs]").first()).toBeVisible();
+  await device.context().close();
+});
+
+test("a trial becomes a plan, and a plan that ends pauses the booking pages", async ({ page }) => {
+  test.setTimeout(180_000);
+  const slug = newSlug();
+  const own = (path: string) => at(`${slug}.meet.localhost`, path);
+  await prove(page, uniqueEmail("pay"));
+  await page.getByLabel("Your name").fill("Maya Chen");
+  await page.getByLabel("Organization name").fill(slug);
+  await page.getByRole("button", { name: "Create organization" }).click();
+  await page.waitForURL(own("/settings/welcome"));
+  await page.goto(own("/settings/welcome?step=event"));
+  await waitForHydration(page);
+  await page.getByRole("button", { name: "Create event type" }).click();
+  await page.waitForURL(own("/settings/welcome?step=invite"));
+
+  await page.goto(own("/home"));
+  const banner = page.locator("[data-trial-banner]");
+  await expect(banner).toContainText("7 days left in your trial");
+  await banner.getByRole("link", { name: "Add billing" }).click();
+  await expect(page.getByTestId("billing-state")).toContainText("Trial");
+  await waitForHydration(page);
+  await expectAccessible(page);
+
+  // The trial runs out: nobody can book, visitors get a neutral page, the administrator can still pay.
+  await pool.query("UPDATE hosted_account SET trial_ends_at = now() - interval '1 hour' WHERE organization_id = $1", [slug]);
+  const context = await page.context().browser()!.newContext();
+  const visitor = await context.newPage();
+  const { rows } = await pool.query("SELECT u.username, e.slug FROM event_type e JOIN \"user\" u ON u.id = e.owner_user_id WHERE e.organization_id = $1", [slug]);
+  const booking = own(`/${rows[0].username}/${rows[0].slug}`);
+  // The trial's end is cached for a moment.
+  await expect(async () => {
+    await visitor.goto(booking);
+    await expect(visitor.getByRole("heading", { name: "Not taking bookings" })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 60_000 });
+  await page.goto(own("/settings/billing"));
+  await expect(page.getByTestId("billing-state")).toContainText("Paused");
+  await waitForHydration(page);
+  await page.getByText("Yearly", { exact: true }).click();
+  await page.getByRole("button", { name: "Add billing" }).click();
+  await page.getByRole("button", { name: "Pay", exact: true }).click();
+  await page.waitForURL(own("/settings/billing?checkout=done"));
+  await expect(page.getByTestId("billing-state")).toContainText("Active");
+  await expect(banner).toHaveCount(0);
+  await visitor.goto(booking);
+  await expect(visitor.getByRole("heading", { name: "Not taking bookings" })).toHaveCount(0);
+
+  // Cancelled in Stripe's portal: it runs to the end of what was paid for.
+  await waitForHydration(page);
+  await page.getByRole("button", { name: "Manage billing" }).click();
+  await page.getByRole("button", { name: "Cancel plan" }).click();
+  await page.getByRole("button", { name: "Return" }).click();
+  await expect(page.getByTestId("billing-state")).toContainText("Ending");
+  await context.close();
+});
+
+// Another site has the rest of the host, its own /_next included: a page that asks for anything there is broken or half loaded.
+test("asks for nothing outside /start", async ({ page }) => {
+  const outside: string[] = [];
+  const loaded: string[] = [];
+  await page.route(
+    (url) => url.host === new URL(at(FRONT)).host,
+    (route) => {
+      const { pathname } = new URL(route.request().url());
+      const own = pathname === "/start" || pathname.startsWith("/start/");
+      (own ? loaded : outside).push(pathname);
+      return own ? route.continue() : route.fulfill({ status: 404, contentType: "text/html", body: "Another site" });
+    },
+  );
+  const failed: string[] = [];
+  page.on("response", (res) => void (res.status() >= 400 && failed.push(`${res.status()} ${res.url()}`)));
+  await prove(page, uniqueEmail("route"));
+  await page.goto(at(FRONT, "/start/login"));
+  await waitForHydration(page);
+  await page.evaluate(() => document.fonts.ready);
+  const icon = await page.locator('link[rel="icon"]').first().getAttribute("href");
+  expect((await page.request.get(new URL(icon!, page.url()).href)).status(), icon!).toBe(200);
+  expect(new URL(icon!, page.url()).pathname).toMatch(/^\/start\//);
+  expect(loaded.some((path) => path.startsWith("/start/_next/static/"))).toBe(true);
+  expect(outside).toEqual([]);
+  expect(failed).toEqual([]);
+});
+
+test("works before the page's script has loaded", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  const email = uniqueEmail("nojs");
+  const slug = newSlug();
+  await page.goto(at(FRONT, "/start"));
+  await page.getByLabel("Work email").fill(email);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Code").fill("12");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Enter the six digits")).toBeVisible();
+  await page.getByLabel("Code").fill(await codeOf(email));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Your name").fill("Noa Script");
+  await page.getByLabel("Organization name").fill(slug);
+  await page.getByRole("button", { name: "Create organization" }).click();
+  await page.waitForURL(at(`${slug}.meet.localhost`, "/settings/welcome"));
+  await context.close();
+});
+
+test("the sign-up host has its own pages and no others", async ({ request }) => {
+  const get = async (path: string) => {
+    const res = await request.get(at(FRONT, path), { maxRedirects: 0 });
+    return [res.status(), res.headers().location ?? null];
+  };
+  expect(await get("/start")).toEqual([200, null]);
+  expect(await get("/start/login")).toEqual([200, null]);
+  expect((await get("/start/organization"))[0]).toBe(307);
+  for (const path of ["/", "/signup"]) expect(await get(`${path}?billing=yearly`)).toEqual([307, at(FRONT, "/start?billing=yearly")]);
+  for (const path of ["/home", "/login", "/settings/welcome", "/front_door/signup", "/start/front_door/signup", "/someone"]) expect((await get(path))[0], path).toBe(404);
+  // And an organization's own host doesn't have them.
+  expect((await request.get(at(base.hostname, "/front_door/signup"))).status()).toBe(404);
+});

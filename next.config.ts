@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { MOVED_PATHS } from "./lib/navigation/moved-paths";
+import { FRONT_DOOR_PATH } from "./lib/tenant/front-door-path";
 
 const withNextIntl = createNextIntlPlugin("./lib/i18n/request.ts");
 
@@ -14,6 +15,9 @@ const nextConfig: NextConfig = {
   // Single self-contained server for the Docker image (docs/03-architecture/self-hosting.md).
   output: "standalone",
   poweredByHeader: false,
+  // Scripts, styles and fonts load from /start/_next/static on every host, so the front door works
+  // next to another site that has its own /_next (lib/tenant/front-door-path.ts). Both paths serve them.
+  assetPrefix: FRONT_DOOR_PATH,
   turbopack: { root: process.cwd() },
   serverExternalPackages: ["pg-boss", "pg", "nodemailer"],
   // Branding uploads (ADM-011) go through Server Actions: logos up to 1 MB plus multipart overhead.

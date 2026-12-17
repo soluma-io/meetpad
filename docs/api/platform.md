@@ -72,6 +72,14 @@ Answers are JSON with `Cache-Control: no-store`.
 | `customDomains` | Whether the organization may be served on a domain of its own. `null` means no limit. Setting it to `false` stops the organization's verified custom domains serving at once (their rows stay, and verifying them again needs a plan that allows them). |
 | `primaryHost`, `hosts` | The hosts that serve the organization: its subdomains and its verified custom domains. Links in its emails use the primary host, which the organization's administrator may set to a verified custom domain. |
 
+## Organizations that sign up themselves
+
+With [self-serve sign-up](../03-architecture/self-hosting.md#self-serve-sign-up), organizations also
+appear without a request from the control plane. They are ordinary organizations here: they are listed,
+read and changed with the same endpoints, and send the same events. Their trial and subscription are
+MeetPad's own and not part of this API. One that is deleted after its retention period is gone from the
+list, and its slug is free again.
+
 ## Offers
 
 A server can sell organizations under more than one offer, each with its own base domain
@@ -241,7 +249,7 @@ When `PLATFORM_EVENTS_URL` is set, the server sends `POST` requests to it with a
 
 | Type | When | `data` |
 | --- | --- | --- |
-| `organization.created` | An organization was created (API or CLI). | `slug`, `name`, `plan`, `offer`, `primaryHost` |
+| `organization.created` | An organization was created (API, CLI or [self-serve sign-up](../03-architecture/self-hosting.md#self-serve-sign-up)). | `slug`, `name`, `plan`, `offer`, `primaryHost` |
 | `organization.suspended` | Its status went from `active` to `suspended` or `cancelled`. | `status`, `previousStatus` |
 | `organization.seats_changed` | Its number of active seats (accounts that aren't disabled) changed; checked every 15 minutes. | `seats`, `previousSeats` (`null` the first time), `seatLimit` |
 

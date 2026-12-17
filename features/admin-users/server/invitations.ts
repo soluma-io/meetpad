@@ -86,6 +86,15 @@ export async function listInstanceInvitations(db: Database): Promise<InstanceInv
     .orderBy(desc(instanceInvitation.createdAt), instanceInvitation.email);
 }
 
+/** The address of an invitation nobody has used yet. */
+export async function invitedAddress(db: Database, invitationId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ email: instanceInvitation.email })
+    .from(instanceInvitation)
+    .where(and(eq(instanceInvitation.id, invitationId), isNull(instanceInvitation.acceptedAt)));
+  return row?.email ?? null;
+}
+
 /**
  * Resend: another 14 days from now, sent in the resending admin's name. Null when the invitation is
  * gone, used, or its address has an account by now.

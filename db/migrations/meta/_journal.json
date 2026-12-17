@@ -330,6 +330,27 @@
       "when": 1797450398314,
       "tag": "0046_api_meeting_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797455887004,
+      "tag": "0047_hosted_self_serve",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797455947004,
+      "tag": "0048_audit_organization_delete",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797461157715,
+      "tag": "0049_hosted_paused_notice",
+      "breakpoints": true
     }
   ]
 }

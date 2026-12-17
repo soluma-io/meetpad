@@ -225,6 +225,13 @@ jobs:
       STRIPE_WEBHOOK_SECRET: whsec_e2e_fake
       STRIPE_API_BASE: http://localhost:12112
       FAKE_STRIPE_PORT: "12112"
+      # People sign organizations up at meet.localhost/start and get {slug}.meet.localhost (tests/e2e/self-serve.spec.ts).
+      SELF_SERVE_URL: http://meet.localhost:3000/start
+      PLATFORM_BASE_DOMAIN: meet.localhost
+      # They pay through the same fake Stripe, with keys of their own.
+      BILLING_STRIPE_SECRET_KEY: sk_test_e2e_billing
+      BILLING_STRIPE_WEBHOOK_SECRET: whsec_e2e_billing
+      E2E_SELF_SERVE: "true"
       SPECS: ${{ needs.scope.outputs.e2e-specs }}
       SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     steps:

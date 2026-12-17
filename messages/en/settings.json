@@ -242,6 +242,7 @@
       "access": "Access",
       "branding": "Branding",
       "payments": "Payments",
+      "billing": "Billing",
       "audit-log": "Audit log"
     }
   },
