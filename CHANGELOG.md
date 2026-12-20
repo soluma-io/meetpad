@@ -10,6 +10,9 @@ image and restart"; migrations run automatically (see
 
 Paying for a plan on a hosted MeetPad now gives your business a proper invoice, in the price you were shown.
 
+### Security
+- Fixed a security issue in a system tool the server image ships with; update recommended.
+
 ### New
 - Checkout asks for your billing address, and a business can add its VAT or other tax number; both are on your invoices.
 
