@@ -966,10 +966,15 @@ BILLING_MIN_SEATS=3
    `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
    `customer.subscription.deleted`, `customer.subscription.paused` and `customer.subscription.resumed`.
 2. Save the customer portal's settings once in Stripe (**Settings > Billing > Customer portal**), or
-   Stripe refuses to open it. Leave changing quantities off: MeetPad sets the seats.
+   Stripe refuses to open it. Leave changing quantities off, as MeetPad sets the seats, and turn pausing
+   a subscription off, as MeetPad has no such plan. Let customers change their address and tax ID there.
 3. Set the two keys. Products and prices need no setup: the prices come from the variables above.
 
 A subscription's seats are the accounts that aren't disabled, at least `BILLING_MIN_SEATS`.
+
+Checkout asks for a billing address, and a business can add its VAT or other tax number. Both are on
+the invoices. Checkout charges in `BILLING_CURRENCY` alone. MeetPad doesn't calculate tax: no tax is
+added to the price.
 
 - Suspending or cancelling an organization with the platform API doesn't end its subscription: cancel
   that in Stripe.

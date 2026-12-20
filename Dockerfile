@@ -18,6 +18,8 @@ LABEL org.opencontainers.image.title="MeetPad" \
       org.opencontainers.image.description="Open scheduling you can host yourself, based on OpenCalendar" \
       org.opencontainers.image.source="https://github.com/soluma-io/meetpad" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
+# Alpine's fixes published since the Node image was built; the scan in CI refuses an image without them.
+RUN apk upgrade --no-cache
 # The runtime needs only `node`: drop the bundled package managers (smaller image, and their
 # own dependencies no longer show up in vulnerability scans).
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \

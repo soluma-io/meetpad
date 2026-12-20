@@ -92,6 +92,13 @@ describe("the subscription Checkout", () => {
           "metadata[attempt]": "2",
           "subscription_data[metadata][organizationId]": "acme",
           "subscription_data[trial_end]": String((NOW + 7 * 24 * HOUR) / 1000),
+          // What an invoice needs. Stripe takes a tax number for an existing customer only if it may store the business name.
+          billing_address_collection: "required",
+          "tax_id_collection[enabled]": "true",
+          "customer_update[name]": "auto",
+          "customer_update[address]": "auto",
+          // The price in the page is the price charged, in the same currency.
+          "adaptive_pricing[enabled]": "false",
           success_url: "https://acme.meetpad.test/settings/billing?checkout=done",
           cancel_url: "https://acme.meetpad.test/settings/billing",
         },
