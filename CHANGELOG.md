@@ -6,6 +6,16 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.40.0] - 2026-12-20
+
+Paying for a plan on a hosted MeetPad now gives your business a proper invoice, in the price you were shown.
+
+### New
+- Checkout asks for your billing address, and a business can add its VAT or other tax number; both are on your invoices.
+
+### Fixed
+- Checkout charges the price and currency shown under Settings > Billing, instead of switching to your local currency with a conversion fee.
+
 ## [0.39.0] - 2026-12-17
 
 A hosted MeetPad can now let people start a free trial, set up their own organization and pay per seat. On your own server nothing changes unless you turn it on.

@@ -48,7 +48,8 @@ The forces:
    subscription's status and the time. There is no job that has to run for a trial to end.
 6. **Billing has its own Stripe account and key** (`BILLING_STRIPE_*`), separate from the one that takes
    booking payments. Prices are configuration and go to Checkout inline. A live key is refused at
-   startup unless `BILLING_STRIPE_LIVE=true`.
+   startup unless `BILLING_STRIPE_LIVE=true`. Checkout charges in `BILLING_CURRENCY` only (Stripe's
+   Adaptive Pricing is off), and takes a billing address and a tax number for the invoice. Tax is not calculated.
 7. **Webhooks are hints.** On any event the server reads the subscription from Stripe and stores what it
    finds, so order, repeats and gaps don't matter. Seats are the accounts in use, brought to Stripe by a job.
 8. **A pause stops new bookings only.** Booking pages show a neutral text. Existing bookings keep their

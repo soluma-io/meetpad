@@ -157,6 +157,14 @@ export async function createSubscriptionCheckout(ctx: PaymentContext, input: Sub
         "metadata[attempt]": input.attempt,
         "subscription_data[metadata][organizationId]": input.organizationId,
         "subscription_data[trial_end]": keepsTrial(input.trialEndsAt, input.now) ? Math.floor(input.trialEndsAt / 1000) : undefined,
+        // An invoice needs the address, and a business its tax number. Both are kept on the customer, with
+        // the business name: Stripe takes no tax number for an existing customer without that.
+        billing_address_collection: "required",
+        "tax_id_collection[enabled]": "true",
+        "customer_update[name]": "auto",
+        "customer_update[address]": "auto",
+        // Stripe would otherwise offer the customer's own currency, with a fee on top of the price shown here.
+        "adaptive_pricing[enabled]": "false",
         success_url: `${input.returnUrl}?checkout=done`,
         cancel_url: input.returnUrl,
       },
