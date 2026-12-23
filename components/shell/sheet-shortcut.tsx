@@ -1,14 +1,12 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
+import { useApple } from "./platform";
 
 /** Open Radix layers (dialogs, alert dialogs, menus, popovers, selects) own Enter and Escape themselves. */
 const LAYER = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]';
-
-const noop = () => () => {};
-const isApple = () => /Mac|iPhone|iPad/.test(navigator.platform);
 
 /**
  * The sheet footer's main button. It shows its shortcut ("Ctrl ↵" on the server and off Apple
@@ -22,7 +20,7 @@ export function SheetAction({ form, type = "submit", onClick, disabled, scope = 
 }) {
   const t = useTranslations("shell.chrome");
   const ref = useRef<HTMLButtonElement>(null);
-  const apple = useSyncExternalStore(noop, isApple, () => false);
+  const apple = useApple();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const button = ref.current;

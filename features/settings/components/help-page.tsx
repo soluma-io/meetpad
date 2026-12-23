@@ -8,6 +8,7 @@ export async function HelpPage({ guideUrl, sourceUrl, version }: { guideUrl: str
   const t = await getTranslations("settings.help");
   const linkClass = "flex items-center gap-2 py-2 text-sm hover:underline underline-offset-4";
   const keys: [string, string][] = [
+    ["⌘ K", t("keys.commands")],
     ["N", t("keys.new")],
     ["/", t("keys.search")],
     ["Esc", t("keys.close")],

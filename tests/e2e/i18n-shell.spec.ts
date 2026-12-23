@@ -23,6 +23,18 @@ test("a German host sees the panel and the home page in German", async ({ page }
   await expect(panel.getByRole("link", { name: de("shell", "nav.settings") })).toBeVisible();
 
   await expectNoEnglish(page, ["shell", "ui", "common"], ["Gerda Gastgeber", email, "localhost"]);
+
+  // The command menu too: its button, its key, its groups and rows.
+  const button = panel.getByRole("button", { name: de("shell", "commands.button") });
+  await expect(button).toContainText("Strg K");
+  await button.click();
+  const menu = page.getByRole("dialog", { name: de("shell", "commands.title") });
+  await expect(menu.getByPlaceholder(de("shell", "commands.placeholder"))).toBeFocused();
+  await expect(menu.getByRole("option", { name: de("shell", "commands.newSchedule") })).toBeVisible();
+  await expect(menu.getByRole("option", { name: "Einstellungen: Präferenzen" })).toBeVisible();
+  await expectNoEnglish(page, ["shell", "settings", "ui", "common"], ["Gerda Gastgeber", email, "localhost"]);
+  await page.keyboard.type("zzz");
+  await expect(menu.getByText(de("shell", "commands.empty"))).toBeVisible();
 });
 
 test("?lang=en overrides a German account and the menu returns to English", async ({ page }) => {

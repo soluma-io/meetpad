@@ -21,6 +21,12 @@
     "backToApp": "Back to {app}"
   },
   "commands": {
+    "title": "Go to or do",
+    "description": "Search the app's pages and what you can make, then press Enter.",
+    "placeholder": "Go to or do…",
+    "empty": "Nothing found.",
+    "button": "Go to…",
+    "shortcutCtrl": "Ctrl K",
     "groups": {
       "places": "Go to",
       "create": "Create",

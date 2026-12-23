@@ -254,8 +254,9 @@
     "guide": "Benutzerhandbuch",
     "report": "Problem melden",
     "keysTitle": "Tastatur",
-    "keysDescription": "Überall in der App, solange nichts eingegeben wird.",
+    "keysDescription": "Überall in der App. N und / wirken, solange nichts eingegeben wird.",
     "keys": {
+      "commands": "Eine Seite öffnen oder etwas erstellen, auch während einer Eingabe",
       "new": "Neues Element auf der aktuellen Seite",
       "search": "Liste auf der Seite durchsuchen",
       "close": "Seitenleiste schließen",

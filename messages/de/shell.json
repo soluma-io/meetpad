@@ -21,6 +21,12 @@
     "backToApp": "Zurück zu {app}"
   },
   "commands": {
+    "title": "Öffnen oder erstellen",
+    "description": "Durchsuchen Sie die Seiten der App und alles, was Sie erstellen können, und drücken Sie die Eingabetaste.",
+    "placeholder": "Öffnen oder erstellen …",
+    "empty": "Nichts gefunden.",
+    "button": "Öffnen …",
+    "shortcutCtrl": "Strg K",
     "groups": {
       "places": "Öffnen",
       "create": "Erstellen",

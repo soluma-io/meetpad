@@ -254,8 +254,9 @@
     "guide": "User guide",
     "report": "Report a problem",
     "keysTitle": "Keyboard",
-    "keysDescription": "Anywhere in the app, while nothing is being typed.",
+    "keysDescription": "Anywhere in the app. N and / work while nothing is being typed.",
     "keys": {
+      "commands": "Go to a page or make something, also while typing",
       "new": "New item on the page you are on",
       "search": "Search the list on the page",
       "close": "Close the side panel",
