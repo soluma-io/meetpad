@@ -21,6 +21,7 @@ export const ACTION_LABEL_KEYS = {
   "team.deleted": "teamDeleted",
   "team.member_added": "teamMemberAdded",
   "team.member_removed": "teamMemberRemoved",
+  "team.member_left": "teamMemberLeft",
   "team.manager_changed": "teamManagerChanged",
   "team.invite_link_created": "teamInviteLinkCreated",
   "team.invite_link_revoked": "teamInviteLinkRevoked",

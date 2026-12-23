@@ -19,6 +19,7 @@ import { type ActionState, idle } from "@/lib/actions";
 import { cn } from "@/lib/cn";
 import { useServerText } from "@/lib/i18n/server-text-client";
 import { initials } from "../overview";
+import { LeaveTeamDialog, LeaveTeamItem } from "./leave-team";
 import type { SchedulingType } from "../schemas";
 import { TAB_ICONS, TAB_KEYS, tabActions, type TeamPanel, type TeamTabId, teamTabs, type TeamViewer } from "./team-tabs";
 
@@ -38,7 +39,7 @@ export function TeamLogo({ name, logoUrl, className }: { name: string; logoUrl: 
   );
 }
 
-const copyText = async (text: string) => {
+export const copyText = async (text: string) => {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -228,35 +229,52 @@ export function TeamTypeRows({
  * Embed (the team's booking page on another site) and Copy link, after the open tab's own items
  * (`items`). The embed sheet opens on the tab that is showing.
  */
-export function TeamMenu({ teamId, publicUrl, embeddable, items }: { teamId: string; publicUrl: string; embeddable: boolean; items?: ReactNode }) {
+export function TeamMenu({ teamId, publicUrl, embeddable, items, leave }: {
+  teamId: string;
+  publicUrl: string;
+  embeddable: boolean;
+  items?: ReactNode;
+  /** The viewer is in the team (not as an admin): Leave team ends the menu. */
+  leave?: { teamName: string };
+}) {
   const t = useTranslations("teams.menu");
+  const [leaving, setLeaving] = useState(false);
   const pathname = usePathname();
   const params = useSearchParams();
   const embed = new URLSearchParams(params);
   embed.set("embed", `team:${teamId}`);
   return (
-    <TopBarMenu>
-      {items}
-      {items ? <DropdownMenuSeparator /> : null}
-      <DropdownMenuItem asChild>
-        <Link href={`/bookings?team=${encodeURIComponent(teamId)}`}>
-          <CalendarDays aria-hidden />
-          {t("bookings")}
-        </Link>
-      </DropdownMenuItem>
-      {embeddable && (
+    <>
+      <TopBarMenu>
+        {items}
+        {items ? <DropdownMenuSeparator /> : null}
         <DropdownMenuItem asChild>
-          <Link href={`${pathname}?${embed}`} scroll={false}>
-            <Code2 aria-hidden />
-            {t("embed")}
+          <Link href={`/bookings?team=${encodeURIComponent(teamId)}`}>
+            <CalendarDays aria-hidden />
+            {t("bookings")}
           </Link>
         </DropdownMenuItem>
-      )}
-      <DropdownMenuItem onSelect={() => copyText(publicUrl)}>
-        <Copy aria-hidden />
-        {t("copyPublicLink")}
-      </DropdownMenuItem>
-    </TopBarMenu>
+        {embeddable && (
+          <DropdownMenuItem asChild>
+            <Link href={`${pathname}?${embed}`} scroll={false}>
+              <Code2 aria-hidden />
+              {t("embed")}
+            </Link>
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onSelect={() => copyText(publicUrl)}>
+          <Copy aria-hidden />
+          {t("copyPublicLink")}
+        </DropdownMenuItem>
+        {leave && (
+          <>
+            <DropdownMenuSeparator />
+            <LeaveTeamItem onSelect={() => setLeaving(true)} />
+          </>
+        )}
+      </TopBarMenu>
+      {leave && <LeaveTeamDialog teamId={teamId} teamName={leave.teamName} open={leaving} onOpenChange={setLeaving} />}
+    </>
   );
 }
 
@@ -305,7 +323,7 @@ export function TeamPageView({ name, viewer, panels, menu, sheet, join }: {
   viewer: TeamViewer;
   panels: Partial<Record<TeamTabId, TeamPanel>>;
   /** The top bar's ⋮ (TeamMenu), with the open tab's items first. */
-  menu: { teamId: string; publicUrl: string; embeddable: boolean };
+  menu: { teamId: string; publicUrl: string; embeddable: boolean; leave?: { teamName: string } };
   /** A sheet for the whole page (the team's embed code), whatever the tab. */
   sheet?: ReactNode;
   /** The not-in-the-team line, at the top of every tab's column. */

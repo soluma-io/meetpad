@@ -6,11 +6,13 @@ import { EmbedSheet } from "@/features/embed/components/embed-sheet";
 import { teamTarget } from "@/features/embed/targets";
 import { teamFormsTab } from "@/features/routing-forms/components/team-forms-tab";
 import { membersTab } from "@/features/teams/components/members-tab";
+import { MemberTeamPage } from "@/features/teams/components/member-team-page";
 import { JoinLine, TeamPageView } from "@/features/teams/components/team-cards";
 import { movedTabHref, showsJoinLine, tabFrom, type TeamPanel, type TeamTabContext, type TeamTabId, teamTabs } from "@/features/teams/components/team-tabs";
 import { addMemberAction } from "@/features/teams/server/actions";
 import { sessionActor } from "@/features/teams/server/actor";
 import { orNotFound } from "@/features/teams/server/load";
+import { getMemberTeamView, teamRoleOf } from "@/features/teams/server/member-view";
 import { requireUser } from "@/lib/auth/session";
 import { isValidTimeZone } from "@/lib/availability/tz";
 import { loadTeamPage } from "./load";
@@ -42,8 +44,9 @@ const ON_REQUEST: readonly TeamTabId[] = ["availability"];
 
 /**
  * A team's page (rules 13 and 14), for an admin (in the team or not) and the team's managers:
- * six tabs, `?tab=`, Event types first. Someone not in the team gets the 404 page, and so does a
- * team member who does not manage it (FORBIDDEN). Every tab checks again on the server. An address
+ * six tabs, `?tab=`, Event types first. A team member who does not manage it gets the member's page
+ * instead (TEAM-022: read only, no tabs, built from a read that holds only what they may see). Someone
+ * not in the team gets the 404 page. Every tab checks again on the server. An address
  * with the name of a tab that was folded into another goes to that one, once the person may open the page.
  */
 export default async function TeamPage({ params, searchParams }: PageProps<"/teams/[id]">) {
@@ -53,6 +56,10 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/tea
   const user = await requireUser();
   const db = getDb();
   const actor = sessionActor(user);
+  if (actor.role !== "admin" && (await teamRoleOf(db, user.id, id)) === "member") {
+    const [view, memberAppUrl] = await Promise.all([orNotFound(getMemberTeamView(db, actor, id)), organizationAppUrl()]);
+    return <MemberTeamPage view={view} appUrl={memberAppUrl} selfId={user.id} />;
+  }
   const { team, viewer } = await orNotFound(loadTeamPage(db, actor, id));
   const moved = movedTabHref(id, query);
   if (moved) redirect(moved);
@@ -82,7 +89,7 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/tea
       name={team.name}
       viewer={viewer}
       panels={panels}
-      menu={{ teamId: id, publicUrl: `${appUrl}/team/${team.slug}`, embeddable: teamEmbed != null }}
+      menu={{ teamId: id, publicUrl: `${appUrl}/team/${team.slug}`, embeddable: teamEmbed != null, ...(viewer.inTeam && !viewer.admin && { leave: { teamName: team.name } }) }}
       sheet={sheet}
       join={showsJoinLine(viewer) ? <JoinLine selfId={user.id} add={addMemberAction.bind(null, id)} /> : undefined}
     />

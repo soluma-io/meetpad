@@ -25,8 +25,8 @@ export type NavNode = {
 export type NavInput = {
   /** Requests waiting for this person's confirmation, and their calendar connections that must be reconnected. */
   needs: { toConfirm: number; calendarsToReconnect: number };
-  /** Whether this person manages a team; an admin always sees Teams (every team). */
-  managesTeam: boolean;
+  /** Whether this person is in a team, managing it or not; an admin always sees Teams (every team). */
+  inTeam: boolean;
   isAdmin: boolean;
 };
 
@@ -56,7 +56,7 @@ export function buildNav(i: NavInput, t: NavText): NavNode[] {
     key === "bookings" ? counted(i.needs.toConfirm, t("countToConfirm"))
       : key === "availability" ? counted(i.needs.calendarsToReconnect, t("countToReconnect"))
         : {};
-  return PLACES.filter((p) => p.key !== "teams" || i.isAdmin || i.managesTeam).map((p) => ({
+  return PLACES.filter((p) => p.key !== "teams" || i.isAdmin || i.inTeam).map((p) => ({
     href: p.href, label: t(p.key), icon: p.icon, ...needs(p.key),
   }));
 }

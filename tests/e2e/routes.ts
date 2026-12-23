@@ -83,6 +83,9 @@ export const APP_ROUTES: AppRoute[] = [
   { name: "member-time-off", as: "member", path: () => "/availability/time-off", kind: "form", place: "Availability" },
   { name: "member-time-off-new", as: "member", path: () => "/availability/time-off?sheet=new", kind: "form", place: "Availability", sheet: true },
   { name: "member-limits", as: "member", path: () => "/availability/limits", kind: "form", place: "Availability" },
+  // A team they are in without managing it (TEAM-022): read only, no tabs.
+  { name: "member-teams", as: "member", path: () => "/teams", kind: "list" },
+  { name: "member-team", as: "member", path: (w) => `/teams/${w.team}`, kind: "list", place: "Teams" },
   { name: "member-settings", as: "member", path: () => "/settings", kind: "form" },
   { name: "member-settings-menu", as: "member", path: () => "/settings", kind: "form", menu: true },
   { name: "member-settings-preferences", as: "member", path: () => "/settings/preferences", kind: "form" },

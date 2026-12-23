@@ -181,8 +181,10 @@ test("team page: tabs, Availability from another tab, invitations, Settings save
   await invited.goto("/home");
   await invited.getByRole("button", { name: `Accept the invitation to Tabs ${stamp}` }).click();
   await expect(invited.getByText(`You joined Tabs ${stamp}.`)).toBeVisible();
-  // A team member who does not manage the team does not get its page.
-  expect((await invited.goto(teamPath))?.status()).toBe(404);
+  // A team member who does not manage the team gets its read-only page, without the manager's tabs.
+  expect((await invited.goto(teamPath))?.status()).toBe(200);
+  await expect(invited.getByRole("heading", { name: "People" })).toBeVisible();
+  await expect(invited.locator("[data-shell=view-row]")).toHaveCount(0);
 
   // The admin makes them a manager from the row's ⋮, then removes them, which asks first.
   await admin.goto(`${teamPath}?tab=members`);
@@ -250,7 +252,7 @@ test.describe("a team's schedules on Availability and its attributes in Settings
     return { name, admin, manager, member, path: `/teams/${teamId}` };
   }
 
-  test("an old link opens the tab that now holds it, and nothing for someone who does not run the team", async ({ browser }) => {
+  test("an old link opens the tab that now holds it, and only the member's page for someone who does not run the team", async ({ browser }) => {
     const { name, manager, member, path } = await teamWithManager(browser);
     const current = tabRow(manager, name).locator("[aria-current=page]");
     await manager.goto(`${path}?tab=schedules`);
@@ -275,7 +277,10 @@ test.describe("a team's schedules on Availability and its attributes in Settings
     expect(await heading.evaluate((el) => parseFloat(getComputedStyle(el).scrollMarginTop))).toBeGreaterThanOrEqual(row.y + row.height);
 
     for (const tab of ["schedules", "availability", "attributes", "settings"]) {
-      expect((await member.goto(`${path}?tab=${tab}`))?.status(), tab).toBe(404);
+      expect((await member.goto(`${path}?tab=${tab}`))?.status(), tab).toBe(200);
+      await expect(member, tab).toHaveURL(`${path}?tab=${tab}`);
+      await expect(member.locator("[data-shell=view-row]"), tab).toHaveCount(0);
+      await expect(member.getByRole("table", { name: "Team schedules" }), tab).toHaveCount(0);
     }
   });
 

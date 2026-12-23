@@ -7,18 +7,18 @@ import { MESSAGES } from "@/lib/i18n/messages";
 import { buildCommands, commandScore, type CommandText } from "./commands";
 import { buildNav } from "./nav";
 
-type Role = { isAdmin?: boolean; managesTeam?: boolean; billing?: boolean; teams?: { id: string; name: string }[] };
+type Role = { isAdmin?: boolean; inTeam?: boolean; billing?: boolean; teams?: { id: string; name: string }[] };
 function text(locale: "en" | "de"): CommandText {
   const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "shell.commands" });
   return { word: t, section: (section) => t("section", { section }) };
 }
 
 /** The list as the dashboard layout builds it: from the places and the Settings groups this person gets. */
-function commands({ isAdmin = false, managesTeam = false, billing = false, teams = [] }: Role, locale: "en" | "de" = "en") {
+function commands({ isAdmin = false, inTeam = false, billing = false, teams = [] }: Role, locale: "en" | "de" = "en") {
   const t = text(locale);
   return buildCommands(
     {
-      places: buildNav({ needs: { toConfirm: 2, calendarsToReconnect: 0 }, managesTeam, isAdmin }, (key) => key),
+      places: buildNav({ needs: { toConfirm: 2, calendarsToReconnect: 0 }, inTeam, isAdmin }, (key) => key),
       settings: settingsGroups(isAdmin, { billing }).map((g) => ({ label: g.id, nodes: g.sections.map((s) => ({ href: s.href, label: s.id, icon: s.id })) })),
       foot: { href: SETTINGS_FOOT.href, label: "Help", icon: SETTINGS_FOOT.id },
       teams,
@@ -31,7 +31,7 @@ const hrefs = (role: Role) => commands(role).flatMap((g) => g.items.map((i) => i
 const inGroup = (role: Role, id: string) => commands(role).filter((g) => g.id === id).flatMap((g) => g.items.map((i) => i.href));
 
 const member: Role = {};
-const manager: Role = { managesTeam: true, teams: [{ id: "t1", name: "Sales" }, { id: "t2", name: "Support" }] };
+const manager: Role = { inTeam: true, teams: [{ id: "t1", name: "Sales" }, { id: "t2", name: "Support" }] };
 const admin: Role = { isAdmin: true, teams: [{ id: "t1", name: "Sales" }] };
 
 const ORGANIZATION = settingsGroups(true, { billing: true })[1].sections.map((s) => s.href);
@@ -59,7 +59,7 @@ describe("buildCommands", () => {
     expect(all.filter((h) => h.startsWith("/settings/users"))).toEqual([]);
   });
 
-  it("gives a manager Teams and the teams they run, and no admin action", () => {
+  it("gives someone in a team Teams and each team they are in, managing it or not, and no admin action", () => {
     expect(inGroup(manager, "places")).toContain("/teams");
     expect(commands(manager).find((g) => g.id === "teams")?.items.map((i) => [i.label, i.href])).toEqual([["Sales", "/teams/t1"], ["Support", "/teams/t2"]]);
     expect(inGroup(manager, "create")).toEqual(inGroup(member, "create"));

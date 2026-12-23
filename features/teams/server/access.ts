@@ -19,7 +19,11 @@ export type TeamErrorCode =
   | "MEMBER_NOT_FOUND"
   | "NOT_A_HOST"
   | "EMAIL_NOT_VERIFIED"
-  | "RATE_LIMITED";
+  | "RATE_LIMITED"
+  /** Leaving would leave a team that has managers without one. */
+  | "LAST_MANAGER"
+  /** Someone else is changing the same bookings just now; try again in a moment. */
+  | "LOCKED";
 
 export class TeamError extends Error {
   constructor(

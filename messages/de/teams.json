@@ -200,6 +200,7 @@
     "urlTaken": "Diese URL ist bereits vergeben",
     "urlTakenDot": "Diese URL ist bereits vergeben.",
     "lastOwnerLong": "Ein Team braucht mindestens einen Inhaber. Machen Sie zuerst jemand anderen zum Inhaber.",
+    "lastManager": "Sie sind der einzige Manager dieses Teams. Bitten Sie zuerst einen Administrator, jemand anderen zum Manager zu machen.",
     "lastOwner": "Ein Team braucht mindestens einen Inhaber.",
     "alreadyMember": "Bereits Mitglied dieses Teams",
     "invitationInvalid": "Diese Einladung ist nicht mehr gültig.",
@@ -255,6 +256,44 @@
     "attrImportedManyFailed": "{count} Mitglieder aktualisiert. {failed} fehlgeschlagen. {lines}",
     "attrImportLine": "Zeile {line}: {message}",
     "attrNotMember": "Kein Mitglied dieses Teams",
-    "attrInvalidValue": "Ungültiger Wert."
+    "attrInvalidValue": "Ungültiger Wert.",
+    "busyBookings": "Gerade ändert etwas anderes diese Buchungen. Versuchen Sie es gleich noch einmal."
+  },
+  "leave": {
+    "item": "Team verlassen",
+    "title": "{team} verlassen?",
+    "body": "Sie verlassen das Team sofort und sind nicht mehr Gastgeber seiner Terminarten. Ihre Workflows für seine Terminarten werden gelöscht; Ihre Kopien seiner verwalteten Terminarten bleiben als Ihre eigenen erhalten. Für eine Rückkehr brauchen Sie eine neue Einladung.",
+    "checking": "Ihre anstehenden Buchungen werden geprüft …",
+    "noBookings": "Sie haben keine anstehenden Buchungen der Terminarten des Teams.",
+    "reassigned": "{count, plural, one {# anstehende Buchung bleibt beim Team: Sie geht an einen anderen Gastgeber, der zu der Zeit frei ist, oder findet ohne Sie statt, wo alle teilnehmen.} other {# anstehende Buchungen bleiben beim Team: Jede geht an einen anderen Gastgeber, der zu der Zeit frei ist, oder findet ohne Sie statt, wo alle teilnehmen.}}",
+    "cancelled": "{count, plural, one {# anstehende Buchung wird storniert} other {# anstehende Buchungen werden storniert}}, weil zu der Zeit kein anderer Gastgeber frei ist oder die Zahlung noch offen ist, und die Buchenden werden benachrichtigt.",
+    "stay": "Bleiben",
+    "confirm": "Team verlassen",
+    "failed": "Das hat nicht geklappt. Versuchen Sie es erneut."
+  },
+  "memberView": {
+    "listTitle": "Ihre Teams",
+    "listAlsoTitle": "Teams, in denen Sie sind",
+    "listIntro": "Eine Zeile öffnet das Team: seine Terminarten mit ihren öffentlichen Links und wer darin ist.",
+    "open": "{name} öffnen",
+    "columns": {
+      "team": "Team",
+      "eventType": "Terminart",
+      "length": "Dauer",
+      "name": "Name",
+      "role": "Rolle"
+    },
+    "copyPublicLink": "Link kopieren",
+    "openPublicPage": "Öffentliche Seite öffnen",
+    "eventTypes": "Terminarten",
+    "eventTypesIntro": "Was die öffentliche Seite des Teams anbietet. Teilen Sie einen Link, damit man das Team buchen kann.",
+    "noEventTypesTitle": "Noch nichts zu buchen",
+    "noEventTypes": "Die öffentliche Seite des Teams bietet noch keine Terminarten an.",
+    "minutes": "{count} Min.",
+    "people": "Personen",
+    "privateIntro": "Dieses Team hält privat, wer darin ist, daher werden nur Sie angezeigt.",
+    "you": "(Sie)",
+    "manager": "Manager",
+    "member": "Mitglied"
   }
 }

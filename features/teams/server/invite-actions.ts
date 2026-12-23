@@ -21,6 +21,8 @@ import { organizationAppUrl } from "@/lib/tenant/origin";
 
 const teamPath = (teamId: string) => `/teams/${teamId}`;
 
+const BUSY = "Something else is changing these bookings just now. Try again in a moment.";
+
 const MESSAGES: Record<TeamError["code"], string> = {
   NOT_FOUND: "This team or item no longer exists.",
   FORBIDDEN: "Your role in this team doesn't allow that.",
@@ -31,6 +33,8 @@ const MESSAGES: Record<TeamError["code"], string> = {
   NOT_A_HOST: "Hosts must be members of the team.",
   EMAIL_NOT_VERIFIED: "Verify your email address first.",
   RATE_LIMITED: "Too many attempts. Please wait a while and try again.",
+  LAST_MANAGER: "Your role in this team doesn't allow that.",
+  LOCKED: BUSY,
 };
 
 async function guard<T extends ActionState>(fn: () => Promise<T>): Promise<T | ActionState> {

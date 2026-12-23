@@ -1,7 +1,7 @@
 /**
  * The command menu's list: where this person can go and what they can make. Pure, and built on the
  * server from what the sidebar already got for this person (their places, their Settings groups, the
- * teams they run), so the menu in the browser knows nothing about roles. Every address here is a
+ * teams they are in), so the menu in the browser knows nothing about roles. Every address here is a
  * sidebar row, a view of one, a "+" button or a page's own ⋮ entry of the same person; the page behind
  * it checks access as always.
  */
@@ -20,7 +20,7 @@ export type CommandInput = {
   settings: { label: string; nodes: NavNode[] }[];
   /** Help, the row at the foot of the Settings nav. */
   foot: NavNode;
-  /** The teams this person runs: a manager's own, an admin's every team (at most MAX_TEAMS). */
+  /** The teams this person opens: every team they are in (managing it or not), an admin's every team (at most MAX_TEAMS). */
   teams: { id: string; name: string }[];
   isAdmin: boolean;
 };

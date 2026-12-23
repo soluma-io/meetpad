@@ -63,7 +63,8 @@ See [Administration](./administration.md) for the sections only administrators s
 | Own bookings, event types, routing forms, availability, calendars | yes | yes | yes |
 | Own Settings (Profile, Preferences, Security, Help) | yes | yes | yes |
 | See the apps and webhooks that reach them | yes | yes | yes |
-| **Teams**: the teams they manage (event types, schedules, routing forms, workflows, attributes, limits) | no | yes | every team |
+| **Teams**: the teams they're in, read only (their event types' public links, who is in them), and Leave | yes | yes | every team |
+| **Teams**: run the teams they manage (event types, schedules, routing forms, workflows, attributes, limits) | no | yes | every team |
 | Create and delete teams, add people, make managers | no | no | yes |
 | Set up webhooks and apps | no | no | yes |
 | Users, invitations, Access, General, Branding, Payments, Audit log | no | no | yes |

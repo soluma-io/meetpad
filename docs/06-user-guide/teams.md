@@ -15,6 +15,8 @@ picked for.
 | Add and remove people, make someone a manager | yes | no | no |
 | Invite people (email, link, CSV file) | yes | no | accepts their own invitation |
 | Team name, URL, logo, color, private | yes | no | no |
+| The team's page: its event types' public links and who is in it | yes | yes | yes, read only |
+| Leave the team | yes | yes, while another manager stays | yes |
 | Team event types, hosts and managed event types | yes | yes | sees the ones they host |
 | Team schedules, routing forms, workflows, attributes and limits | yes | yes | no |
 | Attribute values of the team's members | yes | yes | no |
@@ -32,12 +34,19 @@ administrators change it.
   team to open its page. The top bar reads **Teams / <name>**, and **Teams** leads back to the list.
 - **Managers**: **Teams** in the sidebar opens **Teams you manage** (`/teams`). Click a row to open
   the team's page. The top bar reads **Teams / <name>**, and **Teams** leads back to the list.
-- **Team members** who manage no team have no **Teams** item and no team page. The team event
-  types you host are listed under **Event types**, read only, with "You host this"; their ⋮ copies the
-  booking page's link (**Copy link**) or opens it (**Preview page**). A copy of a managed event type is your own and shows
-  there with "Managed by team".
+- **Team members**: **Teams** in the sidebar appears once you are in a team, and lists the teams
+  you're in (the ones you manage first, with their counts). Click a team to open its page, which
+  you can read but not change: the event types its public page offers, each with its public link,
+  and **People**, everyone in the team by name, with **Manager** or **Member** (no email addresses;
+  a private team lists only you). Its ⋮ copies the team's public link, opens the public page, and
+  holds **Leave team**. The team event types you host are also listed under **Event types**, read
+  only, with "You host this"; their ⋮ copies the booking page's link (**Copy link**) or opens it
+  (**Preview page**). A copy of a managed event type is your own and shows there with "Managed by
+  team".
 
-Someone who is in a team but doesn't manage it gets "page not found" at the team page's address.
+Someone in no team has no **Teams** item; a team they are not in gets "page not found" at its
+page's address. A manager of one team who is a member of another gets each team's own page: the
+manager's tabs for the first, the read-only page for the second.
 
 ## Create a team
 
@@ -120,8 +129,8 @@ Administrators only.
    - **Cancel them**: their upcoming team bookings are cancelled and the attendees are emailed.
 3. Click **Remove**.
 
-People can't leave a team themselves; an administrator removes them. When an account is deleted,
-it leaves all its teams.
+People can also leave a team themselves (see [Leave a team](#leave-a-team)). When an account is
+deleted, it leaves all its teams.
 
 What happens on removal:
 - Their personal event types are unaffected.
@@ -132,6 +141,24 @@ What happens on removal:
 - When a collective co-host leaves, the meeting continues without them and nobody is emailed.
 - A booking they organize that is still awaiting payment is never handed over: it is released
   (cancelled, its checkout closed), as when its hold ends.
+
+### Leave a team
+
+Anyone in a team can leave it, from the team page's ⋮ menu: **Leave team**.
+
+1. The confirmation says what leaving does now: how many of your upcoming bookings of the team's
+   event types go to another host (or go on without you, where everyone attends), and how many are
+   cancelled because nobody else is free then or their payment is still open. The people who
+   booked a cancelled meeting are told.
+2. Click **Leave team**. You are out of the team at once, and Teams leads Home if it was your last.
+
+Leaving does what a removal with **Hand them to other hosts** does (see the list above): you stop
+hosting the team's event types, your own workflows on them are deleted, and your copies of its
+managed event types stay with you as your own event types. Coming back takes a new invitation.
+
+A team's last manager can't leave: the confirmation says so. An administrator makes someone else a
+manager first. When two managers leave at the same moment, one leaves and the other is told the same.
+The audit log records "Member left".
 
 ### Attribute values
 

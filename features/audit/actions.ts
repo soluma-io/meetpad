@@ -22,6 +22,7 @@ export const AUDIT_ACTIONS = [
   "team.deleted",
   "team.member_added",
   "team.member_removed",
+  "team.member_left",
   "team.manager_changed",
   "team.invite_link_created",
   "team.invite_link_revoked",
