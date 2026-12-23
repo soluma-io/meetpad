@@ -6,7 +6,7 @@
     "multi_select": "Multiple select"
   },
   "tab": {
-    "title": "Attributes",
+    "title": "Member attributes",
     "description": "What sets your team's members apart, such as region, languages or seniority. Routing forms and managed event types use them to choose hosts. Each member's values are set on the Members tab.",
     "tableLabel": "Team attributes",
     "columns": {
@@ -76,7 +76,7 @@
   "member": {
     "title": "Attributes of {name}",
     "intro": "These values decide which routing forms and managed event types pick {name}.",
-    "none": "This team has no attributes yet. Add them on the Attributes tab.",
+    "none": "This team has no attributes yet. Add them on the Settings tab, under Member attributes.",
     "noneOption": "None",
     "weight": "Weight",
     "weightFor": "Weight for {option}",

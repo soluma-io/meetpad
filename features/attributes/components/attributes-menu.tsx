@@ -32,12 +32,12 @@ const subscribe = (l: () => void) => {
   return () => void listeners.delete(l);
 };
 
-/** The last Export CSV error, in the top bar beside New attribute (the ⋮ closes when Export is picked). */
+/** The last Export CSV error, under the section's heading (the ⋮ closes when Export is picked). */
 export function AttributesExportError() {
   const error = useSyncExternalStore(subscribe, () => exportError, () => null);
   useEffect(() => () => showExportError(null), []);
   return error ? (
-    <p role="alert" className="max-w-48 truncate text-xs text-destructive" title={error}>
+    <p role="alert" className="text-sm break-words text-destructive">
       {error}
     </p>
   ) : null;
@@ -45,7 +45,7 @@ export function AttributesExportError() {
 
 /**
  * Import CSV (opens its sheet) and Export CSV (every member's values as a file, in the shape the
- * import reads): the Attributes tab's items at the top of the team's ⋮.
+ * import reads): the items of the Member attributes section's ⋮.
  */
 export function AttributesCsvItems({ teamId, importHref }: { teamId: string; importHref: string }) {
   const t = useTranslations("attributes.menu");

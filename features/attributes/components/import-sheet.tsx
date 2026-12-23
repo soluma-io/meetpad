@@ -15,7 +15,7 @@ import { type ImportAttributesState, importAttributesCsvAction } from "../server
 const FORM_ID = "attributes-import-form";
 
 /**
- * Import CSV (rules 2 and 3), opened from the Attributes tab's ⋮: what the file holds (email, then
+ * Import CSV (rules 2 and 3), opened from the ⋮ of Member attributes: what the file holds (email, then
  * one column per attribute key, as Export CSV writes it), a file field, Import in the footer. The
  * result stays in the sheet: how many members changed, then each line that did not and why.
  */

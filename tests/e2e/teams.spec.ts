@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "./fixtures";
-import { addMemberAsAdmin, configureProfile, createTeamAsAdmin, expectAccessible, expectTopBar, firstSlotButton, guardBrowserErrors, pickFirstAvailableDay, pickOption, saveFromFooter, signUpAs, waitForHydration } from "./helpers";
+import { type Browser, expect, type Page, test } from "./fixtures";
+import { addMemberAsAdmin, configureProfile, createTeamAsAdmin, expectAccessible, expectTopBar, firstSlotButton, guardBrowserErrors, pickFirstAvailableDay, pickOption, queryValue, saveFromFooter, sectionAdd, signUpAs, waitForHydration } from "./helpers";
 import { uniqueEmail, waitForEmail } from "./mailpit";
 
 /**
@@ -148,8 +148,9 @@ test("team page: tabs, Availability from another tab, invitations, Settings save
   const bar = admin.locator("[data-shell=top-bar]");
   await expectTopBar(admin, "Teams", [`Tabs ${stamp}`]);
   await expect(admin.getByText("No event types yet")).toBeVisible();
-  // Eight tabs; the ones that do not fit fold into "+N More" (rule 13).
+  // Six tabs: the work, the people, then the configuration.
   const tabs = admin.getByRole("navigation", { name: `Tabs ${stamp}` });
+  await expect(tabs.getByRole("link")).toHaveText(["Event types", "Routing forms", "Workflows", "Members", "Availability", "Settings"]);
   await expect(tabs.getByRole("link", { name: /^Event types/ })).toHaveAttribute("aria-current", "page");
 
   // The admin adds themselves from the quiet line, and is then a team member like anyone else.
@@ -226,4 +227,165 @@ test("team page: tabs, Availability from another tab, invitations, Settings save
   await admin.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
   await expect(admin.getByRole("alertdialog")).toHaveCount(0);
   await expect(admin).toHaveURL(/\?tab=settings$/);
+});
+
+/** The page's sections by their headings, top to bottom (an empty list's own line is not a section). */
+const sections = (page: Page) => page.locator("[data-shell=content] h2:not([data-type-exception])");
+const tabRow = (page: Page, team: string) => page.getByRole("navigation", { name: team });
+const footerOf = (page: Page) => page.locator("[data-shell=save-footer]");
+
+test.describe("a team's schedules on Availability and its attributes in Settings", () => {
+  /** A team of an admin who is not in it, run by a manager who is not an admin; one more member only takes part. */
+  async function teamWithManager(browser: Browser) {
+    const name = `Six ${Date.now().toString(36)}`;
+    const open = async () => (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    const [admin, manager, member] = [await open(), await open(), await open()];
+    const managerEmail = await signUpAs(manager, "user", "Mara Manager", "sixmanager");
+    const memberEmail = await signUpAs(member, "user", "Milo Member", "sixmember");
+    await signUpAs(admin, "admin", "Ava Admin", "sixadmin");
+    const teamId = await createTeamAsAdmin(admin, name);
+    await addMemberAsAdmin(admin, teamId, managerEmail);
+    await addMemberAsAdmin(admin, teamId, memberEmail);
+    await queryValue(`UPDATE membership SET is_manager = true WHERE team_id = $1 AND user_id = (SELECT id FROM "user" WHERE email = $2) RETURNING is_manager`, [teamId, managerEmail]);
+    return { name, admin, manager, member, path: `/teams/${teamId}` };
+  }
+
+  test("an old link opens the tab that now holds it, and nothing for someone who does not run the team", async ({ browser }) => {
+    const { name, manager, member, path } = await teamWithManager(browser);
+    const current = tabRow(manager, name).locator("[aria-current=page]");
+    await manager.goto(`${path}?tab=schedules`);
+    await expect(manager).toHaveURL(/\?tab=availability$/);
+    await expect(current).toHaveText("Availability");
+    await expect(manager.getByRole("table", { name: "Team schedules" })).toBeVisible();
+    // What else the address asked for is kept: the New schedule sheet opens.
+    await manager.goto(`${path}?tab=schedules&schedule=new`);
+    await expect(manager).toHaveURL(/\?tab=availability&schedule=new$/);
+    await expect(manager.locator("[data-shell=sheet]").getByLabel("Name")).toBeVisible();
+
+    // On a short window the section is down the page: the link lands on it, clear of the bars.
+    await manager.setViewportSize({ width: 1440, height: 500 });
+    await manager.goto(`${path}?tab=attributes`);
+    await expect(manager).toHaveURL(/\?tab=settings#member-attributes$/);
+    await expect(current).toHaveText("Settings");
+    const heading = manager.getByRole("heading", { name: "Member attributes", exact: true });
+    await expect(heading).toBeInViewport();
+    const row = (await manager.locator("[data-shell=view-row]").boundingBox())!;
+    await expect.poll(async () => (await heading.boundingBox())!.y).toBeGreaterThanOrEqual(row.y + row.height);
+
+    for (const tab of ["schedules", "availability", "attributes", "settings"]) {
+      expect((await member.goto(`${path}?tab=${tab}`))?.status(), tab).toBe(404);
+    }
+  });
+
+  test("Availability holds the team's schedules, then the members' availability", async ({ browser }) => {
+    const { manager, path } = await teamWithManager(browser);
+    await manager.goto(`${path}?tab=availability`);
+    await expect(sections(manager)).toHaveText(["Schedules", "Members' availability"]);
+    await expect(manager.getByText("No team schedules yet.")).toBeVisible();
+    await expect(manager.getByRole("rowheader", { name: /Mara Manager/ })).toBeVisible();
+    await expect(manager.locator("[data-shell=top-bar] [data-primary-action]")).toHaveText("Schedule");
+    await expectAccessible(manager);
+
+    // The section's own add button opens the same sheet as the top bar's.
+    await sectionAdd(manager, "Schedules", "Schedule").click();
+    const sheet = manager.locator("[data-shell=sheet]");
+    await sheet.getByLabel("Name").fill("Support hours");
+    await sheet.getByRole("button", { name: /^Create/ }).click();
+    await expect(manager).toHaveURL(new RegExp(`${path}/schedules/[^/?]+$`));
+
+    // The schedule's page leads back to the tab it is on: its path, Cancel, and Delete.
+    const back = `${path}?tab=availability`;
+    await expect(manager.locator("[data-shell=top-bar] [data-shell=crumb] a")).toHaveAttribute("href", back);
+    await expect(footerOf(manager).getByRole("link", { name: "Cancel" })).toHaveAttribute("href", back);
+    await footerOf(manager).getByRole("link", { name: "Cancel" }).click();
+    await expect(manager).toHaveURL(/\?tab=availability$/);
+    await manager.getByRole("link", { name: "Open Support hours" }).click();
+    await manager.getByRole("button", { name: "More actions", exact: true }).click();
+    await manager.getByRole("menuitem", { name: /^Delete/ }).click();
+    await manager.getByRole("alertdialog").getByRole("button", { name: /^Delete/ }).click();
+    await expect(manager).toHaveURL(/\?tab=availability$/);
+    await expect(manager.getByText("No team schedules yet.")).toBeVisible();
+  });
+
+  test("Settings holds the member attributes, which never count as changes to its form", async ({ browser }) => {
+    const { admin, manager, path } = await teamWithManager(browser);
+    // An administrator's sections, in order; a manager's are the two they can change and no other heading.
+    await admin.goto(`${path}?tab=settings`);
+    await expect(sections(admin)).toHaveText(["Name and URL", "Logo and color", "Private", "Limits", "Member attributes", "Webhooks", "Danger zone"]);
+    await manager.goto(`${path}?tab=settings`);
+    await waitForHydration(manager);
+    await expect(sections(manager)).toHaveText(["Limits", "Member attributes"]);
+    await expect(manager.getByText("No attributes yet")).toBeVisible();
+    await expect(manager.locator("[data-shell=top-bar] [data-primary-action]")).toHaveCount(0);
+    await expectAccessible(manager);
+
+    const save = footerOf(manager).getByRole("button", { name: /^Save/ });
+    const sheet = manager.locator("[data-shell=sheet]");
+    const add = async (name: string) => {
+      await sectionAdd(manager, "Member attributes", "Attribute").click();
+      await sheet.getByLabel("Name", { exact: true }).fill(name);
+      await sheet.getByRole("button", { name: /^Create/ }).click();
+      await expect(sheet).toHaveCount(0);
+      await expect(manager.getByRole("link", { name: `Open ${name}` })).toBeVisible();
+    };
+    // Adding one changes nothing in the form.
+    await add("Region");
+    await expect(save).toBeDisabled();
+    await expect(footerOf(manager)).not.toContainText("Unsaved changes");
+    // A limit typed before adding another is still there, still unsaved, and saves.
+    const perDay = manager.getByRole("group", { name: "Bookings per host" }).getByLabel("Per day");
+    await perDay.fill("3");
+    await add("Level");
+    await expect(perDay).toHaveValue("3");
+    await expect(footerOf(manager)).toContainText("Unsaved changes");
+    await saveFromFooter(manager);
+
+    // Import and Export are in the section's own menu, not in the team's.
+    await manager.locator("[data-shell=top-bar]").getByRole("button", { name: "More actions", exact: true }).click();
+    await expect(manager.getByRole("menuitem", { name: "Copy link" })).toBeVisible();
+    await expect(manager.getByRole("menuitem", { name: /CSV/ })).toHaveCount(0);
+    await manager.keyboard.press("Escape");
+    const menu = manager.locator("[data-section-head]").getByRole("button", { name: "More actions for Member attributes" });
+    await menu.click();
+    const download = manager.waitForEvent("download");
+    await manager.getByRole("menuitem", { name: "Export CSV" }).click();
+    expect((await download).suggestedFilename()).toMatch(/\.csv$/);
+    await menu.click();
+    await manager.getByRole("menuitem", { name: "Import CSV" }).click();
+    await sheet.getByLabel("CSV file").setInputFiles({ name: "values.csv", mimeType: "text/csv", buffer: Buffer.from("email,region\nnobody@example.com,North\n") });
+    await sheet.getByRole("button", { name: /^Import/ }).click();
+    await expect(sheet.getByText("1 line was not imported")).toBeVisible();
+    await sheet.getByRole("link", { name: "Cancel" }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(save).toBeDisabled();
+
+    // An attribute's page leads back to the section: its path, Cancel, and Delete.
+    const back = `${path}?tab=settings#member-attributes`;
+    await manager.getByRole("link", { name: "Open Region" }).click();
+    await expect(manager.locator("[data-shell=top-bar] [data-shell=crumb] a")).toHaveAttribute("href", back);
+    await expect(footerOf(manager).getByRole("link", { name: "Cancel" })).toHaveAttribute("href", back);
+    await manager.getByRole("button", { name: "Delete attribute" }).click();
+    await manager.getByRole("alertdialog").getByRole("button", { name: "Delete attribute" }).click();
+    await expect(manager).toHaveURL(/\?tab=settings#member-attributes$/);
+    await expect(manager.getByRole("link", { name: "Open Level" })).toBeVisible();
+    await expect(manager.getByRole("link", { name: "Open Region" })).toHaveCount(0);
+    await expect(save).toBeDisabled();
+  });
+
+  test("on a phone: six tabs, and each section's add button on its heading's line", async ({ browser }) => {
+    const { name, manager, path } = await teamWithManager(browser);
+    await manager.setViewportSize({ width: 390, height: 844 });
+    await manager.goto(`${path}?tab=availability`);
+    await expect(tabRow(manager, name).getByRole("link")).toHaveText(["Event types", "Routing forms", "Workflows", "Members", "Availability", "Settings"]);
+    await expect(manager.locator("[data-shell=top-bar] [data-primary-action]")).toHaveText("Schedule");
+    const onOneLine = async (section: string, label: string) => {
+      const heading = (await manager.getByRole("heading", { name: section, exact: true }).boundingBox())!;
+      const add = (await sectionAdd(manager, section, label).boundingBox())!;
+      expect(Math.abs(heading.y + heading.height / 2 - (add.y + add.height / 2)), section).toBeLessThanOrEqual(2);
+    };
+    await onOneLine("Schedules", "Schedule");
+    await manager.goto(`${path}?tab=settings`);
+    await expect(manager.locator("[data-shell=top-bar] [data-primary-action]")).toHaveCount(0);
+    await onOneLine("Member attributes", "Attribute");
+  });
 });

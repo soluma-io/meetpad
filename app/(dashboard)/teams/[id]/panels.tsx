@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ConfigSection } from "@/components/config-page";
 import { PrimaryAction } from "@/components/shell/primary-action";
 import { Button } from "@/components/ui/button";
+import { memberAttributesSection } from "@/features/attributes/components/attributes-tab";
 import { cachedExternalBusyFor } from "@/features/calendars/server/runtime";
 import { EmbedSheet } from "@/features/embed/components/embed-sheet";
 import { teamEventTypeTarget } from "@/features/embed/targets";
@@ -176,8 +177,10 @@ export async function workflowsTab({ db, actor, team }: TeamTabContext): Promise
   };
 }
 
-/** Settings: an admin's identity, limits, webhooks link and Danger zone; a manager's limits. */
-export async function settingsTab({ viewer, team, appUrl }: TeamTabContext): Promise<TeamPanel> {
+/** Settings: an admin's identity, limits, member attributes, webhooks link and Danger zone; a manager's limits and member attributes. */
+export async function settingsTab(ctx: TeamTabContext): Promise<TeamPanel> {
+  const { viewer, team, appUrl } = ctx;
+  const attributes = await memberAttributesSection(ctx);
   return {
     content: (
       <TeamSettings
@@ -189,8 +192,10 @@ export async function settingsTab({ viewer, team, appUrl }: TeamTabContext): Pro
         saveLimits={saveTeamLimitsAction.bind(null, team.id)}
         remove={viewer.admin ? deleteTeamAction.bind(null, team.id) : undefined}
         appUrl={appUrl}
+        memberAttributes={attributes.section}
       />
     ),
+    sheet: attributes.sheet,
     // Cancel goes where the top bar's back arrow goes: the Teams list.
     footer: <SlotSaveFooter formId={TEAM_SETTINGS_FORM_ID} cancelHref="/teams" />,
   };

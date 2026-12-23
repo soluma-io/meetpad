@@ -62,18 +62,23 @@ test("a German admin sees Administration > Teams, a team's page and its tabs in 
   await expect(page.getByRole("table", { name: de("teamMembers", "pending.tableLabel") })).toContainText(invitee);
   await expectNoEnglish(page, [...namespaces], fixtures);
 
-  // Availability, on request.
+  // Availability, on request: the team's schedules, then the members' availability.
   await page.goto(`${teamPath}?tab=availability`);
+  await expect(page.getByRole("heading", { name: "Zeitpläne", exact: true })).toBeVisible();
+  await expect(page.getByText(de("teamSchedules", "list.empty"))).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Verfügbarkeit der Mitglieder", exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: de("teams", "availability.aria") })).toBeVisible();
   await expect(page.getByRole("rowheader", { name: /Erika Mustermann/ })).toBeVisible();
   await expect(page.getByText(de("teams", "availability.workingHours"), { exact: true })).toBeVisible();
-  await expectNoEnglish(page, [...namespaces], fixtures);
+  await expectNoEnglish(page, [...namespaces, "teamSchedules"], fixtures);
 
-  // Settings and the Danger zone's confirm.
+  // Settings, with the member attributes, and the Danger zone's confirm.
   await page.goto(`${teamPath}?tab=settings`);
   await expect(page.getByLabel(de("teams", "settings.teamName"), { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Attribute der Mitglieder", exact: true })).toBeVisible();
+  await expect(page.getByText(de("attributes", "tab.empty"))).toBeVisible();
   await expect(page.getByRole("link", { name: de("teams", "settings.webhooksLink") })).toBeVisible();
-  await expectNoEnglish(page, [...namespaces], fixtures);
+  await expectNoEnglish(page, [...namespaces, "attributes"], fixtures);
   await page.getByRole("button", { name: de("teams", "settings.delete") }).click();
   const remove = page.getByRole("alertdialog");
   await expect(remove.getByRole("heading", { name: de("teams", "settings.deleteTitle").replace("{name}", teamName) })).toBeVisible();

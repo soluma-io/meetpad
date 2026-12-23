@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getDb } from "@/db/client";
-import { attributesTab } from "@/features/attributes/components/attributes-tab";
 import { EmbedSheet } from "@/features/embed/components/embed-sheet";
 import { teamTarget } from "@/features/embed/targets";
 import { teamFormsTab } from "@/features/routing-forms/components/team-forms-tab";
@@ -25,14 +24,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-/** Each tab's loader. Members, Routing forms and Attributes live with their features. */
+/** Each tab's loader. Members and Routing forms live with their features. */
 const LOADERS: Record<TeamTabId, (ctx: TeamTabContext) => Promise<TeamPanel>> = {
   "event-types": eventTypesTab,
   members: membersTab,
   availability: availabilityTab,
   "routing-forms": teamFormsTab,
   workflows: workflowsTab,
-  attributes: attributesTab,
   settings: settingsTab,
 };
 
@@ -44,7 +42,7 @@ const ON_REQUEST: readonly TeamTabId[] = ["availability"];
 
 /**
  * A team's page (rules 13 and 14), for an admin (in the team or not) and the team's managers:
- * its tabs, `?tab=`, Event types first. Someone not in the team gets the 404 page, and so does a
+ * six tabs, `?tab=`, Event types first. Someone not in the team gets the 404 page, and so does a
  * team member who does not manage it (FORBIDDEN). Every tab checks again on the server. An address
  * with the name of a tab that was folded into another goes to that one, once the person may open the page.
  */

@@ -25,7 +25,7 @@ export type AppRoute = {
   place?: string;
   /** Screenshot with the sidebar drawer open below 1024 px. */
   menu?: boolean;
-  /** A booking's sheet is open over the page: on a phone it covers the page, so the 390 walk skips it. */
+  /** A sheet is open over the page: on a phone it covers the page, so the 390 walk skips it. */
   sheet?: boolean;
 };
 
@@ -99,11 +99,11 @@ export const APP_ROUTES: AppRoute[] = [
   { name: "manager-routing-form-responses", as: "manager", path: (w) => `/routing-forms/${w.personalForm}?tab=responses`, kind: "list", place: "Routing forms" },
   { name: "manager-teams", as: "manager", path: () => "/teams", kind: "list" },
   { name: "manager-team", as: "manager", path: (w) => `/teams/${w.team}`, kind: "list", place: "Teams" },
-  { name: "manager-team-members", as: "manager", path: (w) => `/teams/${w.team}?tab=members`, kind: "list", place: "Teams" },
-  { name: "manager-team-schedules", as: "manager", path: (w) => `/teams/${w.team}?tab=schedules`, kind: "list", place: "Teams" },
   { name: "manager-team-forms", as: "manager", path: (w) => `/teams/${w.team}?tab=routing-forms`, kind: "list", place: "Teams" },
-  { name: "manager-team-attributes", as: "manager", path: (w) => `/teams/${w.team}?tab=attributes`, kind: "list", place: "Teams" },
+  { name: "manager-team-members", as: "manager", path: (w) => `/teams/${w.team}?tab=members`, kind: "list", place: "Teams" },
+  { name: "manager-team-availability", as: "manager", path: (w) => `/teams/${w.team}?tab=availability`, kind: "list", place: "Teams" },
   { name: "manager-team-settings", as: "manager", path: (w) => `/teams/${w.team}?tab=settings`, kind: "form", place: "Teams" },
+  { name: "manager-team-attribute-new", as: "manager", path: (w) => `/teams/${w.team}?tab=settings&attributes=new`, kind: "form", place: "Teams", sheet: true },
   ...editor("manager-team-event-type", "manager", (w) => `/teams/${w.team}/event-types/${w.teamType}`, TEAM_SECTIONS, true),
   { name: "manager-team-event-type-new", as: "manager", path: (w) => `/teams/${w.team}/event-types/new?type=round_robin`, kind: "form", place: "Teams" },
   { name: "manager-team-schedule", as: "manager", path: (w) => `/teams/${w.team}/schedules/${w.teamSchedule}`, kind: "form", place: "Teams" },
@@ -115,6 +115,7 @@ export const APP_ROUTES: AppRoute[] = [
   { name: "admin-menu", as: "admin", path: () => "/home", kind: "list", menu: true },
   { name: "admin-teams", as: "admin", path: () => "/teams", kind: "list" },
   { name: "admin-team", as: "admin", path: (w) => `/teams/${w.team}`, kind: "list", place: "Teams" },
+  { name: "admin-team-settings", as: "admin", path: (w) => `/teams/${w.team}?tab=settings`, kind: "form", place: "Teams" },
   ...editor("admin-team-event-type", "admin", (w) => `/teams/${w.team}/event-types/${w.teamType}`, ["basics", "hosts", "webhooks"]),
   ...editor("admin-managed-event-type", "admin", (w) => `/teams/${w.team}/event-types/${w.managedType}`, ["basics", "assignment", "availability", "webhooks"]),
   { name: "admin-calendars", as: "admin", path: () => "/calendars", kind: "list" },

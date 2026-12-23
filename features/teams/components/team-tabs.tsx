@@ -1,4 +1,4 @@
-import { Clock, LayoutGrid, type LucideIcon, Route, Settings, Tags, UsersRound, Workflow } from "lucide-react";
+import { Clock, LayoutGrid, type LucideIcon, Route, Settings, UsersRound, Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Database } from "@/db/client";
 import type { TeamRow } from "../server/service";
@@ -12,12 +12,16 @@ import type { TeamActor } from "../server/access";
  */
 
 /** The work, then the people, then the configuration. */
-export const TEAM_TABS = ["event-types", "routing-forms", "workflows", "members", "availability", "attributes", "settings"] as const;
+export const TEAM_TABS = ["event-types", "routing-forms", "workflows", "members", "availability", "settings"] as const;
 export type TeamTabId = (typeof TEAM_TABS)[number];
+
+/** The id of the Settings tab's Member attributes section, which links to it end in. */
+export const MEMBER_ATTRIBUTES_SECTION = "member-attributes";
 
 /** Tabs that were folded into another one: the tab that holds their content now, and its section there. */
 const MOVED_TABS: Readonly<Record<string, { tab: TeamTabId; section?: string }>> = {
   schedules: { tab: "availability" },
+  attributes: { tab: "settings", section: MEMBER_ATTRIBUTES_SECTION },
 };
 
 /** Who is looking. `admin` is a server admin acting as one; `manager` manages this team; `inTeam` is a team member. */
@@ -30,7 +34,6 @@ export const TAB_KEYS = {
   availability: "availability",
   "routing-forms": "routingForms",
   workflows: "workflows",
-  attributes: "attributes",
   settings: "settings",
 } as const satisfies Record<TeamTabId, string>;
 
@@ -41,7 +44,6 @@ export const TAB_ICONS: Record<TeamTabId, LucideIcon> = {
   availability: Clock,
   "routing-forms": Route,
   workflows: Workflow,
-  attributes: Tags,
   settings: Settings,
 };
 
@@ -81,8 +83,7 @@ export type TeamAction =
   | "add-member"
   | "new-schedule"
   | "new-form"
-  | "new-workflow"
-  | "attributes-menu";
+  | "new-workflow";
 
 /**
  * What each tab offers in the top bar: at most its one "+ <object>" (other actions go in the
@@ -101,23 +102,22 @@ export function tabActions(viewer: TeamViewer, tab: TeamTabId): readonly TeamAct
       return ["new-form"];
     case "workflows":
       return ["new-workflow"];
-    case "attributes":
-      return ["attributes-menu"];
     default:
       return [];
   }
 }
 
 /** The Settings tab's sections, top to bottom. */
-export type SettingsSection = "name-url" | "logo-colour" | "private" | "limits" | "webhooks" | "danger";
+export type SettingsSection = "name-url" | "logo-colour" | "private" | "limits" | typeof MEMBER_ATTRIBUTES_SECTION | "webhooks" | "danger";
 
 /**
  * An admin decides what the team is and where its data may go: name and URL, logo and colour,
- * private, limits, the team's webhooks, then the Danger zone. A manager sets the limits only.
+ * private, limits, member attributes, the team's webhooks, then the Danger zone. A manager sets
+ * how the team works: the limits and the member attributes only.
  */
 export function settingsSections(viewer: TeamViewer): readonly SettingsSection[] {
-  if (viewer.admin) return ["name-url", "logo-colour", "private", "limits", "webhooks", "danger"];
-  return viewer.manager ? ["limits"] : [];
+  if (viewer.admin) return ["name-url", "logo-colour", "private", "limits", MEMBER_ATTRIBUTES_SECTION, "webhooks", "danger"];
+  return viewer.manager ? ["limits", MEMBER_ATTRIBUTES_SECTION] : [];
 }
 
 /** Where the team's webhooks are kept: Settings > Integrations > Webhooks, filtered to the team. */

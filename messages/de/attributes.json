@@ -6,7 +6,7 @@
     "multi_select": "Mehrfachauswahl"
   },
   "tab": {
-    "title": "Attribute",
+    "title": "Attribute der Mitglieder",
     "description": "Was die Mitglieder Ihres Teams unterscheidet, etwa Region, Sprachen oder Erfahrung. Routing-Formulare und verwaltete Terminarten wählen damit Gastgeber aus. Die Werte jedes Mitglieds legen Sie im Tab Mitglieder fest.",
     "tableLabel": "Attribute des Teams",
     "columns": {
@@ -76,7 +76,7 @@
   "member": {
     "title": "Attribute von {name}",
     "intro": "Diese Werte entscheiden, welche Routing-Formulare und verwalteten Terminarten {name} auswählen.",
-    "none": "Dieses Team hat noch keine Attribute. Legen Sie sie im Tab Attribute an.",
+    "none": "Dieses Team hat noch keine Attribute. Legen Sie sie im Tab Einstellungen unter „Attribute der Mitglieder“ an.",
     "noneOption": "Keine",
     "weight": "Gewichtung",
     "weightFor": "Gewichtung für {option}",
