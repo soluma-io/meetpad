@@ -66,6 +66,7 @@ export async function markPaymentReviewedAction(paymentId: string): Promise<Acti
   const ok = await markPaymentReviewed(getDb(), { paymentId, userId: user.id, admin, actor, now: Date.now() });
   if (!ok) return { status: "error", message: "This payment can't be marked as checked." };
   revalidatePath("/bookings");
+  revalidatePath("/home");
   revalidatePath(PAYMENTS_PATH);
   return { status: "success" };
 }
