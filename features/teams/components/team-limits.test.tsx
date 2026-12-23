@@ -35,7 +35,7 @@ describe("team limits as fields", () => {
 
   it("names the first field that is not a whole number in range", () => {
     const values = limitsToValues(none);
-    for (const bad of ["0", "-1", "1.5", "abc", "1e3"]) {
+    for (const bad of ["0", "-1", "1.5", "abc", "1e3", "5-"]) {
       expect(valuesToLimits({ ...values, "durationLimits.month": bad })).toEqual({ ok: false, field: "durationLimits.month", max: LIMIT_MAX.month });
     }
     expect(valuesToLimits({ ...values, "bookingLimits.day": "10001" })).toEqual({ ok: false, field: "bookingLimits.day", max: 10_000 });
@@ -70,6 +70,15 @@ describe("TeamLimits", () => {
     for (const kind of ["bookingLimits", "durationLimits"]) for (const period of PERIODS) expect(html).toContain(`id="${kind}.${period}"`);
     expect(html).toMatch(/id="bookingLimits\.week"[^>]*value="5"|value="5"[^>]*id="bookingLimits\.week"/);
     expect(html).toMatch(/id="durationLimits\.day"[^>]*value="240"|value="240"[^>]*id="durationLimits\.day"/);
+  });
+
+  it("takes any text, with a phone's number keys: a number field would hand on nothing for what it cannot read, and save no limit", () => {
+    const inputs = [...render("en", none).matchAll(/<input[^>]*>/g)].map(([tag]) => tag);
+    expect(inputs).toHaveLength(8);
+    for (const input of inputs) {
+      expect(input).toContain('type="text"');
+      expect(input).toContain('inputMode="numeric"');
+    }
   });
 
   it("speaks German", () => {

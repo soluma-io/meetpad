@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { CONFIG_FIELD_CLASS, ConfigField } from "@/components/config-fields";
+import { CONFIG_FIELD_CLASS, ConfigField, lockProps } from "@/components/config-fields";
 import { ConfigSection } from "@/components/config-page";
 import { Input } from "@/components/ui/input";
 import type { Autosave } from "@/lib/use-autosave";
@@ -51,24 +51,27 @@ export function valuesToLimits(values: LimitValues): { ok: true; limits: TeamLim
   return { ok: true, limits };
 }
 
-/** The fields of the team's Settings form that hold the limits. */
-function LimitInput<V extends LimitValues>({ form, field, label }: { form: Autosave<V>; field: LimitField; label: string }) {
+/**
+ * One of the fields that hold the limits. A text field, not a number field: a browser hands on "" for
+ * text a number field cannot read ("5-"), which would be saved as no limit instead of refused.
+ */
+function LimitInput<V extends LimitValues>({ form, field, label, lockedBy }: { form: Autosave<V>; field: LimitField; label: string; lockedBy?: string }) {
   const error = form.errors[field];
   return (
     <ConfigField name={field} label={label} error={error}>
       <Input
         id={field}
         name={field}
-        type="number"
+        type="text"
         inputMode="numeric"
-        min={1}
-        step={1}
+        autoComplete="off"
         value={form.values[field]}
         onChange={(e) => form.set(field, e.target.value as V[LimitField], { debounce: true })}
         onBlur={() => form.flush(field)}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${field}-error` : undefined}
         className={CONFIG_FIELD_CLASS}
+        {...lockProps(field, { lockedBy }, undefined, error)}
       />
     </ConfigField>
   );
@@ -78,10 +81,12 @@ function LimitInput<V extends LimitValues>({ form, field, label }: { form: Autos
  * The Limits section, bound to the team's Settings form (saved from the page's footer). A person's own
  * limits (Availability > Limits) are the same fields under their own words and heading.
  */
-export function TeamLimitsSection<V extends LimitValues>({ form, namespace = "teams.limits", headingId = "team-limits-heading" }: {
+export function TeamLimitsSection<V extends LimitValues>({ form, namespace = "teams.limits", headingId = "team-limits-heading", lockedBy }: {
   form: Autosave<V>;
   namespace?: "teams.limits" | "availability.limits";
   headingId?: string;
+  /** The id of the reason every field is off, drawn once over the form. */
+  lockedBy?: string;
 }) {
   const t = useTranslations(namespace);
   const group = (kind: Kind, legend: string) => (
@@ -89,7 +94,7 @@ export function TeamLimitsSection<V extends LimitValues>({ form, namespace = "te
       <legend className="mb-2 text-xs font-medium">{legend}</legend>
       <div className="grid grid-cols-2 gap-3 medium:grid-cols-4">
         {fieldsOf(kind).map((field) => (
-          <LimitInput key={field} form={form} field={field} label={t(field.split(".")[1] as Period)} />
+          <LimitInput key={field} form={form} field={field} label={t(field.split(".")[1] as Period)} lockedBy={lockedBy} />
         ))}
       </div>
     </fieldset>

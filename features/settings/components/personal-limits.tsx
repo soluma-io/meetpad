@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { ConfigForm } from "@/components/config-fields";
+import { VIEW_ONLY_ID, viewOnlyReason } from "@/components/locked-reason";
 import { type LimitValues, limitsToValues, TeamLimitsSection, type TeamLimitsValue, valuesToLimits } from "@/features/teams/components/team-limits";
 import type { ActionState } from "@/lib/actions";
 import { fromActionState, type SaveOutcome } from "@/lib/autosave";
@@ -30,14 +31,19 @@ export function limitsSaver(
 }
 
 /** Availability > Limits: the person's own limits (TEAM-017), a team's eight fields, each saved as it changes. */
-export function PersonalLimits({ limits }: { limits: TeamLimitsValue }) {
+export function PersonalLimits({ limits, viewOnly }: {
+  limits: TeamLimitsValue;
+  /** Why every field is off: an admin signed in as the member, who allowed looking only. */
+  viewOnly?: string;
+}) {
   const t = useTranslations("availability.limits");
   const offline = useTranslations("ui.saveFooter")("offline");
   const serverText = useServerText();
   const form = useAutosave(limitsToValues(limits), limitsSaver(saveLimitsAction, { wholeNumber: (max) => t("wholeNumber", { max }), offline, serverText }));
   return (
     <ConfigForm form={form}>
-      <TeamLimitsSection form={form} namespace="availability.limits" headingId="my-limits-heading" />
+      {viewOnlyReason(viewOnly)}
+      <TeamLimitsSection form={form} namespace="availability.limits" headingId="my-limits-heading" lockedBy={viewOnly && VIEW_ONLY_ID} />
     </ConfigForm>
   );
 }

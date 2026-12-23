@@ -31,7 +31,7 @@ type Bound<V extends Values> = { form: Autosave<V>; name: keyof V & string };
 export type Lockable = { locked?: ReactNode; lockedBy?: string };
 
 /** What a locked control carries; nothing for one that works. It goes last, over the control's own. */
-function lockProps(name: string, { locked, lockedBy }: Lockable, hint?: ReactNode, error?: string) {
+export function lockProps(name: string, { locked, lockedBy }: Lockable, hint?: ReactNode, error?: string) {
   if (!locked && !lockedBy) return {};
   // Under a form-wide reason the field keeps its own line: its error when a save was refused, else its hint.
   const own = error ? `${name}-error` : hint ? `${name}-hint` : undefined;

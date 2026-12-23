@@ -7,10 +7,10 @@ import { limitsSaver, PersonalLimits } from "./personal-limits";
 
 vi.mock("../server/actions", () => ({ saveLimitsAction: async () => ({ status: "success" }) }));
 
-const html = (locale: "en" | "de" = "en") =>
+const html = (locale: "en" | "de" = "en", viewOnly?: string) =>
   renderToStaticMarkup(
     <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]}>
-      <PersonalLimits limits={{ bookingLimits: { day: 3 }, durationLimits: { week: 600 } }} />
+      <PersonalLimits limits={{ bookingLimits: { day: 3 }, durationLimits: { week: 600 } }} viewOnly={viewOnly} />
     </NextIntlClientProvider>,
   );
 
@@ -36,6 +36,21 @@ describe("PersonalLimits", () => {
     expect(html()).toContain('id="my-limits-heading"');
     expect(html("de")).toContain("alle Ihre Terminarten zusammen");
     expect(html("de")).not.toContain("pro Gastgeber");
+  });
+
+  it("is drawn off for someone who may only look, every field with the one reason", () => {
+    const out = html("en", "Mo allowed looking only.");
+    expect(out.match(/Mo allowed looking only\./g)).toHaveLength(1);
+    const id = /<p id="([^"]*)" data-locked-reason=""/.exec(out)![1];
+    const inputs = [...out.matchAll(/<input[^>]*>/g)].map(([tag]) => tag);
+    expect(inputs).toHaveLength(8);
+    for (const input of inputs) {
+      expect(input).toContain('disabled=""');
+      expect(input).toContain('data-locked=""');
+      expect(input).toContain(`aria-describedby="${id}"`);
+    }
+    expect(html()).not.toContain("data-locked");
+    expect(html()).not.toContain('disabled=""');
   });
 });
 

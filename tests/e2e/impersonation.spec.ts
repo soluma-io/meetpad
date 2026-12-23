@@ -84,6 +84,19 @@ test("while viewing only, every setting is off and says why", async () => {
     await expect(control).toBeDisabled();
     await expect(control).toHaveAccessibleDescription(`Only ${MEMBER} can change this.`);
   }
+
+  // Availability's two forms that save as they change.
+  for (const { href, field } of [
+    { href: "/availability/time-off", field: admin.getByLabel("Country") },
+    { href: "/availability/limits", field: admin.getByRole("group", { name: "Bookings", exact: true }).getByLabel("Per day") },
+  ]) {
+    await admin.goto(href);
+    await waitForHydration(admin);
+    await expect(admin.getByText(look), href).toHaveCount(1);
+    await expect(field, href).toBeDisabled();
+    await expect(field, href).toHaveAccessibleDescription(look);
+    await expectAccessible(admin);
+  }
 });
 
 test("a change sent anyway is refused by the server while viewing only", async () => {
