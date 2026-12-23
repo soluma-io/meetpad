@@ -11,6 +11,7 @@ import type { RoutingAction } from "@/db/schema/routing";
 import { type ActionState, idle } from "@/lib/actions";
 import { useServerText } from "@/lib/i18n/server-text-client";
 import { submitWithoutReset } from "@/lib/submit-without-reset";
+import { sameBuilder } from "../paths";
 import type { RoutingFormInput } from "../schemas";
 import type { EventTypeOption } from "../server/service";
 import { FieldsEditor } from "./fields-editor";
@@ -53,7 +54,8 @@ export function RoutingFormBuilder({ initial, owners, ownerKey: initialOwner, ev
   const [form, setForm] = useState(initial);
   const [ownerKey, setOwnerKey] = useState(initialOwner);
   // What was last saved (or loaded): while the form differs, leaving the page asks first. The page's
-  // footer is drawn by the server, so the form holds the page itself.
+  // footer is drawn by the server, so the form holds the page itself. Questions and Rules are this one
+  // form (it stays mounted between them), so moving between those tabs keeps what is typed.
   const [saved, setSaved] = useState(() => JSON.stringify(clean(initial)));
   const sent = useRef(saved);
   const [state, formAction, pending] = useActionState(async (prev: ActionState, formData: FormData) => {
@@ -62,7 +64,7 @@ export function RoutingFormBuilder({ initial, owners, ownerKey: initialOwner, ev
     return result;
   }, idle);
   const snapshot = JSON.stringify(clean(form));
-  useLeaveGuard(snapshot !== saved);
+  useLeaveGuard(snapshot !== saved, view === "all" ? undefined : sameBuilder);
   const eventTypes = useMemo(() => eventTypesByOwner[ownerKey] ?? [], [eventTypesByOwner, ownerKey]);
   // Server errors come back nested under `form.` on create.
   const errors = Object.fromEntries(
