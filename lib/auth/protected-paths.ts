@@ -3,6 +3,7 @@ const PROTECTED_PREFIXES = ["/admin", "/settings", "/event-types", "/availabilit
 /**
  * App pages with nothing below them. Only the page itself is protected: before 0.13 `home` and
  * `calendars` were free usernames, and such a person's event pages (`/home/<slug>`) stay public.
+ * `/calendars` is an old address now (lib/navigation/moved-paths.ts); it stays the app's own.
  */
 const PROTECTED_PAGES = ["/home", "/calendars"];
 

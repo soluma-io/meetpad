@@ -232,7 +232,7 @@ describe("calendars from the sign-in provider (INT-017)", () => {
     expect(sent[0]).toMatchObject({
       to: "ada@example.com",
       template: "integration-error",
-      props: { provider: "Test ID calendar", account: "ada@example.com", signInWith: "Test ID", url: "http://localhost:3000/calendars" },
+      props: { provider: "Test ID calendar", account: "ada@example.com", signInWith: "Test ID", url: "http://localhost:3000/availability/calendars" },
     });
 
     now = Date.now();

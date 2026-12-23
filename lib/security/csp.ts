@@ -81,7 +81,8 @@ const APP_PREFIXES = new Set([
 ]);
 /**
  * App pages that are only one segment deep. Before 0.13 these were free usernames, so a longer
- * path under them is still that person's event page.
+ * path under them is still that person's event page. `/calendars` only redirects now, and stays the
+ * app's own.
  */
 const APP_PAGES = new Set(["home", "calendars"]);
 const SEGMENT = /^[A-Za-z0-9_-]+$/;

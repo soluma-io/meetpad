@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import { type Browser, expect, type Page, test } from "./fixtures";
-import { configureProfile, createEventType, guardBrowserErrors, pickOption, signUpVerified } from "./helpers";
+import { configureProfile, createEventType, execSql, guardBrowserErrors, pickOption, signUpVerified } from "./helpers";
 import { uniqueEmail, waitForEmail } from "./mailpit";
 
 /**
@@ -105,7 +105,7 @@ async function hostWithCaldav(page: Page, calendarName: string) {
 
 /** The top bar's "+ Calendar" opens the Connect sheet; CalDAV is its first way. */
 async function openConnectSheet(page: Page) {
-  await page.goto("/calendars");
+  await page.goto("/availability/calendars");
   await page.locator("[data-shell=top-bar]").getByRole("link", { name: "Calendar", exact: true }).click();
   await expect(page.getByRole("complementary", { name: "Connect a calendar" })).toBeVisible();
 }
@@ -128,10 +128,46 @@ test("OAuth providers stay hidden when not configured (INT-013)", async ({ page 
   await expect(page.getByRole("radio", { name: /Connect Zoom/ })).toHaveCount(0);
 });
 
+test("a view of Availability: its tab is lit, the sidebar and the title name the place, a connection to repair is counted on both", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const email = await signUpVerified(page, "Vera View", "calview");
+  const panel = page.locator("[data-shell=panel]").first();
+  const tabs = page.getByRole("navigation", { name: "Availability views" });
+  await page.goto("/availability");
+  await expect(tabs.getByRole("link")).toHaveText(["Schedules", "Calendars", "Time off", "Limits"]);
+  await expect(tabs.getByRole("link", { name: "Schedules" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Calendars" }).click();
+  await expect(page).toHaveURL(/\/availability\/calendars$/);
+  await expect(tabs.locator("[aria-current=page]")).toHaveText(["Calendars"]);
+  await expect(page.locator("[data-shell=top-bar] h1")).toHaveText("Availability");
+  await expect(panel.locator("[data-shell=nav] [aria-current=page]")).toHaveAttribute("href", "/availability");
+
+  await execSql(
+    `INSERT INTO credential (id, user_id, provider, label, encrypted_payload, invalid_at) SELECT gen_random_uuid()::text, id, 'zoom', 'vera@zoom.example', 'x', now() FROM "user" WHERE email = $1`,
+    [email],
+  );
+  await page.reload();
+  await expect(tabs.locator("[aria-current=page]")).toHaveText(["Calendars1"]);
+  await expect(panel.locator('[data-shell=nav] a[href="/availability"]')).toContainText("1");
+});
+
+test("a provider's way back and a link in an old email end on Calendars with what they said", async ({ page }) => {
+  await signUpVerified(page, "Bea Back", "calback");
+  // The three ways an address of before still arrives: both old addresses, and the provider's callback.
+  for (const from of ["/calendars", "/settings/calendars"]) {
+    await page.goto(`${from}?error=denied`);
+    await expect(page).toHaveURL(/\/availability\/calendars\?error=denied$/);
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ }).first()).toBeVisible();
+  }
+  await page.goto("/api/integrations/google/callback?error=access_denied&state=nothing");
+  await expect(page).toHaveURL(/\/availability\/calendars\?error=state$/);
+});
+
 test("the top bar's ⋮ leads to the feed way of the Connect sheet; Escape closes it", async ({ page }) => {
   await signUpVerified(page, "Menu User", "menu");
-  await page.goto("/calendars");
+  await page.goto("/availability/calendars");
   await page.getByRole("button", { name: "More actions", exact: true }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Connect with CalDAV", "Add a calendar feed", "Troubleshooter"]);
   await page.getByRole("menuitem", { name: "Add a calendar feed" }).click();
   const sheet = page.getByRole("complementary", { name: "Connect a calendar" });
   await expect(sheet.getByLabel("Calendar feed URL (.ics)")).toBeVisible();

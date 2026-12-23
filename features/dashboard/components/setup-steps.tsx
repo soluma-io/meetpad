@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { CALENDARS_PATH } from "@/features/calendars/components/display";
 import { NeedsRow, ROW_ACTION_CLASS } from "./needs-row";
 import { TimeZoneStep } from "./time-zone-step";
 
@@ -9,7 +10,7 @@ export type SetupStep = { id: "email" | "username" | "timeZone" | "eventType" | 
 const ACTIONS = {
   username: { href: "/settings", message: "setup.action.username" },
   eventType: { href: "/event-types/new", message: "setup.action.eventType" },
-  calendar: { href: "/calendars", message: "setup.action.calendar" },
+  calendar: { href: CALENDARS_PATH, message: "setup.action.calendar" },
 } as const;
 
 /** The set-up steps still open, in order; a step once done no longer shows. */

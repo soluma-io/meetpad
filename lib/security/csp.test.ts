@@ -56,7 +56,7 @@ describe("isPublicBookingPath", () => {
     expect(isPublicBookingPath(path)).toBe(true);
   });
 
-  it.each(["/", "/home", "/calendars", "/dashboard", "/settings", "/event-types/new", "/login", "/api/health", "/booking", "/ada/intro/x", "/embed.js", "/Bookings", "/teams/x", "/team", "/team/a/b/c", "/forms", "/routing-forms/x", "/ada+/x", "/a<b/x"])(
+  it.each(["/", "/home", "/calendars", "/availability/calendars", "/availability/time-off", "/dashboard", "/settings", "/event-types/new", "/login", "/api/health", "/booking", "/ada/intro/x", "/embed.js", "/Bookings", "/teams/x", "/team", "/team/a/b/c", "/forms", "/routing-forms/x", "/ada+/x", "/a<b/x"])(
     "%s is not",
     (path) => {
       expect(isPublicBookingPath(path)).toBe(false);

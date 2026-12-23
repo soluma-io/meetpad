@@ -157,7 +157,7 @@ describe("on a server with several organizations", () => {
     const at = (host: string, path: string) => proxy(new NextRequest(`https://${host}${path}`, { headers: { host } }));
     expect((await at("meet.test", "/api/integrations/zoom/callback?code=c&state=s")).status).not.toBe(404);
     expect((await at("meet.test", "/api/integrations/zoom/connect")).status).toBe(404);
-    expect((await at("meet.test", "/calendars")).status).toBe(404);
+    for (const path of ["/calendars", "/availability/calendars"]) expect((await at("meet.test", path)).status, path).toBe(404);
     // On an organization's host it still carries that organization.
     const onB = await at("b.meet.test", "/api/integrations/zoom/callback?code=c&state=s");
     expect(onB.headers.get("x-middleware-request-x-meetpad-organization")).toBe(B);
@@ -176,7 +176,7 @@ describe("on a server with several organizations", () => {
   it("exchanges the code on the organization's host, as that organization", async () => {
     const { state, cookie } = await start(B, "b.meet.test");
     const res = await callback(request("b.meet.test", callbackPath(state), cookie), params);
-    expect(res.headers.get("location")).toBe("https://b.meet.test/calendars?connected=zoom");
+    expect(res.headers.get("location")).toBe("https://b.meet.test/availability/calendars?connected=zoom");
     expect(zoom.tokenRequests).toHaveLength(1);
     expect(zoom.tokenRequests[0].get("redirect_uri")).toBe("https://meet.test/api/integrations/zoom/callback");
     expect(await credentials()).toEqual([{ organizationId: B, userId: `${B}_maya`, label: "maya@zoom.example" }]);
@@ -192,7 +192,7 @@ describe("on a server with several organizations", () => {
       return [denied, done].map((r) => r.headers.get("location"));
     };
     expect(await from("welcome")).toEqual(["https://b.meet.test/settings/welcome?step=calendar&error=denied", "https://b.meet.test/settings/welcome?step=calendar&connected=zoom"]);
-    expect(await from("https://evil.example")).toEqual(["https://b.meet.test/calendars?error=denied", "https://b.meet.test/calendars?connected=zoom"]);
+    expect(await from("https://evil.example")).toEqual(["https://b.meet.test/availability/calendars?error=denied", "https://b.meet.test/availability/calendars?connected=zoom"]);
   });
 
   it("refuses a state whose organization was changed, and never sends the browser to that organization", async () => {
@@ -200,11 +200,11 @@ describe("on a server with several organizations", () => {
     const forged = `${A}.${body(state)}`;
     for (const host of ["meet.test", "b.meet.test", "a.meet.test"]) {
       const res = await callback(request(host, callbackPath(forged), cookie), params);
-      expect(res.headers.get("location")).toBe(`https://${host}/calendars?error=state`);
+      expect(res.headers.get("location")).toBe(`https://${host}/availability/calendars?error=state`);
     }
     // Not an organization id at all.
     const res = await callback(request("meet.test", callbackPath(`B.${body(state)}`)), params);
-    expect(res.headers.get("location")).toBe("https://meet.test/calendars?error=state");
+    expect(res.headers.get("location")).toBe("https://meet.test/availability/calendars?error=state");
     expect(zoom.tokenRequests).toHaveLength(0);
     expect(await credentials()).toEqual([]);
   });
@@ -214,15 +214,15 @@ describe("on a server with several organizations", () => {
       sealReturnState(cipherFromEnv(getEnv()), B, { nonce: "n".repeat(32), origin, provider: "zoom", exp: Date.now() + 60_000 });
     for (const origin of ["https://a.meet.test", "https://evil.test", "https://b.meet.test.evil.test", "http://b.meet.test", "https://b.meet.test/x"]) {
       const res = await callback(request("meet.test", callbackPath(seal(origin))), params);
-      expect(res.headers.get("location"), origin).toBe("https://meet.test/calendars?error=state");
+      expect(res.headers.get("location"), origin).toBe("https://meet.test/availability/calendars?error=state");
     }
     // An expired state, and one for another provider.
     const expired = sealReturnState(cipherFromEnv(getEnv()), B, { nonce: "n".repeat(32), origin: "https://b.meet.test", provider: "zoom", exp: Date.now() - 1 });
-    expect((await callback(request("meet.test", callbackPath(expired)), params)).headers.get("location")).toBe("https://meet.test/calendars?error=state");
+    expect((await callback(request("meet.test", callbackPath(expired)), params)).headers.get("location")).toBe("https://meet.test/availability/calendars?error=state");
     const google = { params: Promise.resolve({ provider: "google" }) } as never;
     const { state } = await start(B, "b.meet.test");
     expect((await callback(request("meet.test", `/api/integrations/google/callback?${new URLSearchParams({ code: "c", state })}`), google)).headers.get("location")).toBe(
-      "https://meet.test/calendars?error=state",
+      "https://meet.test/availability/calendars?error=state",
     );
   });
 
@@ -230,12 +230,12 @@ describe("on a server with several organizations", () => {
     const { state, cookie } = await start(B, "b.meet.test");
     signedIn.userId = `${A}_maya`;
     const res = await callback(request("b.meet.test", callbackPath(state), cookie), params);
-    expect(res.headers.get("location")).toBe("https://b.meet.test/calendars?error=state");
+    expect(res.headers.get("location")).toBe("https://b.meet.test/availability/calendars?error=state");
     // A's own cookie with B's state, on B's host, as B's member: A's key sealed it.
     const fromA = await start(A, "a.meet.test");
     signedIn.userId = `${B}_maya`;
     const mixed = await callback(request("b.meet.test", callbackPath(state), fromA.cookie), params);
-    expect(mixed.headers.get("location")).toBe("https://b.meet.test/calendars?error=state");
+    expect(mixed.headers.get("location")).toBe("https://b.meet.test/availability/calendars?error=state");
     // A's state on B's host goes to A, where B's cookie and session are not.
     const bounced = await callback(request("b.meet.test", callbackPath(fromA.state), cookie), params);
     expect(bounced.headers.get("location")).toBe(`https://a.meet.test${callbackPath(fromA.state)}`);
@@ -249,13 +249,13 @@ describe("on a server with several organizations", () => {
     const first = await callback(request("meet.test", path), params);
     expect(first.headers.get("location")).toBe(`https://b.meet.test${path}`);
     const second = await callback(request("b.meet.test", path, cookie), params);
-    expect(second.headers.get("location")).toBe("https://b.meet.test/calendars?error=denied");
+    expect(second.headers.get("location")).toBe("https://b.meet.test/availability/calendars?error=denied");
   });
 
   it("sends the connect route's own redirects to the organization's host", async () => {
     signedIn.userId = null;
     const res = await runAsTenant(B, () => connect(request("b.meet.test", "/api/integrations/zoom/connect"), params));
-    expect(res.headers.get("location")).toBe("https://b.meet.test/login?next=%2Fcalendars");
+    expect(res.headers.get("location")).toBe("https://b.meet.test/login?next=%2Favailability%2Fcalendars");
   });
 });
 
@@ -272,16 +272,16 @@ describe("on a server with one organization", () => {
     expect(redirectUri).toBe("https://meet.test/api/integrations/zoom/callback");
     expect(state.startsWith("default.")).toBe(true);
     const res = await callback(request("meet.test", callbackPath(state), cookie), params);
-    expect(res.headers.get("location")).toBe("https://meet.test/calendars?connected=zoom");
+    expect(res.headers.get("location")).toBe("https://meet.test/availability/calendars?connected=zoom");
     expect(await credentials()).toEqual([{ organizationId: "default", userId: "default_maya", label: "maya@zoom.example" }]);
   });
 
   it("never sends the browser elsewhere, and refuses a changed organization", async () => {
     const { state, cookie } = await start("default", "meet.test");
     const forged = await callback(request("meet.test", callbackPath(`${B}.${body(state)}`), cookie), params);
-    expect(forged.headers.get("location")).toBe("https://meet.test/calendars?error=state");
+    expect(forged.headers.get("location")).toBe("https://meet.test/availability/calendars?error=state");
     const elsewhere = await callback(request("b.meet.test", callbackPath(`${B}.${body(state)}`), cookie), params);
-    expect(elsewhere.headers.get("location")).toBe("https://meet.test/calendars?error=state");
+    expect(elsewhere.headers.get("location")).toBe("https://meet.test/availability/calendars?error=state");
     expect(await credentials()).toEqual([]);
   });
 });

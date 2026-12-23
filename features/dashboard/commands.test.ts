@@ -38,10 +38,17 @@ const ORGANIZATION = settingsGroups(true, { billing: true })[1].sections.map((s)
 describe("buildCommands", () => {
   it("gives a member the places, their own things to make, their Settings and Help", () => {
     expect(commands(member).map((g) => [g.id, g.label])).toEqual([["places", "Go to"], ["create", "Create"], ["settings", "account"], ["help", "Help"]]);
-    expect(inGroup(member, "places")).toEqual(["/home", "/bookings", "/event-types", "/routing-forms", "/availability", "/calendars", "/availability/troubleshoot"]);
-    expect(inGroup(member, "create")).toEqual(["/event-types/new", "/availability?sheet=new", "/routing-forms/new", "/calendars?sheet=connect"]);
+    expect(inGroup(member, "places")).toEqual(["/home", "/bookings", "/event-types", "/routing-forms", "/availability", "/availability", "/availability/calendars", "/availability/time-off", "/availability/limits", "/availability/troubleshoot"]);
+    expect(inGroup(member, "create")).toEqual(["/event-types/new", "/availability?sheet=new", "/routing-forms/new", "/availability/calendars?sheet=connect"]);
     expect(inGroup(member, "settings")).toEqual(["/settings", "/settings/preferences", "/settings/security", "/settings/integrations"]);
     expect(inGroup(member, "help")).toEqual(["/settings/help"]);
+  });
+
+  it("names Availability's four views by their own names, found by the place's name too", () => {
+    const views = (locale: "en" | "de") => commands(member, locale).find((g) => g.id === "places")!.items.filter((i) => i.id.startsWith("view:"));
+    expect(views("en").map((i) => i.label)).toEqual(["Schedules", "Calendars", "Time off", "Limits"]);
+    expect(views("de").map((i) => i.label)).toEqual(["Zeitpläne", "Kalender", "Abwesenheit", "Limits"]);
+    for (const item of views("en")) expect(commandScore("availability", item.label, [item.keywords!]), item.label).toBeGreaterThan(0);
   });
 
   it("gives a member nothing they cannot open: no Teams, no Organization section, no admin action", () => {

@@ -101,8 +101,8 @@ export const RULES = [
   [/^app\/\(dashboard\)\/home\//, { areas: ["home"] }],
   [/^app\/\(dashboard\)\/bookings\//, { areas: ["bookings"] }],
   [/^app\/\(dashboard\)\/event-types\//, { areas: ["event-types"] }],
+  [/^app\/\(dashboard\)\/availability\/calendars\//, { areas: ["calendars"] }],
   [/^app\/\(dashboard\)\/availability\//, { areas: ["availability"] }],
-  [/^app\/\(dashboard\)\/calendars\//, { areas: ["calendars"] }],
   [/^app\/\(dashboard\)\/routing-forms\//, { areas: ["routing-forms"] }],
   [/^app\/\(dashboard\)\/teams\//, { areas: ["teams"] }],
   [/^app\/\(dashboard\)\/settings\/\(organization\)\//, { areas: ["admin"] }],
@@ -126,6 +126,9 @@ export const RULES = [
   [/^app\/api\/(signup|billing)\//, { areas: ["self-serve"] }],
   [/^app\/api\/sms\//, { areas: ["automation"] }],
   // Features, by directory.
+  // A person's limits are a view of Availability; the tab row of the four views is on Calendars too.
+  [/^features\/settings\/components\/personal-limits\.tsx$/, { areas: ["availability"] }],
+  [/^features\/schedules\/(views\.ts|components\/availability-(tabs|views)\.tsx)$/, { areas: ["availability", "calendars", "shell"] }],
   [/^features\/(account|settings)\//, { areas: ["settings"] }],
   [/^features\/admin-users\//, { areas: ["admin-users"] }],
   [/^features\/(admin-teams|teams)\//, { areas: ["teams"] }],

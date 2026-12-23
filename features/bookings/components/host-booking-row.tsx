@@ -2,6 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CALENDARS_PATH } from "@/features/calendars/components/display";
 import { locationMessage, meetingJoinUrl } from "@/features/dashboard/overview";
 import { paymentLine, paymentReview } from "@/features/payments/host-view";
 import { type FormatPrefs, formatDateLong, formatTime } from "@/lib/format";
@@ -134,7 +135,7 @@ export function HostBookingDetails({ b, prefs, hosts, reviewAction }: { b: HostB
         <p className="text-destructive">
           {t.rich("syncFailed", {
             link: (chunks) => (
-              <Link href="/calendars" className="underline underline-offset-4">
+              <Link href={CALENDARS_PATH}className="underline underline-offset-4">
                 {chunks}
               </Link>
             ),

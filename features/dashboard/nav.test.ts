@@ -4,7 +4,7 @@ import { buildNav, currentNode, inSettings, isCurrent, type NavInput, type NavKe
 
 const words: Record<NavKey, string> = {
   home: "Home", bookings: "Bookings", eventTypes: "Event types", routingForms: "Routing forms", availability: "Availability",
-  calendars: "Calendars", teams: "Teams", settings: "Settings", countToConfirm: "to confirm", countToReconnect: "to connect again",
+  teams: "Teams", settings: "Settings", countToConfirm: "to confirm", countToReconnect: "to connect again",
 };
 const t = (key: NavKey) => words[key];
 const base: NavInput = { needs: { toConfirm: 0, calendarsToReconnect: 0 }, managesTeam: false, isAdmin: false };
@@ -16,13 +16,13 @@ const at = (url: string) => ({ pathname: new URL(url, "http://x").pathname });
 const find = (label: string, nodes: NavNode[]) => nodes.find((n) => n.label === label)!;
 
 describe("buildNav (layout standard A2)", () => {
-  it("gives a member the six places, flat, Home first", () => {
-    expect(build(member).map((n) => n.label)).toEqual(["Home", "Bookings", "Event types", "Routing forms", "Availability", "Calendars"]);
+  it("gives a member the five places, flat, Home first; Calendars is a view of Availability, not a place", () => {
+    expect(build(member).map((n) => n.label)).toEqual(["Home", "Bookings", "Event types", "Routing forms", "Availability"]);
   });
-  it("adds Teams for a manager and for an admin, never more than eight places", () => {
+  it("adds Teams for a manager and for an admin, never more than six places", () => {
     expect(build(manager).map((n) => n.label)).toContain("Teams");
     expect(build(admin).map((n) => n.label)).toContain("Teams");
-    for (const i of [member, manager, admin]) expect(build(i).length).toBeLessThanOrEqual(8);
+    for (const i of [member, manager, admin]) expect(build(i).length).toBeLessThanOrEqual(6);
   });
   it("has an icon for every place and for Settings", () => {
     for (const node of [...build(admin), settingsNode(t)]) expect(NAV_ICONS[node.icon]).toBeDefined();
@@ -30,7 +30,7 @@ describe("buildNav (layout standard A2)", () => {
   it("counts only what needs the person: requests to confirm and calendars to connect again", () => {
     const nav = build({ ...base, needs: { toConfirm: 3, calendarsToReconnect: 1 } });
     expect([find("Bookings", nav).count, find("Bookings", nav).countLabel]).toEqual([3, "to confirm"]);
-    expect([find("Calendars", nav).count, find("Calendars", nav).countLabel]).toEqual([1, "to connect again"]);
+    expect([find("Availability", nav).count, find("Availability", nav).countLabel]).toEqual([1, "to connect again"]);
     expect(nav.filter((n) => n.count !== undefined)).toHaveLength(2);
   });
   it("shows nothing for zero", () => {
@@ -63,7 +63,10 @@ describe("placeAt (the top bar's place)", () => {
   it("names the main place of a page and of every page below it", () => {
     expect(placeAt("/home")).toEqual({ in: "app", key: "home", icon: "home", href: "/home" });
     expect(placeAt("/event-types/e1")).toMatchObject({ in: "app", key: "eventTypes", icon: "event-types", href: "/event-types" });
-    expect(placeAt("/availability/troubleshoot")).toMatchObject({ key: "availability", icon: "availability" });
+    for (const path of ["/availability/troubleshoot", "/availability/calendars", "/availability/time-off", "/availability/limits"]) {
+      expect(placeAt(path), path).toMatchObject({ key: "availability", icon: "availability", href: "/availability" });
+    }
+    expect(placeAt("/calendars")).toBeNull();
     expect(placeAt("/teams/t1/routing-forms/f1")).toMatchObject({ key: "teams", icon: "teams" });
     expect(placeAt("/homework")).toBeNull();
   });
@@ -73,7 +76,7 @@ describe("placeAt (the top bar's place)", () => {
     expect(placeAt("/settings/integrations/apps/new")).toMatchObject({ key: "integrations", icon: "integrations" });
   });
   it("has a glyph for every place it can name", () => {
-    for (const path of ["/home", "/bookings", "/event-types", "/routing-forms", "/availability", "/calendars", "/teams",
+    for (const path of ["/home", "/bookings", "/event-types", "/routing-forms", "/availability", "/availability/calendars", "/teams",
       "/settings", "/settings/preferences", "/settings/security", "/settings/integrations", "/settings/help", "/settings/general",
       "/settings/users", "/settings/access", "/settings/branding", "/settings/payments", "/settings/billing", "/settings/audit-log"]) {
       expect(NAV_ICONS[placeAt(path)!.icon], path).toBeDefined();

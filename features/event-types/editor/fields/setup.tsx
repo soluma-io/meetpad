@@ -15,6 +15,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { CALENDARS_PATH } from "@/features/calendars/components/display";
 import { CopyButton } from "@/features/dashboard/components/copy-button";
 import { minutesText } from "@/features/dashboard/overview";
 import { dayOrder, weekdayName } from "@/features/schedules/week";
@@ -246,7 +247,7 @@ function NoCalendars() {
     <p className="pt-1.5 text-sm text-muted-foreground">
       {t.rich("calendars.none", {
         link: (chunks) => (
-          <Link href="/calendars" className="text-foreground underline underline-offset-4">
+          <Link href={CALENDARS_PATH}className="text-foreground underline underline-offset-4">
             {chunks}
           </Link>
         ),
@@ -292,7 +293,7 @@ export function AvailabilityFields({ base }: { base: string | null }) {
           <AlertTitle>{t("availability.brokenTitle")}</AlertTitle>
           <AlertDescription>
             <p>{t("availability.brokenBody", { accounts: broken.map((c) => c.label).join(", ") })}</p>
-            <Link href="/calendars" className="font-medium text-foreground underline underline-offset-4">
+            <Link href={CALENDARS_PATH}className="font-medium text-foreground underline underline-offset-4">
               {t("availability.reconnect")}
             </Link>
           </AlertDescription>

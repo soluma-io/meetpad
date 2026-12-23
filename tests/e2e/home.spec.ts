@@ -26,7 +26,7 @@ test("a new account: the open set-up steps under Needs you, an empty Coming up, 
   await expect(needs.getByRole("listitem")).toHaveCount(4);
   await expect(needs.getByRole("link", { name: "Choose username" })).toHaveAttribute("href", "/settings");
   await expect(needs.getByRole("link", { name: "Create event type" })).toHaveAttribute("href", "/event-types/new");
-  await expect(needs.getByRole("link", { name: "Connect calendar" })).toHaveAttribute("href", "/calendars");
+  await expect(needs.getByRole("link", { name: "Connect calendar" })).toHaveAttribute("href", "/availability/calendars");
 
   const comingUp = main.getByRole("region", { name: "Coming up" });
   await expect(comingUp.getByRole("heading", { name: "Nothing in the next 7 days" })).toBeVisible();
@@ -40,7 +40,7 @@ test("a new account: the open set-up steps under Needs you, an empty Coming up, 
   expect(left!.x + left!.width).toBeLessThanOrEqual(right!.x);
 
   await needs.getByRole("link", { name: "Connect calendar" }).click();
-  await expect(page).toHaveURL(/\/calendars/);
+  await expect(page).toHaveURL(/\/availability\/calendars$/);
 });
 
 async function hostWithOneBooking(page: Page, browser: Browser): Promise<string> {

@@ -4,6 +4,13 @@
     "editTitle": "Edit schedule",
     "troubleshooterTitle": "Availability troubleshooter"
   },
+  "views": {
+    "label": "Availability views",
+    "schedules": "Schedules",
+    "calendars": "Calendars",
+    "timeOff": "Time off",
+    "limits": "Limits"
+  },
   "list": {
     "newShort": "Schedule",
     "troubleshooter": "Troubleshooter",

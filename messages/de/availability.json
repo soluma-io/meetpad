@@ -4,6 +4,13 @@
     "editTitle": "Zeitplan bearbeiten",
     "troubleshooterTitle": "Fehlersuche bei der Verfügbarkeit"
   },
+  "views": {
+    "label": "Ansichten der Verfügbarkeit",
+    "schedules": "Zeitpläne",
+    "calendars": "Kalender",
+    "timeOff": "Abwesenheit",
+    "limits": "Limits"
+  },
   "list": {
     "newShort": "Zeitplan",
     "troubleshooter": "Fehlersuche",

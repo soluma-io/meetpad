@@ -6,6 +6,7 @@ import { PrimaryAction } from "@/components/shell/primary-action";
 import { PageFrame } from "@/components/shell/page-frame";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/db/client";
+import { CALENDARS_PATH } from "@/features/calendars/components/display";
 import { listConnections } from "@/features/calendars/server/connections";
 import { BookingPageLine } from "@/features/dashboard/components/booking-page-line";
 import { ComingUp } from "@/features/dashboard/components/coming-up";
@@ -119,7 +120,7 @@ export default async function DashboardPage() {
                     subline={c.label}
                     action={
                       <Button asChild variant="outline" className={ROW_ACTION_CLASS}>
-                        <Link href="/calendars">{t("needs.reconnectAction")}</Link>
+                        <Link href={CALENDARS_PATH}>{t("needs.reconnectAction")}</Link>
                       </Button>
                     }
                   />

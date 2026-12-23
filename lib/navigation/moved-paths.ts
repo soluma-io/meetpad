@@ -1,6 +1,10 @@
 /**
  * Old addresses (nothing that was bookmarked breaks); next.config.ts serves them as temporary
- * redirects, query string carried over. The first match wins.
+ * redirects, query string carried over. The first match wins, and each names where the page is today,
+ * so an old address takes one step.
+ *
+ * After 0.41 Calendars became a view of Availability (it was a place of its own, /calendars; the
+ * pages below that address belong to a person who has that username).
  *
  * 0.15 moved Administration into Settings' Organization group (Users, Access, Branding,
  * Integrations), split Settings' tabs into pages (Profile, Preferences, Security, Integrations) and
@@ -22,7 +26,8 @@ const moved = (source: string, destination: string, has?: QueryCondition[]): Mov
 export const MOVED_PATHS: MovedPath[] = [
   moved("/dashboard", "/home"),
   moved("/settings/profile", "/settings"),
-  moved("/settings/calendars", "/calendars"),
+  moved("/calendars", "/availability/calendars"),
+  moved("/settings/calendars", "/availability/calendars"),
   moved("/settings/apps", "/settings/integrations"),
   moved("/settings/webhooks", "/settings/integrations"),
   moved("/settings/connect/:path*", "/settings/integrations"),
