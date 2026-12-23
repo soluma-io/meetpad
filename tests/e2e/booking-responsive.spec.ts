@@ -74,10 +74,15 @@ test("on a phone the day strip follows the details and opens on the first bookab
   await zone.tap();
   await expect(phone.getByLabel("Time zone")).toBeHidden();
 
-  // The first bookable day is chosen and its times fill the screen in two columns; no empty prompt.
+  // The first bookable day is chosen and its times come into view; no empty prompt.
   await expect(dates.locator('[role=group] button[aria-pressed="true"]')).toHaveCount(1);
   await expect(phone.locator(TIMES).first()).toBeInViewport();
   await expect(phone.getByText("Select a date to see available times.")).toBeHidden();
+
+  // Another day: its times come into view, in two columns. (The first may be today, late in the day, with one time.)
+  await phone.locator(DAYS).nth(1).tap();
+  await expect(phone.locator(DAYS).nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(phone.locator(TIMES).first()).toBeInViewport();
   const [a, b] = await Promise.all([0, 1].map(async (i) => (await phone.locator(TIMES).nth(i).boundingBox())!));
   expect(Math.round(a.y)).toBe(Math.round(b.y));
   expect(b.x).toBeGreaterThan(a.x + a.width);
@@ -86,11 +91,6 @@ test("on a phone the day strip follows the details and opens on the first bookab
   const card = (await phone.locator("main [data-slot=card]").boundingBox())!;
   const footer = (await phone.locator("footer").boundingBox())!;
   expect(card.y + card.height).toBeGreaterThanOrEqual(footer.y - 1);
-
-  // Another day: its times come into view.
-  await phone.locator(DAYS).nth(1).tap();
-  await expect(phone.locator(DAYS).nth(1)).toHaveAttribute("aria-pressed", "true");
-  await expect(phone.locator(TIMES).first()).toBeInViewport();
   await context.close();
 });
 
