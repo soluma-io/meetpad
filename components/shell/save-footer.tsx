@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import type { Keeps } from "@/lib/leave-guard";
 import { NOT_SAVED_FIELDS, SAVE_OFFLINE } from "@/lib/save-form";
+import { useLeaveGuard } from "./leave-guard";
 import { SheetAction } from "./sheet-shortcut";
 
 /**
@@ -15,10 +17,19 @@ import { SheetAction } from "./sheet-shortcut";
  * (unsaved changes, an error), then Cancel, Save with its ⌘↵, and the page's ⋮ when it has one.
  * Every editor has Cancel, an outline button the size of Save, back to where the top bar's back
  * arrow leads (the list the item belongs to). Save presses on ⌘↵ wherever focus is in the page.
+ * While the page has unsaved changes (`dirty`), leaving it asks first (components/shell/leave-guard.tsx),
+ * Cancel too: it is a link off the page like the back arrow.
  */
-export function SaveFooter({ form, label, disabled, saving, cancel, menu, note }: {
+export function SaveFooter({ form, label, dirty, keeps, disabled, saving, cancel, menu, note }: {
   /** The `<form id>` Save submits. */
   form: string;
+  /**
+   * Whether the page holds changes Save has not sent: leaving then asks first. Every page says so;
+   * null when the form guards itself (one the server draws the footer for, with useLeaveGuard).
+   */
+  dirty: boolean | null;
+  /** Where else the changes stay (the editor's other sections); the same page always keeps them. */
+  keeps?: Keeps;
   label: string;
   disabled?: boolean;
   saving?: boolean;
@@ -27,6 +38,7 @@ export function SaveFooter({ form, label, disabled, saving, cancel, menu, note }
   menu?: ReactNode;
   note?: ReactNode;
 }) {
+  useLeaveGuard(dirty === true, keeps);
   return (
     <div
       data-shell="save-footer"
@@ -87,6 +99,7 @@ export function FormSaveFooter({ form, formId, cancelHref }: { form: FooterForm;
     <SaveFooter
       form={formId}
       label={t("save")}
+      dirty={form.dirty}
       disabled={!form.dirty}
       saving={form.saving}
       note={<SaveFormNote form={form} />}

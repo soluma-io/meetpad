@@ -142,7 +142,7 @@ export function ScheduleEditor(props: {
           }
         />
       }
-      footer={<SaveFooter form={FORM_ID} label={t("save")} saving={pending} note={note} cancel={{ href: team?.listHref ?? "/availability", label: t("cancel") }} />}
+      footer={<SaveFooter form={FORM_ID} label={t("save")} dirty={dirty} saving={pending} note={note} cancel={{ href: team?.listHref ?? "/availability", label: t("cancel") }} />}
     >
       <form id={FORM_ID} action={action} onSubmit={submitWithoutReset(action)} className="flex min-w-0 flex-col gap-8">
         <input type="hidden" name="payload" value={JSON.stringify(form)} />

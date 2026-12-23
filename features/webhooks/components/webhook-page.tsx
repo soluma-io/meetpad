@@ -429,12 +429,15 @@ export function WebhookPage({
   const triggers = triggersFromRows(rows);
   const scope = targetFromFields(kind, target);
   const token = scope ? scopeToken(scope) : "";
-  const dirty =
-    !hook ||
-    url.trim() !== hook.url ||
-    token !== scopeToken(targetFromFields(hook.scope.kind, scopeId(hook.scope))!) ||
-    triggers.join() !== triggersFromRows(rowsFromTriggers(hook.triggers)).join() ||
-    active !== hook.active;
+  // Changed from what the page opened with (a new webhook: from its empty fields), which leaving drops.
+  const changed = hook
+    ? url.trim() !== hook.url ||
+      token !== scopeToken(targetFromFields(hook.scope.kind, scopeId(hook.scope))!) ||
+      triggers.join() !== triggersFromRows(rowsFromTriggers(hook.triggers)).join() ||
+      active !== hook.active
+    : url.trim() !== "" || kind !== "" || triggers.join() !== triggersFromRows(rowsFromTriggers(DEFAULT_TRIGGERS)).join() || !active;
+  // A new webhook can be saved as soon as it is valid.
+  const dirty = !hook || changed;
   const valid = triggers.length > 0 && url.trim() !== "" && scope !== null;
   const created = !hook && state.status === "success" && state.id ? { id: state.id, secret: state.secret } : null;
   const errors = state.fieldErrors ?? {};
@@ -447,7 +450,7 @@ export function WebhookPage({
       </Button>
     </div>
   ) : (
-    <SaveFooter form="webhook-form" label={w("save")} disabled={!valid || !dirty} saving={saving} cancel={{ href: LIST_HREF, label: w("cancel") }} />
+    <SaveFooter form="webhook-form" label={w("save")} dirty={changed} disabled={!valid || !dirty} saving={saving} cancel={{ href: LIST_HREF, label: w("cancel") }} />
   );
 
   return (

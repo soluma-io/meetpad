@@ -25,7 +25,7 @@ import { submitWithoutReset } from "@/lib/submit-without-reset";
 import type { EventTypeFormInput } from "../schemas";
 import { type Locks, type LockProps, lockPropsFor, lockReasonId, locksSection, withoutLocked } from "./managed";
 import { useEditorNav } from "./nav-state";
-import { SECTION_KEYS, type SectionKey, sectionHref, sectionOfField } from "./sections";
+import { SECTION_KEYS, type SectionKey, sameEditor, sectionHref, sectionOfField } from "./sections";
 import { ExtraDirtyContext } from "./extra-dirty";
 
 export type CalendarOption = { id: string; name: string; account: string; readOnly: boolean };
@@ -293,6 +293,7 @@ export function Section({ id, current, title, intro, children }: {
  * The editor's foot (Save is never in the top bar): pinned to the bottom of the settings column,
  * "Unsaved changes" on the left while there are any, then Save with its ⌘↵. Save is always there and
  * always pressable, on every section; Cancel, beside it, goes back to the list the event type is in.
+ * While there are changes, leaving the editor asks first; moving between its sections keeps them.
  */
 export function EditorFooter({ cancelHref }: { cancelHref: string }) {
   const { dirty, extraDirty, pending } = useEditorState();
@@ -301,6 +302,8 @@ export function EditorFooter({ cancelHref }: { cancelHref: string }) {
     <SaveFooter
       form={FORM_ID}
       label={t("save")}
+      dirty={dirty || extraDirty}
+      keeps={sameEditor}
       saving={pending}
       note={dirty || extraDirty ? t("unsaved") : null}
       cancel={{ href: cancelHref, label: t("cancel") }}

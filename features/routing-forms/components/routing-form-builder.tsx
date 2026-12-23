@@ -1,8 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useRef, useState } from "react";
 import { FormField } from "@/components/form-field";
+import { useLeaveGuard } from "@/components/shell/leave-guard";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -51,7 +52,17 @@ export function RoutingFormBuilder({ initial, owners, ownerKey: initialOwner, ev
   const serverText = useServerText();
   const [form, setForm] = useState(initial);
   const [ownerKey, setOwnerKey] = useState(initialOwner);
-  const [state, formAction, pending] = useActionState(action, idle);
+  // What was last saved (or loaded): while the form differs, leaving the page asks first. The page's
+  // footer is drawn by the server, so the form holds the page itself.
+  const [saved, setSaved] = useState(() => JSON.stringify(clean(initial)));
+  const sent = useRef(saved);
+  const [state, formAction, pending] = useActionState(async (prev: ActionState, formData: FormData) => {
+    const result = await action(prev, formData);
+    if (result.status === "success") setSaved(sent.current);
+    return result;
+  }, idle);
+  const snapshot = JSON.stringify(clean(form));
+  useLeaveGuard(snapshot !== saved);
   const eventTypes = useMemo(() => eventTypesByOwner[ownerKey] ?? [], [eventTypesByOwner, ownerKey]);
   // Server errors come back nested under `form.` on create.
   const errors = Object.fromEntries(
@@ -67,7 +78,11 @@ export function RoutingFormBuilder({ initial, owners, ownerKey: initialOwner, ev
     <form
       id={ROUTING_FORM_ID}
       action={formAction}
-      onSubmit={(e) => (pending ? e.preventDefault() : submit(e))}
+      onSubmit={(e) => {
+        if (pending) return e.preventDefault();
+        sent.current = snapshot;
+        submit(e);
+      }}
       // The page's form column is its width; the builder sets none of its own.
       className="flex flex-col gap-4"
     >
