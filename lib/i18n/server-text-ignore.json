@@ -235,6 +235,21 @@
     "why": "REST API body or error text: the API speaks English by contract (docs/04-development/i18n.md, Do not translate)"
   },
   {
+    "file": "features/api/server/ooo.ts",
+    "text": "Those days are already over.",
+    "why": "REST API body or error text: the API speaks English by contract (docs/04-development/i18n.md, Do not translate)"
+  },
+  {
+    "file": "features/api/server/ooo.ts",
+    "text": "Use today or later in the person's time zone, or the entry's own first day",
+    "why": "REST API body or error text: the API speaks English by contract (docs/04-development/i18n.md, Do not translate)"
+  },
+  {
+    "file": "features/api/server/ooo.ts",
+    "text": "Use today or later in the person's time zone",
+    "why": "REST API body or error text: the API speaks English by contract (docs/04-development/i18n.md, Do not translate)"
+  },
+  {
     "file": "features/api/server/route-kit.ts",
     "text": "That time is no longer available.",
     "why": "REST API body or error text: the API speaks English by contract (docs/04-development/i18n.md, Do not translate)"
