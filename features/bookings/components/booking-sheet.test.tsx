@@ -1,4 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
+import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { MESSAGES } from "@/lib/i18n/messages";
@@ -40,10 +41,10 @@ const b = {
   attendees: [{ id: "a1", name: "Bob Booker", email: "bob@example.com", isGuest: false, noShow: false }],
 } as unknown as HostBooking;
 
-const render = (locale: "en" | "de" = "en") =>
+const render = (locale: "en" | "de" = "en", props: Partial<ComponentProps<typeof BookingSheet>> = {}) =>
   renderToStaticMarkup(
     <NextIntlClientProvider locale={locale} timeZone="UTC" messages={MESSAGES[locale]}>
-      <BookingSheet b={b} tab="upcoming" prefs={{ locale, timeZone: "UTC", hour12: false }} now={START - 60_000} closeHref="/bookings?booking=none" defaultOpen={false} viewerId="h1" />
+      <BookingSheet b={b} tab="upcoming" prefs={{ locale, timeZone: "UTC", hour12: false }} now={START - 60_000} closeHref="/bookings?booking=none" defaultOpen={false} viewerId="h1" {...props} />
     </NextIntlClientProvider>,
   );
 const footer = (html: string) => {
@@ -65,5 +66,24 @@ describe("BookingSheet footer", () => {
 
   it("says Schließen in German", () => {
     expect(dismiss(render("de"))?.[1]).toBe("Schließen");
+  });
+});
+
+describe("BookingSheet, a calendar that did not take the booking", () => {
+  const failed = { ...b, syncFailed: true } as HostBooking;
+  const others = [{ id: "h2", name: "Cy" }];
+
+  it("leads a host to their own calendars", () => {
+    expect(render("en", { b: failed })).toContain('href="/calendars"');
+    expect(render("en", { b: failed, team: { teamId: "t1", hosts: [{ id: "h1", name: "Hana" }, ...others], canReassign: false } })).toContain('href="/calendars"');
+  });
+
+  it("tells someone who does not host it, without a link to calendars that are not the booking's", () => {
+    for (const props of [{ team: { teamId: "t1", hosts: others, canReassign: false } }, { admin: { hosts: others } }]) {
+      const en = render("en", { b: failed, ...props });
+      expect(en).toContain("Calendar sync failed for this booking.");
+      expect(en).not.toContain('href="/calendars"');
+      expect(render("de", { b: failed, ...props })).toContain("Die Kalendersynchronisierung dieser Buchung ist fehlgeschlagen.");
+    }
   });
 });

@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { expect, type Page, test } from "./fixtures";
 import { expectAccessible, waitForHydration } from "./helpers";
@@ -27,6 +27,26 @@ test.afterAll(async () => {
 
 const codeOf = async (email: string) => (await waitForEmail(email, /code|Code/)).subject.match(/\d{6}/)?.[0] ?? "";
 const newSlug = () => `e2e-${Date.now().toString(36)}${randomInt(1000)}`;
+
+/** A confirmed booking tomorrow on the organization's one event type, hosted by its owner; returns its uid. */
+async function bookingIn(slug: string): Promise<string> {
+  const [bookingId, uid] = [randomUUID(), randomUUID()];
+  await pool.query(
+    `INSERT INTO booking (id, organization_id, uid, manage_token_hash, manage_token_sealed, ical_uid, event_type_id, organizer_id, status, title, start_at, end_at, time_zone, location_kind)
+     SELECT $1, organization_id, $2, $1, 'sealed', $1, id, owner_user_id, 'accepted', 'Intro with Bob Booker', now() + interval '1 day', now() + interval '1 day 30 minutes', 'Europe/Berlin', 'jitsi'
+     FROM event_type WHERE organization_id = $3`,
+    [bookingId, uid, slug],
+  );
+  await pool.query(
+    `INSERT INTO booking_host (organization_id, booking_id, user_id, blocked_start, blocked_end, active) SELECT organization_id, id, organizer_id, start_at, end_at, true FROM booking WHERE id = $1`,
+    [bookingId],
+  );
+  await pool.query(
+    `INSERT INTO attendee (id, organization_id, booking_id, name, email, time_zone) SELECT $2, organization_id, id, 'Bob Booker', 'bob.booker@example.com', 'Europe/Berlin' FROM booking WHERE id = $1`,
+    [bookingId, randomUUID()],
+  );
+  return uid;
+}
 
 async function prove(page: Page, email: string, query = "") {
   await page.goto(at(FRONT, `/start${query}`));
@@ -166,7 +186,23 @@ test("a trial becomes a plan, and a plan that ends pauses the booking pages", as
     await visitor.goto(booking);
     await expect(visitor.getByRole("heading", { name: "Not taking bookings" })).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 60_000 });
-  await page.goto(own("/settings/billing"));
+  // Asking a booker for a new time would send them to that page: the action is off and says why. Cancelling still works.
+  const uid = await bookingIn(slug);
+  const menu = page.getByRole("menu");
+  const openMenu = async () => {
+    await page.goto(own(`/bookings?booking=${uid}`));
+    await page.locator("[data-shell=sheet-foot]").getByRole("button", { name: "More actions" }).click();
+    await expect(menu).toBeVisible();
+  };
+  await openMenu();
+  const reschedule = menu.getByRole("menuitem", { name: "Reschedule" });
+  await expect(reschedule).toBeDisabled();
+  await expect(reschedule).toHaveAccessibleDescription("Bookings are paused for this organization.");
+  await expect(menu.locator("[data-locked-reason]")).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: "Cancel booking" })).toBeEnabled();
+  await expectAccessible(page);
+  await menu.getByRole("menuitem", { name: "Add billing" }).click();
+  await page.waitForURL(own("/settings/billing"));
   await expect(page.getByTestId("billing-state")).toContainText("Paused");
   await waitForHydration(page);
   await page.getByText("Yearly", { exact: true }).click();
@@ -177,6 +213,12 @@ test("a trial becomes a plan, and a plan that ends pauses the booking pages", as
   await expect(banner).toHaveCount(0);
   await visitor.goto(booking);
   await expect(visitor.getByRole("heading", { name: "Not taking bookings" })).toHaveCount(0);
+  // And a host can ask for a new time again.
+  await openMenu();
+  await expect(menu.locator("[data-locked-reason]")).toHaveCount(0);
+  await reschedule.click();
+  await expect(page.getByRole("alertdialog")).toContainText("pick a new time");
+  await page.goto(own("/settings/billing"));
 
   // Cancelled in Stripe's portal: it runs to the end of what was paid for.
   await waitForHydration(page);

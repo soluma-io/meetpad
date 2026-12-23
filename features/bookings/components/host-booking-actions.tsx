@@ -1,7 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useActionState, useState } from "react";
+import { LockedReason } from "@/components/locked-reason";
 import { TopBarMenu } from "@/components/overflow-menu";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -19,6 +21,7 @@ import { FormField } from "@/components/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+import { BILLING_HREF } from "@/features/billing/plan";
 import { type ActionState, idle } from "@/lib/actions";
 import { useServerText } from "@/lib/i18n/server-text-client";
 import { hostCancelAction, requestRescheduleAction } from "../server/host-actions";
@@ -171,6 +174,7 @@ export function BookingMenu({
   invitee,
   decline,
   reschedule,
+  canAddBilling = false,
   reassign = false,
   cancel,
   unpaid = false,
@@ -182,7 +186,10 @@ export function BookingMenu({
   teamId?: string;
   invitee: Invitee;
   decline: boolean;
-  reschedule: boolean;
+  /** `paused`: drawn off with its reason, as the organization takes no new bookings. */
+  reschedule: boolean | "paused";
+  /** Beside that reason, the way to Settings > Billing (an administrator's). */
+  canAddBilling?: boolean;
   reassign?: boolean;
   cancel: boolean;
   /** The booking still awaits payment: the cancel dialog says nobody is emailed. */
@@ -193,13 +200,30 @@ export function BookingMenu({
   onSent: (message: string) => void;
 }) {
   const t = useTranslations("bookings.menu");
+  const billing = useTranslations("shell.trial");
+  const pausedId = `reschedule-paused-${bookingId}`;
   const [dialog, setDialog] = useState<"decline" | "reschedule" | "reassign" | "cancel" | null>(null);
   const close = (next: boolean) => !next && setDialog(null);
   return (
     <>
       <TopBarMenu>
         {decline && <DropdownMenuItem onSelect={() => setDialog("decline")}>{t("decline")}</DropdownMenuItem>}
-        {reschedule && <DropdownMenuItem onSelect={() => setDialog("reschedule")}>{t("reschedule")}</DropdownMenuItem>}
+        {reschedule === true && <DropdownMenuItem onSelect={() => setDialog("reschedule")}>{t("reschedule")}</DropdownMenuItem>}
+        {reschedule === "paused" && (
+          <>
+            <DropdownMenuItem disabled data-locked="" aria-describedby={pausedId}>
+              {t("reschedule")}
+            </DropdownMenuItem>
+            <LockedReason id={pausedId} role="none" className="max-w-56 px-2 pb-1.5">
+              {t("paused")}
+            </LockedReason>
+            {canAddBilling && (
+              <DropdownMenuItem asChild>
+                <Link href={BILLING_HREF}>{billing("addBilling")}</Link>
+              </DropdownMenuItem>
+            )}
+          </>
+        )}
         {reassign && <DropdownMenuItem onSelect={() => setDialog("reassign")}>{t("reassign")}</DropdownMenuItem>}
         {cancel && (
           <DropdownMenuItem variant="destructive" onSelect={() => setDialog("cancel")}>
@@ -209,7 +233,7 @@ export function BookingMenu({
         {noShow && <NoShowItems bookingId={bookingId} host={noShow.host} attendees={noShow.attendees} teamId={teamId} />}
       </TopBarMenu>
       {decline && <DeclineDialog bookingId={bookingId} name={invitee.name} open={dialog === "decline"} onOpenChange={close} />}
-      {reschedule && <RescheduleDialog bookingId={bookingId} invitee={invitee} open={dialog === "reschedule"} onOpenChange={close} onSent={onSent} />}
+      {reschedule === true && <RescheduleDialog bookingId={bookingId} invitee={invitee} open={dialog === "reschedule"} onOpenChange={close} onSent={onSent} />}
       {reassign && <ReassignDialog bookingId={bookingId} open={dialog === "reassign"} onOpenChange={close} onSent={onSent} />}
       {cancel && <CancelDialog bookingId={bookingId} teamId={teamId} invitee={invitee} unpaid={unpaid} reasonRequired={reasonRequired} open={dialog === "cancel"} onOpenChange={close} />}
     </>

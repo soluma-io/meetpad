@@ -39,12 +39,15 @@ export type SheetViewer = {
   runsTeam: boolean;
   /** The team view says this booking may move to another host (round robin, not started). */
   canReassign: boolean;
+  /** The organization takes no new bookings (its trial or plan is over), so the server asks no booker for a new time. */
+  paused?: boolean;
 };
 
 export type SheetActions = {
   accept: boolean;
   decline: boolean;
-  reschedule: boolean;
+  /** `paused`: shown but off, until the organization takes bookings again. */
+  reschedule: boolean | "paused";
   join: boolean;
   /** Whose right cancels it: a host's own, or the team's (an admin or manager), or none. */
   cancel: "host" | "team" | null;
@@ -66,10 +69,11 @@ export function sheetActions(b: SheetBooking, viewer: SheetViewer): SheetActions
   const unpaid = b.status === "awaiting_payment";
   // The team's right covers the viewer's own bookings too, and its cancel returns to the team's list.
   const whose = runsTeam ? "team" : isHost ? "host" : null;
+  const movable = isHost && upcomingAccepted && b.canRequestReschedule && b.hasInvitee;
   return {
     accept: decidable,
     decline: decidable,
-    reschedule: isHost && upcomingAccepted && b.canRequestReschedule && b.hasInvitee,
+    reschedule: movable && viewer.paused ? "paused" : movable,
     join: isHost && b.status === "accepted" && live,
     cancel: upcomingAccepted || (tab === "upcoming" && unpaid && live) ? whose : null,
     noShow: tab === "past" && b.status === "accepted" ? whose : null,

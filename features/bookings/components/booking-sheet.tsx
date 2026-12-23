@@ -39,6 +39,7 @@ export function BookingSheet({
   viewerId,
   team,
   admin,
+  paused,
 }: {
   b: HostBooking;
   tab: BookingTab;
@@ -49,6 +50,8 @@ export function BookingSheet({
   viewerId?: string;
   team?: SheetTeamView;
   admin?: SheetAdminView;
+  /** The organization takes no new bookings; `canAddBilling`: the viewer is an administrator, who can change that. */
+  paused?: { canAddBilling: boolean };
 }) {
   const t = useTranslations("bookings");
   const [sent, setSent] = useState<string | null>(null);
@@ -57,12 +60,12 @@ export function BookingSheet({
   const isHost = admin ? false : !team || team.hosts.some((h) => h.id === viewerId);
   const can = sheetActions(
     { status: b.status, endAt: b.endAt, canRequestReschedule: b.canRequestReschedule, hasInvitee: Boolean(primary) },
-    { tab, now, isHost, runsTeam: Boolean(team), canReassign: team?.canReassign ?? false },
+    { tab, now, isHost, runsTeam: Boolean(team), canReassign: team?.canReassign ?? false, paused: Boolean(paused) },
   );
   const joinUrl = can.join ? meetingJoinUrl(b.locationValue) : null;
   const organizer = team?.hosts.find((h) => h.id === b.organizerId);
 
-  const menuItems = can.decline || can.reschedule || can.reassign || can.cancel !== null || can.noShow !== null;
+  const menuItems = can.decline || can.reschedule !== false || can.reassign || can.cancel !== null || can.noShow !== null;
   const action = can.accept ? (
     <AcceptAction bookingId={b.id} />
   ) : joinUrl ? (
@@ -77,6 +80,7 @@ export function BookingSheet({
       invitee={invitee}
       decline={can.decline}
       reschedule={can.reschedule}
+      canAddBilling={paused?.canAddBilling}
       reassign={can.reassign}
       cancel={can.cancel !== null}
       unpaid={b.status === "awaiting_payment"}
@@ -112,6 +116,7 @@ export function BookingSheet({
       <HostBookingDetails
         b={b}
         prefs={prefs}
+        isHost={isHost}
         hosts={(team ?? admin)?.hosts.map((h) => h.name)}
         // A host of the booking checks it here, and so does an administrator who opened it from Settings > Payments.
         reviewAction={(isHost || admin) && b.payment && needsReview(b.payment) ? <MarkCheckedButton paymentId={b.payment.id} /> : undefined}

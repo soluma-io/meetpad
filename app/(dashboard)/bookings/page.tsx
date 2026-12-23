@@ -17,6 +17,7 @@ import { type BookingDay, groupByDay } from "@/features/bookings/host-list";
 import { hostsOfRow, loadBookingsView } from "@/features/bookings/server/bookings-view";
 import { BOOKING_TABS, type BookingTab, findHostBookingTab, type HostBooking } from "@/features/bookings/server/service";
 import { findBookingForAdmin, type TeamBooking } from "@/features/bookings/server/team-list";
+import { bookingPaused } from "@/features/hosted/server/account";
 import { isAdmin, sessionActor } from "@/features/teams/server/actor";
 import { addDays, localDateOf, parseDate, wallToUtc } from "@/lib/availability/tz";
 import { requireUser } from "@/lib/auth/session";
@@ -119,6 +120,8 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
     if (!home) adminView = await findBookingForAdmin(db, actor, selected);
   }
   const shown = open ?? adminView;
+  // What the server refuses a request for a new time on.
+  const paused = shown ? await bookingPaused(db, now) : false;
   const filterProps = {
     values: { tab, eventType: eventTypeId, team: teamFilter, from, to },
     eventTypes,
@@ -147,6 +150,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
                 : undefined
             }
             admin={adminView ? { hosts: adminView.hosts } : undefined}
+            paused={paused ? { canAddBilling: isAdmin(actor) } : undefined}
           />
         )
       }

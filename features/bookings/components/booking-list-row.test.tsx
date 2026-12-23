@@ -86,7 +86,7 @@ describe("BookingListRow", () => {
     const sheet = (locale: "en" | "de") =>
       renderToStaticMarkup(
         <NextIntlClientProvider locale={locale} timeZone="UTC" messages={{ bookings: locale === "en" ? bookingsEn : bookingsDe }}>
-          <HostBookingDetails b={row} prefs={{ ...prefs, locale }} />
+          <HostBookingDetails isHost b={row}prefs={{ ...prefs, locale }} />
         </NextIntlClientProvider>,
       );
     expect(sheet("en")).toMatch(/Payment<span class="sr-only">: <\/span><\/dt><dd[^>]*>€50.00 paid, €20.00 refunded<\/dd>/);
@@ -100,7 +100,7 @@ describe("BookingListRow", () => {
     const sheet = (r: HostBooking, locale: "en" | "de" = "en", action?: ReactNode) =>
       renderToStaticMarkup(
         <NextIntlClientProvider locale={locale} timeZone="UTC" messages={{ bookings: locale === "en" ? bookingsEn : bookingsDe }}>
-          <HostBookingDetails b={r} prefs={{ ...prefs, locale }} reviewAction={action} />
+          <HostBookingDetails isHost b={r}prefs={{ ...prefs, locale }} reviewAction={action} />
         </NextIntlClientProvider>,
       );
     const out = sheet(row({}), "en", <button type="button">Mark as checked</button>);
