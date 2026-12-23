@@ -192,7 +192,7 @@ describe("the emails of an organization that never pays", () => {
     const timeZone = "Pacific/Auckland";
     const billing = "https://acme.meetpad.test/settings/billing";
     expect(await mails()).toEqual([
-      { to, timeZone, stage: "calendar", organizationName: "Acme", url: "https://acme.meetpad.test/calendars" },
+      { to, timeZone, stage: "calendar", organizationName: "Acme", url: "https://acme.meetpad.test/availability/calendars" },
       { to, timeZone, stage: "ending", organizationName: "Acme", url: billing, date: TRIAL_END },
       { to, timeZone, stage: "ended", organizationName: "Acme", url: billing, date: DELETE_AT },
       { to, timeZone, stage: "deletion", organizationName: "Acme", url: billing, date: DELETE_AT },

@@ -6,7 +6,6 @@
     "availability": "Availability",
     "teams": "Teams",
     "routingForms": "Routing forms",
-    "calendars": "Calendars",
     "settings": "Settings",
     "countToConfirm": "to confirm",
     "countToReconnect": "to connect again"
@@ -34,6 +33,12 @@
       "help": "Help"
     },
     "section": "Settings: {section}",
+    "views": {
+      "schedules": "Schedules",
+      "calendars": "Calendars",
+      "timeOff": "Time off",
+      "limits": "Limits"
+    },
     "troubleshooter": "Troubleshooter",
     "newEventType": "New event type",
     "newSchedule": "New schedule",

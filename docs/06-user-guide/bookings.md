@@ -248,7 +248,7 @@ When you have a destination calendar, each confirmed booking is written to it as
 
 If a booking is rescheduled, the calendar event is updated. If it's cancelled, the event is deleted.
 
-If a booking couldn't be written to your calendar, it is marked **Calendar sync failed** in **Bookings**. If a calendar connection stops working, **Calendars** in the sidebar gets a dot and the **Calendars** page asks you to reconnect it (see [Reconnect a broken calendar](./calendars.md#reconnect-a-broken-calendar)).
+If a booking couldn't be written to your calendar, it is marked **Calendar sync failed** in **Bookings**. If a calendar connection stops working, **Availability** in the sidebar shows a number and its **Calendars** tab asks you to reconnect it (see [Reconnect a broken calendar](./calendars.md#reconnect-a-broken-calendar)).
 
 ## Notifications and emails
 

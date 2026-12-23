@@ -25,7 +25,7 @@ export type AppRoute = {
   place?: string;
   /** Screenshot with the sidebar drawer open below 1024 px. */
   menu?: boolean;
-  /** A sheet is open over the page: on a phone it covers the page, so the 390 walk skips it. */
+  /** A sheet (a booking's, a new record's) is open over the page: on a phone it covers the page, so the 390 walk skips it. */
   sheet?: boolean;
 };
 
@@ -79,7 +79,10 @@ export const APP_ROUTES: AppRoute[] = [
   { name: "member-availability", as: "member", path: () => "/availability", kind: "list" },
   { name: "member-schedule", as: "member", path: (w) => `/availability/${w.memberSchedule}`, kind: "form", place: "Availability" },
   { name: "member-troubleshooter", as: "member", path: () => "/availability/troubleshoot", kind: "list", place: "Availability" },
-  { name: "member-calendars", as: "member", path: () => "/calendars", kind: "list" },
+  { name: "member-calendars", as: "member", path: () => "/availability/calendars", kind: "list", place: "Availability" },
+  { name: "member-time-off", as: "member", path: () => "/availability/time-off", kind: "form", place: "Availability" },
+  { name: "member-time-off-new", as: "member", path: () => "/availability/time-off?sheet=new", kind: "form", place: "Availability", sheet: true },
+  { name: "member-limits", as: "member", path: () => "/availability/limits", kind: "form", place: "Availability" },
   { name: "member-settings", as: "member", path: () => "/settings", kind: "form" },
   { name: "member-settings-menu", as: "member", path: () => "/settings", kind: "form", menu: true },
   { name: "member-settings-preferences", as: "member", path: () => "/settings/preferences", kind: "form" },
@@ -118,7 +121,7 @@ export const APP_ROUTES: AppRoute[] = [
   { name: "admin-team-settings", as: "admin", path: (w) => `/teams/${w.team}?tab=settings`, kind: "form", place: "Teams" },
   ...editor("admin-team-event-type", "admin", (w) => `/teams/${w.team}/event-types/${w.teamType}`, ["basics", "hosts", "webhooks"]),
   ...editor("admin-managed-event-type", "admin", (w) => `/teams/${w.team}/event-types/${w.managedType}`, ["basics", "assignment", "availability", "webhooks"]),
-  { name: "admin-calendars", as: "admin", path: () => "/calendars", kind: "list" },
+  { name: "admin-calendars", as: "admin", path: () => "/availability/calendars", kind: "list", place: "Availability" },
   { name: "admin-settings", as: "admin", path: () => "/settings", kind: "form" },
   { name: "admin-settings-menu", as: "admin", path: () => "/settings/users", kind: "list", menu: true },
   { name: "admin-general", as: "admin", path: () => "/settings/general", kind: "form" },

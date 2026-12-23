@@ -20,6 +20,7 @@ import { listConnections } from "@/features/calendars/server/connections";
 import { requestFeedName } from "@/features/calendars/server/feed-name";
 import { calendarFromSignInOffer } from "@/features/calendars/server/sign-in";
 import { organizationEnv } from "@/features/instance/server/service";
+import { AvailabilityViews } from "@/features/schedules/components/availability-views";
 import { requireUser } from "@/lib/auth/session";
 import { getEnv } from "@/lib/env";
 import type { Locale } from "@/lib/i18n/config";
@@ -47,8 +48,13 @@ const OAUTH_MARKS: Record<string, string> = { google: "G", microsoft: "Ms", zoom
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const HOWS: ConnectHow[] = ["caldav", "signin", "feed"];
 
-export default async function CalendarsPage({ searchParams }: PageProps<"/calendars">) {
-  const t = await getTranslations("settings.calendars");
+/**
+ * Calendars, a view of Availability: the connected accounts, which of their calendars block times and
+ * where new bookings go. "+ Calendar" opens the Connect sheet (`?sheet=connect`); a provider's sign-in
+ * comes back here with `?connected=` or `?error=`.
+ */
+export default async function CalendarsPage({ searchParams }: PageProps<"/availability/calendars">) {
+  const [t, list] = await Promise.all([getTranslations("settings.calendars"), getTranslations("availability.list")]);
   const user = await requireUser();
   // The organization's identity provider (INT-017 calendars come from the env one, `default` only).
   const env = await organizationEnv(getDb(), getEnv());
@@ -77,6 +83,7 @@ export default async function CalendarsPage({ searchParams }: PageProps<"/calend
     <ConnectProvider>
       <PageFrame
         kind="list"
+        tabs={<AvailabilityViews current="calendars" />}
         sheet={one(params.sheet) === "connect" && <ConnectSheet how={how} preset={preset} signIn={oauthTiles} hints={hints} />}
         header={
           <PageHeader
@@ -93,6 +100,9 @@ export default async function CalendarsPage({ searchParams }: PageProps<"/calend
                     <Link href={`${CALENDARS_PATH}?sheet=connect&how=feed`} scroll={false}>
                       {t("addFeed")}
                     </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/availability/troubleshoot">{list("troubleshooter")}</Link>
                   </DropdownMenuItem>
                 </TopBarMenu>
               </>

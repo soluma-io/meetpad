@@ -62,7 +62,8 @@ Addresses from older versions still work, with their query strings:
 | `/settings?tab=region`, `?tab=appearance` | **Settings > Preferences** |
 | `/settings?tab=security` | **Settings > Security** |
 | `/settings?tab=integrations`, `/settings/webhooks`, `/settings/apps`, `/settings/connect/...` | **Settings > Integrations** |
-| `/dashboard`, `/settings/profile`, `/settings/calendars` | **Home**, **Settings**, **Calendars** |
+| `/dashboard`, `/settings/profile` | **Home**, **Settings** |
+| `/calendars`, `/settings/calendars` | **Availability > Calendars** (`/availability/calendars`) |
 
 The redirects are temporary. API paths did not change.
 
@@ -355,8 +356,8 @@ per entry and address, so repeated attempts can't flood the log.
 
 **Settings > Integrations** has three tabs for administrators: **Webhooks**, **Apps** and
 **Calendars**. Only administrators set them up; each member sees under **Settings > Integrations**
-which apps may act for them and which webhooks receive their bookings, and under **Calendars** the
-calendar your organization connected for them.
+which apps may act for them and which webhooks receive their bookings, and under
+**Availability > Calendars** the calendar your organization connected for them.
 
 ### Webhooks
 

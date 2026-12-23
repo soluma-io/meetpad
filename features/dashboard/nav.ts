@@ -4,11 +4,15 @@
  * records (schedules, teams) are on its page. A count means "needs you", never a total; zero shows nothing.
  */
 import type { SectionKey } from "@/features/event-types/editor/sections";
+import type { AvailabilityView } from "@/features/schedules/views";
 import { sectionAt, SETTINGS_SECTIONS, type SettingsSectionId } from "@/features/settings/sections";
 
-/** The app's places and, inside Settings, each section: every sidebar row and every top bar has one. */
+/**
+ * The app's places and, inside Settings, each section: every sidebar row and every top bar has one. Those
+ * of Availability's views and the troubleshooter, and `new` (whatever is made), are the command menu's.
+ */
 export type NavIcon = "home" | "bookings" | "event-types" | "routing-forms" | "availability" | "teams"
-  | "calendars" | "settings" | SettingsSectionId | `section-${SectionKey}`;
+  | AvailabilityView | "troubleshooter" | "new" | "settings" | SettingsSectionId | `section-${SectionKey}`;
 export type NavNode = {
   href: string; label: string; icon: NavIcon;
   /** What needs this person here; the label after it is spoken ("3 to confirm"). */
@@ -28,7 +32,7 @@ export type NavInput = {
 
 /** The words of the sidebar: keys of `shell.nav`. The caller passes its translator, so this stays pure. */
 export type NavKey =
-  | "home" | "bookings" | "eventTypes" | "routingForms" | "availability" | "calendars" | "teams" | "settings"
+  | "home" | "bookings" | "eventTypes" | "routingForms" | "availability" | "teams" | "settings"
   | "countToConfirm" | "countToReconnect";
 export type NavText = (key: NavKey) => string;
 
@@ -43,15 +47,14 @@ const PLACES = [
   { href: "/event-types", key: "eventTypes", icon: "event-types" },
   { href: "/routing-forms", key: "routingForms", icon: "routing-forms" },
   { href: "/availability", key: "availability", icon: "availability" },
-  { href: "/calendars", key: "calendars", icon: "calendars" },
   { href: "/teams", key: "teams", icon: "teams" },
 ] as const satisfies readonly { href: string; key: PlaceKey; icon: NavIcon }[];
 
-/** Home first, then the work, at most seven places. */
+/** Home first, then the work, at most six places. Availability counts the calendars to connect again: Calendars is one of its views. */
 export function buildNav(i: NavInput, t: NavText): NavNode[] {
   const needs = (key: PlaceKey) =>
     key === "bookings" ? counted(i.needs.toConfirm, t("countToConfirm"))
-      : key === "calendars" ? counted(i.needs.calendarsToReconnect, t("countToReconnect"))
+      : key === "availability" ? counted(i.needs.calendarsToReconnect, t("countToReconnect"))
         : {};
   return PLACES.filter((p) => p.key !== "teams" || i.isAdmin || i.managesTeam).map((p) => ({
     href: p.href, label: t(p.key), icon: p.icon, ...needs(p.key),

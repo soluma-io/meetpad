@@ -6,6 +6,7 @@ import type { Env } from "@/lib/env";
 import { providerDisplayName } from "@/lib/integrations/registry";
 import { organizationAppUrl } from "@/lib/tenant/origin";
 import type { EmailRequest } from "@/lib/jobs/queues";
+import { CALENDARS_PATH } from "../components/display";
 import { defaultFetchFor, type IntegrationDeps } from "./credentials";
 
 /**
@@ -39,7 +40,7 @@ export function createIntegrationDeps(input: {
           name: owner.name,
           provider: providerDisplayName(provider, input.env),
           account: label,
-          url: `${await appUrl()}/calendars`,
+          url: `${await appUrl()}${CALENDARS_PATH}`,
           ...(signInWith && { signInWith }),
         },
       });

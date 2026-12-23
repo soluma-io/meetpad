@@ -103,7 +103,7 @@ sequenceDiagram
   CB->>CB: verify state cookie and session user match
   CB->>P: exchange code (+ code_verifier)
   CB->>DB: INSERT credential (encrypted tokens), list calendars -> connected_calendar
-  CB-->>U: redirect /calendars
+  CB-->>U: redirect /availability/calendars
 ```
 
 - Calendar OAuth is separate from login OAuth ([ADR-0004](../adr/0004-auth-better-auth.md)).
@@ -118,7 +118,8 @@ sequenceDiagram
   only when the origin's host belongs to that organization (no open redirect). On the right host it
   runs as the organization: it checks the session, the cookie (which holds the whole state) and the
   user, exchanges the code with the `APP_URL` redirect URI and returns to the organization's
-  `/calendars`. With one organization the state names `default` and nothing is redirected.
+  `/availability/calendars`. With one organization the state names `default` and nothing is
+  redirected.
 - **Refresh**: before each call, if `expires_at < now + 60 s`, refresh under a Postgres advisory
   lock keyed by credential id (prevents two workers refreshing and invalidating each other's
   rotating refresh tokens), then `saveCredential`. A refresh failure with `invalid_grant` marks
@@ -211,7 +212,7 @@ sequenceDiagram
   code exchange). Discovery failures are `transient`/`invalid`, never `auth`.
 - **Removal sticks**: `disconnectAccount` sets `profile_settings.calendar_from_sign_in = false`
   in the same transaction; sign-ins then skip it, and a sign-in that was already connecting
-  removes what it created. Settings → Calendars offers **Turn on** (sets it back, then signs in
+  removes what it created. Availability > Calendars offers **Turn on** (sets it back, then signs in
   again) and, when nothing is connected after a sign-in, **Sign in again**.
 - INT-012 applies unchanged; the email says that signing in again reconnects it (`signInWith`).
 - Not verified against a live provider here: the integration tests drive a fake OIDC provider

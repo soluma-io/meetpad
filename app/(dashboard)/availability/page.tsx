@@ -11,6 +11,7 @@ import { ShellSheet } from "@/components/shell/shell-sheet";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { getDb } from "@/db/client";
 import { hoursSummary, workingDaysLabel } from "@/features/dashboard/overview";
+import { AvailabilityViews } from "@/features/schedules/components/availability-views";
 import { NewScheduleForm } from "@/features/schedules/components/new-schedule-form";
 import { ScheduleList } from "@/features/schedules/components/schedule-list";
 import { ensureDefaultSchedule } from "@/features/schedules/server/service";
@@ -28,7 +29,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const LIST = "/availability";
 
 /**
- * Availability (a sidebar place): the person's schedules, default first, each row opening the
+ * Availability (a sidebar place) and its first view: the person's schedules, default first, each row opening the
  * schedule's page. "+ Schedule" opens the side panel (`?sheet=new`) asking for a name and a time
  * zone, then goes to the new schedule; the ⋮ leads to the troubleshooter. The default schedule
  * ("Working hours") is made on the first visit.
@@ -73,6 +74,7 @@ export default async function AvailabilityPage({ searchParams }: PageProps<"/ava
           }
         />
       }
+      tabs={<AvailabilityViews current="schedules" />}
       sheet={
         one(params.sheet) === "new" && (
           <ShellSheet

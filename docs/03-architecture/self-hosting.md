@@ -373,7 +373,7 @@ How it behaves:
   token; Better Auth's sign-in record keeps none.
 - If the provider refuses the refresh token (revoked, expired, or reused), the connection is
   marked as needing attention and the person gets one email; signing in again reconnects it.
-- Removing the connection under **Settings → Calendars** sticks: later sign-ins leave it alone.
+- Removing the connection under **Availability > Calendars** sticks: later sign-ins leave it alone.
   The page then offers **Turn on**, which signs the person in again and connects it.
 - It doesn't appear among the **Connect** choices. Someone who also connected the same server
   with a password sees its calendars twice until they remove one of the two connections.

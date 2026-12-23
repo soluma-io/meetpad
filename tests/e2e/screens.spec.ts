@@ -107,7 +107,9 @@ const IA_SCREENS: Screen[] = [
   { name: "member-routing-forms", as: "member", path: () => "/routing-forms" },
   { name: "member-availability", as: "member", path: () => "/availability" },
   { name: "member-troubleshooter", as: "member", path: () => "/availability/troubleshoot" },
-  { name: "member-calendars", as: "member", path: () => "/calendars" },
+  { name: "member-calendars", as: "member", path: () => "/availability/calendars" },
+  { name: "member-time-off", as: "member", path: () => "/availability/time-off" },
+  { name: "member-limits", as: "member", path: () => "/availability/limits" },
   { name: "member-settings", as: "member", path: () => "/settings" },
   { name: "member-settings-preferences", as: "member", path: () => "/settings/preferences" },
   { name: "member-settings-security", as: "member", path: () => "/settings/security" },
@@ -138,7 +140,7 @@ const IA_SCREENS: Screen[] = [
   { name: "admin-access", as: "admin", path: () => "/settings/access" },
   { name: "admin-branding", as: "admin", path: () => "/settings/branding" },
   { name: "admin-integrations", as: "admin", path: () => "/settings/integrations" },
-  { name: "admin-calendars", as: "admin", path: () => "/calendars" },
+  { name: "admin-calendars", as: "admin", path: () => "/availability/calendars" },
   { name: "admin-settings", as: "admin", path: () => "/settings" },
 ];
 

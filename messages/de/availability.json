@@ -4,6 +4,71 @@
     "editTitle": "Zeitplan bearbeiten",
     "troubleshooterTitle": "Fehlersuche bei der Verfügbarkeit"
   },
+  "views": {
+    "label": "Ansichten der Verfügbarkeit",
+    "schedules": "Zeitpläne",
+    "calendars": "Kalender",
+    "timeOff": "Abwesenheit",
+    "limits": "Limits"
+  },
+  "timeOff": {
+    "title": "Abwesenheit",
+    "daysTitle": "Abwesende Tage",
+    "daysDescription": "Ganze Tage in Ihrer Zeitzone, {zone}. An diesen Tagen kann Sie niemand buchen; bestehende Buchungen bleiben unverändert.",
+    "emptyTitle": "Keine Abwesenheit eingetragen",
+    "emptyBody": "Tragen Sie Urlaub, eine Reise oder Krankheit ein. An diesen Tagen kann Sie niemand buchen.",
+    "newTitle": "Neue Abwesenheit",
+    "editTitle": "Abwesenheit bearbeiten",
+    "sheetIntro": "Ganze Tage, vom ersten bis einschließlich zum letzten.",
+    "from": "Von",
+    "to": "Bis",
+    "pickDay": "Wählen Sie einen Tag",
+    "reason": "Grund",
+    "reasons": {
+      "unspecified": "Keine Angabe",
+      "vacation": "Urlaub",
+      "travel": "Reise",
+      "sick": "Krank",
+      "public_holiday": "Feiertag"
+    },
+    "note": "Notiz",
+    "noteHint": "Schreiben Sie nichts Privates: Wer eines Ihrer Teams verwaltet, kann sie lesen.",
+    "forwardedTo": "Für diese Tage genannt: {name}",
+    "removeForward": "Entfernen",
+    "removeForwardLabel": "{name} entfernen",
+    "save": "Speichern",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "remove": {
+      "title": "Abwesenheit löschen: {dates}?",
+      "body": "An diesen Tagen kann man Sie dann wieder buchen.",
+      "cancel": "Abbrechen",
+      "confirm": "Abwesenheit löschen"
+    },
+    "holidays": {
+      "title": "Feiertage",
+      "description": "Die Feiertage Ihres Landes in den nächsten 12 Monaten sind frei: ganze Tage in Ihrer Zeitzone, {zone}. Schalten Sie einen Feiertag aus, um an diesem Tag zu arbeiten.",
+      "country": "Land",
+      "none": "Keines",
+      "searchCountries": "Länder suchen…",
+      "loading": "Feiertage werden geladen…",
+      "noneListed": "Für dieses Land sind in den nächsten 12 Monaten keine Feiertage bekannt.",
+      "off": "Freier Tag",
+      "working": "Arbeitstag",
+      "switch": "Freier Tag am {day}: {name}"
+    }
+  },
+  "limits": {
+    "title": "Limits",
+    "description": "Wie viel man Sie buchen kann, für alle Ihre Terminarten zusammen. Die Grenzen einer einzelnen Terminart finden Sie in ihrem Editor unter „Begrenzungen & Puffer“, die eines Teams auf der Seite des Teams. Lassen Sie ein Feld leer, wenn es keine Grenze geben soll.",
+    "bookings": "Buchungen",
+    "minutes": "Gebuchte Minuten",
+    "day": "Pro Tag",
+    "week": "Pro Woche",
+    "month": "Pro Monat",
+    "year": "Pro Jahr",
+    "wholeNumber": "Geben Sie eine ganze Zahl von 1 bis {max} ein, oder lassen Sie das Feld leer."
+  },
   "list": {
     "newShort": "Zeitplan",
     "troubleshooter": "Fehlersuche",

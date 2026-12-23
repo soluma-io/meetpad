@@ -2,9 +2,10 @@
  * The command menu's list: where this person can go and what they can make. Pure, and built on the
  * server from what the sidebar already got for this person (their places, their Settings groups, the
  * teams they run), so the menu in the browser knows nothing about roles. Every address here is a
- * sidebar row, a "+" button or a page's own ⋮ entry of the same person; the page behind it checks
- * access as always.
+ * sidebar row, a view of one, a "+" button or a page's own ⋮ entry of the same person; the page behind
+ * it checks access as always.
  */
+import { AVAILABILITY_VIEWS, type AvailabilityViewLabel } from "@/features/schedules/views";
 import type { NavIcon, NavNode } from "./nav";
 
 /** `keywords`: other words a search finds the row by. */
@@ -30,35 +31,40 @@ export const MAX_TEAMS = 50;
 type CreateKey = "newEventType" | "newSchedule" | "newRoutingForm" | "connectCalendar" | "invite" | "newTeam";
 /** The menu's words, from `shell.commands`; the caller passes its translator, so this stays pure. */
 export type CommandText = {
-  word: (key: "groups.places" | "groups.create" | "groups.teams" | "groups.help" | "troubleshooter" | CreateKey) => string;
+  word: (key: "groups.places" | "groups.create" | "groups.teams" | "groups.help" | "troubleshooter" | `views.${AvailabilityViewLabel}` | CreateKey) => string;
   /** "Settings: Users". */
   section: (name: string) => string;
 };
 
-/** What each place's "+" makes, at the address that button uses. */
+/** What each place's "+" makes, at the address that button uses; every row carries that plus. */
 const CREATE = [
-  { key: "newEventType", href: "/event-types/new", icon: "event-types" },
-  { key: "newSchedule", href: "/availability?sheet=new", icon: "availability" },
-  { key: "newRoutingForm", href: "/routing-forms/new", icon: "routing-forms" },
-  { key: "connectCalendar", href: "/calendars?sheet=connect", icon: "calendars" },
-  { key: "invite", href: "/settings/users?sheet=invite", icon: "users", admin: true },
-  { key: "newTeam", href: "/teams?sheet=new", icon: "teams", admin: true },
-] as const satisfies readonly { key: CreateKey; href: string; icon: NavIcon; admin?: true }[];
+  { key: "newEventType", href: "/event-types/new" },
+  { key: "newSchedule", href: "/availability?sheet=new" },
+  { key: "newRoutingForm", href: "/routing-forms/new" },
+  { key: "connectCalendar", href: "/availability/calendars?sheet=connect" },
+  { key: "invite", href: "/settings/users?sheet=invite", admin: true },
+  { key: "newTeam", href: "/teams?sheet=new", admin: true },
+] as const satisfies readonly { key: CreateKey; href: string; admin?: true }[];
 
 export function buildCommands(i: CommandInput, t: CommandText): CommandGroup[] {
+  // The views have no sidebar row of their own; the place's name finds them too.
+  const availability = i.places.find((p) => p.href === "/availability")?.label;
   const groups: CommandGroup[] = [
     {
       id: "places",
       label: t.word("groups.places"),
       items: [
         ...i.places.map((p) => ({ id: `place:${p.href}`, label: p.label, href: p.href, icon: p.icon })),
-        { id: "place:troubleshooter", label: t.word("troubleshooter"), href: "/availability/troubleshoot", icon: "availability" },
+        ...AVAILABILITY_VIEWS.map((v): CommandItem => ({
+          id: `view:${v.href}`, label: t.word(`views.${v.label}`), href: v.href, icon: v.id, keywords: availability,
+        })),
+        { id: "place:troubleshooter", label: t.word("troubleshooter"), href: "/availability/troubleshoot", icon: "troubleshooter" },
       ],
     },
     {
       id: "create",
       label: t.word("groups.create"),
-      items: CREATE.filter((c) => i.isAdmin || !("admin" in c)).map((c) => ({ id: `create:${c.key}`, label: t.word(c.key), href: c.href, icon: c.icon })),
+      items: CREATE.filter((c) => i.isAdmin || !("admin" in c)).map((c) => ({ id: `create:${c.key}`, label: t.word(c.key), href: c.href, icon: "new" })),
     },
     {
       id: "teams",

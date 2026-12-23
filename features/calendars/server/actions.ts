@@ -10,6 +10,7 @@ import { getEnv } from "@/lib/env";
 import { IntegrationError } from "@/lib/integrations/errors";
 import { ICS_FEED_CALENDAR_ID } from "@/lib/integrations/caldav";
 import { getProvider } from "@/lib/integrations/registry";
+import { CALENDARS_PATH } from "../components/display";
 import { ConnectionError, connectAccount, disconnectAccount, setConflictCheck, setDestination } from "./connections";
 import { forgetCachedBusy, getIntegrationDeps } from "./runtime";
 import { turnOnCalendarFromSignIn } from "./sign-in";
@@ -56,7 +57,7 @@ export async function connectCaldavAction(_prev: ActionState, formData: FormData
     return integrationFailure(error);
   }
   await forgetCachedBusy(user.id);
-  revalidatePath("/calendars");
+  revalidatePath(CALENDARS_PATH);
   return { status: "success", message: "Calendar connected." };
 }
 
@@ -83,7 +84,7 @@ export async function connectIcsAction(_prev: ActionState, formData: FormData): 
     return integrationFailure(error);
   }
   await forgetCachedBusy(user.id);
-  revalidatePath("/calendars");
+  revalidatePath(CALENDARS_PATH);
   return { status: "success", message: "Feed added." };
 }
 
@@ -93,7 +94,7 @@ export async function toggleConflictAction(calendarId: string, enabled: boolean)
     if (!(e instanceof ConnectionError)) throw e;
   });
   await forgetCachedBusy(user.id);
-  revalidatePath("/calendars");
+  revalidatePath(CALENDARS_PATH);
 }
 
 export async function setDestinationAction(calendarId: string): Promise<void> {
@@ -101,7 +102,7 @@ export async function setDestinationAction(calendarId: string): Promise<void> {
   await setDestination(getDb(), user.id, calendarId).catch((e) => {
     if (!(e instanceof ConnectionError)) throw e;
   });
-  revalidatePath("/calendars");
+  revalidatePath(CALENDARS_PATH);
 }
 
 /**
@@ -119,5 +120,5 @@ export async function disconnectAction(credentialId: string): Promise<void> {
     if (!(e instanceof ConnectionError)) throw e;
   });
   await forgetCachedBusy(user.id);
-  revalidatePath("/calendars");
+  revalidatePath(CALENDARS_PATH);
 }

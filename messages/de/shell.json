@@ -6,7 +6,6 @@
     "availability": "Verfügbarkeit",
     "teams": "Teams",
     "routingForms": "Routing-Formulare",
-    "calendars": "Kalender",
     "settings": "Einstellungen",
     "countToConfirm": "zu bestätigen",
     "countToReconnect": "neu zu verbinden"
@@ -34,6 +33,12 @@
       "help": "Hilfe"
     },
     "section": "Einstellungen: {section}",
+    "views": {
+      "schedules": "Zeitpläne",
+      "calendars": "Kalender",
+      "timeOff": "Abwesenheit",
+      "limits": "Limits"
+    },
     "troubleshooter": "Fehlersuche",
     "newEventType": "Neue Terminart",
     "newSchedule": "Neuer Zeitplan",

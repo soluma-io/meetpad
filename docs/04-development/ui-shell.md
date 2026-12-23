@@ -97,8 +97,10 @@ list the item belongs to. An editor saves only from its footer: a part of it wit
 (a team event type's hosts) is saved by the footer's Save, never by a second button of its own.
 An item's own page that is a form (a team's Settings tab, an installed app) saves the same way, with
 `useSaveForm` and `FormSaveFooter`: Save is live while there are changes, the note says "Unsaved
-changes · Discard", a refused save, or "Saved.". The sections of Settings (Profile, General…) save
-each field as it changes instead (`useAutosave`) and have no footer.
+changes · Discard", a refused save, or "Saved.". The sections of Settings (Profile, General…) and
+Availability > Time off and Limits save each field as it changes instead (`useAutosave`) and have no
+footer. A field you type in keeps a refused value beside its error; a switch or a pick has no typed
+text to keep, so it goes back to what is saved (`refused: "putBack"`) with the reason at its section.
 
 **A sheet's footer** (`ShellSheet`) is the save footer's twin: Cancel (back to the page under the
 sheet, the height of the action), the sheet's action, then its ⋮. A sheet that edits nothing (a

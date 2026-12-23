@@ -1,14 +1,20 @@
 "use server";
 
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
+import { outOfOffice } from "@/db/schema";
 import { requestAuditSource } from "@/features/audit/server/request";
 import { type ActionState, fieldErrors } from "@/lib/actions";
 import { requireUser } from "@/lib/auth/session";
 import { oooFormSchema } from "../schemas";
 import { createOoo, deleteOoo, OooError, type OooErrorCode, updateOoo } from "./service";
 
-/** Out-of-office server actions (AVL-009). Authentication here; who may act for whom is checked in the service. */
+/**
+ * Out-of-office server actions (AVL-009) for the pages, which show a person their own days away: they act
+ * for the signed-in person only. A team manager adds days for a member through the API, where the service
+ * says who may act for whom.
+ */
 
 const MESSAGES: Record<OooErrorCode, ActionState> = {
   NOT_FOUND: { status: "error", message: "This entry or person no longer exists." },
@@ -37,17 +43,22 @@ async function run(fn: () => Promise<void>, success: string): Promise<ActionStat
     if (error instanceof OooError) return MESSAGES[error.code];
     throw error;
   }
-  revalidatePath("/availability/out-of-office");
+  revalidatePath("/availability/time-off");
   return { status: "success", message: success };
+}
+
+/** Whether the entry is this person's: another's answers as one that does not exist. */
+async function isOwn(actorId: string, id: string): Promise<boolean> {
+  const [row] = await getDb().select({ id: outOfOffice.id }).from(outOfOffice).where(and(eq(outOfOffice.id, id), eq(outOfOffice.userId, actorId)));
+  return row !== undefined;
 }
 
 export async function createOooAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const actor = await requireUser();
   const parsed = readForm(formData);
   if (!parsed.success) return { status: "error", message: "Please fix the highlighted fields.", fieldErrors: fieldErrors(parsed.error) };
-  const subjectId = text(formData, "subjectId") || actor.id;
   const source = await requestAuditSource(actor);
-  return run(async () => void (await createOoo(getDb(), actor.id, subjectId, parsed.data, {}, source)), "Out of office saved.");
+  return run(async () => void (await createOoo(getDb(), actor.id, actor.id, parsed.data, {}, source)), "Out of office saved.");
 }
 
 export async function updateOooAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -56,6 +67,7 @@ export async function updateOooAction(_prev: ActionState, formData: FormData): P
   if (!id) return MESSAGES.NOT_FOUND;
   const parsed = readForm(formData);
   if (!parsed.success) return { status: "error", message: "Please fix the highlighted fields.", fieldErrors: fieldErrors(parsed.error) };
+  if (!(await isOwn(actor.id, id))) return MESSAGES.NOT_FOUND;
   const source = await requestAuditSource(actor);
   return run(() => updateOoo(getDb(), actor.id, id, parsed.data, source), "Out of office updated.");
 }
@@ -63,7 +75,7 @@ export async function updateOooAction(_prev: ActionState, formData: FormData): P
 export async function deleteOooAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const actor = await requireUser();
   const id = text(formData, "id");
-  if (!id) return MESSAGES.NOT_FOUND;
+  if (!id || !(await isOwn(actor.id, id))) return MESSAGES.NOT_FOUND;
   const source = await requestAuditSource(actor);
   return run(() => deleteOoo(getDb(), actor.id, id, source), "Out of office removed.");
 }

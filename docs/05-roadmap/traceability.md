@@ -142,7 +142,7 @@ Out of 78 Must requirements (53 Done, 16 Done (deviation)), 7 are Partial (AUTH-
 | INT-010 | Must | Jitsi (configurable base URL, room per booking) and a static link | Done | `features/bookings/location.ts`, `JITSI_BASE_URL` in `lib/env.ts` | `schemas.test.ts` "validates locations per kind (EVT-008, INT-010/011)"; `calendars.spec.ts` locations flow |
 | INT-011 | Must | In person (address, map link) and phone (both directions) | Done | `features/bookings/location.ts`, `features/bookings/schemas.ts` | same as INT-010 |
 | INT-012 | Must | Revoked credential marked errored, shown in the UI, owner emailed; bookings still succeed | Done | `features/calendars/server/credentials.ts`, `busy.ts`, `sync.ts`, `lib/integrations/errors.ts`, banner in `app/(dashboard)/layout.tsx` | `calendars.int.test.ts` "credential health (INT-012)" |
-| INT-013 | Must | Only configured integrations shown; clear admin message | Done (the admin hint has no test) | `configureHint` in `lib/integrations/registry.ts`, `app/(dashboard)/calendars/page.tsx` | `calendars.spec.ts` "OAuth providers stay hidden when not configured (INT-013)" |
+| INT-013 | Must | Only configured integrations shown; clear admin message | Done (the admin hint has no test) | `configureHint` in `lib/integrations/registry.ts`, `app/(dashboard)/availability/calendars/page.tsx` | `calendars.spec.ts` "OAuth providers stay hidden when not configured (INT-013)" |
 
 ## Embeds
 

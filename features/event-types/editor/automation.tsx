@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { ConfigCell, ConfigTable, ConfigTableRow } from "@/components/config-list";
 import { Badge } from "@/components/ui/badge";
+import { CALENDARS_PATH } from "@/features/calendars/components/display";
 import type { CoveringWebhook } from "@/features/webhooks/server/emit";
 import { SectionHeading } from "./editor-sections";
 import type { ConnectionOption } from "./state";
@@ -49,7 +50,7 @@ export async function AppsSection({ connections, team }: { connections: Connecti
           ))}
         </ConfigTable>
       )}
-      <Link href="/calendars" className="self-start text-sm underline underline-offset-4">
+      <Link href={CALENDARS_PATH} className="self-start text-sm underline underline-offset-4">
         {t("manage")}
       </Link>
     </section>
