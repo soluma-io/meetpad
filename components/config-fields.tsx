@@ -88,7 +88,8 @@ export function TextSetting<V extends Values>({ form, name, label, hint, multili
         <Textarea rows={3} {...common} />
       ) : prefix ? (
         // One prefixed-field look across the app: the input group, its prefix an addon.
-        <InputGroup className="max-medium:h-10">
+        // Off, only the field itself fades: the prefix is text to read.
+        <InputGroup className="has-disabled:bg-background has-disabled:opacity-100 dark:has-disabled:bg-background max-medium:h-10">
           <InputGroupAddon className="max-w-[55%] font-normal">
             <span className="truncate" dir="ltr">{prefix}</span>
           </InputGroupAddon>

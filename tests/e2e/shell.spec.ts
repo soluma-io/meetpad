@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "./fixtures";
-import { addMemberAsAdmin, createTeamAsAdmin, execSql, expectAccessible, signUpAs, signUpVerified, waitForHydration } from "./helpers";
+import { addMemberAsAdmin, createTeamAsAdmin, expectAccessible, expectSaved, signUpAs, signUpVerified, waitForHydration } from "./helpers";
 
 const box = async (page: Page, sel: string) => (await page.locator(sel).first().boundingBox())!;
 
@@ -83,7 +83,7 @@ const commandRows = (page: Page) => commandMenu(page).getByRole("option").allTex
 
 test("the command menu: from a field with the key, filters, goes on Enter, and Esc puts the cursor back", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const email = await signUpAs(page, "user", "Cora Command", "shellc");
+  await signUpAs(page, "user", "Cora Command", "shellc");
   await page.goto("/settings");
   await waitForHydration(page);
   const name = page.getByLabel("Name", { exact: true });
@@ -125,7 +125,9 @@ test("the command menu: from a field with the key, filters, goes on Enter, and E
   await expect(commandMenu(page)).toHaveCount(0);
 
   // Dark: the menu keeps its contrast.
-  await execSql(`UPDATE "user" SET theme = 'dark' WHERE email = $1`, [email]);
+  await page.getByRole("radio", { name: "Dark", exact: true }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expectSaved(page);
   await page.goto("/home");
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.locator("[data-shell=command-button]:visible").click();

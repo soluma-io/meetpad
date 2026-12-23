@@ -71,6 +71,8 @@ test("while viewing only, every setting is off and says why", async () => {
   await expect(remove).toBeDisabled();
   await expect(remove).toHaveAccessibleDescription(`Only ${MEMBER} can change this.`);
   await expectAccessible(admin);
+  await admin.evaluate(() => document.documentElement.classList.add("dark"));
+  await expectAccessible(admin);
 
   await admin.goto("/settings/preferences");
   for (const field of [admin.getByRole("combobox", { name: "Language" }), admin.getByLabel("Time zone"), admin.getByRole("radio", { name: "Dark", exact: true })]) {
@@ -98,7 +100,11 @@ test("a change sent anyway is refused by the server while viewing only", async (
   // Account security is off limits too: the member's own request to change the consent, sent from here.
   const headers = consentRequest.headers();
   const answer = await admin.request.post(new URL("/settings/security", admin.url()).href, {
-    headers: Object.fromEntries(["accept", "content-type", "next-action", "next-router-state-tree", "origin"].filter((h) => headers[h]).map((h) => [h, headers[h]])),
+    headers: {
+      ...Object.fromEntries(["accept", "content-type", "next-action", "next-router-state-tree"].map((h) => [h, headers[h]])),
+      // As a page of the app sends it: without it the cross-site check answers before the action does.
+      origin: new URL(admin.url()).origin,
+    },
     data: consentRequest.postData()!.replace('"read"', '"write"'),
     maxRedirects: 0,
   });

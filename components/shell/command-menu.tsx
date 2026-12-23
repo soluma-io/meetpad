@@ -62,6 +62,8 @@ export function CommandSearch({ groups, labels, onPick }: { groups: Group[]; lab
   return (
     <Command
       label={labels.title}
+      // Its Ctrl K would move up a row; here Ctrl K closes the menu (the arrow keys move).
+      vimBindings={false}
       // A row's value is its id (two teams may share a name); its words are in the keywords.
       filter={(_id, search, [label = "", ...keywords] = []) => commandScore(search, label, keywords)}
     >
