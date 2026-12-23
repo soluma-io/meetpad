@@ -40,8 +40,15 @@ type Client = { clientId: string; clientSecret: string };
 /** An OAuth error code as RFC 6749 §5.2 shapes it (letters and underscores); anything else is not kept. */
 const oauthErrorCode = (value: unknown) => (typeof value === "string" && /^[a-z_]{1,64}$/i.test(value) ? value : undefined);
 
-/** A description that says the presented code or refresh token itself is no good (not missing). */
-const TOKEN_REFUSED = /refresh.?token.*\b(invalid|expired|revoked|not.?found|unknown)\b|\b(invalid|expired|revoked|unknown)\b.*refresh.?token/i;
+/**
+ * A description that says the presented refresh token, or the person it belongs to, is no good
+ * (not that a parameter is missing). Zitadel, for one, answers invalid_request with an error key:
+ * Errors.User.RefreshToken.Invalid for a token it cannot read (another instance's, say),
+ * Errors.OIDCSession.RefreshTokenInvalid for one used, revoked or expired, Errors.User.NotActive
+ * for a person deactivated, locked or deleted.
+ */
+const TOKEN_REFUSED =
+  /^Errors\.(User|OIDCSession)\.|refresh[\s_.-]?token[\s_.-]*(is[\s_.-]*)?(invalid|expired|revoked|not[\s_.-]?found|unknown)|\b(invalid|expired|revoked|unknown)[\s_.-]*refresh[\s_.-]?token/i;
 
 /**
  * What a token endpoint's refusal means (RFC 6749 §5.2), for the code exchange and the refresh.
