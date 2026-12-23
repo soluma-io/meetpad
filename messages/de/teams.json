@@ -160,6 +160,8 @@
     "membersTitle": "Verfügbarkeit der Mitglieder",
     "workingHours": "Arbeitszeiten",
     "busy": "Belegt",
+    "unreadable": "Kalender kann nicht gelesen werden",
+    "unreadableRanges": "Kalender kann nicht gelesen werden {ranges}",
     "aria": "Team-Verfügbarkeit",
     "member": "Mitglied",
     "noSchedule": "Kein Zeitplan",

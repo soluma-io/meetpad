@@ -8,7 +8,7 @@
     "routingForms": "Routing forms",
     "settings": "Settings",
     "countToConfirm": "to confirm",
-    "countToReconnect": "to connect again"
+    "countToReconnect": "calendars need attention"
   },
   "chrome": {
     "main": "Main",
@@ -76,6 +76,9 @@
       "review": "Review",
       "reconnect": "Connect {provider} again",
       "reconnectAction": "Reconnect",
+      "unreadable": "{provider} can’t be read",
+      "unreadableHint": "{account} · your times there count as busy",
+      "unreadableAction": "Open",
       "payment": "Check the payment from {name}",
       "paymentNoName": "Check a payment",
       "openBookingWith": "Open booking with {name}",

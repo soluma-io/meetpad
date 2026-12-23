@@ -7,7 +7,7 @@ import { getProvider, isProviderId, providerDisplayName } from "@/lib/integratio
 import type { ProviderDefinition, ProviderId } from "@/lib/integrations/types";
 import { newId } from "@/lib/ids";
 import { logger } from "@/lib/logger";
-import { credentialLock, decryptCredential, type IntegrationDeps, withCredential } from "./credentials";
+import { credentialLock, decryptCredential, type IntegrationDeps, UNREADABLE_AFTER_MS, withCredential } from "./credentials";
 
 export class ConnectionError extends Error {
   /** DELEGATED: connected by the organization (INT-020); only an admin removes it, with the delegation. */
@@ -180,11 +180,13 @@ export type ConnectionView = {
   label: string;
   invalid: boolean;
   lastError: string | null;
+  /** Every read of its calendars has failed for longer than UNREADABLE_AFTER_MS: its times count as busy. */
+  unreadable: boolean;
   calendars: { id: string; name: string; color: string | null; readOnly: boolean; checkConflicts: boolean; isDestination: boolean }[];
 };
 
 /** `env` gives names that depend on the instance (e.g. the sign-in provider's); else the static ones. */
-export async function listConnections(db: Database, userId: string, env?: Env): Promise<ConnectionView[]> {
+export async function listConnections(db: Database, userId: string, env?: Env, now = Date.now()): Promise<ConnectionView[]> {
   const [creds, calendars, [destination]] = await Promise.all([
     db.select().from(credential).where(eq(credential.userId, userId)).orderBy(asc(credential.createdAt)),
     db.select().from(connectedCalendar).where(eq(connectedCalendar.userId, userId)).orderBy(asc(connectedCalendar.name)),
@@ -199,6 +201,7 @@ export async function listConnections(db: Database, userId: string, env?: Env): 
     label: c.label,
     invalid: c.invalidAt !== null,
     lastError: c.lastError,
+    unreadable: isUnreadable(c, now),
     calendars: calendars
       .filter((cal) => cal.credentialId === c.id)
       .map((cal) => ({
@@ -300,10 +303,23 @@ export async function hasInvalidCredentials(db: Database, userId: string): Promi
   return (await countInvalidCredentials(db, userId)) > 0;
 }
 
-/** Connections that stopped working and must be connected again: the Calendars count in the sidebar. */
+/** Connections that stopped working and must be connected again. */
 export async function countInvalidCredentials(db: Database, userId: string): Promise<number> {
   const rows = await db.select({ id: credential.id, invalidAt: credential.invalidAt }).from(credential).where(eq(credential.userId, userId));
   return rows.filter((r) => r.invalidAt !== null).length;
+}
+
+/** A connection whose reads have all failed for longer than the grace period, and whose sign-in still holds. */
+const isUnreadable = (c: { invalidAt: Date | null; unreadableSince: Date | null }, now: number) =>
+  c.invalidAt === null && c.unreadableSince !== null && now - c.unreadableSince.getTime() >= UNREADABLE_AFTER_MS;
+
+/** Connections to connect again or that cannot be read: the Availability count in the sidebar, and Home. */
+export async function countCalendarsNeedingAttention(db: Database, userId: string, now = Date.now()): Promise<number> {
+  const rows = await db
+    .select({ invalidAt: credential.invalidAt, unreadableSince: credential.unreadableSince })
+    .from(credential)
+    .where(eq(credential.userId, userId));
+  return rows.filter((r) => r.invalidAt !== null || isUnreadable(r, now)).length;
 }
 
 export { decryptCredential };

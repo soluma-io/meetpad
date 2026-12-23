@@ -1,16 +1,18 @@
 import { createHash } from "node:crypto";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import { credential, delegationCredential } from "@/db/schema";
 import type { Cipher } from "@/lib/crypto/encryption";
 import type { Env } from "@/lib/env";
 import { DelegatedTokenCache, delegatedCredential, type DelegationKey, delegationKeySchema } from "@/lib/integrations/delegation";
-import { DelegationAuthError, IntegrationError } from "@/lib/integrations/errors";
+import { DelegationAuthError, IntegrationError, integrationFailure } from "@/lib/integrations/errors";
 import { needsRefresh, refreshAccessToken } from "@/lib/integrations/oauth";
 import { getProvider, resolveTokenEndpoint } from "@/lib/integrations/registry";
 import { createProviderFetch, createSafeFetch } from "@/lib/integrations/safe-fetch";
 import type { FetchLike, OAuthCredential, ProviderContext, ProviderDefinition } from "@/lib/integrations/types";
 import { errorSummary, logger } from "@/lib/logger";
+
+type CredentialInfo = { userId: string; credentialId: string; provider: ProviderDefinition<unknown>; label: string };
 
 /** Everything the integration layer needs; injectable so tests can fake HTTP. */
 export type IntegrationDeps = {
@@ -22,7 +24,9 @@ export type IntegrationDeps = {
   /** Fetch for the own meeting server (INT-016); a plain timeout fetch when unset. */
   meetingServerFetch?: FetchLike;
   /** Called once when a credential turns invalid (INT-012), e.g. to email the owner. */
-  onCredentialInvalid(info: { userId: string; credentialId: string; provider: ProviderDefinition<unknown>; label: string }): Promise<void>;
+  onCredentialInvalid(info: CredentialInfo): Promise<void>;
+  /** Called once per run of failed reads, when it has lasted UNREADABLE_AFTER_MS, e.g. to email the owner. */
+  onCredentialUnreadable?(info: CredentialInfo): Promise<void>;
   now(): number;
   /** Access tokens of delegated connections (INT-020); a process-wide cache when unset. */
   delegatedTokens?: DelegatedTokenCache;
@@ -108,6 +112,46 @@ export async function markCredentialInvalid(db: Database, id: string, reason: st
 }
 
 /**
+ * How long every read of a calendar may fail before its owner is told (INT-012). A short outage
+ * (a provider's hiccup, a restart) raises nothing; the times still count as busy meanwhile (fail
+ * closed, AVL-006), and a team's Availability tab says why at once.
+ */
+export const UNREADABLE_AFTER_MS = 30 * 60_000;
+
+/** A read of the credential's calendars worked: a run of failed reads, if any, ends. */
+export async function noteReadable(db: Database, id: string): Promise<void> {
+  await db.update(credential).set({ unreadableSince: null, unreadableToldAt: null }).where(and(eq(credential.id, id), isNotNull(credential.unreadableSince)));
+}
+
+/**
+ * A read failed for another reason than a lost sign-in: starts a run of failed reads (or keeps
+ * its start), and once it has lasted UNREADABLE_AFTER_MS tells the owner, once per run. Each
+ * step is one conditional UPDATE, so reads failing at the same time tell them once: the second
+ * claim finds `unreadable_told_at` set. A crash between the claim and the email loses the email,
+ * not the state the owner sees in the app.
+ */
+export async function noteUnreadable(deps: IntegrationDeps, id: string, now: number): Promise<void> {
+  await deps.db.update(credential).set({ unreadableSince: new Date(now) }).where(and(eq(credential.id, id), isNull(credential.unreadableSince)));
+  const [claimed] = await deps.db
+    .update(credential)
+    .set({ unreadableToldAt: new Date(now) })
+    .where(
+      and(
+        eq(credential.id, id),
+        isNull(credential.invalidAt),
+        isNull(credential.unreadableToldAt),
+        lte(credential.unreadableSince, new Date(now - UNREADABLE_AFTER_MS)),
+      ),
+    )
+    .returning({ userId: credential.userId, provider: credential.provider, label: credential.label });
+  if (!claimed || !deps.onCredentialUnreadable) return;
+  logger.warn("integration.credential_unreadable", { credentialId: id, provider: claimed.provider });
+  await deps
+    .onCredentialUnreadable({ userId: claimed.userId, credentialId: id, provider: getProvider(claimed.provider), label: claimed.label })
+    .catch((e) => logger.error("integration.notify_failed", errorSummary(e)));
+}
+
+/**
  * Refreshes an OAuth token under a per-credential advisory lock, so concurrent workers never
  * invalidate each other's rotating refresh tokens. Writers that replace a payload from outside
  * (a sign-in, INT-017) take the same lock (`credentialLock`).
@@ -157,7 +201,7 @@ export async function withCredential<T>(
     const normalized = error instanceof IntegrationError ? error : new IntegrationError("transient", `${provider.name} request failed`);
     if (normalized.kind === "auth" && row.delegationCredentialId) await noteDelegatedFailure(deps, row, normalized);
     else if (normalized.kind === "auth" && (await markCredentialInvalid(deps.db, row.id, normalized.message, deps.now()))) {
-      logger.warn("integration.credential_invalid", { credentialId: row.id, provider: row.provider });
+      logger.warn("integration.credential_invalid", { credentialId: row.id, provider: row.provider, ...integrationFailure(normalized) });
       await deps.onCredentialInvalid({ userId: row.userId, credentialId: row.id, provider, label: row.label }).catch((e) =>
         logger.error("integration.notify_failed", errorSummary(e)),
       );

@@ -2,12 +2,13 @@ import { and, desc, eq, gte, inArray, lt, lte } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import { booking, bookingReference, calendarBusyCache, connectedCalendar, credential, eventTypeConflictCalendar } from "@/db/schema";
 import type { Interval } from "@/lib/availability/types";
+import { IntegrationError, integrationFailure } from "@/lib/integrations/errors";
 import { getProvider } from "@/lib/integrations/registry";
 import type { BusyInterval, ProviderId } from "@/lib/integrations/types";
 import { errorSummary, logger } from "@/lib/logger";
 import { icalUidDomain } from "@/lib/tenant/ical-uid";
 import { isHostOf } from "@/features/bookings/server/core";
-import { type IntegrationDeps, withCredential } from "./credentials";
+import { type IntegrationDeps, noteReadable, noteUnreadable, withCredential } from "./credentials";
 
 /**
  * External busy times for slot computation (AVL-006/007):
@@ -43,7 +44,8 @@ export const BOOKING_MAX_AGE_MS = 30_000;
 export const STALE_MAX_MS = 6 * 3_600_000;
 const DAY = 86_400_000;
 
-export type ExternalBusy = { busy: (Interval & { ref: string })[]; degraded: boolean };
+/** `unreadable`: the time is blocked only because the calendar could not be read (fail closed). */
+export type ExternalBusy = { busy: (Interval & { ref: string; unreadable?: true })[]; degraded: boolean };
 
 type CalendarRow = { id: string; credentialId: string; externalId: string; name: string; provider: string; invalid: boolean };
 
@@ -124,6 +126,8 @@ export async function getExternalBusy(
   const now = deps.now();
   const results = new Map<string, BusyInterval[]>();
   const toFetch = new Map<string, CalendarRow[]>();
+  /** Calendars blocked whole because they could not be read. */
+  const failedClosed = new Set<string>();
   let degraded = false;
 
   // Calendars whose credential the provider rejected are skipped (fail open), deliberately: the
@@ -163,14 +167,22 @@ export async function getExternalBusy(
               set: { busy, fetchedAt: new Date(now) },
             });
         }
+        await noteReadable(deps.db, credentialId);
       } catch (error) {
         degraded = true;
-        logger.warn("calendar.busy_fetch_failed", { credentialId, provider: getProvider(cals[0].provider).id, ...errorSummary(error) });
+        logger.warn("calendar.busy_fetch_failed", { credentialId, provider: getProvider(cals[0].provider).id, ...errorSummary(error), ...integrationFailure(error) });
+        // The sign-in is gone: withCredential marked it and told the owner; skipped like the others above.
+        if (error instanceof IntegrationError && error.kind === "auth") return;
+        await noteUnreadable(deps, credentialId, now);
         for (const cal of cals) {
           const stale = await cached(deps.db, cal.id, input.window);
           const usable = stale && now - stale.fetchedAt.getTime() < STALE_MAX_MS;
           // Fail closed: without recent data the whole window counts as busy.
-          results.set(cal.id, usable ? stale.busy : [{ start: input.window.start, end: input.window.end }]);
+          if (usable) results.set(cal.id, stale.busy);
+          else {
+            results.set(cal.id, [{ start: input.window.start, end: input.window.end }]);
+            failedClosed.add(cal.id);
+          }
         }
       }
     }),
@@ -183,7 +195,7 @@ export async function getExternalBusy(
     (results.get(cal.id) ?? [])
       .filter((b) => !(b.externalEventId && own.has(b.externalEventId)))
       .filter((b) => b.end > input.window.start && b.start < input.window.end)
-      .map((b) => ({ start: b.start, end: b.end, ref: cal.name })),
+      .map((b) => ({ start: b.start, end: b.end, ref: cal.name, ...(failedClosed.has(cal.id) && { unreadable: true as const }) })),
   );
   return { busy, degraded };
 }

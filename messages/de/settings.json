@@ -58,6 +58,8 @@
     "attentionTitle": "{name} ({kind}) braucht Ihre Aufmerksamkeit.",
     "attentionBody": "{error}. Buchungen werden nicht dagegen geprüft.",
     "stopped": "Die Verbindung funktioniert nicht mehr",
+    "unreadableTitle": "{name} ({kind}) kann nicht gelesen werden.",
+    "unreadableBody": "Seit über 30 Minuten schlägt jeder Lesezugriff fehl. Bis einer gelingt, zeigen die Terminarten, die ihn auf Konflikte prüfen, Sie als belegt. Wenn sich das nicht von selbst löst, verbinden Sie ihn erneut oder lassen Sie ihn nicht mehr auf Konflikte prüfen.",
     "kinds": {
       "signIn": "Single Sign-on",
       "caldav": "CalDAV",
@@ -98,6 +100,7 @@
     },
     "readOnly": "Schreibgeschützt",
     "needsAttention": "Braucht Aufmerksamkeit",
+    "cannotBeRead": "Kann nicht gelesen werden",
     "viaSignIn": "{label} · wird bei der Anmeldung verbunden",
     "viaCaldav": "{label} · über CalDAV",
     "checkConflicts": "{name} auf Konflikte prüfen",

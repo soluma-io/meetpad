@@ -11,7 +11,7 @@ import { membersOf } from "./service";
 /**
  * Team availability view (TEAM-010): each member's working hours and busy blocks for a window,
  * side by side, for the team's admins and managers. Busy blocks carry no titles or attendees, only
- * that the time is taken.
+ * that the time is taken; time blocked because a calendar cannot be read says only that.
  */
 
 export type MemberAvailability = {
@@ -20,6 +20,8 @@ export type MemberAvailability = {
   timeZone: string | null;
   working: Interval[];
   busy: Interval[];
+  /** Time blocked only because one of their calendars could not be read: said as such, with nothing about the calendar. */
+  unreadable: Interval[];
 };
 
 export const MAX_VIEW_DAYS = 7;
@@ -45,7 +47,9 @@ export async function teamAvailability(
         externalBusyFor?.(m.userId)?.(span).catch(() => []) ?? Promise.resolve([]),
       ]);
       const working = schedule ? expandSchedule(toScheduleInput(schedule), span).working : [];
-      const busy = normalize([...bookings.map((b) => ({ start: b.start.getTime(), end: b.end.getTime() })), ...external.map((e) => ({ start: e.start, end: e.end }))]);
+      const read = external.filter((e) => !e.unreadable);
+      const busy = normalize([...bookings.map((b) => ({ start: b.start.getTime(), end: b.end.getTime() })), ...read.map((e) => ({ start: e.start, end: e.end }))]);
+      const unreadable = normalize(external.filter((e) => e.unreadable).map((e) => ({ start: e.start, end: e.end })));
       const clip = (i: Interval) => ({ start: Math.max(i.start, span.start), end: Math.min(i.end, span.end) });
       return {
         userId: m.userId,
@@ -53,6 +57,7 @@ export async function teamAvailability(
         timeZone: schedule?.timeZone ?? null,
         working: working.map(clip).filter((i) => i.end > i.start),
         busy: busy.map(clip).filter((i) => i.end > i.start),
+        unreadable: unreadable.map(clip).filter((i) => i.end > i.start),
       };
     }),
   );

@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
-import { IntegrationError, kindForStatus } from "./errors";
+import { IntegrationError, type IntegrationErrorKind } from "./errors";
 import type { FetchLike, OAuthConfig, OAuthCredential, TokenEndpoint } from "./types";
 
 /** OAuth 2.0 authorization code flow with PKCE, shared by Google, Microsoft and Zoom. */
@@ -37,6 +37,28 @@ const tokenResponse = z.object({
 
 type Client = { clientId: string; clientSecret: string };
 
+/** An OAuth error code as RFC 6749 §5.2 shapes it (letters and underscores); anything else is not kept. */
+const oauthErrorCode = (value: unknown) => (typeof value === "string" && /^[a-z_]{1,64}$/i.test(value) ? value : undefined);
+
+/** A description that says the presented code or refresh token itself is no good (not missing). */
+const TOKEN_REFUSED = /refresh.?token.*\b(invalid|expired|revoked|not.?found|unknown)\b|\b(invalid|expired|revoked|unknown)\b.*refresh.?token/i;
+
+/**
+ * What a token endpoint's refusal means (RFC 6749 §5.2), for the code exchange and the refresh.
+ * A refusal of the grant (the code or refresh token is expired, revoked, already used or one the
+ * provider cannot read) only the person can cure: "auth", reconnect (INT-012). Some providers
+ * answer the last ones with invalid_request and a description naming the token. A refusal of
+ * this server's own request or client (a wrong client secret, a grant not allowed, a malformed
+ * request) is ours to fix and must not send everyone to reconnect: "invalid".
+ */
+export function tokenRefusalKind(status: number, error: string | undefined, description: string | undefined): IntegrationErrorKind {
+  if (status === 429 || error === "slow_down") return "rate_limited";
+  if (status >= 500 || error === "temporarily_unavailable") return "transient";
+  if (error === "invalid_grant") return "auth";
+  if (error === "invalid_request" && description && TOKEN_REFUSED.test(description)) return "auth";
+  return "invalid";
+}
+
 async function tokenRequest(fetch: FetchLike, config: TokenEndpoint, client: Client, form: Record<string, string>) {
   const headers: Record<string, string> = { "content-type": "application/x-www-form-urlencoded", accept: "application/json" };
   const body = new URLSearchParams(form);
@@ -47,11 +69,11 @@ async function tokenRequest(fetch: FetchLike, config: TokenEndpoint, client: Cli
     body.set("client_secret", client.clientSecret);
   }
   const res = await fetch(config.tokenUrl, { method: "POST", headers, body });
-  const json = (await res.json().catch(() => ({}))) as { error?: string };
+  const json = (await res.json().catch(() => ({}))) as { error?: unknown; error_description?: unknown };
   if (!res.ok) {
-    // invalid_grant = refresh token revoked/expired: the user must reconnect (INT-012).
-    const kind = json.error === "invalid_grant" ? "auth" : kindForStatus(res.status);
-    throw new IntegrationError(kind, `Token request failed (${json.error ?? res.status})`, res.status);
+    const error = oauthErrorCode(json.error);
+    const kind = tokenRefusalKind(res.status, error, typeof json.error_description === "string" ? json.error_description : undefined);
+    throw new IntegrationError(kind, `Token request failed (${error ?? res.status})`, res.status, error);
   }
   const parsed = tokenResponse.safeParse(json);
   if (!parsed.success) throw new IntegrationError("invalid", "Unexpected token response");

@@ -402,6 +402,25 @@ describe("team availability view (TEAM-010)", () => {
     expect(Object.keys(cy.busy[0])).toEqual(["start", "end"]);
     expect(view.map((m) => m.name).toSorted()).toEqual(["Bob", "Cy", "Dee"]);
   });
+
+  it("says when a member's time is blocked only because their calendar cannot be read, and nothing more about it", async () => {
+    const et = await createTeamEventType(db, who("ada"), teamId, "collective", form());
+    await setHosts(db, who("ada"), teamId, et, {
+      hosts: [{ userId: "cy", isFixed: true, weight: 100, priority: 2 }],
+      roundRobinWindowDays: 30,
+    });
+    await bookTeam("intro", MON("10:00"));
+    const day = { start: MON("00:00"), end: MON("00:00") + 86_400_000 };
+    const view = await teamAvailability(db, who("bob"), teamId, day, (userId) =>
+      userId === "cy" ? async () => [{ start: day.start, end: day.end, ref: "secret-calendar", unreadable: true as const }] : undefined,
+    );
+    const cy = view.find((m) => m.userId === "cy")!;
+    // Their own bookings still show as busy; the rest of the day is the calendar that can't be read.
+    expect(cy.busy).toEqual([{ start: MON("10:00"), end: MON("10:30") }]);
+    expect(cy.unreadable).toEqual([{ start: day.start, end: day.end }]);
+    expect(Object.keys(cy.unreadable[0])).toEqual(["start", "end"]);
+    expect(view.find((m) => m.userId === "dee")!.unreadable).toEqual([]);
+  });
 });
 
 describe("round-robin groups and distribution options (TEAM-014, TEAM-015)", () => {

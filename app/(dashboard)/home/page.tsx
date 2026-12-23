@@ -80,9 +80,10 @@ export default async function DashboardPage() {
     { id: "calendar", done: connections.length > 0, description: t("setup.description.calendar") },
   ];
   const broken = connections.filter((c) => c.invalid);
+  const unreadable = connections.filter((c) => c.unreadable);
   const bookingPage = username ? `${appUrl}/${username}` : null;
   const organizationRows = organizationOpen.filter((step) => step !== "share" || bookingPage);
-  const needsCount = (data.pendingCount > 0 ? 1 : 0) + paymentRowCount(payments, otherPayments) + broken.length + openSteps(steps).length + organizationRows.length;
+  const needsCount = (data.pendingCount > 0 ? 1 : 0) + paymentRowCount(payments, otherPayments) + broken.length + unreadable.length + openSteps(steps).length + organizationRows.length;
 
   const hello = greeting(now, timeZone);
   const summary = todaySummary(data.today, now, locale);
@@ -128,6 +129,19 @@ export default async function DashboardPage() {
                     action={
                       <Button asChild variant="outline" className={ROW_ACTION_CLASS}>
                         <Link href={CALENDARS_PATH}>{t("needs.reconnectAction")}</Link>
+                      </Button>
+                    }
+                  />
+                ))}
+                {unreadable.map((c) => (
+                  <NeedsRow
+                    key={c.id}
+                    id="unreadable"
+                    title={t("needs.unreadable", { provider: c.providerName })}
+                    subline={t("needs.unreadableHint", { account: c.label })}
+                    action={
+                      <Button asChild variant="outline" className={ROW_ACTION_CLASS}>
+                        <Link href={CALENDARS_PATH}>{t("needs.unreadableAction")}</Link>
                       </Button>
                     }
                   />

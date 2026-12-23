@@ -8,7 +8,7 @@
     "routingForms": "Routing-Formulare",
     "settings": "Einstellungen",
     "countToConfirm": "zu bestätigen",
-    "countToReconnect": "neu zu verbinden"
+    "countToReconnect": "Kalender brauchen Aufmerksamkeit"
   },
   "chrome": {
     "main": "Hauptmenü",
@@ -76,6 +76,9 @@
       "review": "Prüfen",
       "reconnect": "{provider} erneut verbinden",
       "reconnectAction": "Neu verbinden",
+      "unreadable": "{provider} kann nicht gelesen werden",
+      "unreadableHint": "{account} · Ihre Zeiten dort gelten als belegt",
+      "unreadableAction": "Öffnen",
       "payment": "Zahlung von {name} prüfen",
       "paymentNoName": "Eine Zahlung prüfen",
       "openBookingWith": "Buchung öffnen: {name}",

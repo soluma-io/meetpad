@@ -114,6 +114,14 @@
     "cta": "Reconnect",
     "note": "Bookings keep working in the meantime."
   },
+  "calendarUnreadable": {
+    "subject": "{provider} can’t be read: your times there count as busy",
+    "preview": "{provider} can’t be read",
+    "heading": "Hi {name}",
+    "intro": "{appName} hasn’t been able to read your {provider} calendar ({account}) for a while. Until it can, your event types that check it for conflicts show you as busy, so people can’t book you.",
+    "cta": "Open your calendars",
+    "note": "You can check the connection there, connect it again, or stop checking that calendar for conflicts. We’ll write again only if it fails again after working."
+  },
   "teamInvitation": {
     "subject": "{inviter} invited you to {team} on {appName}",
     "preview": "Join {team}",

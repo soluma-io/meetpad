@@ -26,6 +26,7 @@ const conn = (over: Partial<ConnectionView> = {}): ConnectionView => ({
   delegated: false,
   invalid: false,
   lastError: null,
+  unreadable: false,
   calendars: [],
   ...over,
 });

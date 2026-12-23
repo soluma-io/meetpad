@@ -65,7 +65,18 @@ export interface ProviderDefinition {
 
 Errors are normalized to `IntegrationError` with `kind: 'auth' | 'rate_limited' | 'not_found' | 'transient' | 'invalid'`.
 `auth` marks `credential.invalid_at` and emails the user to reconnect; `transient` and
-`rate_limited` are retried by pg-boss.
+`rate_limited` are retried by pg-boss. The error carries the HTTP `status` and the provider's own
+error code (`providerError`, OAuth's `error`); logs carry `kind`, `status` and `providerError`,
+never a body or a token.
+
+**A calendar that cannot be read (INT-012).** A busy read that fails for any other reason than
+`auth` keeps failing closed (the window counts as busy, unless cached data at most 6 h old exists)
+and starts a run of failed reads: `credential.unreadable_since`. A read that works clears it. Once
+the run has lasted `UNREADABLE_AFTER_MS` (30 minutes, so a short outage raises nothing), the
+owner sees it on Availability > Calendars (a banner and the row), in the sidebar's count, on Home,
+and gets one email per run (`unreadable_told_at`, claimed by one conditional UPDATE so reads
+failing together send it once). A team's Availability tab shows such blocked time at once as
+"Calendar can't be read", with nothing about the calendar.
 
 ## Registry
 
@@ -122,8 +133,12 @@ sequenceDiagram
   redirected.
 - **Refresh**: before each call, if `expires_at < now + 60 s`, refresh under a Postgres advisory
   lock keyed by credential id (prevents two workers refreshing and invalidating each other's
-  rotating refresh tokens), then `saveCredential`. A refresh failure with `invalid_grant` marks
-  the credential invalid. The token URL is the provider's `oauth.tokenUrl`, or, for a provider
+  rotating refresh tokens), then `saveCredential`. A refusal of the refresh token itself marks
+  the credential invalid: `invalid_grant`, or `invalid_request` whose description names the
+  token as invalid, expired or revoked (some providers answer so for a token they cannot read).
+  A refusal of our own client or request (`invalid_client`, `unauthorized_client`,
+  `unsupported_grant_type`, any other 4xx) is `invalid`: ours to fix, so nobody is told to
+  reconnect (`tokenRefusalKind` in `lib/integrations/oauth.ts`). The token URL is the provider's `oauth.tokenUrl`, or, for a provider
   with `tokenEndpoint(env, fetch)`, one found at runtime (`resolveTokenEndpoint` in the registry;
   OIDC discovery for the sign-in provider's calendars).
 - Scopes are minimal and listed per provider below.
@@ -414,7 +429,7 @@ What was built, and where it differs from the draft above:
 | ICS feed | Read-only; validated on connect by parsing it. The feed URL is a secret: it lives only in the encrypted credential; the calendar row's `external_id` is the constant `feed`. Labels are `host · sha256(url)[0..8]`. |
 | Connect | The credential is verified (calendar list) **before** anything is written, so a failed reconnect never replaces a working credential. One credential per (user, provider, label) — unique index + upsert. An empty calendar list from a provider never deletes existing calendars. |
 | SSRF | User-supplied URLs (CalDAV, ICS) go through `createSafeFetch`: private/loopback/link-local/NAT64/6to4/documentation ranges blocked before the request **and again in the socket's DNS lookup** (undici `Agent`, defeats DNS rebinding); every redirect re-checked; `Authorization`/cookies dropped on cross-origin redirects; timeout and size cap. |
-| Credentials | AES-256-GCM with **the row id as AAD** (`credential.encrypted_payload`), refresh under `pg_advisory_xact_lock('credential:<id>')`; an `auth` error marks `invalid_at`, emails the owner once, and the calendar is skipped (never fails closed). |
+| Credentials | AES-256-GCM with **the row id as AAD** (`credential.encrypted_payload`), refresh under `pg_advisory_xact_lock('credential:<id>')`; an `auth` error marks `invalid_at`, emails the owner once, and the calendar is skipped (never fails closed); other failures fail closed and, after 30 minutes, are shown and emailed as "can't be read" (`unreadable_since`). |
 | OAuth | `/api/integrations/[provider]/connect` → PKCE + state in an encrypted, HttpOnly, 10-minute cookie bound to the signed-in user → `/callback` verifies state/provider/user, exchanges the code, stores the credential. Microsoft endpoints use `MICROSOFT_TENANT_ID`. |
 | Busy cache | `calendar_busy_cache` per calendar and exact window; any fresher row covering a smaller window is reused. Windows are snapped to whole UTC days (slot display is also clamped to now−1 day … now+2 years) so arbitrary client windows share entries. TTL 2 min (Google/Microsoft), 5 min (CalDAV/ICS); booking and holding accept at most 30 s old data. Stale data (≤ 6 h) on provider errors; **fail closed** (whole window busy) otherwise. Own events (by `booking_reference.external_id` or `<icalUid>@<APP_URL host>`) are filtered out. Pruned daily by the maintenance job. |
 | Side effects | `booking.process` job, **enqueued inside the booking transaction** (`fromDrizzle(tx)`), runs calendar/meeting sync first and then queues the emails, so Meet/Teams/Zoom links are in the invitation. Cancellations enqueue the same job inside the cancelling transaction. The job is idempotent: existing references are reused or retried in place, reschedules adopt the references of the whole reschedule chain, transient provider errors throw so pg-boss retries (emails wait for the last attempt at most), email jobs get deterministic ids (no duplicates on retry), and a booking cancelled before or during the sync gets nothing created (or it is removed again). |

@@ -114,6 +114,14 @@
     "cta": "Erneut verbinden",
     "note": "Buchungen funktionieren in der Zwischenzeit weiter."
   },
+  "calendarUnreadable": {
+    "subject": "{provider} kann nicht gelesen werden: Ihre Zeiten dort gelten als belegt",
+    "preview": "{provider} kann nicht gelesen werden",
+    "heading": "Hallo {name}",
+    "intro": "{appName} kann Ihren {provider}-Kalender ({account}) seit einiger Zeit nicht lesen. Bis das wieder gelingt, zeigen Ihre Terminarten, die ihn auf Konflikte prüfen, Sie als belegt, sodass niemand Sie buchen kann.",
+    "cta": "Kalender öffnen",
+    "note": "Dort können Sie die Verbindung prüfen, sie erneut herstellen oder diesen Kalender nicht mehr auf Konflikte prüfen lassen. Wir schreiben erst wieder, wenn er nach einer funktionierenden Phase erneut ausfällt."
+  },
   "teamInvitation": {
     "subject": "{inviter} hat Sie zu {team} auf {appName} eingeladen",
     "preview": "{team} beitreten",
