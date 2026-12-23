@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getDb } from "@/db/client";
 import { DeleteAccount } from "@/features/account/components/delete-account";
+import { isOnlyActiveAdmin } from "@/features/account/server/service";
 import { ProfileForm } from "@/features/settings/components/account-forms";
 import { SettingsFrame } from "@/features/settings/components/settings-frame";
 import { getProfile } from "@/features/settings/server/service";
@@ -16,11 +17,12 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Settings > Profile, the first page of Settings and where the sidebar's picture goes. */
 export default async function ProfileSettingsPage() {
   const user = await requireUser();
-  const profile = await getProfile(getDb(), user.id);
+  const db = getDb();
+  const [profile, onlyAdmin] = await Promise.all([getProfile(db, user.id), isOnlyActiveAdmin(db, user.id)]);
   if (!profile) notFound();
   return (
     <SettingsFrame>
-      <ProfileForm profile={profile} image={user.image ?? null} appUrl={await organizationAppUrl()} deleteAccount={<DeleteAccount email={profile.email} />} />
+      <ProfileForm profile={profile} image={user.image ?? null} appUrl={await organizationAppUrl()} deleteAccount={<DeleteAccount email={profile.email} onlyAdmin={onlyAdmin} />} />
     </SettingsFrame>
   );
 }

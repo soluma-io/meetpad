@@ -155,4 +155,6 @@ changes allowed) and the reason they gave.
 2. Click **Delete account**; a dialog asks **Delete your account?**
 3. Type your email address to confirm and click **Delete my account**.
 
+If you are your organization's only administrator, **Delete account** is switched off and says why: make someone else an administrator under **Settings > Users** first, so the organization keeps someone who can run it.
+
 Deleting your account cancels your upcoming bookings (invitees are notified) and permanently deletes your account, schedules, event types and bookings. This cannot be undone. Upcoming paid bookings are refunded in full, and a checkout a booker still has open is closed ([details](bookings.md#paid-bookings)). This happens at Stripe before anything is deleted: if Stripe can't be reached, your account is not deleted (your upcoming bookings stay cancelled) and you can try again a few minutes later.

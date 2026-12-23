@@ -186,7 +186,8 @@
     "confirmLabel": "Geben Sie zur Bestätigung {email} ein",
     "cancel": "Abbrechen",
     "confirm": "Mein Konto löschen",
-    "deleting": "Wird gelöscht …"
+    "deleting": "Wird gelöscht …",
+    "onlyAdmin": "Sie sind der einzige Administrator. Machen Sie zuerst unter <users>Benutzer</users> jemand anderen zum Administrator, dann können Sie Ihr Konto löschen."
   },
   "server": {
     "unsupportedValue": "Nicht unterstützter Wert",
@@ -221,6 +222,7 @@
     "accountDeleted": "Ihr Konto wurde gelöscht.",
     "deletePaymentsOff": "Ihre Buchungen haben Zahlungen, die erstattet oder geschlossen werden müssen, aber Zahlungen sind auf diesem Server ausgeschaltet. Bitten Sie einen Administrator, sie einzuschalten, und löschen Sie Ihr Konto dann erneut.",
     "deleteProviderFailed": "Ihr Konto wurde nicht gelöscht: Stripe hat nicht jede Erstattung oder Schließung eines Checkouts angenommen. Ihre anstehenden Buchungen sind storniert und die Teilnehmenden informiert. Versuchen Sie es in einigen Minuten erneut; schlägt es weiter fehl, wenden Sie sich an einen Administrator.",
+    "deleteLastAdmin": "Sie sind der einzige Administrator. Machen Sie zuerst jemand anderen zum Administrator und löschen Sie Ihr Konto dann.",
     "doesntMatch": "Stimmt nicht überein",
     "delegationTurnedOff": "Ihre Organisation hat diese Kalenderverbindung ausgeschaltet."
   },

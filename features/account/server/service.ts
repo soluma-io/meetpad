@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { Database, Tx } from "@/db/client";
 import { booking, eventType, membership, payment, routingForm, user, webhook, workflow } from "@/db/schema";
 import { buildBookingEmails } from "@/features/bookings/server/notifications";
@@ -6,6 +6,7 @@ import { BookingFailure, bookingDetails, cancelBySystem, listFutureActiveBooking
 import { type DeletionPayments, settleBeforeDelete } from "@/features/payments/server/deletion";
 import { markRefundTold, refundDecidedJobId } from "@/features/payments/server/refund-notice";
 import { closeUnpaidCheckout, decideRefundIn, PAID_STATES, type TxEnqueue } from "@/features/payments/server/service";
+import { ADMIN_ROLE_LOCK } from "@/lib/auth/admin";
 import type { Cipher } from "@/lib/crypto/encryption";
 import { stableJobId } from "@/lib/jobs/job-id";
 import { sealEmail } from "@/lib/jobs/queues";
@@ -55,15 +56,16 @@ const UNPAID_STATES = ["pending", "expired", "failed"] as const;
 export type { DeletionPayments };
 
 /**
- * The deletion stopped before anything was deleted because the money of the account's bookings
+ * The deletion stopped before anything was deleted. `last_admin`: the account is the only active
+ * administrator; refused up front, nothing changed. Otherwise the money of the account's bookings
  * could not be settled. `payments_off`: refused up front, nothing changed. `provider_failed`: the
  * provider refused or could not be reached; `cancelled` bookings were cancelled for good, and
  * their attendees' emails were queued as each was cancelled.
  */
 export class AccountDeletionStopped extends Error {
   constructor(
-    readonly reason: "payments_off" | "provider_failed",
-    readonly unsettled: { checkouts: number; refunds: number },
+    readonly reason: "payments_off" | "provider_failed" | "last_admin",
+    readonly unsettled: { checkouts: number; refunds: number } = { checkouts: 0, refunds: 0 },
     readonly cancelled: number = 0,
   ) {
     super(`account deletion stopped: ${reason} (${unsettled.checkouts} checkouts, ${unsettled.refunds} refunds)`);
@@ -274,14 +276,44 @@ export async function assertCanSettle(db: Database, userId: string, now: number,
   if (unsettled.checkouts || unsettled.refunds) throw new AccountDeletionStopped("payments_off", unsettled);
 }
 
+/** Active administrators other than this account. */
+const otherActiveAdmins = async (db: Database | Tx, userId: string): Promise<number> =>
+  (await db.select({ others: count() }).from(user).where(and(eq(user.role, "admin"), isNull(user.disabledAt), ne(user.id, userId))))[0].others;
+
+/** Whether this account is the organization's only active administrator, who can't delete it (Profile says so). */
+export async function isOnlyActiveAdmin(db: Database, userId: string): Promise<boolean> {
+  const [row] = await db.select({ role: user.role, disabledAt: user.disabledAt }).from(user).where(eq(user.id, userId));
+  return row?.role === "admin" && row.disabledAt === null && (await otherActiveAdmins(db, userId)) === 0;
+}
+
+/**
+ * The deletion's first write, under the lock that changes to who administers take (ADM-009): an
+ * administrator with no other active one beside them is refused (`last_admin`) with nothing changed,
+ * so an organization never ends up with nobody to administer it. Anyone else is disabled, and from
+ * then on no longer counts as an active administrator: of two administrators deleting themselves at
+ * once, the second finds itself the last. The deletion's last step checks again (`deleteAccount`).
+ * Returns what a deletion that stops later puts back. An administrator here is deleting their own
+ * account (one that an administrator deletes was demoted first, `prepareUserDeletion`), so they were
+ * active when they asked, whatever a second request of theirs has made of the row meanwhile.
+ */
+async function disableUnlessLastAdmin(db: Database, userId: string, now: number): Promise<{ disabledAt: Date | null }> {
+  return db.transaction(async (tx) => {
+    await tx.execute(ADMIN_ROLE_LOCK);
+    const [before] = await tx.select({ role: user.role, disabledAt: user.disabledAt }).from(user).where(eq(user.id, userId));
+    const isAdmin = before?.role === "admin";
+    if (isAdmin && (await otherActiveAdmins(tx, userId)) === 0) throw new AccountDeletionStopped("last_admin");
+    await tx.update(user).set({ disabledAt: new Date(now) }).where(eq(user.id, userId));
+    return { disabledAt: isAdmin ? null : (before?.disabledAt ?? null) };
+  });
+}
+
 export async function deleteAccount(db: Database, userId: string, now: number, options: DeleteAccountOptions): Promise<{ cancelled: number }> {
   const { payments } = options;
   const canSettle = Boolean(payments.closeCheckout && payments.sendRefund);
   await assertCanSettle(db, userId, now, payments);
-  const [before] = await db.select({ disabledAt: user.disabledAt }).from(user).where(eq(user.id, userId));
   // Disable first: the public page and booking endpoints stop accepting new bookings, so no
   // booking can slip in between the cancellation pass and the delete.
-  await db.update(user).set({ disabledAt: new Date(now) }).where(eq(user.id, userId));
+  const before = await disableUnlessLastAdmin(db, userId, now);
   // Wait out bookings already inside their transaction; later ones see disabledAt and fail.
   await db.transaction((tx) => lockHost(tx, userId));
   const ids = await listFutureActiveBookingIds(db, userId, now);
@@ -297,11 +329,19 @@ export async function deleteAccount(db: Database, userId: string, now: number, o
   const unsettled = canSettle ? await settleWithProvider(db, userId, payments) : await moneyToSettle(db, userId, now);
   if (unsettled.checkouts || unsettled.refunds) {
     // Nothing is deleted: the account is left as it was, and deleting again carries on from here.
-    await db.update(user).set({ disabledAt: before?.disabledAt ?? null }).where(eq(user.id, userId));
+    await db.update(user).set({ disabledAt: before.disabledAt }).where(eq(user.id, userId));
     logger.warn("account.deletion_stopped", { ...unsettled, cancelledBookings: cancelled });
     throw new AccountDeletionStopped("provider_failed", unsettled, cancelled);
   }
-  await db.transaction(async (tx) => {
+  const lastAdmin = await db.transaction(async (tx) => {
+    // The administrators' lock first, and the first step's check again: since then this account may
+    // have been switched back on and the other administrator gone. Then it stays, as it was.
+    await tx.execute(ADMIN_ROLE_LOCK);
+    const [row] = await tx.select({ role: user.role }).from(user).where(eq(user.id, userId));
+    if (row?.role === "admin" && (await otherActiveAdmins(tx, userId)) === 0) {
+      await tx.update(user).set({ disabledAt: before.disabledAt }).where(eq(user.id, userId));
+      return true;
+    }
     // Under the payment rows' and then the bookings' locks (the order a webhook's confirmPaid
     // takes them in, so the two can't deadlock), right before the cascade: anything that changed
     // since step 3 is settled too, every booker still to be told of a refund is told (their
@@ -310,6 +350,11 @@ export async function deleteAccount(db: Database, userId: string, now: number, o
     await keepTeamResources(tx, userId);
     await tx.delete(membership).where(eq(membership.userId, userId));
     await tx.delete(user).where(eq(user.id, userId));
+    return false;
   });
+  if (lastAdmin) {
+    logger.warn("account.deletion_stopped", { reason: "last_admin", cancelledBookings: cancelled });
+    throw new AccountDeletionStopped("last_admin", undefined, cancelled);
+  }
   return { cancelled };
 }

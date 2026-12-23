@@ -9,6 +9,8 @@ import { API_SCOPES } from "@/lib/api/keys";
 import { requireAdmin } from "@/lib/auth/session";
 
 export async function generateMetadata({ params }: PageProps<"/settings/integrations/apps/[id]">): Promise<Metadata> {
+  // The title names the app, so the guard comes first here too: a member gets no name.
+  await requireAdmin();
   const app = await getApp(getDb(), (await params).id);
   return { title: app?.name ?? (await getTranslations("integrations.apps"))("title") };
 }

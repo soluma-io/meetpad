@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Banner } from "@/components/banner";
+import { deleteErrorKey } from "@/features/event-types/delete-errors";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/shell/empty-state";
 import { PrimaryAction } from "@/components/shell/primary-action";
@@ -93,7 +94,9 @@ export default async function EventTypesPage({ searchParams }: PageProps<"/event
   const [t, locale] = await Promise.all([getTranslations("eventTypes.list"), getLocale()]);
   const say: Say = (text) => ("text" in text ? text.text : t(text.key, text.values));
   const params = await searchParams;
-  const error = first(params.error);
+  // Why a delete was refused: a code this page knows, never text from the address.
+  const deleteError = deleteErrorKey(first(params.error));
+  const deleteErrorText = deleteError ? (await getTranslations("eventTypes.server"))(deleteError) : null;
   const tab = EVENT_TYPE_FILTERS.find((f) => f.value === first(params.tab))?.value ?? "all";
   const q = (first(params.q) ?? "").slice(0, 100);
   const embedParam = first(params.embed);
@@ -253,7 +256,7 @@ export default async function EventTypesPage({ searchParams }: PageProps<"/event
         />
       }
     >
-      {typeof error === "string" && <Banner tone="attention" title={error.slice(0, 200)} />}
+      {deleteErrorText && <Banner tone="attention" title={deleteErrorText} />}
       {!user.emailVerified && (
         <Banner tone="warning" title={t("verifyTitle")}>
           {t("verifyBody")}

@@ -2,6 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useActionState, useEffect } from "react";
 import { DANGER_BUTTON_CLASS } from "@/components/config-fields";
 import { FormField } from "@/components/form-field";
@@ -56,9 +57,32 @@ function DeleteAccountForm({ email }: { email: string }) {
   );
 }
 
-/** The Danger zone's button: an outline button with its icon, opening the typed-email confirmation. */
-export function DeleteAccount({ email }: { email: string }) {
+/**
+ * The Danger zone's button: an outline button with its icon, opening the typed-email confirmation.
+ * `onlyAdmin`: the organization's only administrator can't go (the server refuses it too), so the
+ * button is off and says why, with the way out.
+ */
+export function DeleteAccount({ email, onlyAdmin = false }: { email: string; onlyAdmin?: boolean }) {
   const t = useTranslations("settings.account");
+  if (onlyAdmin) {
+    return (
+      <div className="flex flex-col items-start gap-2">
+        <Button type="button" variant="outline" disabled aria-describedby="delete-account-reason" className={DANGER_BUTTON_CLASS}>
+          <Trash2 aria-hidden />
+          {t("trigger")}
+        </Button>
+        <p id="delete-account-reason" className="text-sm text-muted-foreground">
+          {t.rich("onlyAdmin", {
+            users: (chunks) => (
+              <Link href="/settings/users" className="font-medium text-foreground underline underline-offset-4">
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+      </div>
+    );
+  }
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>

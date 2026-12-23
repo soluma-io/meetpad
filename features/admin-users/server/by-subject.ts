@@ -2,6 +2,7 @@ import { and, count, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import type { Database, Tx } from "@/db/client";
 import { account, session, user } from "@/db/schema";
 import { recordAudit } from "@/features/audit/server/record";
+import { ADMIN_ROLE_LOCK } from "@/lib/auth/admin";
 import { OIDC_PROVIDER_ID } from "@/lib/auth/oidc";
 import { assertSeatAvailable, EntitlementError } from "@/lib/entitlements";
 
@@ -32,6 +33,8 @@ async function recordChanges(tx: Tx, changed: { id: string; email: string }[], d
 
 export async function setDisabledBySubject(db: Database, sub: string, disabled: boolean, now = new Date()): Promise<SubjectResult> {
   return db.transaction(async (tx) => {
+    // The lock every change to who administers takes: the count of other administrators below holds.
+    await tx.execute(ADMIN_ROLE_LOCK);
     const owners = await tx
       .select({ id: user.id, role: user.role, disabledAt: user.disabledAt })
       .from(account)

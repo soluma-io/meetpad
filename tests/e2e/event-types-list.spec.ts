@@ -85,3 +85,14 @@ test("event types: one table with tabs and search in the view row, row menu, and
   }
   await expect(sheet.locator("[data-sheet-action]")).toHaveText(/Copy code/);
 });
+
+test("the list shows only its own messages: text put in the address is not shown", async ({ page }) => {
+  await signUpVerified(page, "Ada Address", "etaddr");
+  const planted = "Your account is locked";
+  await page.goto(`/event-types?error=${encodeURIComponent(`${planted}. Call 555 0100.`)}`);
+  await expect(page.locator('[data-shell="top-bar"]').getByRole("heading", { level: 1, name: "Event types" })).toBeVisible();
+  await expect(page.getByText(planted)).toHaveCount(0);
+  // The code a refused delete comes back with still tells why, in the reader's language.
+  await page.goto("/event-types?error=upcoming");
+  await expect(page.getByRole("status").filter({ hasText: "This event type has upcoming bookings." })).toBeVisible();
+});

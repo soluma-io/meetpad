@@ -10,7 +10,9 @@ guardBrowserErrors();
 
 test("settings: sections are pages beside a section nav; the frame follows the standard", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signUpVerified(page, "Sam Settings", "settings");
+  const email = await signUpVerified(page, "Sam Settings", "settings");
+  // A member: on an empty database the first account is the administrator, whose Delete account is off.
+  await execSql(`UPDATE "user" SET role = 'user' WHERE email = $1`, [email]);
   await page.goto("/settings");
   await waitForHydration(page);
 

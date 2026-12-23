@@ -2,6 +2,12 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { session, user } from "@/db/schema";
 import { countWithoutTwoFactor, getAdminUser, listUsers, prepareUserDeletion, setUserDisabled, setUserRole, signupsSince, userCounts } from "@/features/admin-users/server/service";
+import { AccountDeletionStopped, deleteAccount, isOnlyActiveAdmin } from "@/features/account/server/service";
+import { createBooking } from "@/features/bookings/server/service";
+import { DEFAULT_EVENT_TYPE, eventTypeFormSchema } from "@/features/event-types/schemas";
+import { createEventType, findPublicEventType, findPublicHost } from "@/features/event-types/server/service";
+import { ensureDefaultSchedule } from "@/features/schedules/server/service";
+import { createCipher } from "@/lib/crypto/encryption";
 import { resetDatabase, testDatabase } from "./helpers";
 
 const { db, close } = testDatabase();
@@ -114,5 +120,88 @@ describe("admin account actions (ADM-009)", () => {
 
   it("reports unknown accounts", async () => {
     expect(await setUserDisabled(db, "a1", "nobody", true)).toEqual({ allowed: false, reason: "NOT_FOUND" });
+  });
+});
+
+describe("an administrator deleting their own account (ADM-006, ADM-009)", () => {
+  const options = {
+    payments: { enqueue: async () => {}, closeCheckout: null },
+    emails: { appUrl: "https://meet.example", cipher: createCipher({ current: Buffer.alloc(32, 3).toString("base64") }), enqueue: async () => {} },
+  };
+  const NOW = day(9).getTime();
+  const remove = (id: string) => deleteAccount(db, id, NOW, options);
+  const rowOf = async (id: string) => (await db.select({ role: user.role, disabledAt: user.disabledAt }).from(user).where(eq(user.id, id)))[0];
+
+  it("refuses the only active administrator and leaves the account as it was", async () => {
+    await setUserRole(db, "a1", "a2", "user");
+    const refused = await remove("a1").catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(AccountDeletionStopped);
+    expect((refused as AccountDeletionStopped).reason).toBe("last_admin");
+    expect(await rowOf("a1")).toEqual({ role: "admin", disabledAt: null });
+  });
+
+  it("does not count a disabled administrator as someone who stays", async () => {
+    await setUserDisabled(db, "a1", "a2", true, day(8));
+    await expect(remove("a1")).rejects.toMatchObject({ reason: "last_admin" });
+    expect(await rowOf("a1")).toEqual({ role: "admin", disabledAt: null });
+  });
+
+  it("lets an administrator go while another active one stays", async () => {
+    await remove("a2");
+    expect(await rowOf("a2")).toBeUndefined();
+    expect(await userCounts(db)).toMatchObject({ admins: 1 });
+  });
+
+  it("lets only one of two administrators deleting themselves at once succeed", async () => {
+    const results = await Promise.allSettled([remove("a1"), remove("a2")]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.find((r) => r.status === "rejected")).toMatchObject({ reason: { reason: "last_admin" } });
+    expect(await userCounts(db)).toMatchObject({ admins: 1 });
+  });
+
+  it("checks again at the last step: re-enabled mid-deletion while the other administrator leaves, the account stays", async () => {
+    // Ada has an upcoming booking, so her deletion stops at it long enough for the rest to happen.
+    await db.update(user).set({ username: "ada", emailVerified: true }).where(eq(user.id, "a1"));
+    await ensureDefaultSchedule(db, "a1", "UTC");
+    await createEventType(db, "a1", eventTypeFormSchema.parse({ ...DEFAULT_EVENT_TYPE, title: "Intro", slug: "intro", minNoticeMinutes: 0 }));
+    const host = (await findPublicHost(db, "ada"))!;
+    const now = Date.parse("2030-01-09T00:00:00Z");
+    await createBooking(db, {
+      host,
+      eventType: (await findPublicEventType(db, host.id, "intro"))!,
+      start: Date.parse("2030-01-14T10:00:00Z"),
+      durationMin: 30,
+      booker: { name: "Grace", email: "booker@example.com", timeZone: "UTC", locale: "en" },
+      guests: [],
+      now,
+    });
+    const meanwhile = async () => {
+      // Alan switches Ada back on in Users, then deletes his own account: Ada counts as active, so he may go.
+      expect(await setUserDisabled(db, "a2", "a1", false)).toEqual({ allowed: true });
+      await deleteAccount(db, "a2", now, options);
+    };
+    await expect(deleteAccount(db, "a1", now, { ...options, cleanupExternal: meanwhile })).rejects.toMatchObject({ reason: "last_admin" });
+    expect(await rowOf("a2")).toBeUndefined();
+    expect(await rowOf("a1")).toEqual({ role: "admin", disabledAt: null });
+    expect(await userCounts(db)).toMatchObject({ admins: 1 });
+  });
+
+  it("tells Profile whether its viewer is the only active administrator", async () => {
+    expect(await isOnlyActiveAdmin(db, "a1")).toBe(false);
+    expect(await isOnlyActiveAdmin(db, "u1")).toBe(false);
+    await setUserDisabled(db, "a1", "a2", true, day(8));
+    expect(await isOnlyActiveAdmin(db, "a1")).toBe(true);
+    expect(await isOnlyActiveAdmin(db, "u1")).toBe(false);
+  });
+
+  it("still deletes a member, and an administrator another one prepared for deletion", async () => {
+    await remove("u1");
+    await setUserRole(db, "a1", "a2", "user");
+    await setUserRole(db, "a1", "a2", "admin");
+    expect(await prepareUserDeletion(db, "a2", "a1", day(9))).toEqual({ allowed: true });
+    await remove("a1");
+    expect(await rowOf("u1")).toBeUndefined();
+    expect(await rowOf("a1")).toBeUndefined();
+    expect(await roleOf("a2")).toBe("admin");
   });
 });

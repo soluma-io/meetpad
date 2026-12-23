@@ -22,6 +22,7 @@ let manager: Page;
 let member: Page;
 let managerEmail: string;
 let memberEmail: string;
+let adminEmail: string;
 /** The team the manager manages; the admin is never in it. */
 let runId: string;
 /** A team the manager is in without managing it. */
@@ -39,7 +40,7 @@ test.beforeAll(async ({ browser }) => {
   manager = await freshPage(browser);
   managerEmail = await signUpAs(manager, "user", "Mia Manager", "orgmanager");
   admin = await freshPage(browser);
-  await signUpAs(admin, "admin", "Ada Admin", "orgadmin");
+  adminEmail = await signUpAs(admin, "admin", "Ada Admin", "orgadmin");
 });
 
 test.afterAll(async () => {
@@ -63,6 +64,22 @@ test("a member's menu is only their own things, and admin and team addresses are
   const answer = await member.goto(`/teams/${elsewhereId}`);
   expect(answer?.status()).toBe(404);
   await expect(member.getByText("This page could not be found.")).toBeVisible();
+});
+
+test("an account's admin address tells a member nothing, not even in the page's title", async () => {
+  const adminId = await queryValue<string>(`SELECT id FROM "user" WHERE email = $1`, [adminEmail]);
+  expect(adminId).toBeTruthy();
+  // The admin does get the name there, so the check below can fail.
+  await admin.goto(`/settings/users/${adminId}`);
+  await expect(admin).toHaveTitle(/Ada Admin/);
+  // The answer to a member, before any redirect is followed: it carries no name.
+  const answer = await member.request.get(`/settings/users/${adminId}`, { maxRedirects: 0 });
+  expect(answer.status()).toBeLessThan(400);
+  expect(await answer.text()).not.toContain("Ada Admin");
+  // And where it lands them: Home, with their own name only.
+  await member.goto(`/settings/users/${adminId}`);
+  await expect(member).toHaveURL(/\/home$/);
+  await expect(member).not.toHaveTitle(/Ada Admin/);
 });
 
 test("an admin who is not in a team runs it without ever joining", async ({ browser }) => {

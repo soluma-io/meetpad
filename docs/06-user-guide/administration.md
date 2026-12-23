@@ -130,8 +130,8 @@ member](#signing-in-as-a-member).
 Two rules keep the instance manageable:
 
 - You can't remove your own access (demote, disable or delete yourself). Ask another administrator.
-- The last active administrator can't be demoted, disabled or deleted. Make someone else an
-  administrator first.
+- The last active administrator can't be demoted, disabled or deleted, and can't delete their own
+  account under **Settings > Profile**. Make someone else an administrator first.
 
 ### Signing in as a member
 

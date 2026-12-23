@@ -13,6 +13,8 @@ const PAYMENTS_OFF = "Your bookings have payments to refund or close, but paymen
 const PROVIDER_FAILED =
   "Your account was not deleted: Stripe did not accept every refund or checkout close. Your upcoming bookings are cancelled and their attendees told. Try again in a few minutes; if it keeps failing, ask an administrator.";
 
+const LAST_ADMIN = "You are the only administrator. Make someone else an administrator first, then delete your account.";
+
 export async function deleteAccountAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   // Account security: never by an administrator signed in as the member (ADM-016).
   const user = await requireUser({ access: "account" });
@@ -31,6 +33,8 @@ export async function deleteAccountAction(_prev: ActionState, formData: FormData
     });
   } catch (error) {
     if (!(error instanceof AccountDeletionStopped)) throw error;
+    // Refused before anything changed: an organization keeps someone who can administer it.
+    if (error.reason === "last_admin") return { status: "error", message: LAST_ADMIN };
     // The bookings it cancelled before it stopped are cancelled for good; their attendees' emails are queued.
     logger.warn("account.delete_stopped", { reason: error.reason, ...error.unsettled, cancelledBookings: error.cancelled });
     return { status: "error", message: error.reason === "payments_off" ? PAYMENTS_OFF : PROVIDER_FAILED };
