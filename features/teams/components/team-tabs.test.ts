@@ -9,6 +9,7 @@ import enUi from "@/messages/en/ui.json";
 import { idle } from "@/lib/actions";
 import { TeamSettings } from "./team-settings";
 import {
+  movedTabHref,
   settingsSections,
   showsJoinLine,
   TAB_ICONS,
@@ -27,13 +28,13 @@ const adminInTeam: TeamViewer = { admin: true, manager: false, inTeam: true };
 const manager: TeamViewer = { admin: false, manager: true, inTeam: true };
 const member: TeamViewer = { admin: false, manager: false, inTeam: true };
 
-const EIGHT = ["event-types", "members", "availability", "schedules", "routing-forms", "workflows", "attributes", "settings"];
+const SEVEN = ["event-types", "routing-forms", "workflows", "members", "availability", "attributes", "settings"];
 
 describe("the team page's tabs", () => {
-  it("gives an admin and a manager the same eight tabs, Event types first", () => {
-    expect(teamTabs(admin)).toEqual(EIGHT);
-    expect(teamTabs(adminInTeam)).toEqual(EIGHT);
-    expect(teamTabs(manager)).toEqual(EIGHT);
+  it("gives an admin and a manager the same tabs: the work, the people, then the configuration", () => {
+    expect(teamTabs(admin)).toEqual(SEVEN);
+    expect(teamTabs(adminInTeam)).toEqual(SEVEN);
+    expect(teamTabs(manager)).toEqual(SEVEN);
   });
 
   it("gives nobody else a tab (the page itself is a 404 for them)", () => {
@@ -55,6 +56,16 @@ describe("the team page's tabs", () => {
     expect(teamTabHref("t1", "event-types")).toBe("/teams/t1");
     expect(teamTabHref("t1", "routing-forms")).toBe("/teams/t1?tab=routing-forms");
   });
+
+  it("opens Availability for an old link to Schedules, with the rest of its address kept", () => {
+    expect(tabFrom("schedules")).toBe("availability");
+    expect(movedTabHref("t1", { tab: "schedules" })).toBe("/teams/t1?tab=availability");
+    expect(movedTabHref("t1", { tab: "schedules", schedule: "new" })).toBe("/teams/t1?tab=availability&schedule=new");
+  });
+
+  it("leaves every address that names a tab of today, or none, where it is", () => {
+    for (const tab of [...TEAM_TABS, "webhooks", undefined]) expect(movedTabHref("t1", { tab })).toBeNull();
+  });
 });
 
 describe("the top bar", () => {
@@ -70,11 +81,10 @@ describe("the top bar", () => {
   it("gives both the actions that run how the team works", () => {
     for (const viewer of [admin, manager]) {
       expect(tabActions(viewer, "event-types")).toEqual(["new-event-type"]);
-      expect(tabActions(viewer, "schedules")).toEqual(["new-schedule"]);
+      expect(tabActions(viewer, "availability")).toEqual(["new-schedule"]);
       expect(tabActions(viewer, "routing-forms")).toEqual(["new-form"]);
       expect(tabActions(viewer, "workflows")).toEqual(["new-workflow"]);
       expect(tabActions(viewer, "attributes")).toEqual(["attributes-menu"]);
-      expect(tabActions(viewer, "availability")).toEqual([]);
       expect(tabActions(viewer, "settings")).toEqual([]);
     }
   });

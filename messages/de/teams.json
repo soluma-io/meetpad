@@ -9,7 +9,6 @@
       "eventTypes": "Terminarten",
       "members": "Mitglieder",
       "availability": "Verfügbarkeit",
-      "schedules": "Zeitpläne",
       "routingForms": "Routing-Formulare",
       "workflows": "Workflows",
       "attributes": "Attribute",
@@ -159,6 +158,7 @@
     "policies": "Regeln für Absage und Weiterleitung"
   },
   "availability": {
+    "membersTitle": "Verfügbarkeit der Mitglieder",
     "workingHours": "Arbeitszeiten",
     "busy": "Belegt",
     "aria": "Team-Verfügbarkeit",

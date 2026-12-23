@@ -70,7 +70,7 @@ vi.mock("../server/team-schedules", () => ({ listTeamSchedules: list }));
 vi.mock("../server/service", () => ({ getTeamScheduleView: view }));
 vi.mock("../server/team-actions", () => ({ createTeamScheduleAction: created }));
 
-const { teamEditorPlace, teamSchedulesTab, TeamSchedulesList } = await import("./team-schedules-tab");
+const { teamEditorPlace, teamSchedulesSection, TeamSchedulesList } = await import("./team-schedules-tab");
 const { ScheduleEditor } = await import("./schedule-editor");
 
 const WEEKDAYS = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, start: "09:00", end: "17:00" }));
@@ -103,12 +103,13 @@ beforeEach(() => {
   created.mockClear();
 });
 
-describe("the Schedules tab", () => {
+describe("the Schedules section of the Availability tab", () => {
   it("lists the team's schedules with their hours and time zone, each row opening its editor", async () => {
-    const panel = await teamSchedulesTab(ctx());
+    const panel = await teamSchedulesSection(ctx());
     expect(list).toHaveBeenCalledWith(expect.anything(), { id: "boss", role: "user" }, "t1");
     const html = render(panel.content);
-    expect(html).toContain("Team schedules");
+    expect(html).toMatch(/<h2[^>]*>Schedules<\/h2>/);
+    expect(html).toContain('aria-label="Team schedules"');
     expect(html).toContain("Support hours");
     expect(html).toContain("Mon – Fri · 09:00 – 17:00");
     expect(html).toContain("America/New York");
@@ -119,17 +120,17 @@ describe("the Schedules tab", () => {
   });
 
   it("puts + Schedule in the top bar, opening the tab's sheet", async () => {
-    const panel = await teamSchedulesTab(ctx());
+    const panel = await teamSchedulesSection(ctx());
     expect(Object.keys(panel.actions ?? {})).toEqual(["new-schedule"]);
     const bar = render(panel.actions!["new-schedule"]);
-    expect(bar).toContain('href="/teams/t1?tab=schedules&amp;schedule=new"');
+    expect(bar).toContain('href="/teams/t1?tab=availability&amp;schedule=new"');
     expect(bar).toContain("Schedule");
     expect(bar).toContain("data-primary-action");
     expect(panel.sheet).toBeUndefined();
   });
 
   it("opens the New schedule sheet with a name, the viewer's time zone and Create in its footer", async () => {
-    const panel = await teamSchedulesTab(ctx({ tab: "schedules", schedule: "new" }));
+    const panel = await teamSchedulesSection(ctx({ tab: "availability", schedule: "new" }));
     const sheet = render(panel.sheet);
     expect(sheet).toContain('data-shell="sheet"');
     expect(sheet).toContain('aria-label="New schedule"');
@@ -137,11 +138,11 @@ describe("the Schedules tab", () => {
     expect(sheet).toContain('name="name"');
     expect(sheet).toContain("Europe/Berlin");
     expect(sheet).toMatch(/data-shell="sheet-foot"[^]*form="new-team-schedule-form"[^]*Create/);
-    expect(sheet).toContain('href="/teams/t1?tab=schedules"');
+    expect(sheet).toContain('href="/teams/t1?tab=availability"');
   });
 
   it("creates through the team's action, bound to this team", async () => {
-    const panel = await teamSchedulesTab(ctx({ schedule: "new" }));
+    const panel = await teamSchedulesSection(ctx({ schedule: "new" }));
     const form = new FormData();
     const sheet = panel.sheet as { props: { children: { props: { action: (f: FormData) => Promise<void> } } } };
     await sheet.props.children.props.action(form);
@@ -150,20 +151,26 @@ describe("the Schedules tab", () => {
 
   it("says so in one quiet line when the team has none", async () => {
     list.mockResolvedValue([]);
-    const html = render((await teamSchedulesTab(ctx())).content);
+    const html = render((await teamSchedulesSection(ctx())).content);
     expect(html).toContain("No team schedules yet.");
     expect(html).not.toContain('role="row" class="relative');
+    expect(html).toContain("data-section-add");
+  });
+
+  it("has its add button on its heading's line, opening the same sheet as the top bar's", async () => {
+    const html = render((await teamSchedulesSection(ctx())).content);
+    expect(html).toMatch(/data-section-head[^>]*><h2[^>]*>Schedules<\/h2><a [^>]*href="\/teams\/t1\?tab=availability&amp;schedule=new"/);
   });
 
   it("is refused to someone who may not manage the team: the page answers it", async () => {
     list.mockRejectedValue(new TeamError("FORBIDDEN"));
-    await expect(teamSchedulesTab(ctx({}, { id: "member", role: "user" }))).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(teamSchedulesSection(ctx({}, { id: "member", role: "user" }))).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(view).not.toHaveBeenCalled();
   });
 
   it("reads in German", async () => {
     state.locale = "de";
-    const panel = await teamSchedulesTab(ctx({ schedule: "new" }));
+    const panel = await teamSchedulesSection(ctx({ schedule: "new" }));
     const html = render(panel.content);
     expect(html).toContain("Team-Zeitpläne");
     expect(html).toContain("Mo – Fr · 09:00 – 17:00");
@@ -198,24 +205,24 @@ describe("the schedule editor", () => {
       />,
     );
   const team = {
-    crumbs: [{ label: "Support", href: "/teams/t1?tab=schedules" }],
+    crumbs: [{ label: "Support", href: "/teams/t1?tab=availability" }],
     deleteBody: "Team event types that use this schedule go back to each host's own hours.",
-    listHref: "/teams/t1?tab=schedules",
+    listHref: "/teams/t1?tab=availability",
   };
 
   it("on a team schedule: Teams / the team / the schedule, no default to set, Save in the footer", () => {
     state.pathname = "/teams/t1/schedules/s1";
     const html = editor(team);
     expect(html).toContain('data-icon="teams"');
-    expect(html).toMatch(/<h1[^>]*><a [^>]*href="\/teams"[^>]*>Teams<\/a><\/h1>.*href="\/teams\/t1\?tab=schedules"[^>]*>Support<\/a><\/span><span data-shell="crumb"[^>]*>.*Support hours<\/span>/);
-    expect(html).toMatch(/aria-label="Back to Support"[^>]*href="\/teams\/t1\?tab=schedules"|href="\/teams\/t1\?tab=schedules"[^>]*aria-label="Back to Support"/);
+    expect(html).toMatch(/<h1[^>]*><a [^>]*href="\/teams"[^>]*>Teams<\/a><\/h1>.*href="\/teams\/t1\?tab=availability"[^>]*>Support<\/a><\/span><span data-shell="crumb"[^>]*>.*Support hours<\/span>/);
+    expect(html).toMatch(/aria-label="Back to Support"[^>]*href="\/teams\/t1\?tab=availability"|href="\/teams\/t1\?tab=availability"[^>]*aria-label="Back to Support"/);
     expect(html).not.toContain("schedule=new");
     expect(html).not.toContain("/availability");
     expect(html).not.toContain("Make default");
     expect(html).not.toContain("Troubleshooter");
     expect(html).toMatch(/data-shell="save-footer"[^]*form="schedule-form"[^]*Save/);
     // Cancel goes back to the team's schedules, like the back arrow.
-    expect(html).toMatch(/data-save-cancel[^>]*href="\/teams\/t1\?tab=schedules"|href="\/teams\/t1\?tab=schedules"[^>]*data-save-cancel/);
+    expect(html).toMatch(/data-save-cancel[^>]*href="\/teams\/t1\?tab=availability"|href="\/teams\/t1\?tab=availability"[^>]*data-save-cancel/);
     expect(html).toContain("go back to each host&#x27;s own hours");
     expect(html).toContain("Used by 2 event types");
   });
@@ -250,9 +257,9 @@ describe("the levels of a page under a team's page", () => {
 
   it("names the team, linking back to the item's tab, after Teams", () => {
     expect(teamEditorPlace(team, "event-types")).toEqual({ crumbs: [{ label: "Support", href: "/teams/t1" }], listHref: "/teams/t1" });
-    expect(teamEditorPlace(team, "schedules")).toEqual({
-      crumbs: [{ label: "Support", href: "/teams/t1?tab=schedules" }],
-      listHref: "/teams/t1?tab=schedules",
+    expect(teamEditorPlace(team, "availability")).toEqual({
+      crumbs: [{ label: "Support", href: "/teams/t1?tab=availability" }],
+      listHref: "/teams/t1?tab=availability",
     });
   });
 });

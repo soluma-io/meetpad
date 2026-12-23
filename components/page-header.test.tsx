@@ -69,13 +69,13 @@ describe("PageHeader", () => {
   });
 
   it("gives a phone a back arrow to the last level that is a page", () => {
-    const html = render("/teams/t1/schedules/s1", <PageHeader crumbs={[{ label: "Support", href: "/teams/t1?tab=schedules" }, { label: "Office hours" }]} />);
+    const html = render("/teams/t1/schedules/s1", <PageHeader crumbs={[{ label: "Support", href: "/teams/t1?tab=availability" }, { label: "Office hours" }]} />);
     const link = back(html);
-    expect(link).toContain('href="/teams/t1?tab=schedules"');
+    expect(link).toContain('href="/teams/t1?tab=availability"');
     expect(link).toContain('aria-label="Back to Support"');
     expect(link).toContain("medium:hidden");
     // From 600 px up the levels themselves are shown, each one that is a page as a link.
-    expect(html).toMatch(/data-shell="crumb" class="hidden[^"]*medium:inline"><span[^>]*>\/ <\/span><a [^>]*href="\/teams\/t1\?tab=schedules">Support<\/a>/);
+    expect(html).toMatch(/data-shell="crumb" class="hidden[^"]*medium:inline"><span[^>]*>\/ <\/span><a [^>]*href="\/teams\/t1\?tab=availability">Support<\/a>/);
   });
 
   it("names the page itself on a phone: its own level as the title, the place's name kept for assistive technology", () => {
@@ -101,7 +101,7 @@ describe("PageHeader", () => {
 
   it("draws levels that share a name, each once", () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    const html = render("/teams/t1", <PageHeader crumbs={[{ label: "Support", href: "/teams/t1?tab=schedules" }, { label: "Support" }]} />);
+    const html = render("/teams/t1", <PageHeader crumbs={[{ label: "Support", href: "/teams/t1?tab=availability" }, { label: "Support" }]} />);
     // Each level once, and the phone's title (the page's own level) once more.
     expect(html.replace(/<span data-shell="phone-title".*?<\/span>/, "").match(/>Support</g)).toHaveLength(2);
     expect(errors.mock.calls.flat().join(" ")).not.toMatch(/same key/);

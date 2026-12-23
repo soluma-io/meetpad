@@ -1,4 +1,4 @@
-import { CalendarClock, Clock, LayoutGrid, type LucideIcon, Route, Settings, Tags, UsersRound, Workflow } from "lucide-react";
+import { Clock, LayoutGrid, type LucideIcon, Route, Settings, Tags, UsersRound, Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Database } from "@/db/client";
 import type { TeamRow } from "../server/service";
@@ -11,8 +11,14 @@ import type { TeamActor } from "../server/access";
  * the client view and the tests read the same rules; the server checks every action again.
  */
 
-export const TEAM_TABS = ["event-types", "members", "availability", "schedules", "routing-forms", "workflows", "attributes", "settings"] as const;
+/** The work, then the people, then the configuration. */
+export const TEAM_TABS = ["event-types", "routing-forms", "workflows", "members", "availability", "attributes", "settings"] as const;
 export type TeamTabId = (typeof TEAM_TABS)[number];
+
+/** Tabs that were folded into another one: the tab that holds their content now, and its section there. */
+const MOVED_TABS: Readonly<Record<string, { tab: TeamTabId; section?: string }>> = {
+  schedules: { tab: "availability" },
+};
 
 /** Who is looking. `admin` is a server admin acting as one; `manager` manages this team; `inTeam` is a team member. */
 export type TeamViewer = { admin: boolean; manager: boolean; inTeam: boolean };
@@ -22,7 +28,6 @@ export const TAB_KEYS = {
   "event-types": "eventTypes",
   members: "members",
   availability: "availability",
-  schedules: "schedules",
   "routing-forms": "routingForms",
   workflows: "workflows",
   attributes: "attributes",
@@ -34,21 +39,35 @@ export const TAB_ICONS: Record<TeamTabId, LucideIcon> = {
   "event-types": LayoutGrid,
   members: UsersRound,
   availability: Clock,
-  schedules: CalendarClock,
   "routing-forms": Route,
   workflows: Workflow,
   attributes: Tags,
   settings: Settings,
 };
 
-/** Admins and managers see the same eight tabs; what differs is inside them. */
+/** Admins and managers see the same tabs; what differs is inside them. */
 export function teamTabs(viewer: TeamViewer): readonly TeamTabId[] {
   return viewer.admin || viewer.manager ? TEAM_TABS : [];
 }
 
-/** The tab an address names (`?tab=`), else Event types, as ConfigTabs reads it. */
+const movedTab = (value: string | undefined) => (value !== undefined && Object.hasOwn(MOVED_TABS, value) ? MOVED_TABS[value] : undefined);
+
+/** The tab an address names (`?tab=`), an old name for the tab that holds its content now, else Event types. */
 export function tabFrom(value: string | undefined): TeamTabId {
-  return TEAM_TABS.find((tab) => tab === value) ?? "event-types";
+  return TEAM_TABS.find((tab) => tab === value) ?? movedTab(value)?.tab ?? "event-types";
+}
+
+/**
+ * Where an old address (a bookmark, a link in an email) opens now: the tab that holds the content,
+ * at its section, with the rest of the query kept. Null for an address that needs no move. The page
+ * redirects there, so the row of tabs, which reads the address, lights the same tab.
+ */
+export function movedTabHref(teamId: string, query: Readonly<Record<string, string | undefined>>): string | null {
+  const moved = movedTab(query.tab);
+  if (!moved) return null;
+  const params = new URLSearchParams({ tab: moved.tab });
+  for (const [key, value] of Object.entries(query)) if (key !== "tab" && value !== undefined) params.set(key, value);
+  return `/teams/${encodeURIComponent(teamId)}?${params}${moved.section ? `#${moved.section}` : ""}`;
 }
 
 /** A tab's own address: Event types is the team's bare address. */
@@ -76,7 +95,7 @@ export function tabActions(viewer: TeamViewer, tab: TeamTabId): readonly TeamAct
       return ["new-event-type"];
     case "members":
       return viewer.admin ? ["add-member"] : [];
-    case "schedules":
+    case "availability":
       return ["new-schedule"];
     case "routing-forms":
       return ["new-form"];
