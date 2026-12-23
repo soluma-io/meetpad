@@ -73,14 +73,15 @@ stay as they are.
 4. Click **Save**.
 
 Two entries can't overlap. To change or remove one, use **Edit** or **Delete** in its ⋮ menu. A
-manager of your team can also add days away for you; they appear in the same list.
+manager of your team can also add days away for you through the
+[API](./embedding-and-integrations.md#api-access); they appear in the same list. If such an entry names a teammate, **Remove** in its **Edit** panel takes them off.
 
 ## Keep public holidays free
 
 1. Open **Availability > Time off** and pick your **Country** under **Public holidays**.
-2. The holidays of the next 12 months appear, each switched to **Off**: nobody can book you on that
+2. The holidays of the next 12 months appear, each marked **Day off**: nobody can book you on that
    day.
-3. Switch a holiday off to work on it. It then says **Working**, and people can book you.
+3. Switch a holiday off to work that day. It then says **Working**, and people can book you.
 
 Every change is saved at once. Pick **None** to stop keeping holidays free.
 

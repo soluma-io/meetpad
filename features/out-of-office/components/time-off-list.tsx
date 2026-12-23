@@ -3,7 +3,7 @@
 import { CalendarOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { type MouseEvent, useState, useTransition } from "react";
 import { RowMenu } from "@/components/overflow-menu";
 import { EmptyState } from "@/components/shell/empty-state";
@@ -34,28 +34,42 @@ export type TimeOffEntry = {
   dates: string;
   reason: OooForm["reason"];
   notes: string | null;
-  /** A teammate named through the API; the page shows and keeps it, and does not offer it. */
+  /** A teammate named through the API; the page shows and keeps it, can take it off, and does not offer it. */
   forwardToUserId: string | null;
   forwardToName: string | null;
 };
 
+/** Deletes the entry; the answer is why it is still there, if it is. */
+export async function removeEntry(
+  id: string,
+  remove: typeof deleteOooAction,
+  text: { offline: string; serverText: (text: string | undefined) => string | undefined },
+): Promise<string | undefined> {
+  const data = new FormData();
+  data.set("id", id);
+  try {
+    const result = await remove(idle, data);
+    return result.status === "error" ? text.serverText(result.message) : undefined;
+  } catch (error) {
+    unstable_rethrow(error); // the server sent the person elsewhere (signed out, or viewing only)
+    return text.offline;
+  }
+}
+
 /** An entry's Delete: asks first; a refusal stays in the dialog. */
 function DeleteDialog({ entry, open, onOpenChange }: { entry: TimeOffEntry; open: boolean; onOpenChange: (open: boolean) => void }) {
   const t = useTranslations("availability.timeOff.remove");
-  const st = useServerText();
+  const offline = useTranslations("ui.saveFooter")("offline");
+  const serverText = useServerText();
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const remove = (event: MouseEvent) => {
     event.preventDefault();
     startTransition(async () => {
-      const data = new FormData();
-      data.set("id", entry.id);
-      const result = await deleteOooAction(idle, data);
-      if (result.status === "error") {
-        setError(st(result.message));
-        return;
-      }
+      const refused = await removeEntry(entry.id, deleteOooAction, { offline, serverText });
+      setError(refused);
+      if (refused) return;
       onOpenChange(false);
       router.refresh();
     });

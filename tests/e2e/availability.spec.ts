@@ -10,6 +10,7 @@ import {
   guardBrowserErrors,
   pickDate,
   pickOption,
+  queryValue,
   signUpVerified,
   waitForHydration,
 } from "./helpers";
@@ -218,7 +219,7 @@ async function bookableHost(page: Page, browser: Browser, name: string, prefix: 
   await execSql(`UPDATE event_type SET horizon_type = 'unlimited' WHERE owner_user_id = (SELECT id FROM "user" WHERE email = $1)`, [email]);
   const context = await browser.newContext({ timezoneId: HOST_TZ, locale: "en-US" });
   const guest = await context.newPage();
-  return { guest, url: `/${username}/intro-call` };
+  return { guest, url: `/${username}/intro-call`, email };
 }
 
 /** Whether the public page offers times on `iso`. */
@@ -255,6 +256,9 @@ test("time off: a day away closes on the booking page, the day after stays open;
   await expect(sheet.getByText("Pick a day", { exact: true })).toHaveCount(2);
   // The end before the start: the server's words at the field.
   await pickDate(page, sheet.getByLabel("To"), tuesday);
+  // A day picked is no longer the one that was refused; the other field still asks.
+  await expect(sheet.locator("#time-off-end-error")).toHaveCount(0);
+  await expect(sheet.locator("#time-off-start-error")).toHaveText("Pick a day");
   await pickDate(page, sheet.getByLabel("From"), wednesday);
   await save.click();
   await expect(sheet.locator("#time-off-end-error")).toHaveText("End must be on or after start");
@@ -305,6 +309,43 @@ test("time off: a day away closes on the booking page, the day after stays open;
   await expect(sheet).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
 
+  // A teammate named through the API who is in none of the person's teams any more: said beside their name, and taken off.
+  await page.getByRole("button", { name: /^More actions for/ }).click();
+  const edit = await page.getByRole("menuitem", { name: "Edit" }).getAttribute("href");
+  await page.keyboard.press("Escape");
+  const entryId = new URL(edit!, page.url()).searchParams.get("entry")!;
+  const formerId = `former-${entryId}`;
+  await execSql(
+    `INSERT INTO "user" (id, organization_id, name, email) SELECT $1::text, organization_id, 'Fay Former', $1::text || '@example.com' FROM "user" WHERE id = (SELECT user_id FROM out_of_office WHERE id = $2)`,
+    [formerId, entryId],
+  );
+  await execSql(`UPDATE out_of_office SET forward_to_user_id = $1 WHERE id = $2`, [formerId, entryId]);
+  await page.goto(edit!);
+  await waitForHydration(page);
+  await expect(sheet.getByText("Teammate named for these days: Fay Former")).toBeVisible();
+  await save.click();
+  await expect(sheet.locator("#time-off-forward-error")).toHaveText("Pick a teammate from one of your teams");
+  await expectAccessible(page);
+  await sheet.getByRole("button", { name: "Remove Fay Former" }).click();
+  await expect(sheet.getByText("Fay Former")).toHaveCount(0);
+  await expect(sheet.getByLabel("Note")).toBeFocused();
+  await save.click();
+  await expect(sheet).toHaveCount(0);
+  await expect(rows).toHaveCount(1);
+  await expect(rows).not.toContainText("Fay Former");
+  expect(await queryValue<number>(`SELECT count(*)::int FROM out_of_office WHERE id = $1 AND forward_to_user_id IS NULL`, [entryId])).toBe(1);
+
+  // Delete without a connection: said in the dialog, and the entry stays.
+  await rows.getByRole("button", { name: /^More actions for/ }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await page.route("**/availability/time-off", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await dialog.getByRole("button", { name: "Delete time off" }).click();
+  await expect(dialog).toContainText("Couldn't save. Check your connection and try again.");
+  await page.unroute("**/availability/time-off");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(rows).toHaveCount(1);
+
   // Delete asks first; then both days open again.
   await rows.getByRole("button", { name: /^More actions for/ }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
@@ -322,7 +363,7 @@ test("time off: a day away closes on the booking page, the day after stays open;
 test("public holidays: a country's next holiday closes, its switch opens it; quick flips all hold; a failed save puts the switch back", async ({ page, browser }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  const { guest, url } = await bookableHost(page, browser, "Holly Holiday", "avholi");
+  const { guest, url, email } = await bookableHost(page, browser, "Holly Holiday", "avholi");
   await page.goto("/availability/time-off");
   await waitForHydration(page);
   const rows = page.getByTestId("holiday-row");
@@ -359,12 +400,26 @@ test("public holidays: a country's next holiday closes, its switch opens it; qui
   await waitForHydration(page);
   await expect(rows.getByRole("switch", { checked: false })).toHaveCount(3);
 
-  // No connection: said at the section, and the switch is back.
+  // No connection: said at the section, and the switch of a day off (none of the three above) is back.
+  const dayOff = rows.nth([0, 1, 2, 3].find((i) => i !== next && !others.includes(i))!).getByRole("switch");
   await page.route("**/availability/time-off", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
-  await rows.nth(3).getByRole("switch").click();
+  await dayOff.click();
   await expect(page.locator("#holiday-country-error")).toHaveText("Couldn't save. Check your connection and try again.");
-  await expect(rows.nth(3).getByRole("switch")).toBeChecked();
+  await expect(dayOff).toBeChecked();
   await page.unroute("**/availability/time-off");
+
+  // A flip and another country in one breath: the country is saved with that day still worked.
+  await page.getByLabel("Country").click();
+  await page.getByPlaceholder("Search countries…").fill("Austria");
+  const flipped = await dayOff.elementHandle();
+  await page.getByRole("option", { name: "Austria", exact: true }).evaluate((option: HTMLElement, el) => {
+    (el as HTMLElement).click();
+    option.click();
+  }, flipped);
+  await expect(page.getByLabel("Country")).toHaveText("Austria");
+  const stored = `SELECT country_code || ' ' || jsonb_array_length(disabled_dates) FROM holiday_setting WHERE user_id = (SELECT id FROM "user" WHERE email = $1)`;
+  await expect.poll(() => queryValue<string>(stored, [email])).toBe("AT 4");
+  await expectSaved(page);
 
   // None: no holidays, and nothing closed.
   await page.getByLabel("Country").click();
@@ -402,6 +457,15 @@ test("limits: one booking a day closes a day that has one, an emptied field open
   await expect(perDay).toHaveValue("1");
   await expectDay(guest, url, tuesday, "closed");
   await expectDay(guest, url, wednesday, "open");
+
+  // Text that is no number: refused at the field, not taken for an empty one, and the saved limit still holds.
+  await perDay.press("ControlOrMeta+a");
+  await perDay.pressSequentially("5-");
+  await expect(perDay).toHaveValue("5-");
+  await expect(page.locator("[id='bookingLimits.day-error']")).toHaveText("Enter a whole number from 1 to 10000, or leave it empty.");
+  await page.reload();
+  await waitForHydration(page);
+  await expect(perDay).toHaveValue("1");
 
   // More than the most: the error at the field, what was typed stays, and the saved limit still holds.
   await perDay.fill("10001");

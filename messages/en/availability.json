@@ -34,6 +34,8 @@
     "note": "Note",
     "noteHint": "Leave out anything private: the managers of your teams can read it.",
     "forwardedTo": "Teammate named for these days: {name}",
+    "removeForward": "Remove",
+    "removeForwardLabel": "Remove {name}",
     "save": "Save",
     "edit": "Edit",
     "delete": "Delete",
@@ -45,15 +47,15 @@
     },
     "holidays": {
       "title": "Public holidays",
-      "description": "The holidays of your country in the next 12 months are days off: whole days in your time zone, {zone}. Switch one off to work on it.",
+      "description": "The holidays of your country in the next 12 months are days off: whole days in your time zone, {zone}. Switch a holiday off to work that day.",
       "country": "Country",
       "none": "None",
       "searchCountries": "Search countries…",
       "loading": "Loading the holidays…",
       "noneListed": "No public holidays are known for this country in the next 12 months.",
-      "off": "Off",
+      "off": "Day off",
       "working": "Working",
-      "switch": "Off on {name}, {day}"
+      "switch": "Day off on {name}, {day}"
     }
   },
   "limits": {

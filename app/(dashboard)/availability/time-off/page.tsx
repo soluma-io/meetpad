@@ -8,6 +8,7 @@ import { PageFrame } from "@/components/shell/page-frame";
 import { PrimaryAction } from "@/components/shell/primary-action";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { getDb } from "@/db/client";
+import { impersonationLocks } from "@/features/impersonation/server/locks";
 import { HolidaysSection } from "@/features/out-of-office/components/holidays-section";
 import { type TimeOffEntry, TimeOffList } from "@/features/out-of-office/components/time-off-list";
 import { TimeOffSheet } from "@/features/out-of-office/components/time-off-sheet";
@@ -39,12 +40,13 @@ export default async function TimeOffPage({ searchParams }: PageProps<"/availabi
   const db = getDb();
   const now = requestTime();
   const timeZone = user.timeZone ?? "UTC";
-  const [rows, setting, language, t, list] = await Promise.all([
+  const [rows, setting, language, t, list, { viewOnly }] = await Promise.all([
     listOoo(db, user.id, user.id, now),
     getHolidaySetting(db, user.id),
     getLocale(),
     getTranslations("availability.timeOff"),
     getTranslations("availability.list"),
+    impersonationLocks(),
   ]);
   const locale = language as Locale;
   const today = formatDate(localDateOf(now, timeZone));
@@ -106,6 +108,7 @@ export default async function TimeOffPage({ searchParams }: PageProps<"/availabi
         holidays={holidays.map(({ date, name }) => ({ date, name, day: formatDays(date, date, locale) }))}
         listedFor={countryCode}
         timeZone={timeZone}
+        viewOnly={viewOnly}
       />
     </PageFrame>
   );

@@ -3,12 +3,14 @@
 import { CalendarOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { CONFIG_FIELD_CLASS, ConfigField } from "@/components/config-fields";
 import { ShellSheet } from "@/components/shell/shell-sheet";
 import { SheetAction } from "@/components/shell/sheet-shortcut";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
+import { FieldError } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { type ActionState, idle } from "@/lib/actions";
@@ -26,20 +28,25 @@ const MAX_NOTE = 280;
 type Initial = Omit<TimeOffEntry, "dates">;
 const NEW: Initial = { id: "", startDate: "", endDate: "", reason: "unspecified", notes: null, forwardToUserId: null, forwardToName: null };
 
-/** The sheet's fields with what they send. `errors` are the server's, by the names of what is sent. */
-export function TimeOffFields({ initial, min, weekStart, errors }: {
+type Dates = { startDate: string; endDate: string };
+
+/** The sheet's fields with what they send. `errors` are the server's, by the names of what is sent; `sent`, the days they are about. */
+export function TimeOffFields({ initial, min, weekStart, errors, sent }: {
   initial: Initial;
   /** The first day that can be picked. */
   min: string;
   weekStart: number;
   errors: Partial<Record<string, string>>;
+  sent?: Dates;
 }) {
   const t = useTranslations("availability.timeOff");
   const st = useServerText();
-  const [values, setValues] = useState({ startDate: initial.startDate, endDate: initial.endDate, reason: initial.reason, notes: initial.notes ?? "" });
+  const [values, setValues] = useState({ startDate: initial.startDate, endDate: initial.endDate, reason: initial.reason, notes: initial.notes ?? "", forwardToUserId: initial.forwardToUserId ?? "" });
   const set = (patch: Partial<typeof values>) => setValues((v) => ({ ...v, ...patch }));
-  const dateError = (key: "startDate" | "endDate") => (errors[key] ? (values[key] === "" ? t("pickDay") : st(errors[key])) : undefined);
-  const day = (key: "startDate" | "endDate", id: string, label: string, onPick: (value: string) => void) => {
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  // A refusal is about the day that was sent: another day has none until the next Save.
+  const dateError = (key: keyof Dates) => (errors[key] && sent?.[key] === values[key] ? (values[key] === "" ? t("pickDay") : st(errors[key])) : undefined);
+  const day = (key: keyof Dates,id: string, label: string, onPick: (value: string) => void) => {
     const error = dateError(key);
     return (
       <ConfigField name={id} label={label} error={error}>
@@ -56,12 +63,13 @@ export function TimeOffFields({ initial, min, weekStart, errors }: {
       </ConfigField>
     );
   };
+  const teammate = initial.forwardToName ?? "";
   return (
     <>
       <input type="hidden" name="id" value={initial.id} />
       <input type="hidden" name="reason" value={values.reason} />
-      {/* Not offered here: an entry made through the API keeps the teammate it names. */}
-      <input type="hidden" name="forwardToUserId" value={initial.forwardToUserId ?? ""} />
+      {/* Not offered here: an entry made through the API keeps the teammate it names, until they are taken off below. */}
+      <input type="hidden" name="forwardToUserId" value={values.forwardToUserId} />
       <p className="text-sm text-muted-foreground">{t("sheetIntro")}</p>
       {/* One day is the common case: the first pick fills both. */}
       {day("startDate", "time-off-start", t("from"), (startDate) => set({ startDate, ...(values.endDate === "" && { endDate: startDate }) }))}
@@ -82,6 +90,7 @@ export function TimeOffFields({ initial, min, weekStart, errors }: {
       </ConfigField>
       <ConfigField name="time-off-notes" label={t("note")} hint={t("noteHint")} error={st(errors.notes)}>
         <Textarea
+          ref={noteRef}
           id="time-off-notes"
           name="notes"
           rows={3}
@@ -92,7 +101,28 @@ export function TimeOffFields({ initial, min, weekStart, errors }: {
           aria-describedby={errors.notes ? "time-off-notes-error" : "time-off-notes-hint"}
         />
       </ConfigField>
-      {initial.forwardToName && <p className="text-[13px] text-muted-foreground">{t("forwardedTo", { name: initial.forwardToName })}</p>}
+      {values.forwardToUserId !== "" && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-3">
+            <p className="min-w-0 flex-1 text-[13px] break-words text-muted-foreground">{t("forwardedTo", { name: teammate })}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label={t("removeForwardLabel", { name: teammate })}
+              aria-describedby={errors.forwardToUserId ? "time-off-forward-error" : undefined}
+              onClick={() => {
+                set({ forwardToUserId: "" });
+                // The button goes with the line; the keyboard stays in the form.
+                noteRef.current?.focus();
+              }}
+            >
+              {t("removeForward")}
+            </Button>
+          </div>
+          {errors.forwardToUserId && <FieldError id="time-off-forward-error" className="text-xs">{st(errors.forwardToUserId)}</FieldError>}
+        </div>
+      )}
     </>
   );
 }
@@ -102,9 +132,13 @@ export function TimeOffSheet({ entry, min, weekStart }: { entry?: TimeOffEntry; 
   const t = useTranslations("availability.timeOff");
   const st = useServerText();
   const router = useRouter();
-  const [state, action, pending] = useActionState<ActionState, FormData>(entry ? updateOooAction : createOooAction, idle);
+  const save = entry ? updateOooAction : createOooAction;
+  const [{ state, sent }, action, pending] = useActionState<{ state: ActionState; sent?: Dates }, FormData>(
+    async (prev, data) => ({ state: await save(prev.state, data), sent: { startDate: String(data.get("startDate")), endDate: String(data.get("endDate")) } }),
+    { state: idle },
+  );
   const errors = state.fieldErrors ?? {};
-  const shown = ["startDate", "endDate", "reason", "notes"].some((key) => errors[key]);
+  const shown = ["startDate", "endDate", "reason", "notes", "forwardToUserId"].some((key) => errors[key]);
 
   useEffect(() => {
     if (state.status === "success") router.replace(TIME_OFF_PATH, { scroll: false });
@@ -118,10 +152,10 @@ export function TimeOffSheet({ entry, min, weekStart }: { entry?: TimeOffEntry; 
       footer={{ action: <SheetAction form={FORM_ID} disabled={pending}>{t("save")}</SheetAction> }}
     >
       <form id={FORM_ID} action={action} onSubmit={submitWithoutReset(action)} className="flex flex-col gap-4">
-        <TimeOffFields initial={entry ?? NEW} min={min} weekStart={weekStart} errors={errors} />
+        <TimeOffFields initial={entry ?? NEW} min={min} weekStart={weekStart} errors={errors} sent={sent} />
         {state.status === "error" && !shown && (
           <Alert variant="destructive">
-            <AlertDescription>{st(errors.forwardToUserId ?? state.message)}</AlertDescription>
+            <AlertDescription>{st(state.message)}</AlertDescription>
           </Alert>
         )}
       </form>

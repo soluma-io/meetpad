@@ -34,6 +34,8 @@
     "note": "Notiz",
     "noteHint": "Schreiben Sie nichts Privates: Wer eines Ihrer Teams verwaltet, kann sie lesen.",
     "forwardedTo": "Für diese Tage genannt: {name}",
+    "removeForward": "Entfernen",
+    "removeForwardLabel": "{name} entfernen",
     "save": "Speichern",
     "edit": "Bearbeiten",
     "delete": "Löschen",
@@ -45,15 +47,15 @@
     },
     "holidays": {
       "title": "Feiertage",
-      "description": "Die Feiertage Ihres Landes in den nächsten 12 Monaten sind frei: ganze Tage in Ihrer Zeitzone, {zone}. Schalten Sie einen Tag aus, wenn Sie an ihm arbeiten.",
+      "description": "Die Feiertage Ihres Landes in den nächsten 12 Monaten sind frei: ganze Tage in Ihrer Zeitzone, {zone}. Schalten Sie einen Feiertag aus, um an diesem Tag zu arbeiten.",
       "country": "Land",
       "none": "Keines",
       "searchCountries": "Länder suchen…",
       "loading": "Feiertage werden geladen…",
       "noneListed": "Für dieses Land sind in den nächsten 12 Monaten keine Feiertage bekannt.",
-      "off": "Frei",
+      "off": "Freier Tag",
       "working": "Arbeitstag",
-      "switch": "Frei am {day}: {name}"
+      "switch": "Freier Tag am {day}: {name}"
     }
   },
   "limits": {
