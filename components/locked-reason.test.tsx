@@ -23,7 +23,7 @@ const controls = (lock: { locked?: ReactNode; lockedBy?: string }, errors?: Reco
   ["select", <SelectSetting key="s" form={form("a", errors)} name="field" label="Field" hint={HINT} options={{ a: "A", b: "B" }} {...lock} />],
   ["list", <ComboboxSetting key="c" form={form("a", errors)} name="field" label="Field" hint={HINT} options={[{ value: "a", label: "A" }]} searchPlaceholder="s" emptyText="e" {...lock} />],
   ["switch", <SwitchSetting key="w" form={form(true, errors)} name="field" title="Field" description={HINT} {...lock} />],
-  ["colour", <ColorSetting key="o" form={form("#112233", errors)} name="field" label="Field" placeholder="#000000" hint={HINT} {...lock} />],
+  ["colour", <ColorSetting key="o" form={form("teal", errors)} name="field" label="Field" placeholder="black" hint={HINT} {...lock} />],
 ];
 /** The opening tag of the element with this id. */
 const tag = (out: string, id: string) => out.match(new RegExp(`<[a-z]+[^>]*\\sid="${id}"[^>]*>`))?.[0] ?? "";
