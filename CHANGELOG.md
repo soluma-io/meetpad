@@ -6,6 +6,17 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.44.0] - 2026-12-23
+
+Everyone in a team now has Teams: the team's page to read, and a way to leave it.
+
+### New
+- Teams appears in the sidebar and in Go to… for everyone in a team, and lists the teams they are in.
+- A team member who doesn't manage the team opens a read-only team page: the event types its public page offers, each with its link, and who is in the team with their role, without email addresses.
+- Leave team, in the team page's ⋮ menu, first says how many of your upcoming team bookings go to another host and how many are cancelled, then takes you out of the team as a removal would.
+- A team's only manager can't leave it and is told why; an administrator makes someone else a manager first.
+- The audit log records "Member left" when someone leaves a team.
+
 ## [0.43.3] - 2026-12-23
 
 Bookings keep their times clear of the title, and a server that bills organizations can choose the name on their card statements.
