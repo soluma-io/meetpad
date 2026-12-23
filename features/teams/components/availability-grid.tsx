@@ -38,7 +38,8 @@ export function AvailabilityGrid({
   const dayList = Array.from({ length: days }, (_, i) => addDays(firstDay, i));
   const columns = { gridTemplateColumns: `160px repeat(${days}, minmax(0, 1fr))` };
   return (
-    <div className="flex flex-col gap-2 overflow-x-auto">
+    // On a phone a week is wider than the page: the grid scrolls sideways in this box, the page does not.
+    <div data-scroll-box className="flex flex-col gap-2 overflow-x-auto">
       <div className="flex items-center gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <span className="inline-block size-3 rounded-sm bg-success/30" aria-hidden /> {t("workingHours")}

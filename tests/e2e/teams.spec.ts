@@ -300,6 +300,9 @@ test.describe("a team's schedules on Availability and its attributes in Settings
     await footerOf(manager).getByRole("link", { name: "Cancel" }).click();
     await expect(manager).toHaveURL(/\?tab=availability$/);
     await manager.getByRole("link", { name: "Open Support hours" }).click();
+    // The team's page has a ⋮ of the same name: wait until the schedule's own page is there.
+    await expect(manager).toHaveURL(new RegExp(`${path}/schedules/[^/?]+$`));
+    await expect(footerOf(manager)).toBeVisible();
     await manager.getByRole("button", { name: "More actions", exact: true }).click();
     await manager.getByRole("menuitem", { name: /^Delete/ }).click();
     await manager.getByRole("alertdialog").getByRole("button", { name: /^Delete/ }).click();

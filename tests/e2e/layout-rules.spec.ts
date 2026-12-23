@@ -156,14 +156,19 @@ async function contentRight(page: Page) {
   return content.x + content.width;
 }
 
-/** Nothing in the content reaches past its right edge (a table, a row, a filter). */
+/**
+ * Nothing in the content reaches past its right edge (a table, a row, a filter). The members' availability is the
+ * one table that scrolls sideways in a box of its own (`data-scroll-box`): there the box is what must fit.
+ */
 async function checkOverflow(page: Page, route: AppRoute) {
   const right = await contentRight(page);
   const over = await page.locator("[data-shell=content] [role=table], [data-shell=content] table, [data-shell=content] [data-filter-row]").evaluateAll(
     (els, edge) =>
       els
-        .filter((el) => (el as HTMLElement).offsetParent !== null && el.getBoundingClientRect().right > edge + 1)
-        .map((el) => `${el.getAttribute("aria-label") ?? el.tagName} ends at ${Math.round(el.getBoundingClientRect().right)}`),
+        .filter((el) => (el as HTMLElement).offsetParent !== null)
+        .map((el) => ({ el, end: (el.closest("[data-scroll-box]") ?? el).getBoundingClientRect().right }))
+        .filter(({ end }) => end > edge + 1)
+        .map(({ el, end }) => `${el.getAttribute("aria-label") ?? el.tagName} ends at ${Math.round(end)}`),
     right,
   );
   check(over, `${route.name}: nothing runs past the content's right edge (${Math.round(right)})`).toEqual([]);
@@ -290,8 +295,9 @@ async function checkFields(page: Page, route: AppRoute) {
 
 /**
  * What a page says (ui-shell.md §7, §3): a table cell under a named column is never blank (an empty value shows the
- * empty mark "—"); a select's hint describes the select (never "Leave empty", which is a text field's); a short
- * piece of code in running text (`?company=ACME`) never breaks over two lines, so nothing like a lone "?" ends a line.
+ * empty mark "—"; a picture with a name, such as a day's bar in the members' availability, is a value);
+ * a select's hint describes the select (never "Leave empty", which is a text field's); a short piece
+ * of code in running text (`?company=ACME`) never breaks over two lines, so nothing like a lone "?" ends a line.
  */
 async function checkContent(page: Page, route: AppRoute) {
   const blank = await page.locator("[data-shell=main] [role=table]").evaluateAll((tables) =>
@@ -305,7 +311,7 @@ async function checkContent(page: Page, route: AppRoute) {
         cells
           .map((cell, i) => ({ cell, head: actions.has(i) ? "" : heads[i] }))
           .filter(({ cell, head }) => head && cell.offsetParent !== null && cell.getBoundingClientRect().width > 0)
-          .filter(({ cell }) => !(cell.innerText ?? "").trim() && !cell.querySelector("img, svg, [role=switch], button, input"))
+          .filter(({ cell }) => !(cell.innerText ?? "").trim() && !cell.querySelector("img, svg, [role=img][aria-label], [role=switch], button, input"))
           .map(({ head }) => `${table.getAttribute("aria-label")}: ${head}`),
       );
     }),
