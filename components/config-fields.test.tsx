@@ -51,6 +51,16 @@ describe("ReadOnlySetting", () => {
     const out = renderToStaticMarkup(<ReadOnlySetting id="url" label="Endpoint URL" value="https://x.example/a" code action={<button type="button">Copy</button>} />);
     expect(out).toMatch(/<textarea[^>]*class="[^"]*font-mono[^"]*"[^>]*>https:\/\/x\.example\/a<\/textarea><button type="button">Copy<\/button>/);
   });
+
+  it("keeps its action and hint when the heading names it (`hideLabel`)", () => {
+    const out = renderToStaticMarkup(
+      <ReadOnlySetting id="secret" label="Signing secret" value="whsec_1" hideLabel hint="Shown once." action={<button type="button">Copy</button>} />,
+    );
+    expect(out).not.toContain("<label");
+    expect(out).toMatch(/<textarea[^>]*aria-label="Signing secret"[^>]*aria-describedby="secret-hint"|<textarea[^>]*aria-describedby="secret-hint"[^>]*aria-label="Signing secret"/);
+    expect(out).toMatch(/<\/textarea><button type="button">Copy<\/button>/);
+    expect(out).toMatch(/id="secret-hint"[^>]*>Shown once\.</);
+  });
 });
 
 describe("ConfigForm", () => {

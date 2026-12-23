@@ -137,18 +137,28 @@ export function ReadOnlySetting({ id, label, value, hint, hideLabel, code, actio
   action?: ReactNode;
 }) {
   const quiet = "bg-muted/60 text-muted-foreground focus-visible:ring-0";
-  if (hideLabel) return <ReadOnlyValue id={id} value={value} code={code} aria-label={label} className={quiet} />;
-  const field = <ReadOnlyValue id={id} value={value} code={code} aria-describedby={hint ? `${id}-hint` : undefined} className={quiet} />;
+  const described = hint ? `${id}-hint` : undefined;
+  const box = <ReadOnlyValue id={id} value={value} code={code} aria-label={hideLabel ? label : undefined} aria-describedby={described} className={quiet} />;
+  const field = action ? (
+    <div className="flex min-w-0 items-start gap-2">
+      {box}
+      {action}
+    </div>
+  ) : (
+    box
+  );
+  if (hideLabel) {
+    // No label of its own, but the same action and hint as any read-only setting.
+    return (
+      <div className="flex min-w-0 flex-col gap-1.5">
+        {field}
+        {hint && <FieldDescription id={described} className="text-xs">{hint}</FieldDescription>}
+      </div>
+    );
+  }
   return (
     <ConfigField name={id} label={label} hint={hint}>
-      {action ? (
-        <div className="flex min-w-0 items-start gap-2">
-          {field}
-          {action}
-        </div>
-      ) : (
-        field
-      )}
+      {field}
     </ConfigField>
   );
 }
