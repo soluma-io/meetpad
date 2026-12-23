@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { CommandMenu } from "@/components/shell/command-menu";
+import { LeaveGuard } from "@/components/shell/leave-guard";
 import { Panel } from "@/components/shell/panel";
 import { PanelDrawer } from "@/components/shell/panel-drawer";
 import { ShellProvider } from "@/components/shell/shell-provider";
@@ -84,6 +85,8 @@ export default async function DashboardLayout({ children, nav }: { children: Rea
       <div className="relative flex h-svh overflow-hidden full:has-[[data-shell=sheet]]:pr-[var(--shell-sheet)]">
         <ThemeSync theme={profile?.theme ?? "system"} />
         <ShellShortcuts />
+        {/* Leaving a page with unsaved changes asks first, the same way for every way off it. */}
+        <LeaveGuard />
         <CommandMenu
           groups={commands}
           labels={{ title: commandText("title"), description: commandText("description"), placeholder: commandText("placeholder"), empty: commandText("empty") }}

@@ -20,5 +20,11 @@
     "saved": "Saved.",
     "notSaved": "Not saved: fix the highlighted fields.",
     "offline": "Couldn't save. Check your connection and try again."
+  },
+  "leaveGuard": {
+    "title": "Leave without saving?",
+    "body": "The changes on this page will be lost.",
+    "stay": "Stay",
+    "leave": "Leave without saving"
   }
 }
