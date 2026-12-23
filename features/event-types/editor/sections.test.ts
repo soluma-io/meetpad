@@ -10,6 +10,7 @@ import {
   legacySection,
   previewStage,
   sectionHref,
+  sameEditor,
   sectionOfField,
 } from "./sections";
 
@@ -63,6 +64,16 @@ describe("editor addresses", () => {
     expect(editorPathAt("/event-types/et1/privacy")).toEqual({ base: "/event-types/et1", section: "privacy" });
     expect(editorPathAt("/teams/t1/event-types/et2/hosts")).toEqual({ base: "/teams/t1/event-types/et2", section: "hosts" });
     expect(editorPathAt("/home")).toBeNull();
+  });
+
+  it("keeps what is typed while moving between one event type's sections, not to anywhere else", () => {
+    const at = (path: string) => new URL(path, "https://app.example.com");
+    expect(sameEditor(at("/event-types/et1/limits"), at("/event-types/et1/basics"))).toBe(true);
+    expect(sameEditor(at("/event-types/et1"), at("/event-types/et1/basics"))).toBe(true);
+    expect(sameEditor(at("/teams/t1/event-types/et2/availability?workflow=new"), at("/teams/t1/event-types/et2/hosts"))).toBe(true);
+    expect(sameEditor(at("/event-types/et2/basics"), at("/event-types/et1/basics"))).toBe(false);
+    expect(sameEditor(at("/event-types"), at("/event-types/et1/basics"))).toBe(false);
+    expect(sameEditor(at("/event-types/et1/basics"), at("/event-types/new"))).toBe(false);
   });
 
   it("sends the sections of before 0.25 to where their settings live now", () => {
