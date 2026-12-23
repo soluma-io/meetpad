@@ -147,6 +147,7 @@ export function startCheckout(
       attempt,
       customerId,
       productName: PLAN_PRODUCT_NAME,
+      productId: deps.billing.stripe?.productId,
       currency: deps.billing.currency,
       seats: billableSeats(await usedSeats(db, organizationId), deps.billing.minSeats),
       interval: input.interval,

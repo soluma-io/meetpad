@@ -142,6 +142,7 @@ with a readable error listing missing/invalid values.
 | `SELF_SERVE_DEMO_URL`, `SELF_SERVE_TERMS_URL`, `SELF_SERVE_PRIVACY_URL` | no | unset | Where `?plan=dedicated` sends people, and the links under the sign-up form |
 | `BILLING_STRIPE_SECRET_KEY`, `BILLING_STRIPE_WEBHOOK_SECRET` | no | unset | The Stripe account organizations pay you through. Not `STRIPE_SECRET_KEY`, which takes booking payments. Unset, billing is off and no trial has consequences |
 | `BILLING_STRIPE_LIVE` | no | `false` | Accept a live key. Without it a live key stops the server at startup |
+| `BILLING_STRIPE_PRODUCT` | no | unset | A product in that Stripe account (`prod_…`) that new subscriptions are charged against. Give it a statement descriptor (up to 22 characters) and cards show that text for every subscription charge, trial end and renewals alike. Unset, each Checkout makes its product inline, and cards show the account's own text. Subscriptions started before you set it keep what they had |
 | `BILLING_CURRENCY`, `BILLING_MONTHLY_PRICE`, `BILLING_YEARLY_PRICE`, `BILLING_MIN_SEATS` | no | `USD`, `10`, `8`, `3` | Price per seat per month, paid monthly or yearly, and the fewest seats a subscription has. New prices apply to new subscriptions |
 | `POSTGRES_USER`, `POSTGRES_DB` | `docker-compose.yml` only | `meetpad` (in `.env.example`) | Name of the bundled Postgres's user and database. Left out, they are `opencalendar`: an install made before 0.21 keeps its names ([database names](#database-and-volume-names)) |
 | `APP_URL` | yes | `https://cal.example.com` | Public base URL (links, OAuth callbacks, ICS, CSP); runtime, no rebuild. With `MULTI_TENANT`, links in pages, emails, calendar files and API answers use each organization's primary host instead; OAuth callbacks, SAML and the SMS inbound webhook stay on `APP_URL` |
@@ -969,6 +970,11 @@ BILLING_MIN_SEATS=3
    Stripe refuses to open it. Leave changing quantities off, as MeetPad sets the seats, and turn pausing
    a subscription off, as MeetPad has no such plan. Let customers change their address and tax ID there.
 3. Set the two keys. Products and prices need no setup: the prices come from the variables above.
+4. Optional: the name on your customers' card statements. Without a product of your own, Stripe shows
+   the account's statement descriptor. To show another text for these subscriptions only, make a
+   product in the same account (test or live, as the key) with that **statement descriptor** (5 to 22
+   characters, at least one letter) and set `BILLING_STRIPE_PRODUCT` to its id. Its name is the name
+   on invoices and in Checkout. Prices still come from the variables above.
 
 A subscription's seats are the accounts that aren't disabled, at least `BILLING_MIN_SEATS`.
 
