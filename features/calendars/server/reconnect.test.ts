@@ -15,7 +15,7 @@ vi.mock("react", async (orig) => ({
 }));
 vi.mock("server-only", () => ({}));
 const count = vi.hoisted(() => vi.fn(async (_db: unknown, userId: string) => (userId === "ada" ? 2 : 0)));
-vi.mock("./connections", () => ({ countInvalidCredentials: count }));
+vi.mock("./connections", () => ({ countCalendarsNeedingAttention: count }));
 // A new object each time: the answer is kept by person, not by database handle.
 vi.mock("@/db/client", () => ({ getDb: () => ({}) }));
 
@@ -35,7 +35,7 @@ describe("the calendars to connect again", () => {
     for (const file of ["app/(dashboard)/layout.tsx", "features/schedules/components/availability-views.tsx"]) {
       const source = readFileSync(path.join(process.cwd(), file), "utf8");
       expect(source, file).toContain("calendarsToReconnect(user.id)");
-      expect(source, file).not.toContain("countInvalidCredentials");
+      expect(source, file).not.toContain("countCalendarsNeedingAttention");
     }
   });
 });

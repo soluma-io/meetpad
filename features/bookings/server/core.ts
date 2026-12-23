@@ -61,7 +61,8 @@ export class BlockedFailure extends BookingFailure {
 export const pgCode = (e: unknown) => (e as { code?: string }).code ?? (e as { cause?: { code?: string } }).cause?.code;
 
 /** Busy times from the host's conflict calendars for a window (AVL-006), injected by callers. */
-export type ExternalBusyFn = (window: Interval) => Promise<readonly (Interval & { ref?: string })[]>;
+/** `unreadable`: blocked only because the calendar could not be read (fail closed, AVL-006). */
+export type ExternalBusyFn = (window: Interval) => Promise<readonly (Interval & { ref?: string; unreadable?: true })[]>;
 
 export const VALIDATION_PAD_MS = 36 * 60 * MIN; // isSlotAvailable looks ±36 h around the slot
 

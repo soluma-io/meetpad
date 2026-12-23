@@ -86,6 +86,8 @@ test("split name and email code: book with the code, reschedule without one", as
   await guest.goto(manageLink);
   await guest.getByRole("link", { name: "Reschedule" }).click();
   await expect(guest.getByText(/Rescheduling your booking from/)).toBeVisible();
+  // Next month: whole working days. Late in the host's day, today has one time left and it takes the second.
+  await guest.getByRole("button", { name: "Next month" }).click();
   await pickFirstAvailableDay(guest);
   await guest.locator('section[aria-label="Choose a time"] li button').nth(1).click();
   await expect(guest.getByLabel("First name")).toHaveValue("Ada");

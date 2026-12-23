@@ -30,8 +30,14 @@ export async function startFakeOidcProvider(client: { clientId: string; clientSe
   const grants = new Map<string, Grant>();
   const tokenGrants = new Set<TokenGrant>();
   const stats = { token: 0, userinfo: 0, refresh: 0 };
-  /** Access token lifetime in seconds (expires_in). */
-  const settings = { expiresIn: 3600 };
+  /**
+   * Access token lifetime in seconds (expires_in), and the answer to a refresh token the provider
+   * does not know (some answer invalid_request, not invalid_grant, e.g. for a token it cannot read).
+   */
+  const settings: { expiresIn: number; unknownRefresh: { status: number; body: Record<string, string> } } = {
+    expiresIn: 3600,
+    unknownRefresh: { status: 400, body: { error: "invalid_grant" } },
+  };
   let issuer = "";
 
   const newToken = () => randomBytes(16).toString("hex");
@@ -71,7 +77,7 @@ export async function startFakeOidcProvider(client: { clientId: string; clientSe
   const refresh = (res: ServerResponse, presented: string) => {
     stats.refresh++;
     const grant = [...tokenGrants].find((g) => g.refreshToken === presented || g.superseded.has(presented));
-    if (!grant) return send(res, 400, { error: "invalid_grant" });
+    if (!grant) return send(res, settings.unknownRefresh.status, settings.unknownRefresh.body);
     if (grant.refreshToken !== presented) {
       tokenGrants.delete(grant); // reuse of a superseded token: the whole grant goes
       return send(res, 400, { error: "invalid_grant" });

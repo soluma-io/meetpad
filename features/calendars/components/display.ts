@@ -79,7 +79,7 @@ export function calendarsSummary(feedName: FeedName, connections: readonly Conne
       if (cal.isDestination) destination = `${calendarName(feedName, cal.name)} · ${accountDisplay(feedName, conn).title}`;
     }
   }
-  return { checked, destination, connections: connections.length, needsAttention: connections.filter((c) => c.invalid).length };
+  return { checked, destination, connections: connections.length, needsAttention: connections.filter((c) => c.invalid || c.unreadable).length };
 }
 
 /** How a connection was made, for the "<name> (<kind>) needs attention" line: a key of `settings.calendars.kinds`. */

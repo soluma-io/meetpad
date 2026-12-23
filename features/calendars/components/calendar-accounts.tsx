@@ -143,8 +143,8 @@ function AccountRow({ row, reconnect, onConflict, onDestination }: { row: Row; r
             <span className="min-w-0 break-words">{calName ?? display.title}</span>
             {cal?.readOnly && !isFeed && <Badge variant="chip">{t("readOnly")}</Badge>}
           </span>
-          <span className={cn("text-xs break-words", conn.invalid ? "text-attention" : "text-muted-foreground")}>
-            {conn.invalid ? t("needsAttention") : subtitle}
+          <span className={cn("text-xs break-words", conn.invalid || conn.unreadable ? "text-attention" : "text-muted-foreground")}>
+            {conn.invalid ? t("needsAttention") : conn.unreadable ? t("cannotBeRead") : subtitle}
           </span>
         </span>
       </span>

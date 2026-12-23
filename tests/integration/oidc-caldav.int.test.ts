@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { account, credential, profileSettings, user } from "@/db/schema";
-import { disconnectAccount, listConnections, setConflictCheck, syncCalendarList } from "@/features/calendars/server/connections";
-import { decryptCredential, type IntegrationDeps } from "@/features/calendars/server/credentials";
+import { getExternalBusy } from "@/features/calendars/server/busy";
+import { countCalendarsNeedingAttention, disconnectAccount, listConnections, setConflictCheck, syncCalendarList } from "@/features/calendars/server/connections";
+import { decryptCredential, type IntegrationDeps, UNREADABLE_AFTER_MS } from "@/features/calendars/server/credentials";
 import { createIntegrationDeps } from "@/features/calendars/server/deps";
 import { calendarFromSignInOffer, connectCalendarFromSignIn, turnOnCalendarFromSignIn } from "@/features/calendars/server/sign-in";
 import { OIDC_PROVIDER_ID } from "@/lib/auth/oidc";
@@ -12,6 +13,7 @@ import { type Env, parseEnv } from "@/lib/env";
 import { clearOidcDiscoveryCache, OIDC_CALDAV_PROVIDER_ID } from "@/lib/integrations/oidc-caldav";
 import type { FetchLike, OAuthCredential } from "@/lib/integrations/types";
 import type { EmailRequest } from "@/lib/jobs/queues";
+import { logger } from "@/lib/logger";
 import { createFakeCaldav } from "./fakes/caldav";
 import { type IdpPerson, startFakeOidcProvider } from "./fakes/oidc-provider";
 import { authRequest, resetDatabase, testAuth, testDatabase } from "./helpers";
@@ -71,6 +73,7 @@ beforeEach(async () => {
     // Like a resource server: only the provider's current tokens, and only with the calendar scope.
     authorize: (header) => Boolean(header?.startsWith("Bearer ") && idp.isActive(header.slice(7), "calendars")),
   });
+  idp.settings.unknownRefresh = { status: 400, body: { error: "invalid_grant" } };
   now = Date.now();
   sent = [];
   pending = [];
@@ -344,5 +347,141 @@ describe("calendars from the sign-in provider (INT-017)", () => {
     expect(await calendarFromSignInOffer(db, offEnv, await adaId())).toBeNull();
     await connectCalendarFromSignIn({ ...deps(), env: offEnv }, { userId: await adaId(), tokens: { accessToken: "a", expiresAt: now + HOUR } });
     expect(await signInCredentials()).toEqual([]);
+  });
+});
+
+describe("a calendar that cannot be read (INT-012)", () => {
+  const MIN = 60_000;
+  const busyNow = async () => getExternalBusy(deps(), { userId: await adaId(), window: { start: now, end: now + 24 * HOUR }, timeZone: "UTC" });
+  const connected = async () => {
+    await signInWithOidc(authWith(), ada);
+    await settle();
+    return (await signInCredentials())[0];
+  };
+
+  it("asks to reconnect when the provider refuses the refresh token with invalid_request, and keeps the host bookable", async () => {
+    const row = await connected();
+    // A provider that cannot read the token it is shown (one issued before a move to another
+    // sign-in server, say) answers invalid_request, not invalid_grant.
+    idp.revokeAll();
+    idp.settings.unknownRefresh = { status: 400, body: { error: "invalid_request", error_description: "Errors.User.RefreshToken.Invalid" } };
+    const warn = vi.spyOn(logger, "warn");
+    now = Date.now() + 2 * HOUR; // the access token has expired
+
+    try {
+      expect(await busyNow()).toEqual({ busy: [], degraded: true });
+      const [marked] = await signInCredentials();
+      expect(marked.invalidAt).not.toBeNull();
+      expect(marked.lastError).toContain("invalid_request");
+      expect(sent.map((e) => e.template)).toEqual(["integration-error"]);
+      expect(await countCalendarsNeedingAttention(db, await adaId(), now)).toBe(1);
+      // The log says what the provider answered, and never carries a token.
+      const failed = warn.mock.calls.find(([event]) => event === "calendar.busy_fetch_failed");
+      expect(failed?.[1]).toMatchObject({ kind: "auth", status: 400, providerError: "invalid_request" });
+      const logged = JSON.stringify(warn.mock.calls);
+      expect(logged).not.toContain(payloadOf(row).refreshToken!);
+      expect(logged).not.toContain(payloadOf(row).accessToken);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("never asks everyone to reconnect for a fault on this server's side (a wrong client secret)", async () => {
+    await connected();
+    const wrong = { ...env, oidc: { ...env.oidc!, clientSecret: "not-the-secret" } };
+    now = Date.now() + 2 * HOUR;
+    const userId = await adaId();
+    const result = await getExternalBusy({ ...deps(), env: wrong }, { userId, window: { start: now, end: now + 24 * HOUR }, timeZone: "UTC" });
+    const [row] = await signInCredentials();
+    expect(row.invalidAt).toBeNull();
+    expect(sent).toEqual([]);
+    expect(row.unreadableSince).toEqual(new Date(now));
+    // Nothing known: the day stays blocked, and says why.
+    expect(result.busy.toSorted((a, b) => a.ref.localeCompare(b.ref))).toEqual([
+      { start: now, end: now + 24 * HOUR, ref: "Calendar", unreadable: true },
+      { start: now, end: now + 24 * HOUR, ref: "Work", unreadable: true },
+    ]);
+  });
+
+  it("tells the owner once a calendar has failed every read for a while, and clears when a read works", async () => {
+    const row = await connected();
+    const userId = await adaId();
+    const start = now;
+    dav.down = true;
+
+    // A short outage raises nothing yet: the times stay blocked, nobody is told.
+    await busyNow();
+    expect((await signInCredentials())[0].unreadableSince).toEqual(new Date(start));
+    now = start + UNREADABLE_AFTER_MS - MIN;
+    await busyNow();
+    expect(await countCalendarsNeedingAttention(db, userId, now)).toBe(0);
+    expect((await listConnections(db, userId, env, now))[0]).toMatchObject({ invalid: false, unreadable: false });
+    expect(sent).toEqual([]);
+
+    // Past the grace period: the count, the Calendars row and one email.
+    now = start + UNREADABLE_AFTER_MS + MIN;
+    await busyNow();
+    now += 10 * MIN;
+    await busyNow();
+    expect(await countCalendarsNeedingAttention(db, userId, now)).toBe(1);
+    expect((await listConnections(db, userId, env, now))[0]).toMatchObject({ invalid: false, unreadable: true });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      to: "ada@example.com",
+      template: "calendar-unreadable",
+      props: { provider: "Test ID calendar", account: "ada@example.com", url: "http://localhost:3000/availability/calendars" },
+    });
+
+    // One read that works ends it.
+    dav.down = false;
+    now += 10 * MIN;
+    await busyNow();
+    const [cleared] = await signInCredentials();
+    expect(cleared).toMatchObject({ id: row.id, unreadableSince: null, unreadableToldAt: null });
+    expect(await countCalendarsNeedingAttention(db, userId, now)).toBe(0);
+
+    // A new outage is a new one: told again once it lasts.
+    dav.down = true;
+    now += 10 * MIN;
+    await busyNow();
+    now += UNREADABLE_AFTER_MS + MIN;
+    await busyNow();
+    expect(sent).toHaveLength(2);
+  });
+
+  it("stops counting a calendar nobody checks for conflicts any more, and a reconnect starts afresh", async () => {
+    const row = await connected();
+    const userId = await adaId();
+    dav.down = true;
+    await busyNow();
+    now += UNREADABLE_AFTER_MS + 60_000;
+    await busyNow();
+    expect(await countCalendarsNeedingAttention(db, userId, now)).toBe(1);
+
+    // Following the banner's advice: none of its calendars is checked for conflicts now.
+    const [conn] = await listConnections(db, userId, env, now);
+    for (const cal of conn.calendars) await setConflictCheck(db, userId, cal.id, false);
+    expect(await countCalendarsNeedingAttention(db, userId, now)).toBe(0);
+    expect((await listConnections(db, userId, env, now))[0]).toMatchObject({ unreadable: false });
+
+    // Checked again while still down: shown again at once, it never worked meanwhile.
+    await setConflictCheck(db, userId, conn.calendars[0].id, true);
+    expect(await countCalendarsNeedingAttention(db, userId, now)).toBe(1);
+
+    // Signing in again reconnects it: nothing left of the old run.
+    await signInWithOidc(authWith(), ada);
+    await settle();
+    const [reconnected] = await signInCredentials();
+    expect(reconnected).toMatchObject({ id: row.id, invalidAt: null, unreadableSince: null, unreadableToldAt: null });
+    expect(await countCalendarsNeedingAttention(db, userId, now)).toBe(0);
+  });
+
+  it("tells the owner only once when two reads fail at the same moment", async () => {
+    await connected();
+    dav.down = true;
+    await busyNow();
+    now += UNREADABLE_AFTER_MS + 60_000;
+    await Promise.all([busyNow(), busyNow(), busyNow()]);
+    expect(sent.filter((e) => e.template === "calendar-unreadable")).toHaveLength(1);
   });
 });

@@ -6,7 +6,8 @@ import { PrimaryAction } from "@/components/shell/primary-action";
 import { PageFrame } from "@/components/shell/page-frame";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/db/client";
-import { CALENDARS_PATH } from "@/features/calendars/components/display";
+import { accountDisplay, CALENDARS_PATH } from "@/features/calendars/components/display";
+import { requestFeedName } from "@/features/calendars/server/feed-name";
 import { listConnections } from "@/features/calendars/server/connections";
 import { BookingPageLine } from "@/features/dashboard/components/booking-page-line";
 import { ComingUp } from "@/features/dashboard/components/coming-up";
@@ -80,9 +81,13 @@ export default async function DashboardPage() {
     { id: "calendar", done: connections.length > 0, description: t("setup.description.calendar") },
   ];
   const broken = connections.filter((c) => c.invalid);
+  const unreadableConnections = connections.filter((c) => c.unreadable);
+  // Named as on Calendars: the account ("dav.example"), not the provider's generic name.
+  const feedName = unreadableConnections.length ? await requestFeedName() : null;
+  const unreadable = unreadableConnections.map((c) => ({ id: c.id, ...accountDisplay(feedName!, c) }));
   const bookingPage = username ? `${appUrl}/${username}` : null;
   const organizationRows = organizationOpen.filter((step) => step !== "share" || bookingPage);
-  const needsCount = (data.pendingCount > 0 ? 1 : 0) + paymentRowCount(payments, otherPayments) + broken.length + openSteps(steps).length + organizationRows.length;
+  const needsCount = (data.pendingCount > 0 ? 1 : 0) + paymentRowCount(payments, otherPayments) + broken.length + unreadable.length + openSteps(steps).length + organizationRows.length;
 
   const hello = greeting(now, timeZone);
   const summary = todaySummary(data.today, now, locale);
@@ -128,6 +133,19 @@ export default async function DashboardPage() {
                     action={
                       <Button asChild variant="outline" className={ROW_ACTION_CLASS}>
                         <Link href={CALENDARS_PATH}>{t("needs.reconnectAction")}</Link>
+                      </Button>
+                    }
+                  />
+                ))}
+                {unreadable.map((c) => (
+                  <NeedsRow
+                    key={c.id}
+                    id="unreadable"
+                    title={t("needs.unreadable", { provider: c.title })}
+                    subline={t("needs.unreadableHint", { account: c.subtitle })}
+                    action={
+                      <Button asChild variant="outline" className={ROW_ACTION_CLASS}>
+                        <Link href={CALENDARS_PATH}>{t("needs.unreadableAction")}</Link>
                       </Button>
                     }
                   />

@@ -58,6 +58,23 @@ describe("renderEmail", () => {
     expect(email.text).toContain("with Acme ID again reconnects it");
   });
 
+  it("says a calendar that cannot be read blocks the person's times, without telling them to reconnect first (INT-012)", async () => {
+    const email = await renderEmail({
+      template: "calendar-unreadable",
+      props: { name: "Ada", provider: "Acme ID calendar", account: "ada@acme.test", url: "https://x.test/availability/calendars" },
+    });
+    expect(email.subject).toBe("Acme ID calendar can’t be read: your times there count as busy");
+    expect(email.text).toContain("ada@acme.test");
+    expect(email.text).toContain("show you as busy");
+    expect(email.text).toContain("https://x.test/availability/calendars");
+    const de = await renderEmail(
+      { template: "calendar-unreadable", props: { name: "Ada", provider: "Acme ID calendar", account: "ada@acme.test", url: "https://x.test/availability/calendars" } },
+      undefined,
+      { locale: "de" },
+    );
+    expect(de.subject).toContain("kann nicht gelesen werden");
+  });
+
   it("escapes user-controlled names", async () => {
     const email = await renderEmail({
       template: "verify-email",

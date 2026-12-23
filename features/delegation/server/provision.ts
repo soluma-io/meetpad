@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm
 import type { Database, Tx } from "@/db/client";
 import { account, connectedCalendar, credential, delegationCredential, destinationCalendar, ssoProvider, user } from "@/db/schema";
 import { ensureDestination, reconcileCalendars } from "@/features/calendars/server/connections";
-import { DELEGATED_PAYLOAD, type IntegrationDeps, withCredential } from "@/features/calendars/server/credentials";
+import { CREDENTIAL_WORKS, DELEGATED_PAYLOAD, type IntegrationDeps, withCredential } from "@/features/calendars/server/credentials";
 import { splitDomains } from "@/features/sso/server/lookup";
 import { domainCovers } from "@/lib/auth/saml";
 import { IntegrationError } from "@/lib/integrations/errors";
@@ -134,7 +134,7 @@ async function connect(deps: IntegrationDeps, userId: string, credentialId: stri
   try {
     const calendars = await withCredential(deps, credentialId, (ctx, provider) => (provider.calendar ? provider.calendar.listCalendars(ctx) : Promise.resolve([])));
     await reconcileCalendars(deps, credentialId, calendars);
-    await deps.db.update(credential).set({ invalidAt: null, lastError: null }).where(eq(credential.id, credentialId));
+    await deps.db.update(credential).set(CREDENTIAL_WORKS).where(eq(credential.id, credentialId));
     await destinationIfNone(deps.db, userId, credentialId);
     return "connected";
   } catch (error) {
@@ -221,4 +221,4 @@ export const invalidateDelegated = (db: Database | Tx, delegationId: string, rea
 
 /** Turning it on again or replacing the key: the job re-checks everyone. */
 export const revalidateDelegated = (db: Database | Tx, delegationId: string) =>
-  db.update(credential).set({ invalidAt: null, lastError: null }).where(eq(credential.delegationCredentialId, delegationId));
+  db.update(credential).set(CREDENTIAL_WORKS).where(eq(credential.delegationCredentialId, delegationId));

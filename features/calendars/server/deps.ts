@@ -11,7 +11,7 @@ import { defaultFetchFor, type IntegrationDeps } from "./credentials";
 
 /**
  * Production wiring of the integration layer. `sendEmail` queues an email (sealed by the caller's
- * enqueue function); used to tell owners when a connection stops working (INT-012). `appUrl`
+ * enqueue function); used to tell owners when a connection stops working or cannot be read (INT-012). `appUrl`
  * gives the base of the email's link when it is sent: the current organization's origin (its job's
  * or its request's, ADR-0023) unless the caller passes another.
  */
@@ -29,6 +29,15 @@ export function createIntegrationDeps(input: {
     cipher: input.cipher,
     fetchFor: defaultFetchFor(input.env),
     now: () => Date.now(),
+    async onCredentialUnreadable({ userId, provider, label }) {
+      const [owner] = await input.db.select({ name: user.name, email: user.email }).from(user).where(eq(user.id, userId));
+      if (!owner) return;
+      await input.sendEmail({
+        to: owner.email,
+        template: "calendar-unreadable",
+        props: { name: owner.name, provider: providerDisplayName(provider, input.env), account: label, url: `${await appUrl()}${CALENDARS_PATH}` },
+      });
+    },
     async onCredentialInvalid({ userId, provider, label }) {
       const [owner] = await input.db.select({ name: user.name, email: user.email }).from(user).where(eq(user.id, userId));
       if (!owner) return;

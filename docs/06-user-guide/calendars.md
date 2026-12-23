@@ -133,6 +133,22 @@ To fix it, open the account's ⋮ menu:
 
 Until you reconnect, bookings still work, but MeetPad can't check this calendar for conflicts or add bookings to it.
 
+## A calendar that can't be read
+
+Sometimes a calendar is still connected but MeetPad can't read it: its server is down, or answers
+with an error. While that lasts, MeetPad doesn't know when you are free, so the event types that
+check that calendar for conflicts show you as busy. A short outage clears up by itself. If every
+read fails for more than 30 minutes, you are told: the calendar's row says **Can't be read**, a
+banner on **Availability > Calendars** names it, it is counted on **Availability** in the
+sidebar and listed on **Home**, and you get one email. Once a read works again, all of that goes
+away.
+
+If it doesn't clear up, connect the calendar again from its ⋮ menu, or turn off **Check for
+conflicts** for it so it no longer blocks your times.
+
+Your team's managers see that time on the team's **Availability** tab as **Calendar can't be
+read**, with nothing about the calendar itself.
+
 ## Set a destination calendar
 
 New bookings are added to your destination calendar as events. When you connect your first writable calendar, MeetPad picks one automatically (the primary calendar if there is one).

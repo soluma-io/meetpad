@@ -127,6 +127,8 @@ test("reschedule and cancel through the emailed link (BKG-008, BKG-009, NTF-003)
   await expect(p.getByRole("heading", { name: "Your booking" })).toBeVisible();
   await p.getByRole("link", { name: "Reschedule" }).click();
   await expect(p.getByText(/Rescheduling your booking from/)).toBeVisible();
+  // Next month: whole working days. Late in the host's day, today has one time left and it takes the second.
+  await p.getByRole("button", { name: "Next month" }).click();
   await pickFirstAvailableDay(p);
   const slots = p.locator('section[aria-label="Choose a time"] li button');
   await slots.nth(1).click();
@@ -206,6 +208,7 @@ test("host asks the invitee to pick a new time; nothing is cancelled until they 
   // The invitee picks a new time through the link; the meeting moves (one "Rescheduled" email).
   await booked.page.goto(link!);
   await expect(booked.page.getByText(/Rescheduling your booking from/)).toBeVisible();
+  await booked.page.getByRole("button", { name: "Next month" }).click();
   await pickFirstAvailableDay(booked.page);
   await booked.page.locator('section[aria-label="Choose a time"] li button').nth(1).click();
   await expect(booked.page.getByLabel("Email")).toHaveValue(booked.email);

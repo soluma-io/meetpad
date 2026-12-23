@@ -351,6 +351,13 @@
       "when": 1797461157715,
       "tag": "0049_hosted_paused_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798023682544,
+      "tag": "0050_calendar_unreadable",
+      "breakpoints": true
     }
   ]
 }

@@ -349,6 +349,23 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
         ),
       };
     }
+    case "calendar-unreadable": {
+      const { provider, account } = input.props;
+      return {
+        subject: t("calendarUnreadable.subject", { provider }),
+        element: (
+          <ActionEmail
+            {...action}
+            preview={t("calendarUnreadable.preview", { provider })}
+            heading={t("calendarUnreadable.heading", { name: input.props.name })}
+            intro={t("calendarUnreadable.intro", { appName: b.appName, provider, account })}
+            cta={t("calendarUnreadable.cta")}
+            url={input.props.url}
+            note={t("calendarUnreadable.note")}
+          />
+        ),
+      };
+    }
     case "team-invitation": {
       const { inviterName: inviter, teamName: team, signInWith } = input.props;
       const role = { member: t("teamInvitation.roleMember"), admin: t("teamInvitation.roleAdmin"), owner: t("teamInvitation.roleOwner") }[input.props.role];

@@ -5,10 +5,14 @@ import type { MemberAvailability } from "../server/availability";
 
 /**
  * Team availability (TEAM-010): one bare row per member, one bar per day, in the viewer's time
- * zone. Tinted = working hours, dark = busy. Server-rendered; a CSS grid with table roles.
+ * zone. Tinted = working hours, dark = busy, striped = a calendar that cannot be read (its time
+ * counts as busy). Server-rendered; a CSS grid with table roles.
  */
 
 const HOURS = [0, 6, 12, 18];
+
+/** A calendar that cannot be read: striped in the attention colour, so it reads apart from busy time. */
+const UNREADABLE = "bg-[repeating-linear-gradient(135deg,var(--attention)_0_3px,transparent_3px_7px)] opacity-70";
 
 function segments(intervals: Interval[], dayStart: number, dayEnd: number) {
   const length = dayEnd - dayStart;
@@ -47,6 +51,11 @@ export function AvailabilityGrid({
         <span className="flex items-center gap-1.5">
           <span className="inline-block size-3 rounded-sm bg-foreground/70" aria-hidden /> {t("busy")}
         </span>
+        {members.some((m) => m.unreadable.length > 0) && (
+          <span className="flex items-center gap-1.5">
+            <span className={`inline-block size-3 rounded-sm ${UNREADABLE}`} aria-hidden /> {t("unreadable")}
+          </span>
+        )}
       </div>
       {/* Wide enough that a day's heading and a member's name are never cut: a week needs more than a day. */}
       <div role="table" aria-label={t("aria")} className={days > 1 ? "min-w-[54rem]" : "min-w-[40rem]"}>
@@ -76,15 +85,25 @@ export function AvailabilityGrid({
             {dayList.map((d) => {
               const dayStart = wallToUtc(d, 0, timeZone);
               const dayEnd = wallToUtc(addDays(d, 1), 0, timeZone);
-              const busy = m.busy.filter((b) => b.end > dayStart && b.start < dayEnd);
-              const label = busy.length
-                ? t("busyRanges", { ranges: busy.map((b) => `${timeLabel(Math.max(b.start, dayStart), timeZone, locale)}–${timeLabel(Math.min(b.end, dayEnd), timeZone, locale)}`).join(", ") })
-                : t("noBusy");
+              const within = (list: Interval[]) => list.filter((b) => b.end > dayStart && b.start < dayEnd);
+              const ranges = (list: Interval[]) =>
+                list.map((b) => `${timeLabel(Math.max(b.start, dayStart), timeZone, locale)}–${timeLabel(Math.min(b.end, dayEnd), timeZone, locale)}`).join(", ");
+              const busy = within(m.busy);
+              const unreadable = within(m.unreadable);
+              const label = [
+                busy.length ? t("busyRanges", { ranges: ranges(busy) }) : unreadable.length ? null : t("noBusy"),
+                unreadable.length ? t("unreadableRanges", { ranges: ranges(unreadable) }) : null,
+              ]
+                .filter(Boolean)
+                .join("; ");
               return (
                 <span key={formatDate(d)} role="cell">
                   <span className="relative block h-5 rounded-sm bg-muted" role="img" aria-label={t("cell", { name: m.name, date: formatDate(d), label })}>
                     {segments(m.working, dayStart, dayEnd).map((s, i) => (
                       <span key={`w${i}`} className="absolute inset-y-0 bg-success/30" style={{ left: `${s.left}%`, width: `${s.width}%` }} />
+                    ))}
+                    {segments(m.unreadable, dayStart, dayEnd).map((s, i) => (
+                      <span key={`u${i}`} data-unreadable className={`absolute inset-y-1 rounded-sm ${UNREADABLE}`} style={{ left: `${s.left}%`, width: `${s.width}%` }} />
                     ))}
                     {segments(m.busy, dayStart, dayEnd).map((s, i) => (
                       <span key={`b${i}`} className="absolute inset-y-1 rounded-sm bg-foreground/70" style={{ left: `${s.left}%`, width: `${s.width}%` }} />
