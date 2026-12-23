@@ -79,7 +79,6 @@ export async function RoutingFormView({
   const eventTypes = await listEventTypeOptions(db, { userId: form.ownerUserId, teamId: form.teamId });
   const now = requestTime();
   const recent = rows.filter((r) => now - r.createdAt.getTime() < 30 * DAY_MS).length;
-  const ownerKey = form.teamId ?? "personal";
   const appUrl = await organizationAppUrl();
   const publicUrl = `${appUrl}/forms/${form.id}`;
   const headlessUrl = `${publicUrl}/route?${form.fields[0]?.key ?? "field"}=value`;
@@ -134,8 +133,7 @@ export async function RoutingFormView({
             fallback: form.fallback,
             disabled: form.disabled,
           }}
-          ownerKey={ownerKey}
-          eventTypesByOwner={{ [ownerKey]: eventTypes }}
+          eventTypes={eventTypes}
           action={saveRoutingFormAction.bind(null, form.id)}
         />
       )}
@@ -220,7 +218,6 @@ export async function RoutingFormView({
  */
 export async function NewRoutingFormView({ db, userId, teamId, place }: { db: DbOrTx; userId: string; teamId: string | null; place: FormPlace }) {
   const t = await getTranslations("routingForms.newPage");
-  const ownerKey = teamId ?? "personal";
   const eventTypes = await listEventTypeOptions(db, { userId, teamId });
   return (
     <PageFrame
@@ -231,8 +228,7 @@ export async function NewRoutingFormView({ db, userId, teamId, place }: { db: Db
       <RoutingFormBuilder
         view="all"
         initial={DEFAULT_ROUTING_FORM}
-        ownerKey={ownerKey}
-        eventTypesByOwner={{ [ownerKey]: eventTypes }}
+        eventTypes={eventTypes}
         action={createRoutingFormAction.bind(null, teamId)}
       />
     </PageFrame>

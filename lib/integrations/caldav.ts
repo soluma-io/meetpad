@@ -39,6 +39,50 @@ function pinnedFetch(fetch: FetchLike, serverUrl: string): FetchLike {
     new URL(url).origin === origin ? fetch(url, init) : Promise.reject(new IntegrationError("invalid", "CalDAV server named another host"));
 }
 
+/** A 401 to the credentials sent, raised by `signInChecked` so tsdav can't try on past it. */
+class SignInRefused extends Error {
+  constructor() {
+    super("401 Unauthorized");
+    this.name = "SignInRefused";
+  }
+}
+
+/**
+ * A 401 tsdav answers itself, by one retry with Digest: a Digest challenge without Basic to a request
+ * not yet signed with Digest (a server that takes Digest only, such as Baïkal by default), or an
+ * expired nonce (`stale=true`) to one that was. A 401 to that retry is a refusal.
+ */
+function digestAsks(res: Response, init: RequestInit | undefined): boolean {
+  const challenge = res.headers.get("www-authenticate") ?? "";
+  const scheme = (name: string) => new RegExp(`(^|,)\\s*${name}\\b`, "i").test(challenge);
+  if (!scheme("digest")) return false;
+  const signedWithDigest = /^digest\b/i.test(new Headers(init?.headers).get("authorization") ?? "");
+  return signedWithDigest ? /\bstale\s*=\s*"?true"?/i.test(challenge) : !scheme("basic");
+}
+
+/**
+ * A 401 from the server is a refused sign-in, and the client's requests end there: every later one
+ * fails at once. Servers slow each failed sign-in on purpose, and tsdav's discovery would otherwise
+ * try two more addresses, so a changed password took longer to come back than a busy read waits,
+ * and the read failed as "can't be read" before it could say "reconnect". A 401 at the well-known
+ * address (RFC 6764) only ends the discovery there: the server's own address decides. A Digest
+ * challenge goes back to tsdav, which signs the request again (`digestAsks`).
+ */
+function signInChecked(fetch: FetchLike): FetchLike {
+  let refused = false;
+  let wellKnownRefused = false;
+  return async (url, init) => {
+    const wellKnown = new URL(url).pathname.startsWith("/.well-known/");
+    if (refused || (wellKnown && wellKnownRefused)) throw new SignInRefused();
+    const res = await fetch(url, init);
+    if (res.status !== 401 || digestAsks(res, init)) return res;
+    await res.body?.cancel().catch(() => undefined);
+    if (wellKnown) wellKnownRefused = true;
+    else refused = true;
+    throw new SignInRefused();
+  };
+}
+
 async function client(access: DavAccess, fetch: FetchLike) {
   try {
     return await createDAVClient({
@@ -47,7 +91,7 @@ async function client(access: DavAccess, fetch: FetchLike) {
         ? { credentials: { username: access.auth.username, password: access.auth.password }, authMethod: "Basic" as const }
         : { credentials: { accessToken: access.auth.token }, authMethod: "Bearer" as const }),
       defaultAccountType: "caldav",
-      fetch: (access.sameOriginOnly ? pinnedFetch(fetch, access.serverUrl) : fetch) as typeof globalThis.fetch,
+      fetch: signInChecked(access.sameOriginOnly ? pinnedFetch(fetch, access.serverUrl) : fetch) as typeof globalThis.fetch,
     });
   } catch (error) {
     throw mapDavError(error, "CalDAV login");
@@ -56,6 +100,7 @@ async function client(access: DavAccess, fetch: FetchLike) {
 
 function mapDavError(error: unknown, what: string): IntegrationError {
   if (error instanceof IntegrationError) return error;
+  if (error instanceof SignInRefused) return new IntegrationError("auth", `${what}: credentials rejected`, 401);
   const message = error instanceof Error ? error.message : "";
   if (/401|403|unauthori[sz]ed|invalid credentials/i.test(message)) return new IntegrationError("auth", `${what}: credentials rejected`);
   return toIntegrationError(error, what);

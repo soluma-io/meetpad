@@ -1,10 +1,10 @@
 import path from "node:path";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { GenericContainer, type StartedTestContainer, Wait } from "testcontainers";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { user } from "@/db/schema";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { credential, user } from "@/db/schema";
 import { createBooking, findBookingById } from "@/features/bookings/server/service";
-import { getExternalBusy } from "@/features/calendars/server/busy";
+import { FETCH_TIMEOUT_MS, getExternalBusy } from "@/features/calendars/server/busy";
 import { connectAccount, listConnections } from "@/features/calendars/server/connections";
 import { defaultFetchFor, type IntegrationDeps } from "@/features/calendars/server/credentials";
 import { syncCancelled, syncCreated, syncRescheduled } from "@/features/calendars/server/sync";
@@ -14,6 +14,8 @@ import { ensureDefaultSchedule } from "@/features/schedules/server/service";
 import { createCipher } from "@/lib/crypto/encryption";
 import { parseEnv } from "@/lib/env";
 import { getProvider } from "@/lib/integrations/registry";
+import type { FetchLike } from "@/lib/integrations/types";
+import { logger } from "@/lib/logger";
 import { resetDatabase, testDatabase } from "./helpers";
 
 /**
@@ -153,6 +155,104 @@ describe("CalDAV with a real server (INT-004)", () => {
 
     expect((await syncCancelled(deps(), moved.booking.id)).failures).toEqual([]);
     expect((await get(objectUrl)).status).toBe(404);
+  });
+
+  describe("the password changed on the server", () => {
+    const window = { start: Date.parse("2026-10-05T00:00:00Z"), end: Date.parse("2026-10-06T00:00:00Z") };
+    const stored = async () => (await db.select().from(credential))[0];
+    /** Stores a password the server no longer takes, as when it was changed there. */
+    async function passwordChanged() {
+      const d = deps();
+      const row = await stored();
+      const payload = { serverUrl: `${base}/`, username: "host", password: "changed-elsewhere" };
+      await db.update(credential).set({ encryptedPayload: d.cipher.encrypt(JSON.stringify(payload), row.id) }).where(eq(credential.id, row.id));
+    }
+    /** The server's answers, each refusal held back `ms` first: servers slow failed sign-ins on purpose. */
+    const refusalsHeld = (ms: number) => (provider: Parameters<IntegrationDeps["fetchFor"]>[0]): FetchLike => {
+      const fetch = defaultFetchFor(env())(provider);
+      return async (url, init) => {
+        const res = await fetch(url, init);
+        if (res.status === 401) await new Promise((resolve) => setTimeout(resolve, ms));
+        return res;
+      };
+    };
+
+    it("asks to reconnect at the first read, stops at the server's first refusal, and starts no run of failed reads", async () => {
+      await setup();
+      await passwordChanged();
+      const told: string[] = [];
+      const asked: string[] = [];
+      const counted = (provider: Parameters<IntegrationDeps["fetchFor"]>[0]): FetchLike => {
+        const fetch = defaultFetchFor(env())(provider);
+        return (url, init) => {
+          asked.push(`${init?.method ?? "GET"} ${new URL(url).pathname}`);
+          return fetch(url, init);
+        };
+      };
+      await getExternalBusy({ ...deps(), fetchFor: counted, onCredentialInvalid: async ({ label }) => void told.push(label) }, { userId: "h1", window, timeZone: "UTC" });
+      // The well-known address once, then the server's own: no second try at the well-known one
+      // (each refusal is slowed by the server, and three of them outlasted the read).
+      expect(asked).toEqual(["PROPFIND /.well-known/caldav", "PROPFIND /"]);
+      await vi.waitFor(async () => expect((await stored()).invalidAt).not.toBeNull(), { timeout: 4 * FETCH_TIMEOUT_MS, interval: 100 });
+      expect(await stored()).toMatchObject({ lastError: "CalDAV login: credentials rejected", unreadableSince: null, unreadableToldAt: null });
+      expect(told).toEqual(["host@radicale"]);
+    }, 30_000);
+
+    it("the same when the server answers more slowly than a read may wait: its times stay blocked meanwhile", async () => {
+      await setup();
+      await passwordChanged();
+      const told: string[] = [];
+      const warn = vi.spyOn(logger, "warn");
+      try {
+        const slow = { ...deps(), fetchFor: refusalsHeld(FETCH_TIMEOUT_MS), onCredentialInvalid: async ({ label }: { label: string }) => void told.push(label) };
+        const result = await getExternalBusy(slow, { userId: "h1", window, timeZone: "UTC" });
+        // Nothing known yet: the day is blocked, as for any read that did not answer in time.
+        expect(result).toEqual({ busy: [{ ...window, ref: "Work", unreadable: true }], degraded: true });
+        // The read goes on, ends in the refused sign-in, and that is what the connection says.
+        await vi.waitFor(async () => expect((await stored()).invalidAt).not.toBeNull(), { timeout: 4 * FETCH_TIMEOUT_MS, interval: 100 });
+        expect(await stored()).toMatchObject({ lastError: "CalDAV login: credentials rejected", unreadableSince: null, unreadableToldAt: null });
+        await vi.waitFor(() => expect(warn.mock.calls.some(([event]) => event === "calendar.busy_read_ended_late")).toBe(true), { timeout: 2000 });
+        expect((await stored()).unreadableSince).toBeNull();
+        expect(told).toEqual(["host@radicale"]);
+        expect(warn.mock.calls.find(([event]) => event === "calendar.busy_read_ended_late")?.[1]).toMatchObject({ kind: "auth" });
+        // The next read skips it like any connection waiting to be reconnected: nothing blocked.
+        expect(await getExternalBusy(slow, { userId: "h1", window, timeZone: "UTC" })).toEqual({ busy: [], degraded: true });
+      } finally {
+        warn.mockRestore();
+      }
+    }, 30_000);
+
+    it("a server that answers late with a fault of its own starts a run of failed reads", async () => {
+      await setup();
+      const late = (): FetchLike => async () => {
+        await new Promise((resolve) => setTimeout(resolve, FETCH_TIMEOUT_MS));
+        return new Response("down", { status: 503 });
+      };
+      const at = Date.parse("2026-10-01T08:00:00Z");
+      const result = await getExternalBusy({ ...deps(), fetchFor: late }, { userId: "h1", window, timeZone: "UTC" });
+      expect(result).toEqual({ busy: [{ ...window, ref: "Work", unreadable: true }], degraded: true });
+      await vi.waitFor(async () => expect((await stored()).unreadableSince).toEqual(new Date(at)), { timeout: 4 * FETCH_TIMEOUT_MS, interval: 100 });
+      expect((await stored()).invalidAt).toBeNull();
+    }, 30_000);
+
+    it("a late read starts no run when a read begun after it has worked meanwhile", async () => {
+      await setup();
+      const warn = vi.spyOn(logger, "warn");
+      try {
+        const late = (): FetchLike => async () => {
+          await new Promise((resolve) => setTimeout(resolve, FETCH_TIMEOUT_MS));
+          return new Response("down", { status: 503 });
+        };
+        await getExternalBusy({ ...deps(), fetchFor: late }, { userId: "h1", window, timeZone: "UTC" });
+        // While the late read goes on, the next one reads the calendar.
+        expect((await getExternalBusy(deps(), { userId: "h1", window, timeZone: "UTC" })).degraded).toBe(false);
+        await vi.waitFor(() => expect(warn.mock.calls.some(([event]) => event === "calendar.busy_read_ended_late")).toBe(true), { timeout: 5 * FETCH_TIMEOUT_MS, interval: 100 });
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        expect((await stored()).unreadableSince).toBeNull();
+      } finally {
+        warn.mockRestore();
+      }
+    }, 40_000);
   });
 
   it("rejects wrong credentials without storing them", async () => {

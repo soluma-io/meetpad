@@ -109,12 +109,47 @@ async function cached(db: Database, calendarId: string, window: Interval) {
   return row;
 }
 
+/** A read that did not answer within FETCH_TIMEOUT_MS; it goes on, and its own end says why it failed. */
+class ReadTimedOut extends Error {
+  constructor() {
+    super("timeout");
+    this.name = "ReadTimedOut";
+  }
+}
+
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<T>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("timeout")), ms);
+    timer = setTimeout(() => reject(new ReadTimedOut()), ms);
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+const isLostSignIn = (error: unknown) => error instanceof IntegrationError && error.kind === "auth";
+
+/** Reads in the order they began, and per credential the latest-begun one that worked (this process's own). */
+let readsBegun = 0;
+const lastWorked = new Map<string, number>();
+
+/**
+ * A read that outlasted the wait failed for the slots it was for, but not yet for a reason: a refused
+ * sign-in can take that long to come back (servers slow failed sign-ins on purpose). So the run of
+ * failed reads is started when the read ends, and not at all when it ends in a lost sign-in, which
+ * withCredential has then marked for reconnect. A read that ends well but late still counts as failed:
+ * its times were blocked. Not when a read begun after it has worked meanwhile: the connection reads,
+ * and a run must not start after that. Every request of a read has its own time limit, so it ends.
+ */
+function noteUnreadableWhenEnded(deps: IntegrationDeps, credentialId: string, provider: string, read: Promise<unknown>, begun: number): void {
+  void read
+    .then(
+      () => undefined,
+      (error: unknown) => error,
+    )
+    .then(async (error) => {
+      logger.warn("calendar.busy_read_ended_late", { credentialId, provider, ...(error === undefined ? { ok: true } : { ...errorSummary(error), ...integrationFailure(error) }) });
+      if (!isLostSignIn(error) && (lastWorked.get(credentialId) ?? 0) < begun) await noteUnreadable(deps, credentialId, deps.now());
+    })
+    .catch((error: unknown) => logger.error("calendar.busy_note_failed", { credentialId, ...errorSummary(error) }));
 }
 
 export async function getExternalBusy(
@@ -145,17 +180,16 @@ export async function getExternalBusy(
 
   await Promise.all(
     [...toFetch].map(async ([credentialId, cals]) => {
+      const begun = ++readsBegun;
+      const read = withCredential(deps, credentialId, (ctx, provider) =>
+        provider.calendar!.getBusy(
+          ctx,
+          cals.map((c) => c.externalId),
+          { ...input.window, timeZone: input.timeZone },
+        ),
+      );
       try {
-        const fetched = await withTimeout(
-          withCredential(deps, credentialId, (ctx, provider) =>
-            provider.calendar!.getBusy(
-              ctx,
-              cals.map((c) => c.externalId),
-              { ...input.window, timeZone: input.timeZone },
-            ),
-          ),
-          FETCH_TIMEOUT_MS,
-        );
+        const fetched = await withTimeout(read, FETCH_TIMEOUT_MS);
         for (const cal of cals) {
           const busy = fetched[cal.externalId] ?? [];
           results.set(cal.id, busy);
@@ -167,14 +201,16 @@ export async function getExternalBusy(
               set: { busy, fetchedAt: new Date(now) },
             });
         }
+        lastWorked.set(credentialId, Math.max(begun, lastWorked.get(credentialId) ?? 0));
         await noteReadable(deps.db, credentialId);
       } catch (error) {
         degraded = true;
         logger.warn("calendar.busy_fetch_failed", { credentialId, provider: getProvider(cals[0].provider).id, ...errorSummary(error), ...integrationFailure(error) });
         // The sign-in is gone: withCredential marked it and told the owner; skipped like the others above.
-        if (error instanceof IntegrationError && error.kind === "auth") return;
+        if (isLostSignIn(error)) return;
         // Stamped when it failed: a slow read that started before one that worked must not backdate a new run.
-        await noteUnreadable(deps, credentialId, deps.now());
+        if (error instanceof ReadTimedOut) noteUnreadableWhenEnded(deps, credentialId, cals[0].provider, read, begun);
+        else await noteUnreadable(deps, credentialId, deps.now());
         for (const cal of cals) {
           const stale = await cached(deps.db, cal.id, input.window);
           const usable = stale && now - stale.fetchedAt.getTime() < STALE_MAX_MS;

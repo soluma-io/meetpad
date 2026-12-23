@@ -168,7 +168,10 @@ function AccountRow({ row, reconnect, onConflict, onDestination }: { row: Row; r
             />
           ))}
       </span>
-      <span className="min-w-0 text-xs break-words text-muted-foreground max-medium:hidden">{isFeed ? t("calendarFeed") : display.title}</span>
+      {/* The provider is often a server's address: whole, or cut with its full text as its title, never broken inside. */}
+      <span title={isFeed ? undefined : display.title} className="min-w-0 truncate text-xs text-muted-foreground max-medium:hidden">
+        {isFeed ? t("calendarFeed") : display.title}
+      </span>
       {/* A connection the organization made (INT-020) is not the person's to disconnect or reconnect. */}
       <span>{row.first && !conn.delegated && <ConnectionMenu conn={conn} reconnect={reconnect} />}</span>
     </div>

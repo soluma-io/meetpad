@@ -150,8 +150,6 @@ export const routingFormSchema = z
 export type RoutingFormInput = z.output<typeof routingFormSchema>;
 export type RoutingFormDraft = z.input<typeof routingFormSchema>;
 
-export const createRoutingFormSchema = z.object({ teamId: z.string().min(1).max(64).nullable().default(null), form: routingFormSchema });
-
 export const DEFAULT_ROUTING_FORM: RoutingFormInput = {
   name: "",
   description: null,

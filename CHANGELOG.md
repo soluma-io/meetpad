@@ -6,6 +6,17 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.43.1] - 2026-12-23
+
+A calendar whose password changed asks to be reconnected straight away, and a few screens read better on a phone.
+
+### Fixed
+- A CalDAV calendar whose password was changed elsewhere asks you to reconnect at the first failed read, instead of first being reported as a calendar that can't be read.
+- A calendar server that is slow to refuse a sign-in no longer counts as one that can't be read.
+- Changing a time off entry that was deleted at the same moment now says it no longer exists, instead of saying it was updated.
+- On Availability > Calendars, a long server name in "New bookings go to" and in the Provider column stays whole instead of breaking mid-word; on a phone, "New bookings go to" has its own line.
+- The hour labels on a team's Availability tab no longer run together (as "0006") where a day is narrow; fewer of them are shown instead.
+
 ## [0.43.0] - 2026-12-23
 
 Unsaved changes are no longer lost by following a link, and many screens read better on a phone.

@@ -242,10 +242,14 @@ export async function updateOoo(db: Database, actorId: string, id: string, input
       end: input.endDate === days.endDate ? saved.endAt.getTime() : fresh.end,
     };
     await requireNoOverlap(tx, row.userId, span, id);
-    await tx
+    // A delete takes no lock: one that lands after the read above leaves the UPDATE no row. Gone, as
+    // above, and the rollback drops anything else this transaction would have written.
+    const changed = await tx
       .update(outOfOffice)
       .set({ startAt: new Date(span.start), endAt: new Date(span.end), reason: input.reason, notes: input.notes, forwardToUserId: input.forwardToUserId })
-      .where(eq(outOfOffice.id, id));
+      .where(eq(outOfOffice.id, id))
+      .returning({ id: outOfOffice.id });
+    if (!changed.length) throw new OooError("NOT_FOUND");
     await recordForSomeoneElse(tx, "ooo.updated_by_admin", actorId, { id, userId: row.userId, startAt: new Date(span.start), endAt: new Date(span.end) }, source);
   });
   invalidateHostDisplayCache();

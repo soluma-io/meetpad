@@ -68,7 +68,7 @@ describe("calendarsSummary", () => {
       conn({ calendars: [cal({ id: "a", isDestination: true }), cal({ id: "b", name: "Personal" }), cal({ id: "c", checkConflicts: false })] }),
       conn({ id: "k2", invalid: true, calendars: [cal({ id: "d", name: "Studio" })] }),
     ]);
-    expect(summary).toEqual({ checked: 2, destination: "Work · iCloud", connections: 2, needsAttention: 1 });
+    expect(summary).toEqual({ checked: 2, destination: { calendar: "Work", account: "iCloud" }, connections: 2, needsAttention: 1 });
   });
 
   it("reports no destination when none is set", () => {
@@ -86,7 +86,7 @@ describe("calendarName", () => {
 
   it("names a feed destination in the summary through the same helper", () => {
     const summary = calendarsSummary(feedNameIn("de"), [conn({ provider: "ics_feed", label: "example.org", calendars: [cal({ name: "example.org (read-only feed)", isDestination: true })] })]);
-    expect(summary.destination).toBe("example.org (Feed, schreibgeschützt) · example.org (Feed, schreibgeschützt)");
+    expect(summary.destination).toEqual({ calendar: "example.org (Feed, schreibgeschützt)", account: "example.org (Feed, schreibgeschützt)" });
   });
 });
 

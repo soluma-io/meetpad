@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from "next-intl";
+import { cn } from "@/lib/cn";
 import { addDays, formatDate, type LocalDate, wallToUtc } from "@/lib/availability/tz";
 import type { Interval } from "@/lib/availability/types";
 import type { MemberAvailability } from "../server/availability";
@@ -11,6 +12,12 @@ import type { MemberAvailability } from "../server/availability";
  */
 
 const HOURS = [0, 6, 12, 18];
+
+/**
+ * Fewer labels where a day's column has no room for four (a week on a phone): 06 and 18 go first, then 12. The
+ * label row is the container, so the day and week views and every width follow the same widths.
+ */
+const FEWER: Record<number, string> = { 6: "@max-[6.5rem]:hidden", 12: "@max-[3.5rem]:hidden", 18: "@max-[6.5rem]:hidden" };
 
 /** A calendar that cannot be read: striped in the attention colour, so it reads apart from busy time. */
 const UNREADABLE = "bg-[repeating-linear-gradient(135deg,var(--attention)_0_3px,transparent_3px_7px)] opacity-70";
@@ -77,9 +84,9 @@ export function AvailabilityGrid({
                 )}
               </span>
               {/* Each label sits where its hour sits on the bars below (a day the clocks change is 23 or 25 hours long). */}
-              <span className="relative block h-4 font-normal" aria-hidden>
+              <span className="@container relative block h-4 font-normal" aria-hidden>
                 {hourMarks(d, timeZone).map(({ hour, left }) => (
-                  <span key={hour} data-hour={hour} className={`absolute ${hour === 0 ? "" : "-translate-x-1/2"}`} style={{ left: `${left}%` }}>
+                  <span key={hour} data-hour={hour} className={cn("absolute", hour !== 0 && "-translate-x-1/2", FEWER[hour])} style={{ left: `${left}%` }}>
                     {String(hour).padStart(2, "0")}
                   </span>
                 ))}

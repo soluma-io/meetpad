@@ -45,6 +45,15 @@ describe("the team availability grid", () => {
     }
   });
 
+  it("drops labels where a day's column is too narrow for four: 06 and 18 first, then 12, never 00", () => {
+    const classes = Object.fromEntries([...render([member({})]).matchAll(/data-hour="(\d+)" class="([^"]*)"/g)].map((m) => [Number(m[1]), m[2]]));
+    expect(render([member({})])).toMatch(/class="@container relative block h-4/);
+    expect(classes[0]).not.toMatch(/@max-/);
+    expect(classes[6]).toContain("@max-[6.5rem]:hidden");
+    expect(classes[18]).toContain("@max-[6.5rem]:hidden");
+    expect(classes[12]).toContain("@max-[3.5rem]:hidden");
+  });
+
   it("keeps the labels on their hours on a day the clocks change", () => {
     // Berlin, 28 March 2027: 02:00 becomes 03:00, so the day has 23 hours and 06:00 comes 5 hours in.
     const html = render([member({ timeZone: "Europe/Berlin" })], { timeZone: "Europe/Berlin", firstDay: { year: 2027, month: 3, day: 28 } });

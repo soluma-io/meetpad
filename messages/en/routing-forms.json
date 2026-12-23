@@ -60,8 +60,6 @@
   "builder": {
     "form": "Form",
     "name": "Name",
-    "owner": "Owner",
-    "ownerHint": "A team form is managed by the team's admins.",
     "description": "Description (optional)"
   },
   "fields": {
