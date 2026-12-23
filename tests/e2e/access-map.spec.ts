@@ -1,7 +1,7 @@
 import { buildNav } from "../../features/dashboard/nav";
 import { SETTINGS_FOOT, settingsGroups } from "../../features/settings/sections";
 import { expect, type Page, test } from "./fixtures";
-import { execSql, queryValue, signUpAs } from "./helpers";
+import { execSql, queryValue, signUpAs, waitForHydration } from "./helpers";
 
 /**
  * The app's map, walked as each role: every place and Settings section a person has opens and has its
@@ -75,6 +75,25 @@ test("a team manager has Teams too, and nothing of the organization's", async ({
 test("an administrator has every place and section", async ({ page }) => {
   await signUpAs(page, "admin", "Ada Admin", "mapa");
   await walk(page, { isAdmin: true, managesTeam: false });
+});
+
+test("an administrator signed in as a member has that member's places, and nothing of the organization's", async ({ page, browser }) => {
+  const name = `Mo Mapped ${Date.now() % 100000}`;
+  const member = await (await browser.newContext()).newPage();
+  const email = await signUpAs(member, "user", name, "mapi");
+  await member.context().close();
+  const id = await queryValue<string>(`SELECT id FROM "user" WHERE email = $1`, [email]);
+  await execSql(`UPDATE "user" SET impersonation_consent = 'read' WHERE id = $1`, [id]);
+  await signUpAs(page, "admin", "Ida Admin", "mapj");
+  await page.goto(`/settings/users/${id}`);
+  await waitForHydration(page);
+  await page.locator("[data-shell=top-bar]").getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: `Sign in as ${name}` }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Reason").fill("Walking the map");
+  await dialog.getByRole("button", { name: `Sign in as ${name}` }).click();
+  await expect(page.getByText(new RegExp(`You’re signed in as ${name}`))).toBeVisible();
+  await walk(page, { isAdmin: false, managesTeam: false });
 });
 
 test("signed out, every address asks to sign in", async ({ page }) => {

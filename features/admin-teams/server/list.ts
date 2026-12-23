@@ -1,4 +1,4 @@
-import { and, count, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import { eventType, membership, team, user } from "@/db/schema";
 
@@ -34,6 +34,11 @@ export function parseTeamFilter(params: Record<string, string | string[] | undef
 }
 
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/** The first teams by name, as id and name only (the command menu's rows for an admin). */
+export function firstTeamNames(db: Database, limit: number): Promise<{ id: string; name: string }[]> {
+  return db.select({ id: team.id, name: team.name }).from(team).orderBy(asc(sql`lower(${team.name})`), asc(team.id)).limit(limit);
+}
 
 /** The list's query: one row per team, people and event types counted in grouped subqueries. */
 export function teamsQuery(db: Database, filter: AdminTeamFilter) {

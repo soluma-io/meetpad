@@ -46,9 +46,9 @@ describe("an organization's choices over the server's variables (ADR-0023, Stage
 
   it("refuses a choice for the provider only that could not hold", () => {
     // No provider: nobody could sign in.
-    expect(refuseOidcOnly(true, null)).toBe("This server has no identity provider to sign in through.");
+    expect(refuseOidcOnly(true, null)).toBe("no_provider");
     // The operator fixed it: turning it off is refused, leaving it alone or on is not.
-    expect(refuseOidcOnly(false, { locked: true })).toBe("Set for this server by its operator.");
+    expect(refuseOidcOnly(false, { locked: true })).toBe("locked");
     expect(refuseOidcOnly(null, { locked: true })).toBeNull();
     expect(refuseOidcOnly(true, { locked: true })).toBeNull();
     expect(refuseOidcOnly(undefined, { locked: true })).toBeNull();

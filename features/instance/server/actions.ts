@@ -66,7 +66,9 @@ export async function saveAccessAction(_prev: ActionState, formData: FormData): 
   return saveSection(accessSchema, formData, "access", async (value) => {
     if (value.oidcOnly === undefined || value.oidcOnly === null) return null;
     const refused = refuseOidcOnly(value.oidcOnly, await organizationOidcProvider(getDb(), getEnv()));
-    return refused ? { oidcOnly: refused } : null;
+    if (refused === "no_provider") return { oidcOnly: "This server has no identity provider to sign in through." };
+    if (refused === "locked") return { oidcOnly: "Set for this server by its operator." };
+    return null;
   });
 }
 

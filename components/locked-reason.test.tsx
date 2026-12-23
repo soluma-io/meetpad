@@ -73,6 +73,16 @@ describe("a setting locked with its whole form", () => {
   }
 });
 
+describe("a setting locked with its whole form, after a save was refused", () => {
+  for (const [name, node] of controls({ lockedBy: "form-locked" }, { field: "Refused." })) {
+    it(`${name}: is described by its error, which is drawn, and the form's reason`, () => {
+      const out = html(node);
+      expect(tag(out, "field")).toContain('aria-describedby="field-error form-locked"');
+      expect(tag(out, "field-error")).not.toBe("");
+    });
+  }
+});
+
 describe("a setting that is not locked", () => {
   for (const [name, node] of controls({})) {
     it(`${name}: works as before`, () => {

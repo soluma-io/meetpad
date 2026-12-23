@@ -226,11 +226,11 @@ not drawn.
 | Where | What is off | Reason shown |
 | --- | --- | --- |
 | Profile | Delete account, for the only administrator | make someone else an administrator first |
-| Profile | Email | where it can be changed |
+| Profile | Email | it is the address the account signs in with and cannot be changed |
 | Security, Profile | account controls while an administrator is signed in as the member | only the member can change these |
 | Your account | every field while signed in as a member to look only | the member allowed looking, not changing |
 | Access | "Sign in through the provider only", when the operator has fixed it | set for this server by its operator |
-| General > Domains | Verify, when the plan has no own domains | not part of the organization's plan |
+| General > Domains | Verify now on a domain not yet verified, when the plan has no own domains | not part of the organization's plan |
 | Event type editor | a managed copy's locked settings | set by the team's template |
 | Bookings | Ask to reschedule, while the organization is paused | bookings are paused |
 | Availability > Calendars | Disconnect on a calendar the organization connected | connected by your organization |

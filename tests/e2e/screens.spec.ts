@@ -11,7 +11,8 @@ import { closeWorldPool, type Persona, seed, sql, TZ, type World } from "./world
  *   COMPARE_DIR=/some/folder npx playwright test tests/e2e/screens.spec.ts --project=chromium
  * Every screen is taken at 390, 768 and 1440 px, light and dark, of the organization world.ts
  * seeds. COMPARE_SET picks another set: `ia` (every main screen per role), `admin`
- * (administration and security) or `all` (every page of routes.ts, for the contact sheets that
+ * (administration and security), `map` (the command menu, the Settings nav, settings that are off)
+ * or `all` (every page of routes.ts, for the contact sheets that
  * scripts/screenshots/contact-sheet.ts builds).
  */
 
@@ -167,6 +168,35 @@ const ADMIN_SCREENS: Screen[] = [
   { name: "admin-delegation", as: "admin", path: () => "/settings/integrations?tab=calendars" },
 ];
 
+/** Opens the command menu from the nav's "Go to…" (the drawer is open by then on a phone). */
+async function commandMenu(page: Page) {
+  await page.locator("[data-shell=command-button]:visible").first().click();
+  await expect(page.getByRole("dialog").getByRole("combobox")).toBeVisible();
+}
+
+/** Signs the admin in as the member with what the member allows set first, then opens a page as them. */
+const asMember = (consent: "read" | "write", to: string) => async (page: Page, w: World) => {
+  await sql(`UPDATE "user" SET impersonation_consent = $2 WHERE id = $1`, [w.ids.member, consent]);
+  await page.reload();
+  await signInAsMember(page);
+  await page.goto(to);
+  await page.waitForLoadState("networkidle");
+};
+
+/**
+ * The app map's own pieces (COMPARE_SET=map; docs/04-development/app-map.md): the command menu and
+ * the Settings nav for each role, and a member's settings while an admin is signed in as them.
+ */
+const MAP_SCREENS: Screen[] = [
+  ...(["member", "manager", "admin"] as const).flatMap((as): Screen[] => [
+    { name: `${as}-command-menu`, as, path: () => "/home", menu: true, open: commandMenu, widths: [390, 1440] },
+    { name: `${as}-settings-nav`, as, path: () => "/settings", menu: true, widths: [390, 1440] },
+  ]),
+  { name: "admin-as-member-look-profile", as: "admin", path: (w) => `/settings/users/${w.ids.member}`, open: asMember("read", "/settings"), widths: [390, 1440] },
+  { name: "admin-as-member-look-preferences", as: "admin", path: (w) => `/settings/users/${w.ids.member}`, open: asMember("read", "/settings/preferences"), widths: [390, 1440] },
+  { name: "admin-as-member-change-security", as: "admin", path: (w) => `/settings/users/${w.ids.member}`, open: asMember("write", "/settings/security"), widths: [390, 1440] },
+];
+
 async function shoot(browser: Browser, screen: Screen) {
   for (const size of WIDTHS) {
     if (screen.widths && !screen.widths.includes(size.width)) continue;
@@ -224,7 +254,7 @@ test("administration extras", async () => {
 /** Every page (COMPARE_SET=all), for the contact sheets: a drawer screen only where the drawer is the sidebar. */
 const ALL_SCREENS: Screen[] = APP_ROUTES.map(({ name, as, path, menu }) => ({ name, as, path, menu, ...(menu && { widths: [390, 768] }) }));
 
-const SETS: Record<string, Screen[]> = { ia: IA_SCREENS, admin: ADMIN_SCREENS, all: ALL_SCREENS };
+const SETS: Record<string, Screen[]> = { ia: IA_SCREENS, admin: ADMIN_SCREENS, all: ALL_SCREENS, map: MAP_SCREENS };
 for (const screen of SETS[process.env.COMPARE_SET ?? ""] ?? SCREENS) {
   test(`screen ${screen.name}`, async ({ browser }) => {
     test.setTimeout(240_000); // a development server compiles each page on first use

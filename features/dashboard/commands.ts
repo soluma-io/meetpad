@@ -80,7 +80,8 @@ const fold = (text: string) => text.normalize("NFKD").replace(/\p{M}/gu, "").toL
 
 /**
  * How well a row answers a search, 0 when it does not: every word typed must be in the row's label or
- * its keywords. A label starting with the search comes first, then a label holding it all, then the rest.
+ * its keywords. Inside its group a label starting with the search comes first, then a label holding it
+ * all, then the rest; the groups themselves keep the menu's order.
  */
 export function commandScore(search: string, label: string, keywords: readonly string[] = []): number {
   const words = fold(search).split(/\s+/).filter(Boolean);

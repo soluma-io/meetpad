@@ -94,6 +94,20 @@ export type AccessFormProps = {
 
 const envChoice = (value: boolean | null) => (value === null ? "env" : value ? "on" : "off");
 
+/** What the Access form holds and saves. */
+export function accessValues(settings: ResolvedSettings, server: ServerAccessDefaults) {
+  return {
+    signupMode: settings.signupMode ?? "env",
+    // Only with the server's identity provider: without it the choice can't be made (or kept).
+    // Nor while the operator has fixed it: the control is drawn off and nothing is sent.
+    ...(server.oidcProvider !== null && !server.oidcLocked && { oidcOnly: envChoice(settings.oidcOnly) }),
+    oauthGoogleHidden: settings.oauthGoogleHidden,
+    oauthMicrosoftHidden: settings.oauthMicrosoftHidden,
+    captcha: settings.captcha ?? "env",
+    embedAllowedOrigins: settings.embedAllowedOrigins ?? "",
+  };
+}
+
 /**
  * Settings > Access (admins): who may make an account, how people sign in (the buttons, the
  * identity provider only), the check on booking pages, which websites may embed them, and whether
@@ -107,19 +121,7 @@ export function AccessForm({ settings, server, providers, signupsThisMonth, with
   const locale = useLocale();
   const envSignupMode = server.signupMode;
   const provider = server.oidcProvider;
-  const form = useAdminSettings(
-    {
-      signupMode: settings.signupMode ?? "env",
-      // Only with the server's identity provider: without it the choice can't be made (or kept).
-      // Nor while the operator has fixed it: the control is drawn off and nothing is sent.
-      ...(provider !== null && !server.oidcLocked && { oidcOnly: envChoice(settings.oidcOnly) }),
-      oauthGoogleHidden: settings.oauthGoogleHidden,
-      oauthMicrosoftHidden: settings.oauthMicrosoftHidden,
-      captcha: settings.captcha ?? "env",
-      embedAllowedOrigins: settings.embedAllowedOrigins ?? "",
-    },
-    saveAccessAction,
-  );
+  const form = useAdminSettings(accessValues(settings, server), saveAccessAction);
   const security = useAdminSettings({ requireTwoFactor: settings.requireTwoFactor }, saveSecurityAction);
   const modeLabels: Record<SignupMode, string> = { open: s("modes.open"), invite_only: s("modes.inviteOnly"), disabled: s("modes.disabled") };
   const modeInline: Record<SignupMode, string> = { open: s("modesInline.open"), invite_only: s("modesInline.inviteOnly"), disabled: s("modesInline.disabled") };
@@ -127,7 +129,7 @@ export function AccessForm({ settings, server, providers, signupsThisMonth, with
   const modeHints: Record<SignupMode, string> = { open: s("hints.open"), invite_only: s("hints.inviteOnly"), disabled: s("hints.disabled") };
   const picked = form.values.signupMode === "env" ? envSignupMode : (form.values.signupMode as SignupMode);
   const onOff = (on: boolean) => (on ? ta("on") : ta("off"));
-  const oidcPicked = server.oidcLocked || (form.values.oidcOnly === undefined || form.values.oidcOnly === "env" ? server.oidcOnly : form.values.oidcOnly === "on");
+  const oidcPicked = form.values.oidcOnly === undefined || form.values.oidcOnly === "env" ? server.oidcOnly : form.values.oidcOnly === "on";
   const captchaLabels: Record<CaptchaMode, string> = { off: ta("captcha.modes.off"), altcha: ta("captcha.modes.altcha") };
   const captchaPicked = form.values.captcha === "env" ? server.captcha : (form.values.captcha as CaptchaMode);
   const serverOrigins = server.embedAllowedOrigins.includes("*")
@@ -154,7 +156,7 @@ export function AccessForm({ settings, server, providers, signupsThisMonth, with
                   ["off", ta("off")],
                 ]}
                 hint={oidcPicked ? ta("oidcOnly.hints.on", { provider }) : ta("oidcOnly.hints.off")}
-                {...(server.oidcLocked && { shown: "on", locked: ta("oidcOnly.locked") })}
+                {...(server.oidcLocked && { shown: "on", locked: ta("oidcOnly.locked", { provider }) })}
               />
             )}
             {providers.length > 0 && (

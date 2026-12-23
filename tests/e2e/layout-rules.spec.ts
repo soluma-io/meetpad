@@ -603,7 +603,7 @@ test("a long address or username stays whole at 390", async ({ browser }) => {
         try {
           await expect(page.getByText(new RegExp(LONG)).first()).toBeVisible();
           await checkIdentifiers(page, route);
-        await checkLocked(page, route);
+          await checkLocked(page, route);
         } finally {
           await context.close();
         }

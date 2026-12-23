@@ -9,7 +9,7 @@ import { SourceFooter } from "@/components/source-footer";
 import { getDb } from "@/db/client";
 import { getInstanceSettings } from "@/features/instance/server/service";
 import { EditorNavProvider } from "@/features/event-types/editor/nav-state";
-import { teamsQuery } from "@/features/admin-teams/server/list";
+import { firstTeamNames } from "@/features/admin-teams/server/list";
 import { buildCommands, MAX_TEAMS } from "@/features/dashboard/commands";
 import { ThemeSync } from "@/features/dashboard/components/theme-sync";
 import { buildNav, settingsNode } from "@/features/dashboard/nav";
@@ -38,7 +38,7 @@ export default async function DashboardLayout({ children, nav }: { children: Rea
     // An admin sees Teams (every team) whatever they manage.
     isAdmin ? [] : listMyTeams(db, user.id),
     // The command menu names an admin's teams, the first ones by name.
-    isAdmin ? teamsQuery(db, {}).limit(MAX_TEAMS) : [],
+    isAdmin ? firstTeamNames(db, MAX_TEAMS) : [],
     getInstanceSettings(db),
     // Settings > Billing is there only for an organization that signed itself up (ADR-0024).
     isAdmin ? loadHostedAccount(db) : null,

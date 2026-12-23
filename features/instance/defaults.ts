@@ -114,12 +114,13 @@ export function resolveOidcOnly(settings: Pick<ResolvedSettings, "oidcOnly">, en
 }
 
 /**
- * Why a choice for OIDC-only cannot be saved, or null: on without a provider nobody could sign in,
- * and off does not count while the operator has fixed it (the page draws that control off).
+ * Why a choice for OIDC-only cannot be saved, or null: on without a provider nobody could sign in
+ * (`no_provider`), and off does not count while the operator has fixed it (`locked`; the page draws
+ * that control off).
  */
-export function refuseOidcOnly(choice: boolean | null | undefined, provider: { locked?: boolean } | null): string | null {
-  if (choice === true && !provider) return "This server has no identity provider to sign in through.";
-  if (choice === false && provider?.locked === true) return "Set for this server by its operator.";
+export function refuseOidcOnly(choice: boolean | null | undefined, provider: { locked?: boolean } | null): "no_provider" | "locked" | null {
+  if (choice === true && !provider) return "no_provider";
+  if (choice === false && provider?.locked === true) return "locked";
   return null;
 }
 

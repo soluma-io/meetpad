@@ -137,6 +137,8 @@ export const RULES = [
   [/^features\/blocklist\//, { areas: ["blocklist"] }],
   [/^features\/bookings\//, { areas: ["bookings", "booking"] }],
   [/^features\/calendars\//, { areas: ["calendars"] }],
+  // The places, the command list and the component that draws both navs: the shell's own lists.
+  [/^features\/dashboard\/(nav|commands)\.ts$|^features\/dashboard\/components\/app-nav\.tsx$/, { areas: ["shell", "home"] }],
   [/^features\/(dashboard|insights)\//, { areas: ["home"] }],
   [/^features\/delegation\//, { areas: ["delegation"] }],
   [/^features\/domains\//, { areas: ["domains"] }],

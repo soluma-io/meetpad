@@ -31,13 +31,15 @@ type Bound<V extends Values> = { form: Autosave<V>; name: keyof V & string };
 export type Lockable = { locked?: ReactNode; lockedBy?: string };
 
 /** What a locked control carries; nothing for one that works. It goes last, over the control's own. */
-function lockProps(name: string, { locked, lockedBy }: Lockable, hint?: ReactNode) {
+function lockProps(name: string, { locked, lockedBy }: Lockable, hint?: ReactNode, error?: string) {
   if (!locked && !lockedBy) return {};
+  // Under a form-wide reason the field keeps its own line: its error when a save was refused, else its hint.
+  const own = error ? `${name}-error` : hint ? `${name}-hint` : undefined;
   return {
     disabled: true,
     "data-locked": "",
     "aria-invalid": undefined,
-    "aria-describedby": locked ? `${name}-locked` : [hint && `${name}-hint`, lockedBy].filter(Boolean).join(" "),
+    "aria-describedby": locked ? `${name}-locked` : [own, lockedBy].filter(Boolean).join(" "),
   };
 }
 
@@ -80,7 +82,7 @@ export function TextSetting<V extends Values>({ form, name, label, hint, multili
     "aria-invalid": error ? true : undefined,
     "aria-describedby": describedBy(name, error, hint),
     ...input,
-    ...lockProps(name, { locked, lockedBy }, hint),
+    ...lockProps(name, { locked, lockedBy }, hint, error),
   };
   return (
     <ConfigField name={name} label={label} hint={hint} error={error} locked={locked}>
@@ -160,7 +162,7 @@ export function SelectSetting<V extends Values>({ form, name, label, hint, optio
           className={cn(CONFIG_FIELD_CLASS, "data-[size=default]:h-8 max-medium:data-[size=default]:h-10")}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(name, error, hint)}
-          {...lockProps(name, { locked, lockedBy }, hint)}
+          {...lockProps(name, { locked, lockedBy }, hint, error)}
         >
           <SelectValue />
         </SelectTrigger>
@@ -193,7 +195,7 @@ export function ComboboxSetting<V extends Values>({ form, name, label, hint, opt
           className={cn(CONFIG_FIELD_CLASS, className)}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(name, error, hint)}
-          {...lockProps(name, { locked, lockedBy }, hint)}
+          {...lockProps(name, { locked, lockedBy }, hint, error)}
         />
         {children}
       </div>
@@ -228,7 +230,7 @@ export function SwitchSetting<V extends Values>({ form, name, title, description
         }}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(name, error, description)}
-        {...lockProps(name, { locked, lockedBy }, description)}
+        {...lockProps(name, { locked, lockedBy }, description, error)}
       />
     </div>
   );
@@ -272,7 +274,7 @@ export function ColorSetting<V extends Values>({ form, name, label, placeholder,
           className={cn(CONFIG_FIELD_CLASS, "font-mono")}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(name, error, hint)}
-          {...lockProps(name, { locked, lockedBy }, hint)}
+          {...lockProps(name, { locked, lockedBy }, hint, error)}
         />
         {value && !off && (
           <Button type="button" variant="outline" className="h-8 shrink-0 max-medium:h-10" onClick={() => form.set(name, "" as V[typeof name])}>
