@@ -250,13 +250,15 @@ they cannot open. It adds no way in: every entry is a link to a page that is in 
 
 ## 8. Old addresses
 
-Nothing that was bookmarked or sent in an email breaks (`lib/navigation/moved-paths.ts`).
+Nothing that was bookmarked or sent in an email breaks. A page that moved is in
+`lib/navigation/moved-paths.ts`; a tab that moved inside a team's page is answered by the page itself,
+after its access check, so a person who may not open the team still gets "not found".
 
 | Old | Opens |
 | --- | --- |
 | `/calendars` (and `/settings/calendars`) | `/availability/calendars`, query string kept (a calendar provider's return, a link in an email) |
 | `/teams/<id>?tab=schedules` | the team's Availability tab |
-| `/teams/<id>?tab=attributes` | the team's Settings tab |
+| `/teams/<id>?tab=attributes` | the team's Settings tab, at its Member attributes section |
 
 The API, the command line and public booking pages have no address that moved.
 
