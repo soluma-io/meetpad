@@ -119,6 +119,46 @@ test("the event type editor asks before a link, the command menu or Back drops w
   await expect(page.getByRole("link", { name: "Guarded call, saved", exact: true })).toBeVisible();
 });
 
+test("Stay after Back or Forward undoes just that step: the way forward stays, no entry is doubled, the next step asks again", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signUpAs(page, "user", "Hal History", "guardhist");
+  await createEventType(page, "History call");
+  // [the list, the editor, Bookings], all in the app.
+  await page.getByRole("link", { name: "History call", exact: true }).click();
+  await expect(page).toHaveURL(/\/event-types\/[^/]+\/basics$/);
+  const basics = new RegExp(`${new URL(page.url()).pathname}$`);
+  await waitForHydration(page);
+  await command(page, "bookings", "Bookings");
+  await expect(page).toHaveURL(/\/bookings/);
+  const entries = await page.evaluate(() => window.history.length);
+  await page.goBack();
+  await expect(page).toHaveURL(basics);
+  await expect(guard(page)).toHaveCount(0);
+  await waitForHydration(page);
+  const title = page.getByLabel("Title");
+  await title.fill("History call, typed");
+
+  // Back, then Stay: the editor is back, and so is the way forward to Bookings.
+  await page.goBack();
+  await stay(page, basics, title, "History call, typed");
+  // Forward, then Stay: back on the editor, with no second entry for it.
+  await page.goForward();
+  await stay(page, basics, title, "History call, typed");
+  expect(await page.evaluate(() => window.history.length)).toBe(entries);
+  // A second Back still asks; Leave lands on the list, the entry before the editor.
+  await page.goBack();
+  await stay(page, basics, title, "History call, typed");
+  await page.goBack();
+  await expect(guard(page)).toBeVisible();
+  await leave(page, /\/event-types$/);
+  // The history ahead is whole: the editor, then Bookings.
+  await page.goForward();
+  await expect(page).toHaveURL(basics);
+  await expect(guard(page)).toHaveCount(0);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/bookings/);
+});
+
 test("a new webhook asks once something is typed: a Settings link, the command menu, Back and Cancel; not after Save", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signUpAs(page, "admin", "Walt Leave", "guardwh");

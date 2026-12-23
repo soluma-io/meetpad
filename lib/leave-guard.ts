@@ -45,15 +45,27 @@ export function clickedLink<L extends LinkLike = LinkLike>(
 /** The dialog's two answers. */
 export type Question = { stay: () => void; leave: () => void };
 
+/** Where the guard looks: the address shown, and a step later (injected for tests). */
+export type GuardWorld = { here: () => string; later: (run: () => void) => void };
+
+const browser: GuardWorld = {
+  here: () => window.location.href,
+  later: (run) => void setTimeout(run, 0),
+};
+
+const page = (href: string) => href.split("#")[0];
+
 /**
  * The holds of the page shown and the question asked, if one is. After Leave the way out is open until
- * the next page arrives (`arrived`), so the click or history step that follows is not asked again.
+ * the next page arrives (`arrived`), so the click or history step that follows is not asked again; if
+ * a step later the address is still the page's own, Leave went nowhere and the page asks again.
  */
-export function createLeaveGuard() {
+export function createLeaveGuard(world: GuardWorld = browser) {
   const holds = new Set<Keeps>();
   const listeners = new Set<() => void>();
   let question: Question | null = null;
   let left = false;
+  let shown: string | null = null;
   const emit = () => {
     for (const listener of listeners) listener();
   };
@@ -83,11 +95,19 @@ export function createLeaveGuard() {
       question = null;
       if (leave) left = true;
       emit();
-      if (leave) asked.leave();
-      else asked.stay();
+      if (!leave) return asked.stay();
+      asked.leave();
+      const from = shown;
+      world.later(() => {
+        if (left && from !== null && shown === from && page(world.here()) === from) {
+          left = false;
+          emit();
+        }
+      });
     },
-    /** Another page is shown: what it holds asks again. */
-    arrived() {
+    /** Another page is shown (its address): what it holds asks again. */
+    arrived(href: string) {
+      shown = page(href);
       left = false;
     },
     subscribe(listener: () => void): () => void {

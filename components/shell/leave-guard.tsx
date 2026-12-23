@@ -54,20 +54,23 @@ export function LeaveGuard() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const question = useSyncExternalStore(leaveGuard.subscribe, leaveGuard.question, () => null);
-  /** The page shown, as its history entry: Stay after Back puts it back. */
-  const shown = useRef<{ href: string; state: unknown } | null>(null);
+  /** The page shown, as its history entry and its place in the tab's history: Stay goes back to it. */
+  const shown = useRef<{ href: string; state: unknown; index: number | null } | null>(null);
+  /** The place Stay is stepping back to: the step's own popstate is not a way off the page. */
+  const returning = useRef<number | null>(null);
 
   useEffect(() => {
-    leaveGuard.arrived();
-    shown.current = { href: window.location.href, state: window.history.state };
+    leaveGuard.arrived(window.location.href);
+    shown.current = { href: window.location.href, state: window.history.state, index: entryIndex() };
   }, [pathname, search]);
 
   useEffect(() => {
-    // The entry as it is once the page holds changes (Next.js may have rewritten its state since).
+    // The page's entry as it is now: Next.js may have rewritten its state since, and an anchor is an
+    // entry of its own.
     const remember = () => {
       const page = shown.current;
-      if (page && leaveGuard.held() && !leaveGuard.question() && page.href.split("#")[0] === window.location.href.split("#")[0]) {
-        shown.current = { href: window.location.href, state: window.history.state };
+      if (page && !leaveGuard.question() && page.href.split("#")[0] === window.location.href.split("#")[0]) {
+        shown.current = { href: window.location.href, state: window.history.state, index: entryIndex() };
       }
     };
     const unsubscribe = leaveGuard.subscribe(remember);
@@ -88,10 +91,26 @@ export function LeaveGuard() {
 
     const onPopState = (event: PopStateEvent) => {
       const page = shown.current;
+      // The step Stay takes back to the page: Next.js already shows it.
+      if (returning.current !== null) {
+        const back = returning.current === entryIndex();
+        returning.current = null;
+        if (back) return event.stopImmediatePropagation();
+      }
       if (!page || !leaveGuard.leaves(new URL(window.location.href), new URL(page.href))) return;
       event.stopImmediatePropagation();
       leaveGuard.ask({
-        stay: () => window.history.pushState(page.state, "", page.href),
+        // Undo the steps taken (one Back, a Forward, several Backs) by their own distance, so the
+        // history around the page stays as it was. Without the entry's place, put the page back on top.
+        stay: () => {
+          const now = entryIndex();
+          if (page.index !== null && now !== null) {
+            if (now === page.index) return;
+            returning.current = page.index;
+            return window.history.go(page.index - now);
+          }
+          if (window.location.href !== page.href) window.history.pushState(page.state, "", page.href);
+        },
         leave: () => window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state })),
       });
     };
@@ -103,11 +122,13 @@ export function LeaveGuard() {
     window.addEventListener("click", onClick, { capture: true });
     window.addEventListener("popstate", onPopState, { capture: true });
     window.addEventListener("beforeunload", onBeforeUnload);
+    window.addEventListener("hashchange", remember);
     return () => {
       unsubscribe();
       window.removeEventListener("click", onClick, { capture: true });
       window.removeEventListener("popstate", onPopState, { capture: true });
       window.removeEventListener("beforeunload", onBeforeUnload);
+      window.removeEventListener("hashchange", remember);
     };
   }, [router]);
 
@@ -127,6 +148,16 @@ export function LeaveGuard() {
       </AlertDialogContent>
     </AlertDialog>
   );
+}
+
+/**
+ * The place of the entry shown in the tab's history, from the Navigation API; null where a browser has
+ * none. (A mark of our own in history.state would not last: Next.js writes a fresh state over the
+ * entry on every navigation and refresh of the page, a Save's included.)
+ */
+function entryIndex(): number | null {
+  const index = (window as { navigation?: { currentEntry?: { index: number } | null } }).navigation?.currentEntry?.index;
+  return typeof index === "number" && index >= 0 ? index : null;
 }
 
 const pick = ({ button, metaKey, ctrlKey, shiftKey, altKey, defaultPrevented }: MouseEvent) => ({ button, metaKey, ctrlKey, shiftKey, altKey, defaultPrevented });

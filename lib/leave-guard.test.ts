@@ -126,7 +126,28 @@ describe("the hold store", () => {
     expect(seen).toHaveBeenCalled();
 
     // On the next page the guard asks again for whatever is held there.
-    guard.arrived();
+    guard.arrived("http://localhost/home");
     expect(guard.leaves(at("/home"), here)).toBe(true);
+  });
+
+  it("asks again when Leave went nowhere: the page shown is still the page held", () => {
+    let location = "http://localhost/settings/integrations/webhooks/w1";
+    const later: (() => void)[] = [];
+    const guard = createLeaveGuard({ here: () => location, later: (run) => later.push(run) });
+    guard.arrived(location);
+    guard.hold();
+
+    guard.ask({ stay: () => {}, leave: () => {} });
+    guard.answer(true);
+    expect(guard.held()).toBe(false);
+    for (const run of later.splice(0)) run();
+    expect(guard.held()).toBe(true);
+    expect(guard.leaves(at("/home"), here)).toBe(true);
+
+    // A Leave that is on its way (the address has moved, the next page is loading) stays open.
+    guard.ask({ stay: () => {}, leave: () => (location = "http://localhost/home") });
+    guard.answer(true);
+    for (const run of later.splice(0)) run();
+    expect(guard.held()).toBe(false);
   });
 });
