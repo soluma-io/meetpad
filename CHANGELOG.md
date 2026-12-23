@@ -6,6 +6,16 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.46.0] - 2026-12-23
+
+Inviting someone says what it does to your bill.
+
+### New
+- Where one more account would raise your organization's bill, inviting someone says so with the price per seat: in Settings > Users, on a team's Members tab (by email, link or file) and in the first steps after signing up.
+- It says the seat is taken when the person accepts, that the bill goes up within a quarter of an hour, and that the rest of the billing period is charged pro rata on the next invoice; during a trial, that the seat is charged from the trial's end.
+- Enabling a disabled account says the same, since it takes a seat again.
+- Adding someone from the command line says what it did to the bill.
+
 ## [0.45.0] - 2026-12-23
 
 Your copy of a team's managed event type stays the team's, and two fixes to 0.44.0.
