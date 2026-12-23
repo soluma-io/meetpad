@@ -183,6 +183,7 @@
     "off": "Off",
     "oidcOnly": {
       "label": "Sign in through {provider} only",
+      "locked": "Set for this server by its operator.",
       "hints": {
         "on": "Everyone signs in through {provider}. Passwords, sign-in links, Google, Microsoft and SAML are turned off.",
         "off": "People sign in with any method this server offers."

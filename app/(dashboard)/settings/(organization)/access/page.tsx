@@ -61,6 +61,7 @@ export default async function AccessSettingsPage({ searchParams }: PageProps<"/s
           oidcOnly: env.OIDC_ONLY,
           embedAllowedOrigins: env.EMBED_ALLOWED_ORIGINS,
           oidcProvider: provider?.name ?? null,
+          oidcLocked: provider?.locked === true,
         }}
         providers={enabledSocialProviders(env)}
         signupsThisMonth={signupsThisMonth}

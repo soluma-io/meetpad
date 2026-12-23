@@ -134,15 +134,17 @@ export function ConfigFieldRow({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3">{children}</div>;
 }
 
-export function SelectSetting<V extends Values>({ form, name, label, hint, options, onPick, locked, lockedBy }: Bound<V> & Lockable & {
+export function SelectSetting<V extends Values>({ form, name, label, hint, options, onPick, shown, locked, lockedBy }: Bound<V> & Lockable & {
   label: string; hint?: ReactNode;
+  /** What a control that is off shows when the form does not hold its value (someone else set it). */
+  shown?: string;
   /** Pairs keep their order; a record's integer-like keys would sort first. */
   options: Record<string, string> | readonly (readonly [string, string])[];
   onPick?: (value: string) => void;
 }) {
   const error = form.errors[name];
   const entries = Array.isArray(options) ? options : Object.entries(options);
-  const value = form.values[name];
+  const value = shown ?? form.values[name];
   return (
     <ConfigField name={name} label={label} hint={hint} error={error} locked={locked}>
       <Select

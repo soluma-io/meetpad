@@ -76,6 +76,8 @@ export type ServerAccessDefaults = {
   embedAllowedOrigins: readonly string[];
   /** The server's identity provider (OIDC_ISSUER …), by its button label; null without one. */
   oidcProvider: string | null;
+  /** The operator fixed sign-in to that provider only: the organization's choice does not count. */
+  oidcLocked: boolean;
 };
 
 export type AccessFormProps = {
@@ -109,7 +111,8 @@ export function AccessForm({ settings, server, providers, signupsThisMonth, with
     {
       signupMode: settings.signupMode ?? "env",
       // Only with the server's identity provider: without it the choice can't be made (or kept).
-      ...(provider !== null && { oidcOnly: envChoice(settings.oidcOnly) }),
+      // Nor while the operator has fixed it: the control is drawn off and nothing is sent.
+      ...(provider !== null && !server.oidcLocked && { oidcOnly: envChoice(settings.oidcOnly) }),
       oauthGoogleHidden: settings.oauthGoogleHidden,
       oauthMicrosoftHidden: settings.oauthMicrosoftHidden,
       captcha: settings.captcha ?? "env",
@@ -124,7 +127,7 @@ export function AccessForm({ settings, server, providers, signupsThisMonth, with
   const modeHints: Record<SignupMode, string> = { open: s("hints.open"), invite_only: s("hints.inviteOnly"), disabled: s("hints.disabled") };
   const picked = form.values.signupMode === "env" ? envSignupMode : (form.values.signupMode as SignupMode);
   const onOff = (on: boolean) => (on ? ta("on") : ta("off"));
-  const oidcPicked = form.values.oidcOnly === undefined || form.values.oidcOnly === "env" ? server.oidcOnly : form.values.oidcOnly === "on";
+  const oidcPicked = server.oidcLocked || (form.values.oidcOnly === undefined || form.values.oidcOnly === "env" ? server.oidcOnly : form.values.oidcOnly === "on");
   const captchaLabels: Record<CaptchaMode, string> = { off: ta("captcha.modes.off"), altcha: ta("captcha.modes.altcha") };
   const captchaPicked = form.values.captcha === "env" ? server.captcha : (form.values.captcha as CaptchaMode);
   const serverOrigins = server.embedAllowedOrigins.includes("*")
@@ -151,6 +154,7 @@ export function AccessForm({ settings, server, providers, signupsThisMonth, with
                   ["off", ta("off")],
                 ]}
                 hint={oidcPicked ? ta("oidcOnly.hints.on", { provider }) : ta("oidcOnly.hints.off")}
+                {...(server.oidcLocked && { shown: "on", locked: ta("oidcOnly.locked") })}
               />
             )}
             {providers.length > 0 && (

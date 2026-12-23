@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, resolveCaptcha, resolveEmbedAllowedOrigins, resolveOidcOnly, withOrganizationChoices } from "./defaults";
+import { DEFAULT_SETTINGS, refuseOidcOnly, resolveCaptcha, resolveEmbedAllowedOrigins, resolveOidcOnly, withOrganizationChoices } from "./defaults";
 
 const oidc = { name: "Example ID" };
 
@@ -42,5 +42,19 @@ describe("an organization's choices over the server's variables (ADR-0023, Stage
   it("allows no framing when a stored list no longer parses", () => {
     expect(resolveEmbedAllowedOrigins({ embedAllowedOrigins: "none" }, ["*"])).toEqual(["'none'"]);
     expect(resolveEmbedAllowedOrigins({ embedAllowedOrigins: "not an origin" }, ["*"])).toEqual(["'none'"]);
+  });
+
+  it("refuses a choice for the provider only that could not hold", () => {
+    // No provider: nobody could sign in.
+    expect(refuseOidcOnly(true, null)).toBe("This server has no identity provider to sign in through.");
+    // The operator fixed it: turning it off is refused, leaving it alone or on is not.
+    expect(refuseOidcOnly(false, { locked: true })).toBe("Set for this server by its operator.");
+    expect(refuseOidcOnly(null, { locked: true })).toBeNull();
+    expect(refuseOidcOnly(true, { locked: true })).toBeNull();
+    expect(refuseOidcOnly(undefined, { locked: true })).toBeNull();
+    // The organization may choose.
+    expect(refuseOidcOnly(false, { locked: false })).toBeNull();
+    expect(refuseOidcOnly(true, {})).toBeNull();
+    expect(refuseOidcOnly(false, null)).toBeNull();
   });
 });
