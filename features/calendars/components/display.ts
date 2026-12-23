@@ -91,5 +91,5 @@ export function connectionKind(conn: Pick<ConnectionView, "provider" | "viaSignI
   return "account";
 }
 
-/** The Calendars page. */
-export const CALENDARS_PATH = "/calendars";
+/** The Calendars page, a view of Availability. */
+export const CALENDARS_PATH = "/availability/calendars";

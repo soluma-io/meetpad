@@ -1,12 +1,15 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { ConfigSection } from "@/components/config-page";
 import { PrimaryAction } from "@/components/shell/primary-action";
 import { Button } from "@/components/ui/button";
+import { memberAttributesSection } from "@/features/attributes/components/attributes-tab";
 import { cachedExternalBusyFor } from "@/features/calendars/server/runtime";
 import { EmbedSheet } from "@/features/embed/components/embed-sheet";
 import { teamEventTypeTarget } from "@/features/embed/targets";
 import { durationsOf } from "@/features/event-types/server/service";
+import { teamSchedulesSection } from "@/features/schedules/components/team-schedules-tab";
 import { AvailabilityGrid } from "@/features/teams/components/availability-grid";
 import { NewTeamEventTypeAction } from "@/features/teams/components/new-team-event-type";
 import { TeamTypeRows } from "@/features/teams/components/team-cards";
@@ -75,8 +78,22 @@ export async function eventTypesTab({ db, actor, team, query, appUrl }: TeamTabC
   };
 }
 
-/** Availability (TEAM-010): the members' working hours and busy time, a day or a week at a time, in the viewer's zone. */
-export async function availabilityTab({ db, actor, team, user, query }: TeamTabContext): Promise<TeamPanel> {
+/** Availability: the team's own schedules, with their add button and sheet, then the members' availability. */
+export async function availabilityTab(ctx: TeamTabContext): Promise<TeamPanel> {
+  const [schedules, members] = await Promise.all([teamSchedulesSection(ctx), membersAvailability(ctx)]);
+  return {
+    ...schedules,
+    content: (
+      <div className="flex min-w-0 flex-col gap-8">
+        {schedules.content}
+        {members}
+      </div>
+    ),
+  };
+}
+
+/** Members' availability (TEAM-010): their working hours and busy time, a day or a week at a time, in the viewer's zone. */
+async function membersAvailability({ db, actor, team, user, query }: TeamTabContext) {
   const t = await getTranslations("teams.availability");
   const timeZone = user.timeZone;
   const view = query.view === "day" ? "day" : "week";
@@ -103,32 +120,33 @@ export async function availabilityTab({ db, actor, team, user, query }: TeamTabC
       {label}
     </Link>
   );
-  return {
-    content: (
-      <section aria-label={t("aria")} className="flex min-w-0 flex-col gap-4">
-        <nav aria-label={t("period")} className="flex flex-wrap items-center gap-1">
-          <Button asChild variant="outline" size="bar">
-            <Link href={link(formatDate(addDays(first, -days)), view)} scroll={false}>
-              <ChevronLeft aria-hidden />
-              {t("previous")}
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="bar">
-            <Link href={link(formatDate(addDays(first, days)), view)} scroll={false}>
-              {t("next")}
-              <ChevronRight aria-hidden />
-            </Link>
-          </Button>
-          <span className="ml-auto flex items-center gap-0.5">
-            {segment("day", t("day"))}
-            {segment("week", t("week"))}
-          </span>
-        </nav>
-        <p className="text-sm text-muted-foreground">{t("intro", { team: team.name, zone: timeZone.replaceAll("_", " ") })}</p>
-        <AvailabilityGrid members={members} firstDay={first} days={days} timeZone={timeZone} />
-      </section>
-    ),
-  };
+  return (
+    <ConfigSection
+      id="members-availability"
+      title={t("membersTitle")}
+      description={t("intro", { team: team.name, zone: timeZone.replaceAll("_", " ") })}
+    >
+      <nav aria-label={t("period")} className="flex flex-wrap items-center gap-1">
+        <Button asChild variant="outline" size="bar">
+          <Link href={link(formatDate(addDays(first, -days)), view)} scroll={false}>
+            <ChevronLeft aria-hidden />
+            {t("previous")}
+          </Link>
+        </Button>
+        <Button asChild variant="outline" size="bar">
+          <Link href={link(formatDate(addDays(first, days)), view)} scroll={false}>
+            {t("next")}
+            <ChevronRight aria-hidden />
+          </Link>
+        </Button>
+        <span className="ml-auto flex items-center gap-0.5">
+          {segment("day", t("day"))}
+          {segment("week", t("week"))}
+        </span>
+      </nav>
+      <AvailabilityGrid members={members} firstDay={first} days={days} timeZone={timeZone} />
+    </ConfigSection>
+  );
 }
 
 /** Workflows (NTF-007): the team's automatic emails; "+ Workflow" in the top bar opens its sheet. */
@@ -159,8 +177,10 @@ export async function workflowsTab({ db, actor, team }: TeamTabContext): Promise
   };
 }
 
-/** Settings: an admin's identity, limits, webhooks link and Danger zone; a manager's limits. */
-export async function settingsTab({ viewer, team, appUrl }: TeamTabContext): Promise<TeamPanel> {
+/** Settings: an admin's identity, limits, member attributes, webhooks link and Danger zone; a manager's limits and member attributes. */
+export async function settingsTab(ctx: TeamTabContext): Promise<TeamPanel> {
+  const { viewer, team, appUrl } = ctx;
+  const attributes = await memberAttributesSection(ctx);
   return {
     content: (
       <TeamSettings
@@ -172,8 +192,10 @@ export async function settingsTab({ viewer, team, appUrl }: TeamTabContext): Pro
         saveLimits={saveTeamLimitsAction.bind(null, team.id)}
         remove={viewer.admin ? deleteTeamAction.bind(null, team.id) : undefined}
         appUrl={appUrl}
+        memberAttributes={attributes.section}
       />
     ),
+    sheet: attributes.sheet,
     // Cancel goes where the top bar's back arrow goes: the Teams list.
     footer: <SlotSaveFooter formId={TEAM_SETTINGS_FORM_ID} cancelHref="/teams" />,
   };

@@ -50,7 +50,7 @@ Terms are listed alphabetically. Where the code uses a different identifier from
 : An open standard (RFC 4791) for accessing calendars over WebDAV. It is used for iCloud, Fastmail, Nextcloud and many other servers (INT-004).
 
 **Calendars**
-: The page at `/calendars`, a top-level item of the sidebar, where a user connects calendars and picks conflict and destination calendars (INT-*). Before 0.13 it was under Settings.
+: The view of Availability at `/availability/calendars` where a user connects calendars and picks conflict and destination calendars (INT-*). `/calendars` and, from before 0.13, `/settings/calendars` lead there.
 
 **Collective event**
 : A team event type that all assigned hosts attend. A slot is offered only when every host is free (TEAM-004). `schedulingType = COLLECTIVE`.
@@ -125,7 +125,7 @@ Terms are listed alphabetically. Where the code uses a different identifier from
 : A single-use booking link offering only the specific times a host picked (EVT-018).
 
 **OOO (Out of office)**
-: A date range when a user is unavailable. It can include a reason and a redirect to another user, which the booking page shows to bookers (AVL-009).
+: A date range when a user is unavailable. The app calls it **Time off** (Availability > Time off); the API and the webhooks say out of office. It can include a reason and a redirect to another user, which the booking page shows to bookers (AVL-009).
 
 **Reason code**
 : A machine-readable explanation of why a candidate slot is unavailable, such as `BUSY_CALENDAR`, `BUFFER`, `MIN_NOTICE` or `LIMIT_REACHED` (AVL-005).

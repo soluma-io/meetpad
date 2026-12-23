@@ -2,6 +2,13 @@
 
 Control when people can book you by defining schedules and blocking off time when you're unavailable.
 
+**Availability** has four tabs:
+
+- **Schedules**: your weekly hours and date overrides.
+- **Calendars**: the calendars checked for conflicts. See [Calendars](./calendars.md).
+- **Time off**: days away, and the public holidays of your country.
+- **Limits**: how much you can be booked over all your event types.
+
 ## Create or edit a schedule
 
 A schedule is a set of weekly working hours in a specific time zone. You can have multiple schedules and assign them to different event types. Event types use your default schedule unless you pick another.
@@ -12,13 +19,13 @@ When you first open **Availability** (or create an event type), MeetPad creates 
 
 1. Click **Availability**, then **New schedule** in the top bar. Give it a **Name** (e.g., "Summer office hours") and a **Time zone**, and click **Create**. It starts with Monday to Friday, 09:00–17:00, and opens.
 2. Under the weekly hours, turn a day on to make it available and set its start and end times. Add another time range to the same day, or copy a day's hours to other days with **Copy to other days**.
-3. Click **Save** in the top bar. Everything on the page is saved at once; **Discard changes** in the ⋮ menu goes back to what was saved.
+3. Click **Save** at the foot of the page. Everything on the page is saved at once; **Discard**, beside the note about unsaved changes, goes back to what was saved.
 
 The new schedule can now be picked under **Availability schedule** when you edit an event type. If you don't pick one, the event type uses your **default** schedule.
 
 ### Edit an existing schedule
 
-1. Click **Availability** and open the schedule (the sidebar lists your schedules under **Availability**).
+1. Click **Availability** and open the schedule from the list.
 2. Change the **Name** or **Time zone** in the row under the top bar, or the weekly hours.
 3. Click **Save**.
 
@@ -40,7 +47,8 @@ Open a schedule that isn't the default and click **Delete** in the ⋮ menu of t
 
 ## Add a date override
 
-Change your hours for specific dates (holidays, time off, events), or mark a date as unavailable.
+Change your hours for specific dates, or mark a date as unavailable, in one schedule. For days when
+nobody should book you at all, use [Time off](#take-time-off).
 
 1. Click **Availability** and open the schedule.
 2. Under **Date overrides**, pick a date in **Add an override for** and click **Add override**. The date starts with 09:00–17:00.
@@ -53,6 +61,40 @@ The override replaces the normal weekly hours for that day. You can add up to 40
 
 Open the override's menu and click **Delete** (**Edit** changes its hours), then click **Save**.
 
+## Take time off
+
+On days away nobody can book you, whatever the event type or schedule. Bookings you already have
+stay as they are.
+
+1. Open **Availability > Time off** and click **+ Time off** in the top bar.
+2. Pick the first day under **From** and the last day under **To**. Both count as whole days in your
+   time zone. For a single day, the first pick fills in both.
+3. If you like, pick a **Reason** and write a **Note**. The managers of your teams can read them.
+4. Click **Save**.
+
+Two entries can't overlap. To change or remove one, use **Edit** or **Delete** in its ⋮ menu. A
+manager of your team can also add days away for you through the
+[API](./embedding-and-integrations.md#api-access); they appear in the same list. If such
+an entry names a teammate, **Remove** in its **Edit** panel takes them off.
+
+## Keep public holidays free
+
+1. Open **Availability > Time off** and pick your **Country** under **Public holidays**.
+2. The holidays of the next 12 months appear, each marked **Day off**: nobody can book you on that
+   day.
+3. Switch a holiday off to work that day. It then says **Working**, and people can book you.
+
+Every change is saved at once. Pick **None** to stop keeping holidays free.
+
+## Limit how much you can be booked
+
+Under **Availability > Limits** you can set the most **Bookings** and the most **Booked minutes** per
+day, week, month and year. They count all your event types together. Each field is saved as you
+change it; leave one empty for no limit.
+
+An event type can have [its own limits](./event-types.md#set-booking-and-duration-limits), and a team
+can have limits too. The strictest one applies.
+
 ## How availability is calculated
 
 When someone views your booking page for an event type, they see start times within:
@@ -61,6 +103,7 @@ When someone views your booking page for an event type, they see start times wit
 2. **Minus busy time**, including:
    - Your existing bookings (plus any buffer before/after).
    - Events on connected calendars that are set to check for conflicts.
+   - Your time off and the public holidays you keep free.
    - Slot holds: a time someone has picked and is filling in the form for is held for 5 minutes.
 3. **Constrained by event type settings**, like:
    - **Minimum notice** — how soon before the start a booking can be made.
@@ -69,12 +112,13 @@ When someone views your booking page for an event type, they see start times wit
    - **Limit booking frequency** — max bookings per day/week/month/year.
    - **Limit total booked time** — max booked minutes per day/week/month/year.
    - **Seats per time slot** — a time disappears when all seats are taken.
+4. **Constrained by your own limits** under **Availability > Limits**, and by the team's for a team event type.
 
 If a month has no available times, the booking page says "No times available this month. Try the next month."
 
 ## Troubleshoot your availability
 
-If no times are showing for an event type, use the troubleshooter to see why: click **Availability** → **Troubleshooter** in the sidebar.
+If no times are showing for an event type, use the troubleshooter to see why: open **Availability** and click **Troubleshooter** in the ⋮ menu of the top bar.
 
 1. Pick an **Event type** and a **Date** in the row under the top bar. Team managers can also pick the event types of the teams they manage and a **Host**.
 2. The table updates as soon as you change one.

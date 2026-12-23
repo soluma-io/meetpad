@@ -97,8 +97,10 @@ list the item belongs to. An editor saves only from its footer: a part of it wit
 (a team event type's hosts) is saved by the footer's Save, never by a second button of its own.
 An item's own page that is a form (a team's Settings tab, an installed app) saves the same way, with
 `useSaveForm` and `FormSaveFooter`: Save is live while there are changes, the note says "Unsaved
-changes · Discard", a refused save, or "Saved.". The sections of Settings (Profile, General…) save
-each field as it changes instead (`useAutosave`) and have no footer.
+changes · Discard", a refused save, or "Saved.". The sections of Settings (Profile, General…) and
+Availability > Time off and Limits save each field as it changes instead (`useAutosave`) and have no
+footer. A field you type in keeps a refused value beside its error; a switch or a pick has no typed
+text to keep, so it goes back to what is saved (`refused: "putBack"`) with the reason at its section.
 
 **A sheet's footer** (`ShellSheet`) is the save footer's twin: Cancel (back to the page under the
 sheet, the height of the action), the sheet's action, then its ⋮. A sheet that edits nothing (a
@@ -155,6 +157,10 @@ Below 600 px every row of a kind is drawn the same way, whatever the length of i
   background under a chevron (`ScrollMore`, built into `ViewRow` and `ConfigTabs`; `ScrollRow` for a
   row of tabs elsewhere, such as a sheet's). The chevron is for the eye and the hand: the keyboard
   reaches every tab in order and a screen reader reads every tab.
+- **A grid wider than a phone scrolls in a box of its own, the page does not.** The members'
+  availability is the one such grid: its box is marked `data-scroll-box` and scrolls sideways, and the
+  grid inside is wide enough that no day or name is cut. The layout rules measure the box instead of
+  the grid only while the box really scrolls.
 - **An address or a username stays whole.** An email, a username or a path never breaks inside: it
   is cut with "…" (`truncate`) and its full text is its `title`; two of them on one line (an email
   and a username) wrap between them.
@@ -213,8 +219,9 @@ ground above it with the 16 px gutter. A booking page keeps its way back to the 
   opens a picker, `data-section-add`) sits at the end of the section heading's line.
 - **A section's heading sits at the same height on every section**, with or without an add button
   at the end of its line: the button overhangs the heading's line rather than making it taller.
-- **A managed copy's notice** names what follows the team on the section shown (the URL on Basics,
-  the locked settings the section holds), or says the section's settings are the member's own.
+- **A managed copy** draws the settings its team's template locks off, with one reason line on the
+  section that holds them (section 8). A section with nothing locked has the notice that its settings
+  are the member's own.
 
 ## 8. Off, with its reason
 

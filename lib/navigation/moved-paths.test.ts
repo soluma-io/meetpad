@@ -57,7 +57,10 @@ describe("older moves still hold", () => {
   it.each([
     ["/dashboard", "/home"],
     ["/settings/profile", "/settings"],
-    ["/settings/calendars", "/calendars"],
+    ["/settings/calendars", "/availability/calendars"],
+    ["/settings/calendars?connected=google", "/availability/calendars"],
+    ["/calendars", "/availability/calendars"],
+    ["/calendars?error=denied", "/availability/calendars"],
     ["/settings/apps", "/settings/integrations"],
     ["/settings/webhooks", "/settings/integrations"],
     ["/settings/connect/google", "/settings/integrations"],
@@ -66,4 +69,13 @@ describe("older moves still hold", () => {
     ["/settings?tab=security", "/settings/security"],
     ["/settings?tab=apps", "/settings/integrations"],
   ])("%s → %s", (from, to) => expect(landing(from)).toBe(to));
+
+  it("moves Calendars in one step, and leaves the public pages of a person whose username is calendars", () => {
+    expect(landing("/availability/calendars")).toBeNull();
+    expect(landing("/calendars/intro")).toBeNull();
+  });
+
+  it("never sends an old address to another old address", () => {
+    for (const rule of MOVED_PATHS.filter((r) => !r.destination.includes(":"))) expect(landing(rule.destination), rule.source).toBeNull();
+  });
 });

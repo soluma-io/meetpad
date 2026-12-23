@@ -29,7 +29,7 @@ import { AttributeFields, useAttributeForm } from "./attribute-form";
 
 const FORM_ID = "attribute-form";
 
-/** Delete, last and red, behind a confirm; then back to the Attributes tab. */
+/** Delete, last and red, behind a confirm; then back to the team's Member attributes. */
 function DeleteAttribute({ teamId, attribute, listHref }: { teamId: string; attribute: AttributeDef; listHref: string }) {
   const t = useTranslations("attributes.page");
   const ts = useTranslations("attributes.sheet");
@@ -85,7 +85,7 @@ function DeleteAttribute({ teamId, attribute, listHref }: { teamId: string; attr
 }
 
 /**
- * An attribute's own page (rule 14), opened from its row on the team's Attributes tab: the path
+ * An attribute's own page (rule 14), opened from its row on the team's Settings tab: the path
  * ends in the team and the attribute's name, the title is the name. The column holds Name, Key,
  * Type and a select's Options, then the Danger zone with Delete; Cancel and Save are pinned at
  * its foot (Save also on Mod+Enter; saving returns to the tab). Saving is explicit, not on each

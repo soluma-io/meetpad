@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireOrganization } from "@/db/tenant";
 import { TWO_FACTOR_SETUP_PATH } from "@/features/account/two-factor-policy";
 import { refusalHref } from "@/lib/auth/impersonation-policy";
+import { CALENDARS_PATH } from "@/features/calendars/components/display";
 import { calendarsReturn } from "@/features/calendars/return";
 import { getSession, impersonationRefusal, twoFactorSetupPending } from "@/lib/auth/session";
 import { cipherFromEnv } from "@/lib/crypto/encryption";
@@ -27,12 +28,12 @@ export async function GET(request: Request, ctx: RouteContext<"/api/integrations
   const from = new URL(request.url).searchParams.get("from") === "welcome" ? ("welcome" as const) : undefined;
   const back = (error: string) => NextResponse.redirect(`${origin}${calendarsReturn(from, `error=${error}`)}`);
   const session = await getSession();
-  if (!session) return NextResponse.redirect(`${origin}/login?next=%2Fcalendars`);
+  if (!session) return NextResponse.redirect(`${origin}/login?next=${encodeURIComponent(CALENDARS_PATH)}`);
   // The instance requires two-factor and they have none: setup first, as on every page.
   if (await twoFactorSetupPending(session.user)) return NextResponse.redirect(`${origin}${TWO_FACTOR_SETUP_PATH}`);
   // An administrator viewing as the member (ADM-016) connects nothing.
   const refusal = await impersonationRefusal(session, "/api/integrations/connect");
-  if (refusal) return NextResponse.redirect(`${origin}${refusalHref("/calendars", refusal)}`);
+  if (refusal) return NextResponse.redirect(`${origin}${refusalHref(CALENDARS_PATH, refusal)}`);
   const { provider: id } = await ctx.params;
   if (!isProviderId(id)) return back("unknown_provider");
   const provider = getProvider(id);

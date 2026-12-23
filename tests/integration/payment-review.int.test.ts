@@ -7,7 +7,7 @@ import type { TeamActor } from "@/features/teams/server/actor";
 import { DEFAULT_EVENT_TYPE, eventTypeFormSchema } from "@/features/event-types/schemas";
 import { createEventType, type EventTypeView, findPublicEventType, findPublicHost, type PublicHost } from "@/features/event-types/server/service";
 import type { PaymentConfig } from "@/features/payments/server/config";
-import { markPaymentReviewed, paymentsToReview } from "@/features/payments/server/review";
+import { countPaymentsToReview, hostPaymentsToReview, markPaymentReviewed, paymentsToReview } from "@/features/payments/server/review";
 import { decideRefund, expirePayment, holdForPayment, sendRefund, startCheckout, type TxEnqueue } from "@/features/payments/server/service";
 import { handlePaymentWebhook } from "@/features/payments/server/webhook";
 import { ensureDefaultSchedule } from "@/features/schedules/server/service";
@@ -243,6 +243,46 @@ describe("marking a payment as checked", () => {
     expect(event.data).toMatchObject({ as: "admin" });
     expect(event.data).not.toHaveProperty("booking");
     expect(await paymentsToReview(db)).toEqual([]);
+  });
+});
+
+describe("the payments a host has to check (Home)", () => {
+  const actor = { id: "host1", label: "host1" };
+
+  it("gives a host their own booking's payment until it is checked, and nobody else's host anything", async () => {
+    const { created, payment: p } = await bookAndCharge({ amount_total: 4500 });
+    // A guest comes along: the booker is named, not the guest.
+    await db.insert(attendee).values({ id: "a0", bookingId: created.booking.id, name: "Ann Guest", email: "ann@example.com", timeZone: "UTC", isGuest: true, createdAt: new Date(0) });
+    expect(await hostPaymentsToReview(db, "host1")).toEqual({
+      total: 1,
+      items: [{ id: p.id, amount: 4500, currency: "EUR", expectedAmount: 5000, expectedCurrency: "EUR", bookingUid: created.booking.uid, bookerName: "Grace" }],
+    });
+    // Neither another host nor an administrator who does not host it: theirs is the count, for Settings > Payments.
+    expect(await hostPaymentsToReview(db, "other")).toEqual({ total: 0, items: [] });
+    expect(await hostPaymentsToReview(db, "admin1")).toEqual({ total: 0, items: [] });
+    expect(await countPaymentsToReview(db)).toBe(1);
+    // A co-host hosts it too.
+    await db.insert(bookingHost).values({ bookingId: created.booking.id, userId: "other", blockedStart: new Date(MONDAY_10), blockedEnd: new Date(MONDAY_10 + 30 * MIN), active: false });
+    expect((await hostPaymentsToReview(db, "other")).items.map((i) => i.id)).toEqual([p.id]);
+
+    await markPaymentReviewed(db, { paymentId: p.id, userId: "host1", admin: false, actor, now });
+    expect(await hostPaymentsToReview(db, "host1")).toEqual({ total: 0, items: [] });
+    expect(await countPaymentsToReview(db)).toBe(0);
+  });
+
+  it("gives the newest five and how many there are; one whose booking is gone is the administrators' alone", async () => {
+    const { created, payment: p } = await bookAndCharge({ amount_total: 4500 });
+    const at = (minutes: number) => new Date(p.createdAt.getTime() + minutes * MIN);
+    const row = { provider: "stripe", amount: 4500, currency: "EUR", expectedAmount: 5000, expectedCurrency: "EUR", status: "paid", holdUntil: at(0) } as const;
+    await db.insert(payment).values([
+      ...[1, 2, 3, 4, 5, 6].map((n) => ({ ...row, id: `extra${n}`, externalId: `cs_extra${n}`, bookingId: created.booking.id, createdAt: at(n) })),
+      { ...row, id: "gone", externalId: "cs_gone", bookingId: null, createdAt: at(7) },
+      { ...row, id: "right", externalId: "cs_right", bookingId: created.booking.id, expectedAmount: null, expectedCurrency: null, createdAt: at(8) },
+    ]);
+    const mine = await hostPaymentsToReview(db, "host1");
+    expect(mine.items.map((i) => i.id)).toEqual(["extra6", "extra5", "extra4", "extra3", "extra2"]);
+    expect(mine.total).toBe(7);
+    expect(await countPaymentsToReview(db)).toBe(8);
   });
 });
 

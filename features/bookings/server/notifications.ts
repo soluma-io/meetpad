@@ -83,7 +83,7 @@ function privateNotes(details: BookingDetails, row: BookingRow, viewer?: Attende
 /**
  * The event type's mail and calendar settings: where the booker's replies go, whether the
  * organizer's address is hidden (EVT-023), and whether calendar events leave out the booker's
- * notes and answers. All optional, so details loaded without them keep the defaults.
+ * notes. All optional, so details loaded without them keep the defaults.
  */
 export type EventTypeMailSettings = { hideOrganizerEmail?: boolean; replyToEmail?: string | null; hideCalendarNotes?: boolean };
 

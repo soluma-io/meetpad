@@ -48,6 +48,32 @@ describe("select-tests", () => {
     }
   });
 
+  it("runs the specs of each view of Availability", () => {
+    const calendars = select("app/(dashboard)/availability/calendars/page.tsx").e2e;
+    expect(calendars).toContain("tests/e2e/calendars.spec.ts");
+    expect(calendars).toContain("tests/e2e/admin-delegation.spec.ts");
+    for (const file of ["app/(dashboard)/availability/page.tsx", "app/(dashboard)/availability/time-off/page.tsx", "app/(dashboard)/availability/limits/page.tsx", "features/settings/components/personal-limits.tsx", "features/schedules/components/availability-views.tsx"]) {
+      expect(select(file).e2e, file).toContain("tests/e2e/availability.spec.ts");
+    }
+    // What the views share with a team's page and with Settings runs both areas' specs.
+    for (const [file, own] of [["features/teams/components/team-limits.tsx", "teams"], ["features/settings/server/actions.ts", "settings"], ["features/settings/server/service.ts", "settings"]]) {
+      expect(select(file).e2e, file).toContain("tests/e2e/availability.spec.ts");
+      expect(select(file).e2e, file).toContain(`tests/e2e/${own}.spec.ts`);
+    }
+    // The tab row is on Calendars too.
+    expect(select("features/schedules/components/availability-views.tsx").e2e).toContain("tests/e2e/calendars.spec.ts");
+  });
+
+  it("runs the specs that see a feature from another page", () => {
+    // Settings a template locks are checked by the layout rules too.
+    expect(select("features/event-types/editor/managed.ts").e2e).toContain("tests/e2e/layout-rules.spec.ts");
+    // A paused organization's booking sheet.
+    expect(select("features/bookings/team-view.ts").e2e).toContain("tests/e2e/self-serve.spec.ts");
+    // Home's payments to check.
+    expect(select("app/(dashboard)/home/page.tsx").e2e).toContain("tests/e2e/payments-review.spec.ts");
+    expect(select("features/payments/server/review.ts").e2e).toContain("tests/e2e/home.spec.ts");
+  });
+
   it("runs a changed spec and the specs that import a changed helper", () => {
     expect(select("tests/e2e/webhooks.spec.ts").e2e).toEqual(["tests/e2e/webhooks.spec.ts"]);
     expect(select("tests/e2e/i18n.ts").e2e).toEqual(["tests/e2e/german.spec.ts", "tests/e2e/i18n-auth.spec.ts"]);

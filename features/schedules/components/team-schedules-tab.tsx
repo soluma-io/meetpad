@@ -2,7 +2,7 @@ import { CalendarClock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ConfigCell, ConfigTable, ConfigTableRow } from "@/components/config-list";
-import { ConfigSection, type Crumb } from "@/components/config-page";
+import { ConfigSection, type Crumb, SectionAdd } from "@/components/config-page";
 import { PrimaryAction } from "@/components/shell/primary-action";
 import { SheetAction } from "@/components/shell/sheet-shortcut";
 import { ShellSheet } from "@/components/shell/shell-sheet";
@@ -20,16 +20,21 @@ import { listTeamSchedules } from "../server/team-schedules";
 import { NewScheduleForm } from "./new-schedule-form";
 
 /**
- * The team page's Schedules tab, for an admin and the team's managers: the team's own schedules
- * as a rule 14 list, each row opening that schedule's editor; New schedule in the top bar opens
- * the same sheet as a person's own New schedule (`?tab=schedules&schedule=new`).
+ * The Schedules section of the team page's Availability tab, for an admin and the team's managers:
+ * the team's own schedules as a rule 14 list, each row opening that schedule's editor; "+ Schedule",
+ * on the section's heading and in the top bar, opens the same sheet as a person's own New schedule
+ * (`?tab=availability&schedule=new`).
  */
 
 /** A team schedule's editor. */
 export const teamScheduleHref = (teamId: string, id: string) => `/teams/${teamId}/schedules/${id}`;
 
+/** What the members' grid below the section is showing; opening and closing the sheet keeps it. */
+type GridView = { view?: string; date?: string };
+const gridQuery = ({ view, date }: GridView) => [view && `&view=${encodeURIComponent(view)}`, date && `&date=${encodeURIComponent(date)}`].filter(Boolean).join("");
+
 /** The tab with its New schedule sheet open. */
-export const newTeamScheduleHref = (teamId: string) => `${teamTabHref(teamId, "schedules")}&schedule=new`;
+export const newTeamScheduleHref = (teamId: string, grid: GridView = {}) => `${teamTabHref(teamId, "availability")}${gridQuery(grid)}&schedule=new`;
 
 /**
  * Where a page under a team's page stands (a team schedule, event type or routing form), as the
@@ -47,10 +52,16 @@ export type TeamScheduleRow = { id: string; name: string; timeZone: string; hour
 const GRID = "grid-cols-[minmax(0,1fr)_16px] medium:grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1fr)_16px]";
 const WIDE = "max-medium:hidden";
 
-export function TeamSchedulesList({ teamId, rows }: { teamId: string; rows: readonly TeamScheduleRow[] }) {
+export function TeamSchedulesList({ teamId, rows, grid }: { teamId: string; rows: readonly TeamScheduleRow[]; grid?: GridView }) {
   const t = useTranslations("teamSchedules.list");
+  const ts = useTranslations("teamSchedules");
   return (
-    <ConfigSection id="team-schedules-heading" title={t("title")} description={t("description")}>
+    <ConfigSection
+      id="team-schedules-heading"
+      title={t("title")}
+      description={t("description")}
+      action={<SectionAdd href={newTeamScheduleHref(teamId, grid)} label={ts("add")} scroll={false} />}
+    >
       <ConfigTable
         label={t("tableLabel")}
         grid={GRID}
@@ -72,8 +83,8 @@ export function TeamSchedulesList({ teamId, rows }: { teamId: string; rows: read
   );
 }
 
-/** The tab's loader: the list, New schedule for the top bar, and its sheet while the address asks for it. */
-export async function teamSchedulesTab({ db, actor, team, user, query }: TeamTabContext): Promise<TeamPanel> {
+/** The section's loader: the list, "+ Schedule" for the top bar, and its sheet while the address asks for it. */
+export async function teamSchedulesSection({ db, actor, team, user, query }: TeamTabContext): Promise<TeamPanel> {
   const schedules = await listTeamSchedules(db, actor, team.id);
   const [t, locale, views] = await Promise.all([
     getTranslations("teamSchedules"),
@@ -94,11 +105,12 @@ export async function teamSchedulesTab({ db, actor, team, user, query }: TeamTab
         ]
       : [],
   );
-  const closeHref = teamTabHref(team.id, "schedules");
+  const grid = { view: query.view, date: query.date };
+  const closeHref = `${teamTabHref(team.id, "availability")}${gridQuery(grid)}`;
   return {
-    content: <TeamSchedulesList teamId={team.id} rows={rows} />,
+    content: <TeamSchedulesList teamId={team.id} rows={rows} grid={grid} />,
     actions: {
-      "new-schedule": <PrimaryAction href={newTeamScheduleHref(team.id)} label={t("add")} />,
+      "new-schedule": <PrimaryAction href={newTeamScheduleHref(team.id, grid)} label={t("add")} />,
     },
     sheet:
       query.schedule === "new" ? (

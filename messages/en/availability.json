@@ -4,6 +4,71 @@
     "editTitle": "Edit schedule",
     "troubleshooterTitle": "Availability troubleshooter"
   },
+  "views": {
+    "label": "Availability views",
+    "schedules": "Schedules",
+    "calendars": "Calendars",
+    "timeOff": "Time off",
+    "limits": "Limits"
+  },
+  "timeOff": {
+    "title": "Time off",
+    "daysTitle": "Days away",
+    "daysDescription": "Whole days in your time zone, {zone}. Nobody can book you on them; bookings you already have stay as they are.",
+    "emptyTitle": "No days away",
+    "emptyBody": "Add a vacation, a trip or a sick day. Nobody can book you on these days.",
+    "newTitle": "New time off",
+    "editTitle": "Edit time off",
+    "sheetIntro": "Whole days, from the first through the last.",
+    "from": "From",
+    "to": "To",
+    "pickDay": "Pick a day",
+    "reason": "Reason",
+    "reasons": {
+      "unspecified": "Not said",
+      "vacation": "Vacation",
+      "travel": "Travel",
+      "sick": "Sick",
+      "public_holiday": "Public holiday"
+    },
+    "note": "Note",
+    "noteHint": "Leave out anything private: the managers of your teams can read it.",
+    "forwardedTo": "Teammate named for these days: {name}",
+    "removeForward": "Remove",
+    "removeForwardLabel": "Remove {name}",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "remove": {
+      "title": "Delete the time off on {dates}?",
+      "body": "People can book you on these days again.",
+      "cancel": "Cancel",
+      "confirm": "Delete time off"
+    },
+    "holidays": {
+      "title": "Public holidays",
+      "description": "The holidays of your country in the next 12 months are days off: whole days in your time zone, {zone}. Switch a holiday off to work that day.",
+      "country": "Country",
+      "none": "None",
+      "searchCountries": "Search countries…",
+      "loading": "Loading the holidays…",
+      "noneListed": "No public holidays are known for this country in the next 12 months.",
+      "off": "Day off",
+      "working": "Working",
+      "switch": "Day off on {name}, {day}"
+    }
+  },
+  "limits": {
+    "title": "Limits",
+    "description": "How much you can be booked, over all your event types together. An event type's own limits are in its editor, under Limits & buffers; a team's are on the team's page. Leave a field empty for no limit.",
+    "bookings": "Bookings",
+    "minutes": "Booked minutes",
+    "day": "Per day",
+    "week": "Per week",
+    "month": "Per month",
+    "year": "Per year",
+    "wholeNumber": "Enter a whole number from 1 to {max}, or leave it empty."
+  },
   "list": {
     "newShort": "Schedule",
     "troubleshooter": "Troubleshooter",

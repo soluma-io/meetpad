@@ -77,8 +77,8 @@ function CommandInput({
 }: React.ComponentProps<typeof CommandPrimitive.Input>) {
   return (
     <div data-slot="command-input-wrapper" className="p-1 pb-0">
-      {/* In the command menu the field's frame shows the focus, like every field of the app. */}
-      <InputGroup className="h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2! in-data-[slot=dialog-content]:has-[[data-slot=command-input]:focus-visible]:border-foreground">
+      {/* In the command menu the field looks like every field of the app: the page's colour, a full frame, focus on the frame. */}
+      <InputGroup className="h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2! in-data-[slot=dialog-content]:border-input in-data-[slot=dialog-content]:bg-background in-data-[slot=dialog-content]:has-[[data-slot=command-input]:focus-visible]:border-foreground">
         <CommandPrimitive.Input
           data-slot="command-input"
           className={cn(

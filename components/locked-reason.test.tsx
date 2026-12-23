@@ -51,6 +51,11 @@ describe("a locked setting", () => {
       expect(out).not.toContain("Refused.");
     });
   }
+  it("a field with a prefix keeps one frame: the group's, with nothing painted over it", () => {
+    const control = tag(html(controls({ locked: WHY })[1][1]), "field");
+    expect(control).toContain("data-[locked]:disabled:bg-transparent");
+    expect(control).not.toContain("data-[locked]:disabled:bg-background");
+  });
   it("a colour has nothing left to press", () => {
     const out = html(controls({ locked: WHY }).at(-1)![1]);
     expect(out).not.toContain("<button");
@@ -91,4 +96,11 @@ describe("a setting that is not locked", () => {
       expect(tag(out, "field")).toContain('aria-describedby="field-hint"');
     });
   }
+});
+
+describe("a reason inside a menu", () => {
+  it("has no role of its own, as a menu may hold items only", () => {
+    expect(tag(html(<LockedReason id="why" role="none">{WHY}</LockedReason>), "why")).toContain('role="none"');
+    expect(tag(html(<LockedReason id="why">{WHY}</LockedReason>), "why")).not.toContain("role=");
+  });
 });

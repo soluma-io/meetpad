@@ -6,7 +6,6 @@
     "availability": "Availability",
     "teams": "Teams",
     "routingForms": "Routing forms",
-    "calendars": "Calendars",
     "settings": "Settings",
     "countToConfirm": "to confirm",
     "countToReconnect": "to connect again"
@@ -34,6 +33,12 @@
       "help": "Help"
     },
     "section": "Settings: {section}",
+    "views": {
+      "schedules": "Schedules",
+      "calendars": "Calendars",
+      "timeOff": "Time off",
+      "limits": "Limits"
+    },
     "troubleshooter": "Troubleshooter",
     "newEventType": "New event type",
     "newSchedule": "New schedule",
@@ -71,6 +76,14 @@
       "review": "Review",
       "reconnect": "Connect {provider} again",
       "reconnectAction": "Reconnect",
+      "payment": "Check the payment from {name}",
+      "paymentNoName": "Check a payment",
+      "openBookingWith": "Open booking with {name}",
+      "paymentsMore": "{count, plural, one {and # more payment to check} other {and # more payments to check}}",
+      "allBookings": "All bookings",
+      "payments": "{count, plural, one {# payment to check} other {# payments to check}}",
+      "paymentsHint": "Charged at another amount than the price, on bookings you don't host.",
+      "openPayments": "Open payments",
       "invitation": "Join {team}"
     },
     "comingUp": {

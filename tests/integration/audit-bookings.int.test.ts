@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { auditEvent, bookingReassignment } from "@/db/schema";
+import { auditEvent, bookingReassignment, outOfOffice } from "@/db/schema";
+import { createApiOoo, deleteApiOoo, patchApiOoo } from "@/features/api/server/ooo";
 import type { AuditSource } from "@/features/audit/server/source";
 import { reassignBooking } from "@/features/bookings/server/reassign";
 import { createBooking } from "@/features/bookings/server/service";
@@ -126,11 +127,40 @@ describe("out of office for someone else (ADM-010)", () => {
     expect(await events()).toEqual([]);
   });
 
-  it("records the manager's address and user agent from the action", async () => {
+  it("records a manager's entry for a member made through the API, as made through an app", async () => {
+    // The API is where a team manager adds days away for a member: every entry made there is in the log.
+    const made = await createApiOoo(db, "bob", "cy", { startDate: "2026-10-05", endDate: "2026-10-05" });
+    expect(made).toMatchObject({ ok: true });
+    const id = made.ok ? made.data.id : "";
+    expect(await events("ooo.created_by_admin")).toMatchObject([{ actorId: "bob", targetType: "user", targetId: "cy", targetLabel: "cy@example.com", data: { oooId: id, viaApp: true } }]);
+    expect(await patchApiOoo(db, "bob", id, { endDate: "2026-10-06" })).toMatchObject({ ok: true });
+    expect(await deleteApiOoo(db, "bob", id)).toMatchObject({ ok: true });
+    expect((await events()).map((e) => [e.action, e.actorId, e.targetId]).sort()).toEqual([
+      ["ooo.created_by_admin", "bob", "cy"],
+      ["ooo.deleted_by_admin", "bob", "cy"],
+      ["ooo.updated_by_admin", "bob", "cy"],
+    ]);
+  });
+
+  it("the pages act for the signed-in person only, so a manager's form that names a member leaves nothing unrecorded", async () => {
+    // The pages show a person their own days away. A form that names someone else writes the manager's
+    // own entry and none for the member: no entry for another person can come from here without its record.
     signedIn.id = "bob";
     const data = new FormData();
     for (const [k, v] of Object.entries({ startDate: "2026-10-05", endDate: "2026-10-05", subjectId: "cy" })) data.set(k, v);
     expect(await oooActions.createOooAction({ status: "idle" }, data)).toMatchObject({ status: "success" });
-    expect(await events("ooo.created_by_admin")).toMatchObject([{ actorId: "bob", actorLabel: "Bob <bob@example.com>", ip: "203.0.113.9", userAgent: "Audit test browser", targetId: "cy" }]);
+    expect((await db.select({ userId: outOfOffice.userId }).from(outOfOffice)).map((row) => row.userId)).toEqual(["bob"]);
+    expect(await events()).toEqual([]);
+
+    // A member's entry made by the manager elsewhere cannot be changed or removed from the pages either.
+    const made = await createApiOoo(db, "bob", "cy", { startDate: "2026-10-12", endDate: "2026-10-12" });
+    const id = made.ok ? made.data.id : "";
+    await clearAuditLog(db);
+    const change = new FormData();
+    for (const [k, v] of Object.entries({ id, startDate: "2026-10-12", endDate: "2026-10-13" })) change.set(k, v);
+    expect(await oooActions.updateOooAction({ status: "idle" }, change)).toMatchObject({ status: "error" });
+    expect(await oooActions.deleteOooAction({ status: "idle" }, change)).toMatchObject({ status: "error" });
+    expect(await db.select({ endAt: outOfOffice.endAt }).from(outOfOffice).where(eq(outOfOffice.id, id))).toHaveLength(1);
+    expect(await events()).toEqual([]);
   });
 });

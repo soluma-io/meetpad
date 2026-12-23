@@ -6,6 +6,29 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.42.0] - 2026-12-23
+
+Availability now holds your calendars, time off and limits, and a team's page is down to six tabs.
+
+### New
+- Availability has a Time off view: add the days you are away and nobody can book you on them, whatever the event type.
+- Pick your country under Time off to keep its public holidays free, and switch a single holiday back on to work that day.
+- Availability has a Limits view: set the most bookings and booked minutes per day, week, month and year across all your event types.
+- Home lists the payments you have to check on bookings you host. Administrators also see how many others are waiting, with a link to Settings > Payments.
+
+### Improved
+- Calendars is now a view of Availability, next to Schedules, Time off and Limits. Old links and bookmarks still lead there.
+- A team's page has six tabs instead of eight: the team's schedules are on Availability, and its member attributes are a section of Settings. Old links open the tab that now holds them.
+- On your copy of an event type your team manages, the settings the team locks are shown switched off, with one line saying why.
+- While an organization is paused, asking a booker for a new time is shown switched off with the reason, and administrators get a link to add billing.
+- The event type setting that keeps a booker's notes out of your calendar is now named for what it does: Leave the booker's notes out of calendar events.
+- In the Go to… menu every page has its own icon, everything you can create carries a plus, and the search box looks like the other fields.
+
+### Fixed
+- Typing something that is not a number into a team's limit is now refused at the field instead of removing the saved limit.
+- On a phone, a long title or name in Home's Coming up list now wraps instead of being cut.
+- In dark mode, the search box in the event type editor's menu no longer turns white when it has the focus.
+
 ## [0.41.0] - 2026-12-23
 
 Jump to any page or action from the keyboard, and Settings in a clearer order.

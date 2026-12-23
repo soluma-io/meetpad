@@ -16,6 +16,7 @@ import {
 } from "@/db/schema";
 import { DEFAULT_ORGANIZATION_ID } from "@/db/schema/organization";
 import { runAsTenant } from "@/db/tenant";
+import { CALENDARS_PATH } from "@/features/calendars/components/display";
 import type { TxEnqueue } from "@/features/platform/server/organizations";
 import type { Cipher } from "@/lib/crypto/encryption";
 import { sealEmail } from "@/lib/jobs/queues";
@@ -164,7 +165,7 @@ export async function sendDueStages(db: Database, organizationId: string, deps: 
       }
       const deleteOn = deletionDate(account, deps.terms, now, org.servedSince) ?? undefined;
       const content: Record<Stage, { path: string; date?: number }> = {
-        calendar: { path: "/calendars" },
+        calendar: { path: CALENDARS_PATH },
         ending: { path: "/settings/billing", date: account.trialEndsAt.getTime() },
         ended: { path: "/settings/billing", date: deleteOn },
         deletion: { path: "/settings/billing", date: deleteOn },

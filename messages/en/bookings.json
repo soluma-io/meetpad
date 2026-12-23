@@ -99,6 +99,7 @@
     "yes": "Yes",
     "no": "No",
     "syncFailed": "Calendar sync failed for this booking. <link>Check your calendars</link>.",
+    "syncFailedOther": "Calendar sync failed for this booking.",
     "statuses": {
       "pending": "Needs confirmation",
       "accepted": "Confirmed",
@@ -126,7 +127,8 @@
     "decline": "Decline",
     "reschedule": "Reschedule",
     "cancel": "Cancel booking",
-    "reassign": "Reassign"
+    "reassign": "Reassign",
+    "paused": "Bookings are paused for this organization."
   },
   "rescheduleDialog": {
     "title": "Email {name} to pick a new time?",

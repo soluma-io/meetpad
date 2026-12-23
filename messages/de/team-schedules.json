@@ -1,6 +1,6 @@
 {
   "list": {
-    "title": "Team-Zeitpläne",
+    "title": "Zeitpläne",
     "description": "Arbeitszeiten, die dem Team gehören statt einer einzelnen Person. Eine Team-Terminart, die einen davon nutzt, bietet diese Zeiten für jeden Gastgeber an; eigene Buchungen und Kalender jedes Gastgebers blockieren weiterhin dessen Zeit.",
     "tableLabel": "Team-Zeitpläne",
     "columns": {

@@ -56,13 +56,13 @@ test("an English host picks Deutsch in Settings and finds settings, calendars an
   await dialog.getByRole("button", { name: de("settings", "account.cancel") }).click();
 
   // Calendars: the empty page, then the connect sheet in each of its three ways.
-  await page.goto("/calendars");
+  await page.goto("/availability/calendars");
   await expect(page).toHaveTitle(new RegExp(de("settings", "meta.calendars")));
   await expect(page.getByRole("heading", { name: de("settings", "calendars.emptyTitle") })).toBeVisible();
   await expect(page.getByText(de("settings", "calendars.empty"))).toBeVisible();
   await expect(bar.getByRole("link", { name: de("settings", "calendars.add") })).toBeVisible();
   await expectNoEnglish(page, [...namespaces], fixtures);
-  await page.goto("/calendars?sheet=connect&how=caldav");
+  await page.goto("/availability/calendars?sheet=connect&how=caldav");
   const sheet = page.getByRole("complementary", { name: de("settings", "connect.title") });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByText(de("settings", "connect.presets.icloud"))).toBeVisible();
@@ -70,11 +70,11 @@ test("an English host picks Deutsch in Settings and finds settings, calendars an
   await expect(sheet.getByLabel(de("settings", "connect.password"))).toBeVisible();
   await expect(sheet.getByText(de("settings", "connect.passwordHint"))).toBeVisible();
   await expectNoEnglish(page, [...namespaces], fixtures);
-  await page.goto("/calendars?sheet=connect&how=feed");
+  await page.goto("/availability/calendars?sheet=connect&how=feed");
   await expect(page.getByText(de("settings", "connect.feedHint"))).toBeVisible();
   await expect(page.getByLabel(de("settings", "connect.feedLabel"))).toBeVisible();
   await expectNoEnglish(page, [...namespaces], fixtures);
-  await page.goto("/calendars?sheet=connect&how=signin");
+  await page.goto("/availability/calendars?sheet=connect&how=signin");
   await expect(page.getByText(de("settings", "connect.noProviders"))).toBeVisible();
   await expectNoEnglish(page, [...namespaces], fixtures);
 
@@ -85,7 +85,7 @@ test("an English host picks Deutsch in Settings and finds settings, calendars an
   });
   await new Promise<void>((resolve) => feedServer.listen(5298, resolve));
   try {
-    await page.goto("/calendars?sheet=connect&how=feed");
+    await page.goto("/availability/calendars?sheet=connect&how=feed");
     await page.getByLabel(de("settings", "connect.feedLabel")).fill(`http://${process.env.E2E_HOST_FROM_APP ?? "localhost"}:5298/feed.ics`);
     await page.keyboard.press("ControlOrMeta+Enter");
     await expect(page.getByText(de("settings", "server.feedAdded"))).toBeVisible({ timeout: 30_000 });

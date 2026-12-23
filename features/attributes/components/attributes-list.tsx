@@ -1,24 +1,46 @@
 import { Tags } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ConfigTable, ConfigTableRow, EmptyMark } from "@/components/config-list";
-import { ConfigSection } from "@/components/config-page";
+import { ConfigSection, SectionAdd } from "@/components/config-page";
+import { RowMenu } from "@/components/overflow-menu";
 import { EmptyState } from "@/components/shell/empty-state";
 import { Badge } from "@/components/ui/badge";
+import { MEMBER_ATTRIBUTES_SECTION } from "@/features/teams/components/team-tabs";
 import { type AttributeDef, isSelectType } from "./attribute-draft";
+import { AttributesCsvItems, AttributesExportError } from "./attributes-menu";
 
 /** Name, Key, Type, Options, the chevron; a phone keeps Name, Type and the chevron. Every value wraps; none is cut. */
 const GRID = "grid-cols-[minmax(0,1fr)_128px_16px] medium:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_128px_minmax(0,1.4fr)_16px]";
 const WIDE = "max-medium:hidden";
 
 /**
- * Team page > Attributes (rule 14's table in rule 13's column): the team's attributes in their
- * order. A row opens the attribute (`hrefFor`); "+ Attribute" is in the top bar, Import CSV and
- * Export CSV in its ⋮. Members' values are set on the Members tab.
+ * Team page > Settings > Member attributes (rule 14's table in rule 13's column): the team's
+ * attributes in their order. A row opens the attribute (`hrefFor`); "+ Attribute" and the section's
+ * ⋮ with Import CSV and Export CSV are on the heading's line. Members' values are set on the Members tab.
  */
-export function AttributesList({ attributes, hrefFor }: { attributes: readonly AttributeDef[]; hrefFor: (id: string) => string }) {
+export function AttributesList({ teamId, attributes, hrefFor, newHref, importHref }: {
+  teamId: string;
+  attributes: readonly AttributeDef[];
+  hrefFor: (id: string) => string;
+  newHref: string;
+  importHref: string;
+}) {
   const t = useTranslations("attributes");
   return (
-    <ConfigSection id="attributes-heading" title={t("tab.title")} description={t("tab.description")}>
+    <ConfigSection
+      id={MEMBER_ATTRIBUTES_SECTION}
+      title={t("tab.title")}
+      description={t("tab.description")}
+      action={
+        <div className="flex shrink-0 items-center gap-1">
+          <SectionAdd href={newHref} label={t("tab.add")} scroll={false} />
+          <RowMenu label={t("tab.title")}>
+            <AttributesCsvItems teamId={teamId} importHref={importHref} />
+          </RowMenu>
+        </div>
+      }
+    >
+      <AttributesExportError />
       {attributes.length === 0 ? (
         <EmptyState icon={Tags} title={t("tab.emptyTitle")}>
           {t("tab.empty")}

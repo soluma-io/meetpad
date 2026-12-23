@@ -15,13 +15,14 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { CALENDARS_PATH } from "@/features/calendars/components/display";
 import { CopyButton } from "@/features/dashboard/components/copy-button";
 import { minutesText } from "@/features/dashboard/overview";
 import { dayOrder, weekdayName } from "@/features/schedules/week";
 import { useServerText } from "@/lib/i18n/server-text-client";
 import { LOCATION_KINDS, LOCATION_NEEDS_VALUE, type LocationKind, locationKindLabel, slugify } from "../../schemas";
 import { hostsSection, sectionHref } from "../sections";
-import { useEditorState } from "../state";
+import { useEditorState, useLock } from "../state";
 import { NumberInput } from "./controls";
 
 /** Which connected account a location kind needs, if any (INT-008/009). */
@@ -42,6 +43,7 @@ export const fromSelect = (value: string) => (value === NONE ? null : value);
 /** Basics: title, description, URL, durations, locations and where bookings are written. */
 export function BasicsFields() {
   const { form, set, errors, config, slugTouched, setSlugTouched } = useEditorState();
+  const lock = useLock();
   const t = useTranslations("eventTypes");
   const locale = useLocale();
   const [multiple, setMultiple] = useState(form.extraDurations.length > 0);
@@ -59,6 +61,7 @@ export function BasicsFields() {
           maxLength={100}
           aria-invalid={errors.title ? true : undefined}
           onChange={(e) => set({ title: e.target.value, ...(slugTouched ? {} : { slug: slugify(e.target.value) }) })}
+          {...lock("title")}
         />
       </FieldRow>
       <FieldRow label={t("basics.description")} htmlFor="description" error={errors.description} hint={t("basics.descriptionHint")}>
@@ -68,11 +71,13 @@ export function BasicsFields() {
           value={form.description ?? ""}
           maxLength={5000}
           onChange={(e) => set({ description: e.target.value || null })}
+          {...lock("description", "description-hint")}
         />
       </FieldRow>
       <FieldRow label={t("basics.url")} htmlFor="slug" error={errors.slug}>
         <div className="flex min-w-0 items-center gap-2">
-          <InputGroup className="min-w-0 flex-1">
+          {/* Off, only the slug itself fades: the address before it is text to read. */}
+          <InputGroup className="min-w-0 flex-1 has-disabled:bg-background has-disabled:opacity-100 dark:has-disabled:bg-background">
             <InputGroupAddon className="max-w-[55%] font-normal">
               <span className="truncate" dir="ltr">{`${config.profileUrl.replace(/^https?:\/\//, "")}/`}</span>
             </InputGroupAddon>
@@ -85,6 +90,7 @@ export function BasicsFields() {
                 setSlugTouched(true);
                 set({ slug: e.target.value.toLowerCase() });
               }}
+              {...lock("slug")}
             />
           </InputGroup>
           {!config.isNew && (
@@ -93,7 +99,7 @@ export function BasicsFields() {
         </div>
       </FieldRow>
       <FieldRow label={t("duration.default")} htmlFor="duration-minutes" error={errors.durationMinutes}>
-        <NumberInput id="duration-minutes" min={5} max={720} step={5} value={form.durationMinutes} onChange={(v) => set({ durationMinutes: v })} invalid={Boolean(errors.durationMinutes)} />
+        <NumberInput id="duration-minutes" min={5} max={720} step={5} value={form.durationMinutes} onChange={(v) => set({ durationMinutes: v })} invalid={Boolean(errors.durationMinutes)} lock={lock("durationMinutes")} />
         <Field orientation="horizontal" className="pt-1">
           <Switch
             id="multipleDurations"
@@ -102,6 +108,7 @@ export function BasicsFields() {
               setMultiple(on);
               if (!on) set({ extraDurations: [] });
             }}
+            {...lock("extraDurations")}
           />
           <FieldLabel htmlFor="multipleDurations" className="font-normal">
             {t("duration.multiple")}
@@ -111,7 +118,7 @@ export function BasicsFields() {
           <div role="group" data-pick-list aria-label={t("duration.alsoChoose")} className="flex flex-wrap gap-x-4 gap-y-3 pt-1">
             {DURATION_CHOICES.filter((d) => d !== form.durationMinutes).map((d) => (
               <Field key={d} orientation="horizontal" className="w-auto">
-                <Checkbox id={`extra-${d}`} checked={form.extraDurations.includes(d)} onCheckedChange={() => toggleExtra(d)} />
+                <Checkbox id={`extra-${d}`} checked={form.extraDurations.includes(d)} onCheckedChange={() => toggleExtra(d)} {...lock("extraDurations")} />
                 <FieldLabel htmlFor={`extra-${d}`} className="font-normal">
                   {minutesText(d, locale)}
                 </FieldLabel>
@@ -130,6 +137,7 @@ function Locations() {
   const { form, set, errors, config } = useEditorState();
   const t = useTranslations("eventTypes");
   const st = useServerText();
+  const locked = useLock()("locations");
   const [adding, setAdding] = useState<LocationKind | "">("");
   const used = new Set(form.locations.map((l) => l.kind));
   const setValue = (index: number, value: string | null) =>
@@ -147,7 +155,7 @@ function Locations() {
               <li key={loc.kind} className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-medium">{st(locationKindLabel(loc.kind, config.meetingServerName))}</span>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => set({ locations: form.locations.filter((_, j) => j !== i) })}>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => set({ locations: form.locations.filter((_, j) => j !== i) })} {...locked}>
                     {t("locations.remove")}
                   </Button>
                 </div>
@@ -158,7 +166,7 @@ function Locations() {
                     error={errors[`locations.${i}.value`]}
                     hint={needs === "phone" ? t("locations.phoneHint") : undefined}
                   >
-                    <Input id={`location-${loc.kind}`} value={loc.value ?? ""} onChange={(e) => setValue(i, e.target.value || null)} />
+                    <Input id={`location-${loc.kind}`} value={loc.value ?? ""} onChange={(e) => setValue(i, e.target.value || null)} {...locked} />
                   </FormField>
                 )}
                 {loc.kind === "meeting_server" && (
@@ -180,7 +188,7 @@ function Locations() {
         <div className="flex items-center gap-2">
           {/* "" (Radix's empty value) shows the placeholder again after "Add". */}
           <Select value={adding} onValueChange={(value) => setAdding(value as LocationKind)}>
-            <SelectTrigger id="newLocation" aria-label={t("locations.add")} className="min-w-0 flex-1">
+            <SelectTrigger id="newLocation" aria-label={t("locations.add")} className="min-w-0 flex-1" {...locked}>
               <SelectValue placeholder={t("locations.add")} />
             </SelectTrigger>
             <SelectContent>
@@ -200,6 +208,7 @@ function Locations() {
               set({ locations: [...form.locations, { kind: adding, value: null }] });
               setAdding("");
             }}
+            {...locked}
           >
             {t("locations.addButton")}
           </Button>
@@ -246,7 +255,7 @@ function NoCalendars() {
     <p className="pt-1.5 text-sm text-muted-foreground">
       {t.rich("calendars.none", {
         link: (chunks) => (
-          <Link href="/calendars" className="text-foreground underline underline-offset-4">
+          <Link href={CALENDARS_PATH} className="text-foreground underline underline-offset-4">
             {chunks}
           </Link>
         ),
@@ -292,7 +301,7 @@ export function AvailabilityFields({ base }: { base: string | null }) {
           <AlertTitle>{t("availability.brokenTitle")}</AlertTitle>
           <AlertDescription>
             <p>{t("availability.brokenBody", { accounts: broken.map((c) => c.label).join(", ") })}</p>
-            <Link href="/calendars" className="font-medium text-foreground underline underline-offset-4">
+            <Link href={CALENDARS_PATH} className="font-medium text-foreground underline underline-offset-4">
               {t("availability.reconnect")}
             </Link>
           </AlertDescription>

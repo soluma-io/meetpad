@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * One of a team's own schedules, in the schedule editor's team mode. An admin (in the team or not)
  * and the team's managers open it; anyone else gets the 404 page, as on the team's page. The path
- * reads Teams / <team> / <schedule>, the team linking back to its Schedules tab.
+ * reads Teams / <team> / <schedule>, the team linking back to its Availability tab.
  */
 export default async function TeamSchedulePage({ params }: PageProps<"/teams/[id]/schedules/[scheduleId]">) {
   const { id, scheduleId } = await params;
@@ -29,7 +29,7 @@ export default async function TeamSchedulePage({ params }: PageProps<"/teams/[id
   const actor = sessionActor(user);
   const { team } = await orNotFound(loadTeamPage(db, actor, id));
   // The schedule's name follows the team in the editor, which keeps it as saved.
-  const place = teamEditorPlace(team, "schedules");
+  const place = teamEditorPlace(team, "availability");
   const [t, schedule, eventTypes] = await Promise.all([
     getTranslations("teamSchedules"),
     orNotFound(getTeamSchedule(db, actor, id, scheduleId)),

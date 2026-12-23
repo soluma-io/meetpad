@@ -30,15 +30,15 @@ export const AREAS = {
   auth: { specs: ["foundation", "i18n-auth", "two-factor", "admin-sso", "settings", "tenants"], sso: true },
   sso: { specs: ["admin-sso"], sso: true },
   shell: { specs: ["navigation", "shell", "layout-rules", "system-rules", "i18n-shell", "focus", "view-tabs", "settings", "access-map"] },
-  home: { specs: ["home", "i18n-shell", "foundation"] },
+  home: { specs: ["home", "payments-review", "i18n-shell", "foundation"] },
   bookings: {
-    specs: ["bookings-sheet", "booking-power", "booking-name-verification", "scheduling", "i18n-bookings", "view-tabs", "payments", "payments-review", "shell"],
+    specs: ["bookings-sheet", "booking-power", "booking-name-verification", "scheduling", "i18n-bookings", "view-tabs", "payments", "payments-review", "shell", "self-serve"],
   },
   booking: {
     specs: ["scheduling", "booking-responsive", "booking-power", "booking-name-verification", "accessibility", "i18n-booking", "i18n-manage", "german", "editor-settings", "embed"],
   },
   "event-types": {
-    specs: ["editor", "editor-settings", "event-types-list", "i18n-event-types", "view-tabs", "focus", "scheduling", "teams"],
+    specs: ["editor", "editor-settings", "event-types-list", "i18n-event-types", "view-tabs", "focus", "scheduling", "teams", "layout-rules"],
   },
   availability: { specs: ["availability", "i18n-availability", "scheduling", "organization"] },
   calendars: { specs: ["calendars", "admin-delegation", "i18n-settings", "home"] },
@@ -47,7 +47,7 @@ export const AREAS = {
   teams: { specs: ["teams", "organization", "i18n-teams", "view-tabs", "webhooks", "routing-forms", "access-map"] },
   "routing-forms": { specs: ["routing-forms", "i18n-automation", "i18n-manage", "view-tabs", "embed"] },
   automation: { specs: ["webhooks", "i18n-automation", "i18n-event-types"] },
-  payments: { specs: ["payments", "payments-review", "tenants"] },
+  payments: { specs: ["payments", "payments-review", "home", "tenants"] },
   settings: { specs: ["settings", "i18n-settings", "focus", "shell", "two-factor", "impersonation", "foundation", "access-map"] },
   security: { specs: ["two-factor", "impersonation", "settings"] },
   admin: {
@@ -101,8 +101,8 @@ export const RULES = [
   [/^app\/\(dashboard\)\/home\//, { areas: ["home"] }],
   [/^app\/\(dashboard\)\/bookings\//, { areas: ["bookings"] }],
   [/^app\/\(dashboard\)\/event-types\//, { areas: ["event-types"] }],
+  [/^app\/\(dashboard\)\/availability\/calendars\//, { areas: ["calendars"] }],
   [/^app\/\(dashboard\)\/availability\//, { areas: ["availability"] }],
-  [/^app\/\(dashboard\)\/calendars\//, { areas: ["calendars"] }],
   [/^app\/\(dashboard\)\/routing-forms\//, { areas: ["routing-forms"] }],
   [/^app\/\(dashboard\)\/teams\//, { areas: ["teams"] }],
   [/^app\/\(dashboard\)\/settings\/\(organization\)\//, { areas: ["admin"] }],
@@ -126,6 +126,12 @@ export const RULES = [
   [/^app\/api\/(signup|billing)\//, { areas: ["self-serve"] }],
   [/^app\/api\/sms\//, { areas: ["automation"] }],
   // Features, by directory.
+  // A person's limits are a view of Availability; the tab row of the four views is on Calendars too.
+  [/^features\/settings\/components\/personal-limits\.tsx$/, { areas: ["availability"] }],
+  [/^features\/schedules\/(views\.ts|components\/availability-(tabs|views)\.tsx)$/, { areas: ["availability", "calendars", "shell"] }],
+  // The limits' fields are a team's too, and Settings' server code saves a person's limits.
+  [/^features\/teams\/components\/team-limits\.tsx$/, { areas: ["teams", "availability"] }],
+  [/^features\/settings\/server\//, { areas: ["settings", "availability"] }],
   [/^features\/(account|settings)\//, { areas: ["settings"] }],
   [/^features\/admin-users\//, { areas: ["admin-users"] }],
   [/^features\/(admin-teams|teams)\//, { areas: ["teams"] }],

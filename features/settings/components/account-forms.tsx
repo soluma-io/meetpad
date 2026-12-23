@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { ComboboxSetting, ConfigField, ConfigForm, CONFIG_FIELD_CLASS, DangerZone, SelectSetting, SwitchList, SwitchSetting, TextSetting } from "@/components/config-fields";
 import { ConfigSection } from "@/components/config-page";
-import { LockedReason } from "@/components/locked-reason";
+import { VIEW_ONLY_ID, viewOnlyReason } from "@/components/locked-reason";
 import { ProfilePicture } from "@/components/shell/profile-picture";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
@@ -24,10 +24,6 @@ import { saveSettingsAction } from "../server/actions";
 import { ThemeTiles, ZoneClock } from "./preference-controls";
 
 const WEEK_START_DAYS = [0, 1, 6] as const;
-
-/** The one reason over a form an admin may only look at; every field points to it. */
-const VIEW_ONLY_ID = "view-only-locked";
-const viewOnlyReason = (reason?: string) => reason && <LockedReason id={VIEW_ONLY_ID}>{reason}</LockedReason>;
 
 type ProfileValues = { name: string; username: string; allowDynamicGroup: boolean };
 type PreferenceValues = { locale: string; timeZone: string; weekStart: string; timeFormat: string; theme: string };

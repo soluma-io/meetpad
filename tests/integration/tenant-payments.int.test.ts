@@ -1,9 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/db/client";
-import { organization, payment, user } from "@/db/schema";
+import { booking, bookingHost, eventType, organization, payment, user } from "@/db/schema";
 import { createTenantDatabase, runAsTenant } from "@/db/tenant";
 import { loadPaymentConfig, paymentsAvailable, paymentSettingsView, savePaymentSettings } from "@/features/payments/server/config";
+import { countPaymentsToReview, hostPaymentsToReview } from "@/features/payments/server/review";
 import { createPaymentRefundHandler } from "@/jobs/payments";
 import { cipherFromEnv } from "@/lib/crypto/encryption";
 import type { Env } from "@/lib/env";
@@ -197,6 +198,56 @@ describe("the webhook per organization", () => {
     await pendingPayment(DEFAULT, "pay_d2");
     expect((await deliver(DEFAULT, expiredWebhook("pay_d2", ENV_KEYS.STRIPE_WEBHOOK_SECRET))).status).toBe(200);
     expect(await statusOf("pay_d2")).toBe("expired");
+  });
+});
+
+describe("payments to check, per organization", () => {
+  /** A booking of `org`, hosted by its account, paid at another amount than the price. */
+  async function paidOff(org: string) {
+    const start = new Date("2026-10-05T10:00:00Z");
+    const end = new Date(start.getTime() + 30 * 60_000);
+    const host = `${org}_admin`;
+    await owner.db.insert(eventType).values({ id: `${org}_et`, organizationId: org, ownerUserId: host, title: "Intro", slug: "intro", durationMinutes: 30 });
+    await owner.db.insert(booking).values({
+      id: `${org}_bk`,
+      organizationId: org,
+      uid: `${org}_uid`,
+      manageTokenHash: "x",
+      icalUid: `${org}@test`,
+      eventTypeId: `${org}_et`,
+      organizerId: host,
+      status: "accepted",
+      title: "Intro",
+      startAt: start,
+      endAt: end,
+      timeZone: "UTC",
+    });
+    await owner.db.insert(bookingHost).values({ organizationId: org, bookingId: `${org}_bk`, userId: host, blockedStart: start, blockedEnd: end });
+    await owner.db.insert(payment).values({
+      id: `${org}_pay`,
+      organizationId: org,
+      bookingId: `${org}_bk`,
+      provider: "stripe",
+      externalId: `cs_${org}`,
+      status: "paid",
+      amount: 4500,
+      currency: "EUR",
+      expectedAmount: 5000,
+      expectedCurrency: "EUR",
+      holdUntil: start,
+    });
+  }
+
+  it("counts and lists an organization's own only", async () => {
+    await paidOff(A);
+    await paidOff(B);
+    const idsFor = (org: string, host: string) => runAsTenant(org, async () => (await hostPaymentsToReview(app.db, host)).items.map((i) => i.id));
+    expect(await idsFor(A, `${A}_admin`)).toEqual([`${A}_pay`]);
+    expect(await idsFor(B, `${B}_admin`)).toEqual([`${B}_pay`]);
+    // Even asked with the id of another organization's host.
+    expect(await idsFor(B, `${A}_admin`)).toEqual([]);
+    expect(await runAsTenant(A, () => countPaymentsToReview(app.db))).toBe(1);
+    expect(await runAsTenant(C, () => countPaymentsToReview(app.db))).toBe(0);
   });
 });
 

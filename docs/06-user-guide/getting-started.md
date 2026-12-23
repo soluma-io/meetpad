@@ -46,9 +46,14 @@ The sidebar lists the app's pages. To go straight to one, click **Go to…** at 
 list has every page you can open, your Settings sections, the teams you run, and what you can make, such
 as **New event type** or **Connect a calendar**. **Esc** closes it.
 
+**Home** has two lists. **Needs you** holds what waits for you: booking requests to confirm,
+[payments to check](./bookings.md#paid-bookings) on bookings you host, calendars to connect again, team
+invitations and the set-up steps still open. A row goes away once it is done. **Coming up** holds your
+bookings of the next seven days.
+
 ## Publish your booking page
 
-To let people book you, you need a verified email address, a username and at least one event type that is turned on. The **Home** page shows a **Get set up** checklist with these steps (and setting your time zone and connecting a calendar), each with a link to where it is done. For the time zone, a button such as **Use Europe/Berlin** takes the zone your browser reports, or **Set time zone** opens **Settings > Preferences**. **Connect calendar** opens **Calendars**.
+To let people book you, you need a verified email address, a username and at least one event type that is turned on. The **Home** page lists the steps still open under **Needs you** (these, and setting your time zone and connecting a calendar), each with a link to where it is done. For the time zone, a button such as **Use Europe/Berlin** takes the zone your browser reports, or **Set time zone** opens **Settings > Preferences**. **Connect calendar** opens **Availability > Calendars**.
 
 ### Your settings
 

@@ -75,8 +75,10 @@ const SCREENS: Screen[] = [
   { name: "routing-forms", path: at("/routing-forms") },
   { name: "routing-form", path: async (p) => `${await firstHref(p, "/routing-forms", 'main a[href^="/routing-forms/"]:not([href$="/new"])')}?tab=rules` },
   { name: "routing-form-questions", path: (p) => firstHref(p, "/routing-forms", 'main a[href^="/routing-forms/"]:not([href$="/new"])') },
-  { name: "calendars", path: at("/calendars") },
-  { name: "calendar-connect", path: at("/calendars?sheet=connect") },
+  { name: "calendars", path: at("/availability/calendars") },
+  { name: "calendar-connect", path: at("/availability/calendars?sheet=connect") },
+  { name: "time-off", path: at("/availability/time-off") },
+  { name: "limits", path: at("/availability/limits") },
   { name: "apps", path: at("/settings?tab=integrations") },
   { name: "webhooks", path: at("/admin/integrations") },
   {

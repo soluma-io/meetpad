@@ -12,7 +12,7 @@ import { DEFAULT_RULES, scheduleFormSchema } from "../schemas";
 import { createTeamSchedule, deleteTeamSchedule, updateTeamSchedule } from "./team-schedules";
 
 /**
- * A team's own schedules, from its page's Schedules tab and the schedule's editor. Signing in is
+ * A team's own schedules, from its page's Availability tab and the schedule's editor. Signing in is
  * checked here; who may change them (an admin, or a manager of the team) is checked in the service.
  */
 
@@ -21,7 +21,7 @@ const REFUSED: Partial<Record<TeamError["code"], string>> = {
   FORBIDDEN: "Only an administrator or a manager of this team can change its schedules.",
 };
 
-const tabPath = (teamId: string) => `/teams/${teamId}?tab=schedules`;
+const tabPath = (teamId: string) => `/teams/${teamId}?tab=availability`;
 
 /** The team's page and every page under it (the schedule's editor) show the change. */
 const refresh = (teamId: string) => revalidatePath(`/teams/${teamId}`, "layout");
@@ -72,7 +72,7 @@ export async function saveTeamScheduleAction(teamId: string, id: string, _prev: 
   return { status: "success", message: "Schedule saved." };
 }
 
-/** Delete in the schedule's editor: its event types go back to each host's own hours; then the team's Schedules tab. */
+/** Delete in the schedule's editor: its event types go back to each host's own hours; then the team's Availability tab. */
 export async function deleteTeamScheduleAction(teamId: string, id: string): Promise<void> {
   const user = await requireUser();
   try {

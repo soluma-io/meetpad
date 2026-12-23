@@ -99,23 +99,30 @@ describe("out-of-office actions", () => {
     expect(await deleteOooAction(idle, fd({ id: "missing" }))).toMatchObject({ status: "error" });
   });
 
-  it("a member cannot act for another member, an admin can, a stranger sees nothing", async () => {
-    session.userId = "dee";
-    expect(await createOooAction(idle, fd({ ...entry, subjectId: "cy" }))).toMatchObject({ status: "error", message: expect.stringContaining("admin") });
-    session.userId = "eve";
-    expect(await createOooAction(idle, fd({ ...entry, subjectId: "cy" }))).toMatchObject({ status: "error", message: expect.stringContaining("no longer exists") });
-    expect(await db.select().from(outOfOffice)).toEqual([]);
-    session.userId = "bob";
-    expect(await createOooAction(idle, fd({ ...entry, subjectId: "cy" }))).toMatchObject({ status: "success" });
-    const [row] = await db.select().from(outOfOffice);
-    expect(row).toMatchObject({ userId: "cy", createdById: "bob" });
-    // Other people cannot change or delete it either.
-    session.userId = "dee";
-    expect(await deleteOooAction(idle, fd({ id: row.id }))).toMatchObject({ status: "error" });
-    expect(await updateOooAction(idle, fd({ id: row.id, ...entry }))).toMatchObject({ status: "error" });
-    session.userId = "eve";
-    expect(await deleteOooAction(idle, fd({ id: row.id }))).toMatchObject({ status: "error" });
-    expect(await db.select().from(outOfOffice)).toHaveLength(1);
+  it("act for the signed-in person only: a manager of the member's team, a teammate and a stranger change nothing of theirs", async () => {
+    const gone = { status: "error", message: "This entry or person no longer exists." };
+    expect(await createOooAction(idle, fd({ ...entry, notes: "Mine" }))).toMatchObject({ status: "success" });
+    const [mine] = await db.select().from(outOfOffice);
+    expect(mine).toMatchObject({ userId: "cy", notes: "Mine" });
+
+    // "bob" manages the team "cy" and "dee" are in; "eve" is in no team with them.
+    for (const other of ["bob", "dee", "eve"]) {
+      session.userId = other;
+      expect(await updateOooAction(idle, fd({ id: mine.id, ...entry, notes: "Theirs" })), `${other} updates`).toEqual(gone);
+      expect(await deleteOooAction(idle, fd({ id: mine.id })), `${other} deletes`).toEqual(gone);
+      // A posted person is not read: the entry is the signed-in person's own.
+      expect(await createOooAction(idle, fd({ startDate: "2026-10-12", endDate: "2026-10-12", subjectId: "cy" })), `${other} creates`).toMatchObject({ status: "success" });
+      expect(await db.select().from(outOfOffice).where(eq(outOfOffice.userId, "cy")), other).toEqual([mine]);
+      expect(await db.select().from(outOfOffice).where(eq(outOfOffice.userId, other)), other).toMatchObject([{ createdById: null }]);
+    }
+
+    // The member's own still work, on an entry a manager made through the API too.
+    const made = await createOoo(db, "bob", "cy", ooo({ startDate: "2026-10-20", endDate: "2026-10-20" }));
+    session.userId = "cy";
+    expect(await updateOooAction(idle, fd({ id: made, startDate: "2026-10-21", endDate: "2026-10-21" }))).toMatchObject({ status: "success" });
+    expect(await deleteOooAction(idle, fd({ id: made }))).toMatchObject({ status: "success" });
+    expect(await deleteOooAction(idle, fd({ id: mine.id }))).toMatchObject({ status: "success" });
+    expect(await db.select().from(outOfOffice).where(eq(outOfOffice.userId, "cy"))).toEqual([]);
   });
 });
 

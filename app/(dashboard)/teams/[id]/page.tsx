@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getDb } from "@/db/client";
-import { attributesTab } from "@/features/attributes/components/attributes-tab";
 import { EmbedSheet } from "@/features/embed/components/embed-sheet";
 import { teamTarget } from "@/features/embed/targets";
 import { teamFormsTab } from "@/features/routing-forms/components/team-forms-tab";
-import { teamSchedulesTab } from "@/features/schedules/components/team-schedules-tab";
 import { membersTab } from "@/features/teams/components/members-tab";
 import { JoinLine, TeamPageView } from "@/features/teams/components/team-cards";
-import { showsJoinLine, tabFrom, type TeamPanel, type TeamTabContext, type TeamTabId, teamTabs } from "@/features/teams/components/team-tabs";
+import { movedTabHref, showsJoinLine, tabFrom, type TeamPanel, type TeamTabContext, type TeamTabId, teamTabs } from "@/features/teams/components/team-tabs";
 import { addMemberAction } from "@/features/teams/server/actions";
 import { sessionActor } from "@/features/teams/server/actor";
 import { orNotFound } from "@/features/teams/server/load";
@@ -25,15 +24,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-/** Each tab's loader. Members, Schedules, Routing forms and Attributes live with their features. */
+/** Each tab's loader. Members and Routing forms live with their features. */
 const LOADERS: Record<TeamTabId, (ctx: TeamTabContext) => Promise<TeamPanel>> = {
   "event-types": eventTypesTab,
   members: membersTab,
   availability: availabilityTab,
-  schedules: teamSchedulesTab,
   "routing-forms": teamFormsTab,
   workflows: workflowsTab,
-  attributes: attributesTab,
   settings: settingsTab,
 };
 
@@ -45,8 +42,9 @@ const ON_REQUEST: readonly TeamTabId[] = ["availability"];
 
 /**
  * A team's page (rules 13 and 14), for an admin (in the team or not) and the team's managers:
- * eight tabs, `?tab=`, Event types first. Someone not in the team gets the 404 page, and so does a
- * team member who does not manage it (FORBIDDEN). Every tab checks again on the server.
+ * six tabs, `?tab=`, Event types first. Someone not in the team gets the 404 page, and so does a
+ * team member who does not manage it (FORBIDDEN). Every tab checks again on the server. An address
+ * with the name of a tab that was folded into another goes to that one, once the person may open the page.
  */
 export default async function TeamPage({ params, searchParams }: PageProps<"/teams/[id]">) {
   const { id } = await params;
@@ -56,6 +54,8 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/tea
   const db = getDb();
   const actor = sessionActor(user);
   const { team, viewer } = await orNotFound(loadTeamPage(db, actor, id));
+  const moved = movedTabHref(id, query);
+  if (moved) redirect(moved);
   const appUrl = await organizationAppUrl();
   const ctx: TeamTabContext = {
     db,

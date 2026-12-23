@@ -6,7 +6,6 @@
     "availability": "Verfügbarkeit",
     "teams": "Teams",
     "routingForms": "Routing-Formulare",
-    "calendars": "Kalender",
     "settings": "Einstellungen",
     "countToConfirm": "zu bestätigen",
     "countToReconnect": "neu zu verbinden"
@@ -34,6 +33,12 @@
       "help": "Hilfe"
     },
     "section": "Einstellungen: {section}",
+    "views": {
+      "schedules": "Zeitpläne",
+      "calendars": "Kalender",
+      "timeOff": "Abwesenheit",
+      "limits": "Limits"
+    },
     "troubleshooter": "Fehlersuche",
     "newEventType": "Neue Terminart",
     "newSchedule": "Neuer Zeitplan",
@@ -71,6 +76,14 @@
       "review": "Prüfen",
       "reconnect": "{provider} erneut verbinden",
       "reconnectAction": "Neu verbinden",
+      "payment": "Zahlung von {name} prüfen",
+      "paymentNoName": "Eine Zahlung prüfen",
+      "openBookingWith": "Buchung öffnen: {name}",
+      "paymentsMore": "{count, plural, one {und # weitere Zahlung zu prüfen} other {und # weitere Zahlungen zu prüfen}}",
+      "allBookings": "Alle Buchungen",
+      "payments": "{count, plural, one {# Zahlung zu prüfen} other {# Zahlungen zu prüfen}}",
+      "paymentsHint": "Mit einem anderen Betrag als dem Preis belastet, bei Buchungen, deren Gastgeber Sie nicht sind.",
+      "openPayments": "Zahlungen öffnen",
       "invitation": "{team} beitreten"
     },
     "comingUp": {

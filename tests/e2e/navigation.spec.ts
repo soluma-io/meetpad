@@ -11,9 +11,21 @@ guardBrowserErrors();
 test.describe.configure({ timeout: 120_000 });
 
 test("signed out: an old address still asks to sign in", async ({ page }) => {
-  for (const from of ["/dashboard", "/settings/calendars", "/admin/users", "/settings?tab=region"]) {
+  for (const from of ["/dashboard", "/settings/calendars", "/calendars", "/admin/users", "/settings?tab=region"]) {
     await page.goto(from);
     await expect(page).toHaveURL(/\/login/);
+  }
+});
+
+test("Calendars' old addresses take one step, query kept; signed out they come back to the new address", async ({ page, request }) => {
+  for (const from of ["/calendars", "/settings/calendars"]) {
+    const answer = await request.get(`${from}?connected=google`, { maxRedirects: 0 });
+    expect(answer.status(), from).toBe(307);
+    const to = new URL(answer.headers().location, "http://x");
+    expect(to.pathname + to.search, from).toBe("/availability/calendars?connected=google");
+    await page.goto(`${from}?connected=google`);
+    expect(new URL(page.url()).pathname, from).toBe("/login");
+    expect(new URL(page.url()).searchParams.get("next"), from).toBe("/availability/calendars?connected=google");
   }
 });
 
@@ -22,7 +34,8 @@ test("member: old addresses land on the new ones; Organization, Teams and admin 
   const moves: [string, RegExp][] = [
     ["/dashboard", /\/home$/],
     ["/settings/profile", /\/settings$/],
-    ["/settings/calendars", /\/calendars$/],
+    ["/settings/calendars", /\/availability\/calendars$/],
+    ["/calendars?sheet=connect", /\/availability\/calendars\?sheet=connect$/],
     ["/settings/apps", /\/settings\/integrations$/],
     ["/settings?tab=apps", /\/settings\/integrations/],
     ["/settings?tab=integrations", /\/settings\/integrations/],

@@ -17,7 +17,7 @@ test("full width: sidebar 256 with a 48 px head and the picture, flat 28 px plac
   await expect(panel.getByRole("button", { name: "Account menu" })).toHaveCount(0);
   await expect(panel.getByText(/@/)).toHaveCount(0);
   // A2: one flat list, no children; A3: Settings under a line at the foot.
-  await expect(panel.locator("[data-shell=nav] [data-shell=nav-item]")).toHaveText(["Home", "Bookings", "Event types", "Routing forms", "Availability", "Calendars"]);
+  await expect(panel.locator("[data-shell=nav] [data-shell=nav-item]")).toHaveText(["Home", "Bookings", "Event types", "Routing forms", "Availability"]);
   expect(await panel.evaluate((el) => el.lastElementChild?.getAttribute("data-shell"))).toBe("panel-foot");
   await expect(panel.locator("[data-shell=panel-foot]").getByRole("link", { name: "Settings" })).toBeVisible();
   await expect(panel.getByRole("link", { name: "Event types" })).toHaveAttribute("aria-current", "page");
@@ -92,7 +92,7 @@ test("the command menu: from a field with the key, filters, goes on Enter, and E
   await expect(commandMenu(page).getByRole("combobox")).toBeFocused();
   const rows = await commandRows(page);
   expect(rows).toEqual([
-    "Home", "Bookings", "Event types", "Routing forms", "Availability", "Calendars", "Troubleshooter",
+    "Home", "Bookings", "Event types", "Routing forms", "Availability", "Schedules", "Calendars", "Time off", "Limits", "Troubleshooter",
     "New event type", "New schedule", "New routing form", "Connect a calendar",
     "Settings: Profile", "Settings: Preferences", "Settings: Security", "Settings: Integrations", "Help",
   ]);

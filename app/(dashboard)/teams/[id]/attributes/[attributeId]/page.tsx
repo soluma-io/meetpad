@@ -20,7 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * One of a team's attributes, on its own page (rule 14). An admin (in the team or not) and the
  * team's managers open it; anyone else gets the 404 page, as on the team's page, and so does an
  * attribute that is not the team's. The path reads Administration / Teams / <team> / <attribute>
- * for an admin, Teams / <team> / <attribute> for a manager, the team linking to its Attributes tab.
+ * for an admin, Teams / <team> / <attribute> for a manager, the team linking to Member attributes
+ * in its Settings.
  */
 export default async function TeamAttributePage({ params }: PageProps<"/teams/[id]/attributes/[attributeId]">) {
   const { id, attributeId } = await params;

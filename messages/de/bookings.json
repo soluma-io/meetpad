@@ -99,6 +99,7 @@
     "yes": "Ja",
     "no": "Nein",
     "syncFailed": "Die Kalendersynchronisierung dieser Buchung ist fehlgeschlagen. <link>Prüfen Sie Ihre Kalender</link>.",
+    "syncFailedOther": "Die Kalendersynchronisierung dieser Buchung ist fehlgeschlagen.",
     "statuses": {
       "pending": "Erfordert Bestätigung",
       "accepted": "Bestätigt",
@@ -126,7 +127,8 @@
     "decline": "Ablehnen",
     "reschedule": "Verschieben",
     "cancel": "Buchung absagen",
-    "reassign": "Neu zuweisen"
+    "reassign": "Neu zuweisen",
+    "paused": "Buchungen sind für diese Organisation pausiert."
   },
   "rescheduleDialog": {
     "title": "{name} per E-Mail bitten, einen neuen Termin zu wählen?",

@@ -1,6 +1,6 @@
 {
   "list": {
-    "title": "Team schedules",
+    "title": "Schedules",
     "description": "Working hours that belong to the team rather than to one person. A team event type that uses one offers these hours for every host; each host's own bookings and calendars still block their time.",
     "tableLabel": "Team schedules",
     "columns": {

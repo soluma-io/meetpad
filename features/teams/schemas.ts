@@ -104,16 +104,6 @@ export const LOCKABLE_FIELDS = {
   ],
 } as const;
 export type LockableField = keyof typeof LOCKABLE_FIELDS;
-export const LOCKABLE_LABELS: Record<LockableField, string> = {
-  title: "Title, description and event name",
-  durations: "Durations",
-  locations: "Locations",
-  questions: "Booking questions",
-  timing: "Buffers, notice and booking window",
-  limits: "Limits and guests",
-  confirmation: "Requires confirmation",
-  policies: "Cancellation and redirect policies",
-};
 
 export const managedSchema = z.object({
   lockedFields: z.array(z.enum(Object.keys(LOCKABLE_FIELDS) as [LockableField, ...LockableField[]])).max(20).transform((v) => [...new Set(v)]),

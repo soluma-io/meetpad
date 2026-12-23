@@ -31,7 +31,7 @@ type Bound<V extends Values> = { form: Autosave<V>; name: keyof V & string };
 export type Lockable = { locked?: ReactNode; lockedBy?: string };
 
 /** What a locked control carries; nothing for one that works. It goes last, over the control's own. */
-function lockProps(name: string, { locked, lockedBy }: Lockable, hint?: ReactNode, error?: string) {
+export function lockProps(name: string, { locked, lockedBy }: Lockable, hint?: ReactNode, error?: string) {
   if (!locked && !lockedBy) return {};
   // Under a form-wide reason the field keeps its own line: its error when a save was refused, else its hint.
   const own = error ? `${name}-error` : hint ? `${name}-hint` : undefined;
@@ -43,11 +43,8 @@ function lockProps(name: string, { locked, lockedBy }: Lockable, hint?: ReactNod
   };
 }
 
-/** Off with its reason, every kind of field looks the same: its frame stays and its value fades (no grey fill). */
-const LOCKED_FIELD_CLASS = "data-[locked]:disabled:bg-background dark:data-[locked]:disabled:bg-background";
-
 /** 32 high (40 on a phone) and the column's width. */
-export const CONFIG_FIELD_CLASS = `h-8 w-full max-medium:h-10 ${LOCKED_FIELD_CLASS}`;
+export const CONFIG_FIELD_CLASS = "h-8 w-full max-medium:h-10";
 
 const describedBy = (name: string, error?: string, hint?: ReactNode) =>
   error ? `${name}-error` : hint ? `${name}-hint` : undefined;
@@ -90,7 +87,7 @@ export function TextSetting<V extends Values>({ form, name, label, hint, multili
   return (
     <ConfigField name={name} label={label} hint={hint} error={error} locked={locked}>
       {multiline ? (
-        <Textarea rows={3} {...common} className={LOCKED_FIELD_CLASS} />
+        <Textarea rows={3} {...common} />
       ) : prefix ? (
         // One prefixed-field look across the app: the input group, its prefix an addon.
         // Off, only the field itself fades: the prefix is text to read.
@@ -336,7 +333,8 @@ export function ConfigForm<V extends Values>({ form, id, children, className }: 
   const [touched, setTouched] = useState(false);
   const footer = "submit" in form;
   if (form.saving && !touched && !footer) setTouched(true);
-  const status = !touched ? "" : form.saving ? "Saving…" : Object.keys(form.errors).length ? "Not saved." : form.dirty ? "" : "Saved.";
+  const t = useTranslations("ui.configFields");
+  const status = !touched ? "" : form.saving ? t("saving") : Object.keys(form.errors).length ? t("notSaved") : form.dirty ? "" : t("saved");
   return (
     <form
       id={id}

@@ -1,4 +1,5 @@
 import { buildNav } from "../../features/dashboard/nav";
+import { AVAILABILITY_VIEWS } from "../../features/schedules/views";
 import { SETTINGS_FOOT, settingsGroups } from "../../features/settings/sections";
 import { expect, type Page, test } from "./fixtures";
 import { execSql, queryValue, signUpAs, waitForHydration } from "./helpers";
@@ -18,6 +19,8 @@ const sections = (isAdmin: boolean, billing = false) => settingsGroups(isAdmin, 
 const ALL_PLACES = places({ isAdmin: true, managesTeam: true });
 const ALL_SECTIONS = [...sections(true, true), SETTINGS_FOOT.href];
 const EVERYWHERE = [...ALL_PLACES, ...ALL_SECTIONS];
+/** Availability's views: everyone's own, with no row of their own. */
+const VIEWS = AVAILABILITY_VIEWS.map((v) => v.href);
 
 const pathOf = (page: Page) => new URL(page.url()).pathname;
 const rows = (page: Page, part: "nav" | "panel-foot") =>
@@ -43,6 +46,7 @@ async function walk(page: Page, role: { isAdmin: boolean; managesTeam: boolean }
   for (const href of EVERYWHERE.filter((h) => h !== SETTINGS_FOOT.href)) {
     expect.soft(entries.some((entry) => entry.endsWith(`:${href}`)), `${href} in the command menu`).toBe(theirs.has(href));
   }
+  for (const href of VIEWS) expect.soft(entries, `${href} in the command menu`).toContain(`view:${href}`);
 
   // The addresses.
   for (const href of EVERYWHERE) {
@@ -55,6 +59,13 @@ async function walk(page: Page, role: { isAdmin: boolean; managesTeam: boolean }
       const away = pathOf(page) === "/home" || answer?.status() === 404;
       expect.soft(away, `${href} is closed (ended on ${pathOf(page)}, ${answer?.status()})`).toBe(true);
     }
+  }
+  for (const href of VIEWS) {
+    const answer = await page.goto(href);
+    expect.soft(pathOf(page), `${href} opens`).toBe(href);
+    expect.soft(answer?.status(), `${href} answers`).toBe(200);
+    await expect.soft(page.locator("[data-shell=panel]:visible [aria-current=page]"), `${href} lights Availability`).toHaveAttribute("href", "/availability");
+    await expect.soft(page.locator("[data-shell=view-row] [aria-current=page]"), `${href} lights its tab`).toHaveAttribute("href", href);
   }
 }
 
@@ -97,7 +108,7 @@ test("an administrator signed in as a member has that member's places, and nothi
 });
 
 test("signed out, every address asks to sign in", async ({ page }) => {
-  for (const href of [...EVERYWHERE, "/availability/troubleshoot"]) {
+  for (const href of [...EVERYWHERE, ...VIEWS, "/availability/troubleshoot", "/calendars"]) {
     await page.goto(href);
     expect.soft(pathOf(page), `${href} signed out`).toBe("/login");
   }
