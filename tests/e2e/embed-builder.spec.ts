@@ -78,13 +78,18 @@ test("email embed: picked times link straight to the booking form (EMB-008)", as
   const sheet = await openEmbedSheet(page);
   await sheet.getByRole("link", { name: "Email" }).click();
 
-  // The first day with free times (this week or a following one: the default schedule is Mon–Fri).
+  // The first day with free times from next week on (the default schedule is Mon–Fri).
   const days = sheet.getByRole("group", { name: "Days" });
   // Days with no times are disabled once the week has loaded; while it loads every day is enabled
   // and shows "…", so wait for the counts first (today, late in the day, has no times left).
   const dayButtons = days.locator("button[data-day]");
   const loaded = () => expect(days.getByText("…", { exact: true })).toHaveCount(0);
   const freeDay = days.locator("button[data-day]:not([disabled])").first();
+  await loaded();
+  // From next week: whole working days. Late in the day, today has one time left and two are picked.
+  const thisWeek = await dayButtons.first().getAttribute("data-day");
+  await sheet.getByRole("button", { name: "Next week" }).click();
+  await expect(dayButtons.first()).not.toHaveAttribute("data-day", thisWeek!);
   await loaded();
   for (let i = 0; i < 3 && !(await freeDay.isVisible().catch(() => false)); i++) {
     const firstDay = await dayButtons.first().getAttribute("data-day");
