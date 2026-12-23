@@ -110,14 +110,15 @@ export async function pickOption(page: Page, trigger: Locator, option: string | 
 
 /**
  * Picks `iso` (yyyy-MM-dd) in a shadcn DatePicker: opens it and pages forward to that month.
- * Only the open picker counts: one that was just used is still in the page while it fades out, and its
- * month would be taken for this one's.
+ * Only the open picker counts, for its days and its month buttons: one that was just used is still in the
+ * page while it fades out, and its month, or its button, would be taken for this one's.
  */
 export async function pickDate(page: Page, trigger: Locator, iso: string) {
   await trigger.click();
-  const day = page.locator(`[data-slot="popover-content"][data-state="open"] td[data-day="${iso}"] button`);
+  const open = page.locator('[data-slot="popover-content"][data-state="open"]');
+  const day = open.locator(`td[data-day="${iso}"] button`);
   for (let i = 0; i < 24 && !(await day.isVisible()); i++) {
-    await page.getByRole("button", { name: "Go to the Next Month" }).click();
+    await open.getByRole("button", { name: "Go to the Next Month" }).click();
   }
   await day.click();
 }
