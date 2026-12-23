@@ -295,7 +295,7 @@ export function JoinLine({ selfId, add }: { selfId: string; add: Action }) {
 /**
  * The team page (rules 13 and 14): the path on the left (Administration / Teams / <name> for an
  * admin, Teams / <name> for a manager), the team's name centred, the tab's actions and the ⋮ at
- * the end; eight centred icon tabs that fold into "+N More"; one centred column. The tabs' columns
+ * the end; the centred icon tabs that fold into "+N More"; one centred column. The tabs' columns
  * come from the server at once, so switching tabs needs no trip to it; a tab the server leaves
  * out (one that is costly to load) is asked for when it is opened, with one quiet line until it
  * comes (rule 12). A tab's sheet shows only while that tab is open.

@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
-import { type ComponentProps, createElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import { type ComponentProps, createElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createTranslator } from "use-intl/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,8 +34,7 @@ import {
   memberSummary,
 } from "./attribute-draft";
 import TeamAttributePage from "@/app/(dashboard)/teams/[id]/attributes/[attributeId]/page";
-import { AttributesCsvItems } from "./attributes-menu";
-import { attributesTab } from "./attributes-tab";
+import { memberAttributesSection } from "./attributes-tab";
 import { MemberAttributesSheet, MemberAttributeValues } from "./member-values";
 
 const MESSAGES = {
@@ -94,17 +93,13 @@ const ctx = (query: Record<string, string> = {}, viewer = { admin: false, manage
   viewer,
   team: { id: "t1", name: "Support", slug: "support" } as TeamTabContext["team"],
   user: { id: "u-manager", timeZone: "UTC", weekStart: 1 },
-  query: { tab: "attributes", ...query },
+  query: { tab: "settings", ...query },
   appUrl: "https://cal.example",
 });
 
-const panelHtml = async (query: Record<string, string> = {}) => {
-  const panel = await attributesTab(ctx(query));
-  return {
-    content: html(panel.content),
-    actions: html(panel.actions?.["attributes-menu"] ?? null),
-    sheet: panel.sheet ? html(panel.sheet) : "",
-  };
+const sectionHtml = async (query: Record<string, string> = {}) => {
+  const { section, sheet } = await memberAttributesSection(ctx(query));
+  return { content: html(section), sheet: sheet ? html(sheet) : "" };
 };
 
 beforeEach(() => {
@@ -113,20 +108,20 @@ beforeEach(() => {
   listAttributes.mockResolvedValue([REGION, LEVEL]);
 });
 
-describe("the Attributes tab", () => {
+describe("the Member attributes section of the Settings tab", () => {
   it("reads the attributes as the viewer, so the service's manage check applies", async () => {
-    await attributesTab(ctx());
+    await memberAttributesSection(ctx());
     expect(listAttributes).toHaveBeenCalledWith(expect.anything(), { id: "u-manager", role: "user" }, "t1");
   });
 
   it("lets a refusal through to the page (a member who does not manage the team gets the 404 page)", async () => {
     listAttributes.mockRejectedValue(new TeamError("FORBIDDEN"));
-    await expect(attributesTab(ctx({}, { admin: false, manager: false, inTeam: true }))).rejects.toBeInstanceOf(TeamError);
+    await expect(memberAttributesSection(ctx({}, { admin: false, manager: false, inTeam: true }))).rejects.toBeInstanceOf(TeamError);
   });
 
   it("lists each attribute with its key, type and options; a row opens the attribute", async () => {
-    const { content } = await panelHtml();
-    expect(content).toContain("Attributes");
+    const { content } = await sectionHtml();
+    expect(content).toMatch(/<h2 id="member-attributes"[^>]*>Member attributes<\/h2>/);
     expect(content).toContain('aria-label="Team attributes"');
     for (const column of ["Name", "Key", "Type", "Options"]) expect(content).toContain(column);
     expect(content).toContain("Region");
@@ -141,41 +136,40 @@ describe("the Attributes tab", () => {
 
   it("shows the standard empty state when the team has none", async () => {
     listAttributes.mockResolvedValue([]);
-    const { content } = await panelHtml();
+    const { content } = await sectionHtml();
     expect(content).toContain("data-empty-state");
     expect(content).toContain(enAttributes.tab.emptyTitle);
+    expect(content).toContain("data-section-add");
     expect(content).not.toContain('role="row" class="relative');
   });
 
-  it("puts \"+ Attribute\" in the top bar, and Import CSV and Export CSV at the top of the team's ⋮", async () => {
-    const { actions } = await panelHtml();
-    expect(actions).toContain('href="/teams/t1?tab=attributes&amp;attributes=new"');
-    expect(actions).toContain("data-primary-action");
-    expect(actions).toContain("Attribute</span></a>");
-    expect(actions).not.toContain('aria-label="Import and export"');
-    expect(actions).not.toContain("<button");
-    const panel = await attributesTab(ctx());
-    expect(isValidElement(panel.menuItems)).toBe(true);
-    const items = panel.menuItems as ReactElement<{ teamId: string; importHref: string }>;
-    expect(items.type).toBe(AttributesCsvItems);
-    expect(items.props).toEqual({ teamId: "t1", importHref: "/teams/t1?tab=attributes&attributes=import" });
+  it("has \"+ Attribute\" and its own ⋮ on its heading's line (the menu's items are checked in the browser)", async () => {
+    const { content } = await sectionHtml();
+    const head = content.slice(content.indexOf("data-section-head"), content.indexOf("What sets your team"));
+    expect(head).toContain("Member attributes</h2>");
+    expect(head).toMatch(/<a [^>]*data-section-add="true"[^>]*href="\/teams\/t1\?tab=settings&amp;attributes=new"/);
+    expect(head).toContain("Attribute</a>");
+    expect(head).toContain('aria-label="More actions for Member attributes"');
+    const { section } = await memberAttributesSection(ctx());
+    expect((section as ReactElement<{ importHref: string }>).props.importHref).toBe("/teams/t1?tab=settings&attributes=import");
   });
 
-  it("gives an admin the same tab as a manager", async () => {
-    const manager = await attributesTab(ctx());
-    const admin = await attributesTab(ctx({}, { admin: true, manager: false, inTeam: false }));
-    expect(html(admin.content)).toBe(html(manager.content));
-    expect(Object.keys(admin.actions ?? {})).toEqual(Object.keys(manager.actions ?? {}));
+  it("gives an admin the same section as a manager", async () => {
+    const manager = await memberAttributesSection(ctx());
+    const admin = await memberAttributesSection(ctx({}, { admin: true, manager: false, inTeam: false }));
+    // The ⋮ has an id of its own each time it is drawn.
+    const drawn = (node: ReactNode) => html(node).replace(/ id="radix-[^"]*"/g, "");
+    expect(drawn(admin.section)).toBe(drawn(manager.section));
   });
 
   it("has no sheet on the bare tab nor for an unknown sheet", async () => {
-    expect((await panelHtml()).sheet).toBe("");
-    expect((await panelHtml({ attributes: "a1" })).sheet).toBe("");
-    expect((await panelHtml({ attribute: "a1" })).sheet).toBe("");
+    expect((await sectionHtml()).sheet).toBe("");
+    expect((await sectionHtml({ attributes: "a1" })).sheet).toBe("");
+    expect((await sectionHtml({ attribute: "a1" })).sheet).toBe("");
   });
 
   it("opens an empty sheet for a new attribute, with Create in the footer", async () => {
-    const { sheet } = await panelHtml({ attributes: "new" });
+    const { sheet } = await sectionHtml({ attributes: "new" });
     expect(sheet).toContain("New attribute");
     expect(sheet).toContain('data-shell="sheet-foot"');
     expect(sheet).toContain("Create");
@@ -184,7 +178,7 @@ describe("the Attributes tab", () => {
   });
 
   it("opens Import CSV with this team's columns", async () => {
-    const { sheet } = await panelHtml({ attributes: "import" });
+    const { sheet } = await sectionHtml({ attributes: "import" });
     expect(sheet).toContain("Import attributes");
     expect(sheet).toContain("email,region,level");
     expect(sheet).toContain('type="file"');
@@ -194,11 +188,11 @@ describe("the Attributes tab", () => {
 
   it("reads in German", async () => {
     locale = "de";
-    const { content, actions, sheet } = await panelHtml({ attributes: "new" });
-    expect(content).toContain("Attribute");
+    const { content, sheet } = await sectionHtml({ attributes: "new" });
+    expect(content).toContain("Attribute der Mitglieder</h2>");
     expect(content).toContain("Schlüssel");
     expect(content).toContain("Mehrfachauswahl");
-    expect(actions).toContain("Attribut</span></a>");
+    expect(content).toContain("Attribut</a>");
     expect(sheet).toContain("Erstellen");
   });
 });
@@ -210,10 +204,10 @@ describe("an attribute's own page", () => {
     return html(<ShellProvider>{await TeamAttributePage({ params: Promise.resolve({ id: "t1", attributeId }) } as never)}</ShellProvider>);
   };
 
-  it("reads Teams / the team (back to its Attributes tab) / the attribute", async () => {
+  it("reads Teams / the team (back to Member attributes in its Settings) / the attribute", async () => {
     const out = await page("a1");
     expect(out).toMatch(/<h1[^>]*><a [^>]*href="\/teams"[^>]*>Teams<\/a><\/h1>/);
-    expect(out).toMatch(/href="\/teams\/t1\?tab=attributes"[^>]*>Support<\/a>/);
+    expect(out).toMatch(/href="\/teams\/t1\?tab=settings#member-attributes"[^>]*>Support<\/a>/);
     expect(out).toMatch(/data-shell="crumb"[^>]*>.*Region<\/span>/);
   });
 

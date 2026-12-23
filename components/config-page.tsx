@@ -14,12 +14,12 @@ export type { Crumb } from "@/components/page-header";
  * One section: a heading, a short description, then its control. No card and no divider. A section
  * whose records can be added has its own add button (`action`, a `SectionAdd`) at the end of its
  * heading's line, so a page holding several such sections gives each its own; the top bar keeps the
- * page's one primary action.
+ * page's one primary action. A link to the section's id stops below the bars that stay at the top.
  */
 export function ConfigSection({ id, title, description, action, children, className }: {
   id: string; title: string; description?: ReactNode; action?: ReactNode; children?: ReactNode; className?: string;
 }) {
-  const heading = <h2 id={id} className="text-sm font-semibold">{title}</h2>;
+  const heading = <h2 id={id} className="scroll-mt-[calc(var(--shell-bar)+var(--shell-row)+1rem)] text-sm font-semibold">{title}</h2>;
   return (
     <section className={cn("flex min-w-0 flex-col gap-4", className)}>
       <div className="flex flex-col gap-1">

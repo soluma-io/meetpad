@@ -156,14 +156,25 @@ async function contentRight(page: Page) {
   return content.x + content.width;
 }
 
-/** Nothing in the content reaches past its right edge (a table, a row, a filter). */
+/**
+ * Nothing in the content reaches past its right edge (a table, a row, a filter). The members' availability is the
+ * one table that scrolls sideways in a box of its own (`data-scroll-box`): there the box is what must fit.
+ */
 async function checkOverflow(page: Page, route: AppRoute) {
   const right = await contentRight(page);
   const over = await page.locator("[data-shell=content] [role=table], [data-shell=content] table, [data-shell=content] [data-filter-row]").evaluateAll(
     (els, edge) =>
       els
-        .filter((el) => (el as HTMLElement).offsetParent !== null && el.getBoundingClientRect().right > edge + 1)
-        .map((el) => `${el.getAttribute("aria-label") ?? el.tagName} ends at ${Math.round(el.getBoundingClientRect().right)}`),
+        .filter((el) => (el as HTMLElement).offsetParent !== null)
+        .map((el) => {
+          // The box stands in for what it holds only when it really scrolls sideways; a box that clips or lets its
+          // content show past it is measured like any other element.
+          const box = el.closest("[data-scroll-box]");
+          const scrolls = box !== null && ["auto", "scroll"].includes(getComputedStyle(box).overflowX);
+          return { el, end: (scrolls ? box : el).getBoundingClientRect().right };
+        })
+        .filter(({ end }) => end > edge + 1)
+        .map(({ el, end }) => `${el.getAttribute("aria-label") ?? el.tagName} ends at ${Math.round(end)}`),
     right,
   );
   check(over, `${route.name}: nothing runs past the content's right edge (${Math.round(right)})`).toEqual([]);
@@ -290,8 +301,9 @@ async function checkFields(page: Page, route: AppRoute) {
 
 /**
  * What a page says (ui-shell.md §7, §3): a table cell under a named column is never blank (an empty value shows the
- * empty mark "—"); a select's hint describes the select (never "Leave empty", which is a text field's); a short
- * piece of code in running text (`?company=ACME`) never breaks over two lines, so nothing like a lone "?" ends a line.
+ * empty mark "—"; a picture with a name, such as a day's bar in the members' availability, is a value);
+ * a select's hint describes the select (never "Leave empty", which is a text field's); a short piece
+ * of code in running text (`?company=ACME`) never breaks over two lines, so nothing like a lone "?" ends a line.
  */
 async function checkContent(page: Page, route: AppRoute) {
   const blank = await page.locator("[data-shell=main] [role=table]").evaluateAll((tables) =>
@@ -299,13 +311,14 @@ async function checkContent(page: Page, route: AppRoute) {
       const rows = [...table.querySelectorAll(":scope [role=row]")];
       const heads = [...(rows[0]?.querySelectorAll("[role=columnheader]") ?? [])].map((h) => (h.textContent ?? "").trim());
       // A column of actions (Open, Retry…) is left empty on a row with none; only columns of values need the mark.
-      const body = rows.slice(1).map((row) => [...row.querySelectorAll(":scope > [role=cell]")] as HTMLElement[]);
+      // A row's own heading (the member in a grid of days) has a column heading too: cells and headings stay aligned.
+      const body = rows.slice(1).map((row) => [...row.querySelectorAll(":scope > [role=rowheader], :scope > [role=cell]")] as HTMLElement[]);
       const actions = new Set(heads.map((_, i) => i).filter((i) => body.some((cells) => cells[i]?.querySelector("button, a, [role=switch]"))));
       return body.flatMap((cells) =>
         cells
           .map((cell, i) => ({ cell, head: actions.has(i) ? "" : heads[i] }))
           .filter(({ cell, head }) => head && cell.offsetParent !== null && cell.getBoundingClientRect().width > 0)
-          .filter(({ cell }) => !(cell.innerText ?? "").trim() && !cell.querySelector("img, svg, [role=switch], button, input"))
+          .filter(({ cell }) => !(cell.innerText ?? "").trim() && !cell.querySelector('img, svg, [role=img][aria-label]:not([aria-label=""]):not([aria-hidden=true]), [role=switch], button, input'))
           .map(({ head }) => `${table.getAttribute("aria-label")}: ${head}`),
       );
     }),

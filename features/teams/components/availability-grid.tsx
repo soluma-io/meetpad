@@ -38,7 +38,8 @@ export function AvailabilityGrid({
   const dayList = Array.from({ length: days }, (_, i) => addDays(firstDay, i));
   const columns = { gridTemplateColumns: `160px repeat(${days}, minmax(0, 1fr))` };
   return (
-    <div className="flex flex-col gap-2 overflow-x-auto">
+    // On a phone a week is wider than the page: the grid scrolls sideways in this box, the page does not.
+    <div data-scroll-box className="flex flex-col gap-2 overflow-x-auto">
       <div className="flex items-center gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <span className="inline-block size-3 rounded-sm bg-success/30" aria-hidden /> {t("workingHours")}
@@ -47,12 +48,13 @@ export function AvailabilityGrid({
           <span className="inline-block size-3 rounded-sm bg-foreground/70" aria-hidden /> {t("busy")}
         </span>
       </div>
-      <div role="table" aria-label={t("aria")} className="min-w-[40rem]">
+      {/* Wide enough that a day's heading and a member's name are never cut: a week needs more than a day. */}
+      <div role="table" aria-label={t("aria")} className={days > 1 ? "min-w-[54rem]" : "min-w-[40rem]"}>
         <div role="row" className="grid items-end gap-x-2 border-b border-border px-2 pb-1 text-xs font-medium text-muted-foreground" style={columns}>
           <span role="columnheader">{t("member")}</span>
           {dayList.map((d) => (
             <span key={formatDate(d)} role="columnheader" className="flex min-w-0 flex-col">
-              <span className="truncate">
+              <span className="whitespace-nowrap">
                 {new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(
                   Date.UTC(d.year, d.month - 1, d.day),
                 )}
@@ -67,7 +69,7 @@ export function AvailabilityGrid({
         </div>
         {members.map((m) => (
           <div key={m.userId} role="row" className="grid min-h-10 items-center gap-x-2 border-b border-border px-2" style={columns}>
-            <span role="rowheader" className="min-w-0 truncate text-sm">
+            <span role="rowheader" className="min-w-0 py-1 text-sm break-words">
               {m.name}
               {!m.timeZone && <span className="block text-xs text-muted-foreground">{t("noSchedule")}</span>}
             </span>

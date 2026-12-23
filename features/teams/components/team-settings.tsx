@@ -3,6 +3,7 @@
 import { Trash2, Webhook } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { ColorSetting, ConfigForm, DANGER_BUTTON_CLASS, DangerZone, SwitchList, SwitchSetting, TextSetting } from "@/components/config-fields";
 import { ConfigSection } from "@/components/config-page";
 import { useFooterForm } from "@/components/shell/save-footer";
@@ -63,11 +64,11 @@ function TeamIdentitySections({ form, appUrl }: { form: Autosave<SettingsValues>
 
 /**
  * The team's Settings tab (rule 13), one column, saved like every item's page: Cancel and Save in the
- * page's footer. An admin sees what the team is (name and URL, logo and colour, private), its limits, a
- * link to the team's webhooks under Administration > Integrations, then the Danger zone with Delete. A
- * manager sees the limits only.
+ * page's footer. An admin sees what the team is (name and URL, logo and colour, private), its limits, its
+ * member attributes, a link to the team's webhooks under Administration > Integrations, then the Danger
+ * zone with Delete. A manager sees the limits and the member attributes only.
  */
-export function TeamSettings({ viewer, teamId, identity, limits, update, saveLimits, remove, appUrl }: {
+export function TeamSettings({ viewer, teamId, identity, limits, update, saveLimits, remove, appUrl, memberAttributes }: {
   viewer: TeamViewer;
   teamId: string;
   identity: TeamIdentity;
@@ -78,6 +79,8 @@ export function TeamSettings({ viewer, teamId, identity, limits, update, saveLim
   /** Deletes the team: an admin's (absent for a manager). */
   remove?: (prev: ActionState) => Promise<ActionState>;
   appUrl: string;
+  /** The Member attributes section. It is changed in its own sheets and pages, so it stands outside the form. */
+  memberAttributes: ReactNode;
 }) {
   const t = useTranslations("teams.settings");
   const tl = useTranslations("teams.limits");
@@ -117,6 +120,7 @@ export function TeamSettings({ viewer, teamId, identity, limits, update, saveLim
         {has("name-url") && update && <TeamIdentitySections form={form} appUrl={appUrl} />}
         {has("limits") && <TeamLimitsSection form={form} />}
       </ConfigForm>
+      {has("member-attributes") && memberAttributes}
       {has("webhooks") && (
         <ConfigSection id="team-webhooks-heading" title={t("webhooksTitle")} description={t("webhooksDescription")}>
           <Button asChild variant="outline" className="h-8 self-start">

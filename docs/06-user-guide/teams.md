@@ -57,9 +57,11 @@ attendees.
 
 ## The team page
 
-The team page has eight tabs: **Event types**, **Members**, **Availability**, **Schedules**,
-**Routing forms**, **Workflows**, **Attributes** and **Settings**. Tabs that don't fit fold into
-**More**. Each tab has its own address (for example `/teams/<id>?tab=members`). The ⋮ menu of the
+The team page has six tabs: **Event types**, **Routing forms**, **Workflows**, **Members**,
+**Availability** and **Settings**. Tabs that don't fit fold into **More**. Each tab has its own
+address (for example `/teams/<id>?tab=members`). The team's schedules are on **Availability** and
+its attributes in **Settings**, under **Member attributes**; links to the former **Schedules** and
+**Attributes** tabs open them there. The ⋮ menu of the
 top bar has **Bookings** (opens **Bookings** filtered to this team, `/bookings?team=<id>`),
 **Embed** and **Copy link** (the team's public page).
 
@@ -134,7 +136,7 @@ What happens on removal:
 ### Attribute values
 
 Managers and administrators set each member's attribute values: **Set attributes** in the
-person's ⋮ menu opens a sheet with one field per attribute (see [Attributes](#attributes)).
+person's ⋮ menu opens a sheet with one field per attribute (see [Member attributes](#member-attributes)).
 
 ## Event type scheduling types
 
@@ -206,7 +208,7 @@ Now visitors can open `/alice+bob` to see the first person's event types and boo
 
 See at a glance when the team's members are available.
 
-1. Open the team, tab **Availability**.
+1. Open the team, tab **Availability**, and go to **Members' availability**.
 2. View each member's working hours (from their default schedule) and busy blocks (from bookings and connected calendars), in your time zone.
 3. Switch between **Day** and **Week**, and use **Previous** and **Next**.
 
@@ -225,8 +227,9 @@ bookings they host. See [A team's bookings](bookings.md#a-teams-bookings).
 A team schedule is one set of working hours that hosts of a team event type can share, instead of
 each keeping their own in step.
 
-1. Open the team, tab **Schedules**. The list shows each schedule's name, hours and time zone.
-2. Click **New schedule** in the top bar, enter a name, check the time zone and click **Create**.
+1. Open the team, tab **Availability**. The list under **Schedules** shows each schedule's name,
+   hours and time zone.
+2. Click **+ Schedule**, enter a name, check the time zone and click **Create**.
 3. The schedule editor opens: set the weekly hours and date overrides as for your own schedules
    (see [Availability](./availability.md)), then click **Save**.
 
@@ -255,12 +258,12 @@ Send automated emails for every event type of your team (e.g., a reminder 24 hou
 See [Workflows and reminders](./event-types.md#workflows-and-reminders) for all options. Workflow
 steps that send booking data to a URL (webhook steps) are for administrators only.
 
-## Attributes
+## Member attributes
 
 Attributes describe what sets the team's members apart, such as region, languages or seniority.
 Routing forms and managed event types use them to choose hosts.
 
-1. Open the team, tab **Attributes**, and click **New attribute** in the top bar.
+1. Open the team, tab **Settings**, and click **+ Attribute** beside **Member attributes**.
 2. Enter a **Name** and check the **Key** (the column name in CSV files: lowercase letters, digits
    and `_`, starting with a letter).
 3. Choose the **Type**: text, number, single select or multiple select. For a select, enter the
@@ -270,15 +273,16 @@ Routing forms and managed event types use them to choose hosts.
 Click an attribute in the list to open its page, where you change it and click **Save**, or delete
 it (every member's values for it go too).
 
-To set many values at once, the team page's ⋮ menu has **Export CSV** (a file with the current
-values) and **Import CSV**. The file's first row reads `email`, then each attribute's key; each
+To set many values at once, the ⋮ menu beside **+ Attribute** has **Export CSV** (a file with the
+current values) and **Import CSV**. The file's first row reads `email`, then each attribute's key; each
 further row is one member. For a select attribute, separate options with `|` and add a weight with
 `*`, as in `EMEA*200|APAC`. An empty cell removes that value. The import lists any lines it
 couldn't use.
 
 ## Team settings
 
-On the **Settings** tab, each setting is saved as soon as you change it.
+On the **Settings** tab, change what you need, then click **Save** at the foot of the page. Member
+attributes are saved on their own, when you create or change one.
 
 Administrators see:
 - **Name and URL**: the **Team name** and **Team URL**. Links shared with the old address stop
@@ -288,13 +292,14 @@ Administrators see:
 - **Private**: hides who is in the team. Hosts see only themselves on its event types, and people
   booking can't pick a host.
 - **Limits** (below).
+- **Member attributes** ([above](#member-attributes)).
 - **Webhooks**: **Webhooks for this team** opens **Settings > Integrations** filtered to this
   team.
 - **Danger zone**: **Delete team** deletes the team, its event types and routing forms after you
   confirm. It isn't possible while there are upcoming bookings. Paid bookings deleted with its
   event types are settled first ([details](bookings.md#paid-bookings)).
 
-Managers see **Limits** only.
+Managers see **Limits** and **Member attributes** only.
 
 ### Limits
 

@@ -9,10 +9,8 @@
       "eventTypes": "Event types",
       "members": "Members",
       "availability": "Availability",
-      "schedules": "Schedules",
       "routingForms": "Routing forms",
       "workflows": "Workflows",
-      "attributes": "Attributes",
       "settings": "Settings"
     },
     "notInTeam": "You are not in this team.",
@@ -159,6 +157,7 @@
     "policies": "Cancellation and redirect policies"
   },
   "availability": {
+    "membersTitle": "Members' availability",
     "workingHours": "Working hours",
     "busy": "Busy",
     "aria": "Team availability",

@@ -1,7 +1,7 @@
 import type { MemberValues } from "../schemas";
 
 /**
- * What the Attributes tab and the member values sheet edit, as plain data: the forms keep a draft,
+ * What the attribute forms and the member values sheet edit, as plain data: the forms keep a draft,
  * check it before sending (the same limits as the server's schemas), and turn it into the payload
  * the actions take. Pure, so the tests read the same rules as the sheets.
  */

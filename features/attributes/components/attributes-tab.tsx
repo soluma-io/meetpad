@@ -1,46 +1,43 @@
-import { getTranslations } from "next-intl/server";
-import { PrimaryAction } from "@/components/shell/primary-action";
-import { type TeamPanel, type TeamTabContext, teamTabHref } from "@/features/teams/components/team-tabs";
+import type { ReactNode } from "react";
+import { MEMBER_ATTRIBUTES_SECTION, type TeamTabContext, teamTabHref } from "@/features/teams/components/team-tabs";
 import { listAttributes } from "../server/service";
 import { toDef } from "./attribute-draft";
 import { NewAttributeSheet } from "./attribute-sheet";
 import { AttributesList } from "./attributes-list";
-import { AttributesCsvItems, AttributesExportError } from "./attributes-menu";
 import { ImportAttributesSheet } from "./import-sheet";
 
-/** The tab's own addresses: the list, its two sheets (`?attributes=new|import`), an attribute's page. */
-export const attributesHref = (teamId: string) => teamTabHref(teamId, "attributes");
-export const newAttributeHref = (teamId: string) => `${attributesHref(teamId)}&attributes=new`;
-export const importAttributesHref = (teamId: string) => `${attributesHref(teamId)}&attributes=import`;
+/** The section's own addresses: the list, its two sheets (`?attributes=new|import`), an attribute's page. */
+const settingsHref = (teamId: string) => teamTabHref(teamId, "settings");
+export const attributesHref = (teamId: string) => `${settingsHref(teamId)}#${MEMBER_ATTRIBUTES_SECTION}`;
+export const newAttributeHref = (teamId: string) => `${settingsHref(teamId)}&attributes=new`;
+export const importAttributesHref = (teamId: string) => `${settingsHref(teamId)}&attributes=import`;
 export const attributeHref = (teamId: string, id: string) => `/teams/${teamId}/attributes/${encodeURIComponent(id)}`;
 
 /**
- * Team page > Attributes, for an admin and the team's managers alike (both may change them; the
- * service checks "manage"): the team's attributes as a table, a row opening the attribute's own
- * page. "+ Attribute" (a sheet) in the top bar; Import CSV and Export CSV at the top of the
- * team's ⋮. Members' values are set from the Members tab (`MemberAttributesSheet`).
+ * Team page > Settings > Member attributes, for an admin and the team's managers alike (both may
+ * change them; the service checks "manage"): the team's attributes as a table, a row opening the
+ * attribute's own page. "+ Attribute" (a sheet) and the section's ⋮ (Import CSV, Export CSV) are on
+ * its heading's line. Members' values are set from the Members tab (`MemberAttributesSheet`).
  */
-export async function attributesTab({ db, actor, team, query }: TeamTabContext): Promise<TeamPanel> {
-  const [t, views] = await Promise.all([getTranslations("attributes.tab"), listAttributes(db, actor, team.id)]);
-  const attributes = views.map(toDef);
-  const list = attributesHref(team.id);
-  const sheet =
-    query.attributes === "new" ? (
-      <NewAttributeSheet teamId={team.id} closeHref={list} />
-    ) : query.attributes === "import" ? (
-      <ImportAttributesSheet teamId={team.id} keys={attributes.map((a) => a.slug)} closeHref={list} />
-    ) : undefined;
+export async function memberAttributesSection({ db, actor, team, query }: TeamTabContext): Promise<{ section: ReactNode; sheet?: ReactNode }> {
+  const attributes = (await listAttributes(db, actor, team.id)).map(toDef);
+  // Closing a sheet leaves the page where it was: no section in the address to scroll to.
+  const closeHref = settingsHref(team.id);
   return {
-    content: <AttributesList attributes={attributes} hrefFor={(id) => attributeHref(team.id, id)} />,
-    actions: {
-      "attributes-menu": (
-        <>
-          <PrimaryAction href={newAttributeHref(team.id)} label={t("add")} />
-          <AttributesExportError />
-        </>
-      ),
-    },
-    menuItems: <AttributesCsvItems teamId={team.id} importHref={importAttributesHref(team.id)} />,
-    sheet,
+    section: (
+      <AttributesList
+        teamId={team.id}
+        attributes={attributes}
+        hrefFor={(id) => attributeHref(team.id, id)}
+        newHref={newAttributeHref(team.id)}
+        importHref={importAttributesHref(team.id)}
+      />
+    ),
+    sheet:
+      query.attributes === "new" ? (
+        <NewAttributeSheet teamId={team.id} closeHref={closeHref} />
+      ) : query.attributes === "import" ? (
+        <ImportAttributesSheet teamId={team.id} keys={attributes.map((a) => a.slug)} closeHref={closeHref} />
+      ) : undefined,
   };
 }

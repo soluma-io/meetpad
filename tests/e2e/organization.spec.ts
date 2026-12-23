@@ -167,8 +167,8 @@ test("a manager sees Teams with only their team, and runs how it works but not w
   await manager.goto(`/teams/${runId}`);
   await expect(manager.getByRole("link", { name: "Manager intro", exact: true })).toBeVisible();
 
-  // Schedules: a new team schedule opens in its editor.
-  await manager.goto(`/teams/${runId}?tab=schedules`);
+  // Availability: a new team schedule opens in its editor.
+  await manager.goto(`/teams/${runId}?tab=availability`);
   await bar.getByRole("link", { name: "Schedule", exact: true }).click();
   const sheet = manager.locator("[data-shell=sheet]");
   await sheet.getByLabel("Name").fill("Support hours");
@@ -176,9 +176,10 @@ test("a manager sees Teams with only their team, and runs how it works but not w
   await expect(manager).toHaveURL(new RegExp(`/teams/${runId}/schedules/[^/?]+`));
   expect(await queryValue<string>(`SELECT count(*)::text FROM schedule WHERE team_id = $1 AND name = 'Support hours'`, [runId])).toBe("1");
 
-  // Settings: Limits only, saved from the footer; no identity fields and no Danger zone.
+  // Settings: Limits, saved from the footer, and Member attributes; no identity fields and no Danger zone.
   await manager.goto(`/teams/${runId}?tab=settings`);
   await waitForHydration(manager);
+  await expect(manager.getByRole("heading", { name: "Member attributes", exact: true })).toBeVisible();
   await expect(manager.getByLabel("Team name")).toHaveCount(0);
   await expect(manager.getByLabel("Team URL")).toHaveCount(0);
   await expect(manager.getByRole("heading", { name: "Danger zone" })).toHaveCount(0);
