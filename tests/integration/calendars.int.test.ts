@@ -288,7 +288,8 @@ describe("mirroring bookings (INT-007, INT-008, INT-009)", () => {
     expect(outcome.meetingUrl).toMatch(/^https:\/\/meet\.example\.com\/call\/room-\d+$/);
     expect(meetingApi.rooms.size).toBe(1);
     const [room] = [...meetingApi.rooms.values()];
-    expect(room).toMatchObject({ bookingUid: first.booking.uid, startTime: "2026-10-05T10:00:00.000Z" });
+    // The organization it is for, by id (a server with one organization: "default").
+    expect(room).toMatchObject({ bookingUid: first.booking.uid, startTime: "2026-10-05T10:00:00.000Z", owner: "default" });
     const [b] = await db.select().from(booking).where(eq(booking.id, first.booking.id));
     expect(b?.locationValue).toBe(outcome.meetingUrl);
     const [ref] = await db.select().from(bookingReference);
@@ -302,7 +303,7 @@ describe("mirroring bookings (INT-007, INT-008, INT-009)", () => {
     const out = await syncRescheduled(deps(), (await findBookingById(db, moved.booking.id))!, first.booking.id);
     expect(out.failures).toEqual([]);
     expect(meetingApi.rooms.size).toBe(1);
-    expect([...meetingApi.rooms.values()][0]).toMatchObject({ startTime: "2026-10-05T11:00:00.000Z" });
+    expect([...meetingApi.rooms.values()][0]).toMatchObject({ startTime: "2026-10-05T11:00:00.000Z", owner: "default" });
     const [m] = await db.select().from(booking).where(eq(booking.id, moved.booking.id));
     expect(m?.locationValue).toBe(outcome.meetingUrl);
 

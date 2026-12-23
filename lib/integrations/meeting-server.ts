@@ -1,3 +1,4 @@
+import { currentOrganizationNow } from "@/db/tenant";
 import type { MeetingServer } from "@/lib/env";
 import { ensureOk, IntegrationError } from "./errors";
 import type { FetchLike, MeetingInput } from "./types";
@@ -7,19 +8,32 @@ import type { FetchLike, MeetingInput } from "./types";
  * API. Configured by the operator (MEETING_SERVER_URL/SECRET), not per user, so it needs no
  * credential row: every host's bookings get a room from it.
  *
- *   POST   {url}/rooms        {bookingUid, title, startTime, endTime} -> 201/200 {id, url}
- *   PATCH  {url}/rooms/{id}   {title, startTime, endTime}             -> 200 {id, url}
+ *   POST   {url}/rooms        {bookingUid, title, startTime, endTime, owner} -> 201/200 {id, url}
+ *   PATCH  {url}/rooms/{id}   {title, startTime, endTime, owner}             -> 200 {id, url}
  *   DELETE {url}/rooms/{id}                                           -> 204 (404: already gone)
  *
  * Times are ISO 8601 in UTC. Requests carry `Authorization: Bearer <secret>`. Creating is
  * idempotent per bookingUid on the server side, so a job retry gets the same room back.
+ *
+ * `owner` is the organization the room is for (its id, never a name), so the call app can limit
+ * the people in one organization's calls; sent on every change too, so a room made before owners
+ * existed gets its own. A call app from before owners ignores the field.
  */
 
 export const MEETING_SERVER_PROVIDER = "meeting_server";
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
-const payload = (m: MeetingInput) => ({ title: m.title.slice(0, 200), startTime: iso(m.start), endTime: iso(m.end) });
+/** What the call app takes as an owner: 1 to 128 letters, digits and `. _ : @ -`. */
+const OWNER = /^[A-Za-z0-9._:@-]{1,128}$/;
+
+/** The organization this work runs as (a job's or the request's), when the call app can take its id. */
+function owner(): { owner?: string } {
+  const id = currentOrganizationNow();
+  return id && OWNER.test(id) ? { owner: id } : {};
+}
+
+const payload = (m: MeetingInput) => ({ title: m.title.slice(0, 200), startTime: iso(m.start), endTime: iso(m.end), ...owner() });
 
 function headers(server: MeetingServer, json: boolean): Record<string, string> {
   return { authorization: `Bearer ${server.secret}`, ...(json && { "content-type": "application/json" }) };
