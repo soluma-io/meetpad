@@ -6,10 +6,8 @@ in [ui-shell.md](./ui-shell.md); this page says what goes where and why. The dec
 
 Last updated: 2026-12-23
 
-This page is the target. Built so far (0.41.0): the Settings order with Help at its foot, the command
-menu (section 7) and the Settings cases of section 6. Until the rest is released, Calendars is still
-its own place in the sidebar, a team's page still has eight tabs, and Time off and Limits have no
-screen yet.
+This page is the target, and the app is built to it as of 0.42.0. What is still open is in
+section 9.
 
 ## 1. Who there is
 

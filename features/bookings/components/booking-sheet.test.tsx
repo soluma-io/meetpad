@@ -74,15 +74,15 @@ describe("BookingSheet, a calendar that did not take the booking", () => {
   const others = [{ id: "h2", name: "Cy" }];
 
   it("leads a host to their own calendars", () => {
-    expect(render("en", { b: failed })).toContain('href="/calendars"');
-    expect(render("en", { b: failed, team: { teamId: "t1", hosts: [{ id: "h1", name: "Hana" }, ...others], canReassign: false } })).toContain('href="/calendars"');
+    expect(render("en", { b: failed })).toContain('href="/availability/calendars"');
+    expect(render("en", { b: failed, team: { teamId: "t1", hosts: [{ id: "h1", name: "Hana" }, ...others], canReassign: false } })).toContain('href="/availability/calendars"');
   });
 
   it("tells someone who does not host it, without a link to calendars that are not the booking's", () => {
     for (const props of [{ team: { teamId: "t1", hosts: others, canReassign: false } }, { admin: { hosts: others } }]) {
       const en = render("en", { b: failed, ...props });
       expect(en).toContain("Calendar sync failed for this booking.");
-      expect(en).not.toContain('href="/calendars"');
+      expect(en).not.toContain('href="/availability/calendars"');
       expect(render("de", { b: failed, ...props })).toContain("Die Kalendersynchronisierung dieser Buchung ist fehlgeschlagen.");
     }
   });
