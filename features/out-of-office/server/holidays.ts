@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import Holidays from "date-holidays";
 import type { DbOrTx } from "@/db/client";
+import { allQueries } from "@/db/all-queries";
 import { holidaySetting, user } from "@/db/schema";
 import { invalidateHostDisplayCache } from "@/features/bookings/server/host-data";
 import { addDays, parseDate, wallToUtc } from "@/lib/availability/tz";
@@ -80,9 +81,9 @@ export async function saveHolidaySetting(db: DbOrTx, userId: string, input: Holi
 
 /** Holiday intervals for a host that touch `window` (instants), minus the dates they still work. */
 export async function holidayIntervalsFor(db: DbOrTx, userId: string, window: Interval): Promise<Interval[]> {
-  const [{ countryCode, disabledDates }, [zone]] = await Promise.all([
-    getHolidaySetting(db, userId),
-    db.select({ timeZone: user.timeZone }).from(user).where(eq(user.id, userId)),
+  const [{ countryCode, disabledDates }, [zone]] = await allQueries(db, [
+    () => getHolidaySetting(db, userId),
+    () => db.select({ timeZone: user.timeZone }).from(user).where(eq(user.id, userId)),
   ]);
   if (!countryCode || !zone) return [];
   const timeZone = zone.timeZone;

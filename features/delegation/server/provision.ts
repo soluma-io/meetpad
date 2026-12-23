@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Database, Tx } from "@/db/client";
+import { allQueries } from "@/db/all-queries";
 import { account, connectedCalendar, credential, delegationCredential, destinationCalendar, ssoProvider, user } from "@/db/schema";
 import { ensureDestination, reconcileCalendars } from "@/features/calendars/server/connections";
 import { CREDENTIAL_WORKS, DELEGATED_PAYLOAD, type IntegrationDeps, withCredential } from "@/features/calendars/server/credentials";
@@ -61,9 +62,9 @@ type Person = { id: string; email: string; emailVerified: boolean; disabledAt: D
 const personColumns = { id: user.id, email: user.email, emailVerified: user.emailVerified, disabledAt: user.disabledAt };
 
 async function personProven(db: Database | Tx, person: Person, domain: string): Promise<boolean> {
-  const [accounts, saml] = await Promise.all([
-    db.select({ providerId: account.providerId }).from(account).where(eq(account.userId, person.id)),
-    db.select({ providerId: ssoProvider.providerId, domain: ssoProvider.domain }).from(ssoProvider),
+  const [accounts, saml] = await allQueries(db, [
+    () => db.select({ providerId: account.providerId }).from(account).where(eq(account.userId, person.id)),
+    () => db.select({ providerId: ssoProvider.providerId, domain: ssoProvider.domain }).from(ssoProvider),
   ]);
   return addressProven({
     emailVerified: person.emailVerified,

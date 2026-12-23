@@ -1,5 +1,6 @@
 import { and, asc, eq, gte, inArray, isNull, max, sql } from "drizzle-orm";
 import type { Database, DbOrTx } from "@/db/client";
+import { allQueries } from "@/db/all-queries";
 import { booking, eventType, eventTypeDurationOption, eventTypeLocation, eventTypeQuestion, schedule, user } from "@/db/schema";
 import type { EventTypeInput } from "@/lib/availability/types";
 import { newId } from "@/lib/ids";
@@ -55,10 +56,10 @@ export function toEngineEvent(et: EventTypeRow, durationMin = et.durationMinutes
 async function withDurations(db: DbOrTx, rows: EventTypeRow[]): Promise<EventTypeView[]> {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
-  const [options, locations, questions] = await Promise.all([
-    db.select().from(eventTypeDurationOption).where(inArray(eventTypeDurationOption.eventTypeId, ids)),
-    db.select().from(eventTypeLocation).where(inArray(eventTypeLocation.eventTypeId, ids)).orderBy(asc(eventTypeLocation.position)),
-    db.select().from(eventTypeQuestion).where(inArray(eventTypeQuestion.eventTypeId, ids)).orderBy(asc(eventTypeQuestion.position)),
+  const [options, locations, questions] = await allQueries(db, [
+    () => db.select().from(eventTypeDurationOption).where(inArray(eventTypeDurationOption.eventTypeId, ids)),
+    () => db.select().from(eventTypeLocation).where(inArray(eventTypeLocation.eventTypeId, ids)).orderBy(asc(eventTypeLocation.position)),
+    () => db.select().from(eventTypeQuestion).where(inArray(eventTypeQuestion.eventTypeId, ids)).orderBy(asc(eventTypeQuestion.position)),
   ]);
   return rows.map((r) => ({
     ...r,

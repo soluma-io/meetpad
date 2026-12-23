@@ -3,6 +3,7 @@ import type { HostPayment } from "@/features/payments/host-view";
 import { paymentForBooking, type PaymentSummary } from "@/features/payments/server/service";
 import { paymentsByBooking } from "@/features/payments/server/summaries";
 import type { Database, DbOrTx, Tx } from "@/db/client";
+import { allQueries } from "@/db/all-queries";
 import { attendee, booking, bookingHost, bookingReference, eventType, eventTypeQuestion, slotReservation, team, user } from "@/db/schema";
 import { computeSlots, computeTeamSlots, isSlotAvailable, type TeamHostInput, type TeamSlot } from "@/lib/availability";
 import type { HostInput, Interval, Slot } from "@/lib/availability/types";
@@ -276,36 +277,39 @@ const toPublicHost = (row: typeof user.$inferSelect): PublicHost => ({
 
 /** Everything the emails and pages need of a booking; also inside a transaction, which sees its own changes. */
 export async function bookingDetails(db: DbOrTx, row: BookingRow): Promise<BookingDetails> {
-  const [attendees, [et], hostRows, questions, paid] = await Promise.all([
-    db.select().from(attendee).where(eq(attendee.bookingId, row.id)).orderBy(asc(attendee.createdAt)),
-    db
-      .select({
-        id: eventType.id,
-        title: eventType.title,
-        slug: eventType.slug,
-        seatsPerSlot: eventType.seatsPerSlot,
-        seatsShowAttendees: eventType.seatsShowAttendees,
-        disableCancelling: eventType.disableCancelling,
-        disableRescheduling: eventType.disableRescheduling,
-        cancelCutoffMinutes: eventType.cancelCutoffMinutes,
-        cancellationReasonRequired: eventType.cancellationReasonRequired,
-        hideOrganizerEmail: eventType.hideOrganizerEmail,
-        replyToEmail: eventType.replyToEmail,
-        hideCalendarNotes: eventType.hideCalendarNotes,
-      })
-      .from(eventType)
-      .where(eq(eventType.id, row.eventTypeId)),
-    db
-      .select({ user })
-      .from(bookingHost)
-      .innerJoin(user, eq(user.id, bookingHost.userId))
-      .where(eq(bookingHost.bookingId, row.id)),
-    db
-      .select({ key: eventTypeQuestion.key, label: eventTypeQuestion.label })
-      .from(eventTypeQuestion)
-      .where(eq(eventTypeQuestion.eventTypeId, row.eventTypeId))
-      .orderBy(asc(eventTypeQuestion.position)),
-    paymentForBooking(db, row.id),
+  const [attendees, [et], hostRows, questions, paid] = await allQueries(db, [
+    () => db.select().from(attendee).where(eq(attendee.bookingId, row.id)).orderBy(asc(attendee.createdAt)),
+    () =>
+      db
+        .select({
+          id: eventType.id,
+          title: eventType.title,
+          slug: eventType.slug,
+          seatsPerSlot: eventType.seatsPerSlot,
+          seatsShowAttendees: eventType.seatsShowAttendees,
+          disableCancelling: eventType.disableCancelling,
+          disableRescheduling: eventType.disableRescheduling,
+          cancelCutoffMinutes: eventType.cancelCutoffMinutes,
+          cancellationReasonRequired: eventType.cancellationReasonRequired,
+          hideOrganizerEmail: eventType.hideOrganizerEmail,
+          replyToEmail: eventType.replyToEmail,
+          hideCalendarNotes: eventType.hideCalendarNotes,
+        })
+        .from(eventType)
+        .where(eq(eventType.id, row.eventTypeId)),
+    () =>
+      db
+        .select({ user })
+        .from(bookingHost)
+        .innerJoin(user, eq(user.id, bookingHost.userId))
+        .where(eq(bookingHost.bookingId, row.id)),
+    () =>
+      db
+        .select({ key: eventTypeQuestion.key, label: eventTypeQuestion.label })
+        .from(eventTypeQuestion)
+        .where(eq(eventTypeQuestion.eventTypeId, row.eventTypeId))
+        .orderBy(asc(eventTypeQuestion.position)),
+    () => paymentForBooking(db, row.id),
   ]);
   // The organizer row is loaded separately: a co-host may have left, the organizer always exists.
   const organizer = hostRows.find((h) => h.user.id === row.organizerId)?.user ?? (await db.select().from(user).where(eq(user.id, row.organizerId)))[0];

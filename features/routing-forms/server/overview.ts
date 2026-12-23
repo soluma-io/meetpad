@@ -1,5 +1,6 @@
 import { and, count, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import type { DbOrTx } from "@/db/client";
+import { allQueries } from "@/db/all-queries";
 import { booking, eventType, routingFormResponse } from "@/db/schema";
 import type { RoutingAction, RoutingAnswers } from "@/db/schema/routing";
 import { referencedEventTypeIds, trendBuckets, trendWindow } from "../overview";
@@ -89,10 +90,10 @@ export async function loadRoutingOverview(db: DbOrTx, viewer: TeamActor, now: nu
   const forms = await listForms(db, viewer);
   if (forms.length === 0) return { forms, titles: {}, trend: {}, latest: [] };
   const formIds = forms.map((f) => f.id);
-  const [titles, trend, latest] = await Promise.all([
-    eventTypeTitles(db, referencedEventTypeIds(forms)),
-    responseTrend(db, formIds, now),
-    latestResponses(db, formIds),
+  const [titles, trend, latest] = await allQueries(db, [
+    () => eventTypeTitles(db, referencedEventTypeIds(forms)),
+    () => responseTrend(db, formIds, now),
+    () => latestResponses(db, formIds),
   ]);
   return { forms, titles, trend, latest };
 }

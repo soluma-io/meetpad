@@ -38,6 +38,7 @@ export default defineConfig({
           include: ["tests/integration/**/*.int.test.ts"],
           environment: "node",
           globalSetup: ["tests/integration/global-setup.ts"],
+          setupFiles: ["tests/integration/setup-pg-overlap.ts"],
           fileParallelism: false,
           testTimeout: 30_000,
           hookTimeout: 120_000,
