@@ -48,7 +48,7 @@ export default async function DashboardLayout({ children, nav }: { children: Rea
     getTranslations("shell.commands"),
   ]);
   const nodes = buildNav(
-    { needs: { toConfirm: counts.unconfirmed, calendarsToReconnect: toReconnect }, managesTeam: teams.some((team) => team.isManager), isAdmin },
+    { needs: { toConfirm: counts.unconfirmed, calendarsToReconnect: toReconnect }, inTeam: teams.length > 0, isAdmin },
     navText,
   );
   // Inside Settings the sidebar is the Settings nav: the sections this person can open, by group, and Help at its foot.
@@ -67,7 +67,7 @@ export default async function DashboardLayout({ children, nav }: { children: Rea
       places: nodes,
       settings: settingsNav.groups,
       foot: settingsNav.foot,
-      teams: (isAdmin ? everyTeam : teams.filter((team) => team.isManager)).map(({ id, name }) => ({ id, name })),
+      teams: (isAdmin ? everyTeam : teams).map(({ id, name }) => ({ id, name })),
       isAdmin,
     },
     { word: commandText, section: (section) => commandText("section", { section }) },

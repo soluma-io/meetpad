@@ -69,6 +69,7 @@
       "teamDeleted": "Team gelöscht",
       "teamMemberAdded": "Mitglied hinzugefügt",
       "teamMemberRemoved": "Mitglied entfernt",
+      "teamMemberLeft": "Mitglied ausgetreten",
       "teamManagerChanged": "Manager geändert",
       "teamInviteLinkCreated": "Einladungslink erstellt",
       "teamInviteLinkRevoked": "Einladungslink widerrufen",

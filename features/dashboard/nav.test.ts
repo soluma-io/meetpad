@@ -7,9 +7,10 @@ const words: Record<NavKey, string> = {
   teams: "Teams", settings: "Settings", countToConfirm: "to confirm", countToReconnect: "to connect again",
 };
 const t = (key: NavKey) => words[key];
-const base: NavInput = { needs: { toConfirm: 0, calendarsToReconnect: 0 }, managesTeam: false, isAdmin: false };
+const base: NavInput = { needs: { toConfirm: 0, calendarsToReconnect: 0 }, inTeam: false, isAdmin: false };
 const member = base;
-const manager: NavInput = { ...base, managesTeam: true };
+/** In a team: managing it or not, Teams is theirs (TEAM-022). */
+const manager: NavInput = { ...base, inTeam: true };
 const admin: NavInput = { ...base, isAdmin: true };
 const build = (i: NavInput) => buildNav(i, t);
 const at = (url: string) => ({ pathname: new URL(url, "http://x").pathname });
@@ -19,7 +20,7 @@ describe("buildNav (layout standard A2)", () => {
   it("gives a member the five places, flat, Home first; Calendars is a view of Availability, not a place", () => {
     expect(build(member).map((n) => n.label)).toEqual(["Home", "Bookings", "Event types", "Routing forms", "Availability"]);
   });
-  it("adds Teams for a manager and for an admin, never more than six places", () => {
+  it("adds Teams for someone in a team (managing it or not) and for an admin, never more than six places", () => {
     expect(build(manager).map((n) => n.label)).toContain("Teams");
     expect(build(admin).map((n) => n.label)).toContain("Teams");
     for (const i of [member, manager, admin]) expect(build(i).length).toBeLessThanOrEqual(6);

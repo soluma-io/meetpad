@@ -84,17 +84,17 @@ Where MeetPad departs from Twenty:
 | | Before | After |
 | --- | --- | --- |
 | Member | Home, Bookings, Event types, Routing forms, Availability, Calendars; Settings | Go to…, Home, Bookings, Event types, Routing forms, Availability; Settings |
-| Team manager | the same and Teams | the same and Teams |
+| Team member or manager (in a team) | the same and Teams | the same and Teams |
 | Administrator | the same and Teams (every team) | the same and Teams (every team) |
 
 - **Calendars leaves the sidebar** and becomes a view of Availability. Reason: principle 3 and the
   first departure above. It is set up once; what it changes is when a person is free.
 - **Availability's row carries "to reconnect"**, the count Calendars had.
 - **Go to…** opens the command menu (section 7). It is a button above the places, not a place.
-- **A place or a section the role does not give leads Home.** A member who opens `/teams` (no team
-  to run) goes to `/home`, as one who opens an organization section of Settings does. A record they
+- **A place or a section the role does not give leads Home.** A member who opens `/teams` (in no
+  team) goes to `/home`, as one who opens an organization section of Settings does. A record they
   may not open draws the 404 page, the same as one that does not exist, so it tells nothing about
-  whether it exists: a team's page (`/teams/<id>`) for anyone but an administrator or its managers.
+  whether it exists: a team's page (`/teams/<id>`) for anyone not in the team but an administrator.
   Signed out, every address asks to sign in. Billing is the one section an organization can lack
   (it did not sign itself up): there an administrator gets the 404 page.
 
@@ -179,12 +179,35 @@ The troubleshooter stays in the ⋮ and in the command menu (`/availability/trou
 A calendar that the organization connects for everyone (a delegated connection) is listed, with
 "Connected by your organization" in place of Disconnect.
 
-### Teams (`/teams`), for team managers and administrators
+### Teams (`/teams`), for everyone in a team and administrators
 
-The list: every team for an administrator (with "+ Team"), the teams they manage for a manager.
+The list: every team for an administrator (with "+ Team"); for anyone else the teams they are in,
+the ones they manage first (with their counts), then the ones they are only in, by name and public
+address alone.
 
-A team's page (`/teams/<id>`) is the team's work and its configuration home. Its tabs go from eight
-to six:
+A team member who does not manage the team gets a read-only page (TEAM-022): no tabs, one column.
+**Event types** lists what the team's public page lists (on, not hidden, not a managed template),
+each with its public link; **People** lists everyone in the team by name and role, without email
+addresses, leaving out disabled accounts (as the booking pages do), and in a private team only the
+viewer. Pending invitations are not people in the team and are not shown. Its ⋮: Copy link, Open
+public page, Leave team. The server builds this page from its own read (`getMemberTeamView`), which
+selects nothing else, so no other tab, count, setting, availability, routing form, workflow or
+attribute reaches the browser. `?tab=` is ignored on it.
+
+**Leave team** (the ⋮ of the member's page and of a manager's page; not for an administrator, who
+removes themself on Members) runs the removal's own steps with its default for future bookings,
+"hand them to other hosts" (`leaveTeam` in `features/teams/server/removal.ts`). Its confirmation
+first rehearses the leave in a transaction that is rolled back, to say how many upcoming bookings
+go to another host and how many are cancelled (it stops after the bookings, waits at most 3 s for a
+lock, and is rate limited per person). The team's last manager who can act (not disabled) is refused
+(LAST_MANAGER). Someone not in the team is refused before any lock; then a per-team advisory lock
+makes leaves of one team run one at a time, the leaver's own membership row is locked as a removal
+locks it, and the other managers' rows are read FOR SHARE, so two managers leaving at once are
+counted in turn. The audit log records `team.member_left` with the person as actor. Nobody else is
+notified, as for a removal.
+
+For an administrator or one of its managers, a team's page (`/teams/<id>`) is the team's work and its
+configuration home. Its tabs go from eight to six:
 
 | Tab | Holds | Who changes | Was |
 | --- | --- | --- | --- |

@@ -69,6 +69,7 @@
       "teamDeleted": "Team deleted",
       "teamMemberAdded": "Member added",
       "teamMemberRemoved": "Member removed",
+      "teamMemberLeft": "Member left",
       "teamManagerChanged": "Manager changed",
       "teamInviteLinkCreated": "Invite link created",
       "teamInviteLinkRevoked": "Invite link revoked",

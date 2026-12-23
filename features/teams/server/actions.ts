@@ -25,13 +25,16 @@ import { isAdmin, sessionActor } from "./actor";
 import { audited } from "./audited";
 import { createTeamEventType, type TakenOver, deleteTeamEventType, setHosts, setManaged, setTeamEventTypeEnabled, updateTeamEventType } from "./event-types";
 import { invitationEmail } from "./invitation-email";
-import { removeMember } from "./removal";
+import { leaveTeam, rehearseLeave, removeMember } from "./removal";
+import { hitAccountLimit } from "@/lib/auth/lockout";
 import { acceptInvitation, addMember, cancelInvitation, createTeam, declineInvitation, deleteTeam, inviteMember, setManager, updateTeam, updateTeamLimits } from "./service";
 import { organizationAppUrl } from "@/lib/tenant/origin";
 
 /** Team server actions (TEAM-001…008). Authentication here; who may do what is checked in the services. */
 
 const FAILED = "Please fix the highlighted fields.";
+/** Why the last manager may not leave; the page shows the same line beside its Leave. */
+const LAST_MANAGER = "You are this team's only manager. Ask an administrator to make someone else a manager first.";
 
 const MESSAGES: Record<TeamError["code"], ActionState> = {
   NOT_FOUND: { status: "error", message: "This team or item no longer exists." },
@@ -43,6 +46,8 @@ const MESSAGES: Record<TeamError["code"], ActionState> = {
   NOT_A_HOST: { status: "error", message: "Hosts must be members of the team." },
   EMAIL_NOT_VERIFIED: { status: "error", message: "Verify your email address first." },
   RATE_LIMITED: { status: "error", message: "Too many invitations. Please wait a while, or cancel pending ones first." },
+  LAST_MANAGER: { status: "error", message: LAST_MANAGER },
+  LOCKED: { status: "error", message: "Something else is changing these bookings just now. Try again in a moment." },
 };
 
 const message = (error: TeamError): ActionState => {
@@ -203,6 +208,42 @@ export async function removeMemberAction(teamId: string, _prev: ActionState, for
   invalidatePublicContext();
   revalidatePath(teamPath(teamId));
   return { status: "success", message: summary };
+}
+
+// ---------------------------------------------------------------------------- leaving
+
+const LEAVE_PREVIEW_LIMIT = { windowMs: 10 * 60_000, max: 30 };
+const TRY_LATER = "Too many attempts. Please wait a while and try again.";
+
+/** What leaving would do now, for Leave's confirmation: how many of the person's future team bookings go to another host, and how many are cancelled. */
+export type LeavePreview = { status: "ok"; reassigned: number; cancelled: number } | { status: "error"; message: string };
+
+export async function previewLeaveAction(teamId: string): Promise<LeavePreview> {
+  // Only reads (its transaction is rolled back): an administrator signed in as the person may look.
+  const user = await requireUser({ access: "read" });
+  // Each look rehearses the leave under the team's locks: a few a minute is plenty for a person.
+  if (await hitAccountLimit(getDb(), { key: `leave-preview:${user.id}`, ...LEAVE_PREVIEW_LIMIT })) return { status: "error", message: TRY_LATER };
+  try {
+    const result = await rehearseLeave(getDb(), { actor: sessionActor(user), teamId, now: Date.now() });
+    return { status: "ok", ...result };
+  } catch (error) {
+    if (error instanceof TeamError) return { status: "error", message: message(error).message ?? MESSAGES.FORBIDDEN.message! };
+    throw error;
+  }
+}
+
+/** Leaves the team (anyone in it but its last manager), then goes to Teams, which leads Home when no team is left. */
+export async function leaveTeamAction(teamId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
+  const user = await requireUser();
+  const actor = await audited(user);
+  const state = await run(async () => {
+    const result = await leaveTeam(getDb(), { actor, teamId, now: Date.now() }, { onCancelled: bookingJob("cancelled"), onReassigned: bookingJob("reassigned") });
+    logger.info("team.member_left", { teamId, ...result });
+  });
+  if (state.status === "error") return state;
+  invalidatePublicContext();
+  revalidatePath("/teams");
+  redirect("/teams");
 }
 
 // ---------------------------------------------------------------------------- team event types

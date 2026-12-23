@@ -1,6 +1,6 @@
-import { and, eq, gt, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { Database, Tx } from "@/db/client";
-import { booking, bookingHost, eventType, eventTypeHost, membership, workflow } from "@/db/schema";
+import { booking, bookingHost, eventType, eventTypeHost, membership, user, workflow } from "@/db/schema";
 import { ACTIVE, type BookingRow, deactivate, lockHosts } from "@/features/bookings/server/core";
 import { refreshDisplay } from "@/features/bookings/server/host-data";
 import { findReplacement, swapOrganizer } from "@/features/bookings/server/replacement";
@@ -11,9 +11,10 @@ import { personLabel, recordTeamEvent } from "./audit";
 import { detachCopies } from "./event-types";
 
 /**
- * Removing a member (TEAM-002, TEAM-003): admins only; nobody leaves a team on their own. What they
- * created for the team stays with the team. The admin chooses what happens to the member's future
- * bookings of team event types:
+ * Removing a member (TEAM-002, TEAM-003): admins only; a person may also leave on their own
+ * (`leaveTeam`, TEAM-022), through the same steps. What they created for the team stays with the
+ * team. The admin chooses what happens to the member's future bookings of team event types (one who
+ * leaves gets `reassign`, the removal's default):
  *
  * - `cancel`: they are cancelled (attendees are emailed through the booking job);
  * - `reassign`: a round-robin booking goes to another pool host who is free then (picked like a
@@ -95,13 +96,55 @@ async function reassignOne(tx: Tx, row: BookingRow, leaving: string, actorId: st
   return true;
 }
 
+/**
+ * What taking someone out of the team does, the same whoever asks: their future bookings of the team's
+ * event types (reassigned or cancelled, as `futureBookings` says), their host rows, their own workflows on
+ * the team's event types, their copies of its managed event types (kept as their own), then the membership.
+ * The caller has checked who may ask and locked the membership row.
+ */
+type TakeOut = { teamId: string; userId: string; by: string; futureBookings: "reassign" | "cancel"; now: number; source: AuditSource };
+
+async function takeOut(tx: Tx, input: TakeOut, hooks: RemovalHooks): Promise<RemovalResult> {
+  const result = await handOverBookings(tx, input, hooks);
+  const teamTypes = tx.select({ id: eventType.id }).from(eventType).where(eq(eventType.teamId, input.teamId));
+  await tx.delete(eventTypeHost).where(and(eq(eventTypeHost.userId, input.userId), inArray(eventTypeHost.eventTypeId, teamTypes)));
+  // Their own workflows on the team's event types would keep mailing booking data to someone outside the team.
+  await tx.delete(workflow).where(and(eq(workflow.ownerUserId, input.userId), inArray(workflow.eventTypeId, teamTypes)));
+  // Their copies of managed event types stay as plain personal event types.
+  await detachCopies(tx, and(eq(eventType.ownerUserId, input.userId), inArray(eventType.parentId, teamTypes)));
+  await tx.delete(membership).where(and(eq(membership.teamId, input.teamId), eq(membership.userId, input.userId)));
+  return result;
+}
+
+/** The person's future bookings of the team's event types, handed over or cancelled as `futureBookings` says. */
+async function handOverBookings(tx: Tx, input: TakeOut, hooks: RemovalHooks): Promise<RemovalResult> {
+  // Host locks before any booking row lock: the same order as booking and rescheduling, so a
+  // concurrent reschedule can't deadlock with this, and no new booking for the leaver slips in.
+  const teamHosts = await tx
+    .select({ userId: eventTypeHost.userId })
+    .from(eventTypeHost)
+    .innerJoin(eventType, eq(eventType.id, eventTypeHost.eventTypeId))
+    .where(eq(eventType.teamId, input.teamId));
+  await lockHosts(tx, [input.userId, ...teamHosts.map((h) => h.userId)]);
+  const result = { cancelled: 0, reassigned: 0 };
+  for (const { booking: row } of await futureTeamBookings(tx, input.teamId, input.userId, input.now)) {
+    // PAY-003: a booking still waiting for its payment is never handed over; it is released.
+    const handOver = input.futureBookings === "reassign" && !(row.status === "awaiting_payment" && row.organizerId === input.userId);
+    if (handOver && (await reassignOne(tx, row, input.userId, input.by, input.now, hooks, input.source))) result.reassigned += 1;
+    else {
+      await cancelOne(tx, row, input.now, hooks);
+      result.cancelled += 1;
+    }
+  }
+  return result;
+}
+
 export async function removeMember(
   db: Database,
   input: { actorId: TeamActor; teamId: string; userId: string; futureBookings: "reassign" | "cancel"; now: number },
   hooks: RemovalHooks,
 ): Promise<RemovalResult> {
   const actor = input.actorId;
-  const by = input.actorId.id;
   const source = teamAuditSource(actor);
   return refreshDisplay(db.transaction(async (tx) => {
     await requireTeam(tx, actor, input.teamId, "admin");
@@ -112,33 +155,10 @@ export async function removeMember(
       .where(and(eq(membership.teamId, input.teamId), eq(membership.userId, input.userId)))
       .for("update");
     if (!target) throw new TeamError("MEMBER_NOT_FOUND");
-
-    // Host locks before any booking row lock: the same order as booking and rescheduling, so a
-    // concurrent reschedule can't deadlock with this, and no new booking for the leaver slips in.
-    const teamHosts = await tx
-      .select({ userId: eventTypeHost.userId })
-      .from(eventTypeHost)
-      .innerJoin(eventType, eq(eventType.id, eventTypeHost.eventTypeId))
-      .where(eq(eventType.teamId, input.teamId));
-    await lockHosts(tx, [input.userId, ...teamHosts.map((h) => h.userId)]);
-    const result = { cancelled: 0, reassigned: 0 };
-    for (const { booking: row } of await futureTeamBookings(tx, input.teamId, input.userId, input.now)) {
-      // PAY-003: a booking still waiting for its payment is never handed over; it is released.
-      const handOver = input.futureBookings === "reassign" && !(row.status === "awaiting_payment" && row.organizerId === input.userId);
-      if (handOver && (await reassignOne(tx, row, input.userId, by, input.now, hooks, source))) result.reassigned += 1;
-      else {
-        await cancelOne(tx, row, input.now, hooks);
-        result.cancelled += 1;
-      }
-    }
-    const teamTypes = tx.select({ id: eventType.id }).from(eventType).where(eq(eventType.teamId, input.teamId));
-    await tx.delete(eventTypeHost).where(and(eq(eventTypeHost.userId, input.userId), inArray(eventTypeHost.eventTypeId, teamTypes)));
-    // Their own workflows on the team's event types would keep mailing booking data to someone outside the team.
-    await tx.delete(workflow).where(and(eq(workflow.ownerUserId, input.userId), inArray(workflow.eventTypeId, teamTypes)));
-    // Their copies of managed event types stay as plain personal event types.
-    await detachCopies(tx, and(eq(eventType.ownerUserId, input.userId), inArray(eventType.parentId, teamTypes)));
-    await tx.delete(membership).where(and(eq(membership.teamId, input.teamId), eq(membership.userId, input.userId)));
-    await recordTeamEvent(tx, source, "team.member_removed", { id: input.teamId }, {
+    const result = await takeOut(tx, { teamId: input.teamId, userId: input.userId, by: actor.id, futureBookings: input.futureBookings, now: input.now, source }, hooks);
+    await recordTeamEvent(tx, source, "team.member_removed", {
+      id: input.teamId,
+    }, {
       userId: input.userId,
       label: await personLabel(tx, input.userId),
       futureBookings: input.futureBookings,
@@ -146,4 +166,92 @@ export async function removeMember(
     });
     return result;
   }));
+}
+
+/**
+ * Leaving a team: a person takes themself out, through the same steps as a removal, with what a removal
+ * does by default for their future bookings (`reassign`: each goes to another host who is free then,
+ * else it is cancelled and its booker told). Anyone in the team may leave, except its last manager: a
+ * team that has managers keeps one who can act (not disabled). NOT_FOUND for someone not in the team;
+ * LAST_MANAGER for its last manager.
+ *
+ * Locks, in this order: the team's leave lock (an advisory lock, so two people leaving the same team go
+ * one after the other and the second counts what the first left), the leaver's own membership row (as a
+ * removal locks it, so a removal and a leave of the same person can't both run), the other managers'
+ * rows FOR SHARE (a concurrent demotion or removal of one of them waits, or is seen), then the hosts as
+ * a removal takes them. Someone not in the team is refused before any lock.
+ */
+export async function leaveTeam(db: Database, input: { actor: TeamActor; teamId: string; now: number }, hooks: RemovalHooks): Promise<RemovalResult> {
+  await mustBeIn(db, input.actor.id, input.teamId);
+  const source = teamAuditSource(input.actor);
+  return refreshDisplay(db.transaction(async (tx) => {
+    await mayLeave(tx, input.actor.id, input.teamId);
+    const result = await takeOut(tx, { teamId: input.teamId, userId: input.actor.id, by: input.actor.id, futureBookings: "reassign", now: input.now, source }, hooks);
+    await recordTeamEvent(tx, source, "team.member_left", { id: input.teamId }, { userId: input.actor.id, label: await personLabel(tx, input.actor.id), futureBookings: "reassign", ...result });
+    return result;
+  }));
+}
+
+/** Refuses, without taking a lock, someone who is not in the team. */
+async function mustBeIn(db: Database | Tx, userId: string, teamId: string): Promise<void> {
+  const [row] = await db.select({ userId: membership.userId }).from(membership).where(and(eq(membership.teamId, teamId), eq(membership.userId, userId)));
+  if (!row) throw new TeamError("NOT_FOUND");
+}
+
+/** Under the locks named on `leaveTeam`: still in the team, and not its last manager who can act. */
+async function mayLeave(tx: Tx, me: string, teamId: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`team-leave:${teamId}`}))`);
+  const [mine] = await tx
+    .select({ isManager: membership.isManager })
+    .from(membership)
+    .where(and(eq(membership.teamId, teamId), eq(membership.userId, me)))
+    .for("update");
+  if (!mine) throw new TeamError("NOT_FOUND");
+  if (!mine.isManager) return;
+  const others = await tx
+    .select({ userId: membership.userId })
+    .from(membership)
+    .innerJoin(user, eq(user.id, membership.userId))
+    .where(and(eq(membership.teamId, teamId), eq(membership.isManager, true), ne(membership.userId, me), isNull(user.disabledAt)))
+    .orderBy(membership.userId)
+    .for("share", { of: membership });
+  if (others.length === 0) throw new TeamError("LAST_MANAGER");
+}
+
+/** Rolls the preview's transaction back, carrying what it would have done. */
+class Rehearsed extends Error {
+  constructor(readonly result: RemovalResult) {
+    super("rehearsed");
+  }
+}
+
+/**
+ * What leaving would do now, for the confirmation: the same checks and the same handling of the
+ * person's future team bookings as `leaveTeam`, in a transaction that is rolled back, so nothing is
+ * changed, no email or calendar job is queued and no audit row stays. It stops after the bookings (the
+ * rest of leaving changes no count), and gives up rather than wait long behind a booking: LOCKED.
+ * Its counts are those of this moment; leaving itself decides again. Refuses as `leaveTeam` does.
+ */
+export async function rehearseLeave(db: Database, input: { actor: TeamActor; teamId: string; now: number }): Promise<RemovalResult> {
+  await mustBeIn(db, input.actor.id, input.teamId);
+  const none = async () => {};
+  try {
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`set local lock_timeout = '3s'`);
+      await mayLeave(tx, input.actor.id, input.teamId);
+      const counts = await handOverBookings(
+        tx,
+        { teamId: input.teamId, userId: input.actor.id, by: input.actor.id, futureBookings: "reassign", now: input.now, source: teamAuditSource(input.actor) },
+        { onCancelled: none, onReassigned: none },
+      );
+      throw new Rehearsed(counts);
+    });
+  } catch (error) {
+    if (error instanceof Rehearsed) return error.result;
+    // 55P03: lock_not_available, the timeout above.
+    if (error instanceof Error && (error as { code?: string }).code === "55P03") throw new TeamError("LOCKED");
+    if (error instanceof Error && (error.cause as { code?: string } | undefined)?.code === "55P03") throw new TeamError("LOCKED");
+    throw error;
+  }
+  throw new Error("unreachable");
 }

@@ -200,6 +200,7 @@
     "urlTaken": "This URL is already taken",
     "urlTakenDot": "This URL is already taken.",
     "lastOwnerLong": "A team needs at least one owner. Make someone else an owner first.",
+    "lastManager": "You are this team's only manager. Ask an administrator to make someone else a manager first.",
     "lastOwner": "A team needs at least one owner.",
     "alreadyMember": "Already a member of this team",
     "invitationInvalid": "This invitation is no longer valid.",
@@ -255,6 +256,44 @@
     "attrImportedManyFailed": "Updated {count} members. {failed} failed. {lines}",
     "attrImportLine": "Line {line}: {message}",
     "attrNotMember": "Not a member of this team",
-    "attrInvalidValue": "Invalid value."
+    "attrInvalidValue": "Invalid value.",
+    "busyBookings": "Something else is changing these bookings just now. Try again in a moment."
+  },
+  "leave": {
+    "item": "Leave team",
+    "title": "Leave {team}?",
+    "body": "You leave the team at once and stop hosting its event types. Your workflows on its event types are deleted; your copies of its managed event types stay with you as your own. Coming back takes a new invitation.",
+    "checking": "Checking your upcoming bookings…",
+    "noBookings": "You have no upcoming bookings of the team’s event types.",
+    "reassigned": "{count, plural, one {# upcoming booking stays with the team: it goes to another host who is free at that time or, where everyone attends, goes on without you.} other {# upcoming bookings stay with the team: each goes to another host who is free at that time or, where everyone attends, goes on without you.}}",
+    "cancelled": "{count, plural, one {# upcoming booking is cancelled} other {# upcoming bookings are cancelled}} because no other host is free at that time or the payment is still open, and the people who booked are told.",
+    "stay": "Stay",
+    "confirm": "Leave team",
+    "failed": "That didn’t work. Try again."
+  },
+  "memberView": {
+    "listTitle": "Your teams",
+    "listAlsoTitle": "Teams you’re in",
+    "listIntro": "A row opens the team: its event types with their public links, and who is in it.",
+    "open": "Open {name}",
+    "columns": {
+      "team": "Team",
+      "eventType": "Event type",
+      "length": "Length",
+      "name": "Name",
+      "role": "Role"
+    },
+    "copyPublicLink": "Copy link",
+    "openPublicPage": "Open public page",
+    "eventTypes": "Event types",
+    "eventTypesIntro": "What the team’s public page offers. Share a link so people can book the team.",
+    "noEventTypesTitle": "Nothing to book yet",
+    "noEventTypes": "The team’s public page offers no event types yet.",
+    "minutes": "{count} min",
+    "people": "People",
+    "privateIntro": "This team keeps who is in it private, so only you are listed.",
+    "you": "(you)",
+    "manager": "Manager",
+    "member": "Member"
   }
 }

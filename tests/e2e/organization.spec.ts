@@ -5,7 +5,8 @@ import { uniqueEmail } from "./mailpit";
 /**
  * The organization model end to end: one server, two roles (admin and member) and managers per
  * team. A member's menu is their own things; an admin runs every team without joining it; a
- * manager runs how their team works and nothing more; every other address answers 404 or Home.
+ * manager runs how their team works and nothing more; someone only in a team reads it and may
+ * leave it; every other address answers 404 or Home.
  * Runs in order: the admin's steps make the people and teams the later steps open.
  */
 test.describe.configure({ mode: "serial", timeout: 150_000 });
@@ -200,15 +201,22 @@ test("a manager sees Teams with only their team, and runs how it works but not w
   await expectAccessible(manager);
 });
 
-test("a manager gets the 404 page for a team they are only in, or not in at all", async () => {
-  for (const id of [otherId, elsewhereId]) {
-    const answer = await manager.goto(`/teams/${id}`);
-    expect(answer?.status()).toBe(404);
-    await expect(manager.getByText("This page could not be found.")).toBeVisible();
+test("a manager gets the member's page for a team they are only in, and the 404 page for one they are not in", async () => {
+  // Only in it (TEAM-022): read only, without tabs; their own team keeps its manager's page.
+  for (const page of [manager, member]) {
+    expect((await page.goto(`/teams/${otherId}`))?.status()).toBe(200);
+    await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
+    await expect(page.locator("[data-shell=view-row]")).toHaveCount(0);
+    for (const tab of ["members", "availability", "settings", "workflows", "routing-forms"]) {
+      expect((await page.goto(`/teams/${otherId}?tab=${tab}`))?.status(), tab).toBe(200);
+      await expect(page.locator("[data-shell=view-row]"), tab).toHaveCount(0);
+    }
   }
-  // A plain member of a team gets it too.
-  const answer = await member.goto(`/teams/${otherId}`);
+  await manager.goto(`/teams/${runId}`);
+  await expect(manager.locator("[data-shell=view-row]")).toBeVisible();
+  const answer = await manager.goto(`/teams/${elsewhereId}`);
   expect(answer?.status()).toBe(404);
+  await expect(manager.getByText("This page could not be found.")).toBeVisible();
 });
 
 test("the admin deletes the team, still without joining it", async () => {
@@ -221,9 +229,9 @@ test("the admin deletes the team, still without joining it", async () => {
   await expect(admin).toHaveURL(/\/teams$/);
   await expect(admin.getByRole("link", { name: `Open ${RUN}` })).toHaveCount(0);
   expect(await queryValue<string>(`SELECT count(*)::text FROM team WHERE id = $1`, [runId])).toBe("0");
-  // The former manager's menu loses Teams with it.
+  // The former manager keeps Teams: they are still in the other team.
   await manager.goto("/home");
-  expect(await topLevelMenu(manager)).toEqual(PERSONAL_MENU);
+  expect(await topLevelMenu(manager)).toEqual([...PERSONAL_MENU, "Teams"]);
 });
 
 test("the old personal addresses for webhooks, apps and connect open Settings > Integrations", async () => {
