@@ -515,20 +515,23 @@ async function checkTabRows(page: Page, route: AppRoute) {
  * onto its own line, or is cut with "…" and its full text in a title, never broken inside, letters on two lines.
  */
 async function checkIdentifiers(page: Page, route: AppRoute) {
-  const broken = await page.locator("[data-shell=main]").evaluate((main) => {
+  // The page and a sheet open over it (a booking's): a sheet is drawn outside the main view.
+  const broken = await page.locator("[data-shell=main], [data-shell=sheet]").evaluateAll((roots) => {
     const out: string[] = [];
-    const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const parent = node.parentElement;
-      if (!parent || parent.offsetParent === null || parent.closest("code, pre, textarea, input, [contenteditable]")) continue;
-      for (const m of (node.textContent ?? "").matchAll(
-        /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<![\w.:/])\/[a-z0-9][\w.-]*(?:\/[\w.-]+)*|(?<![\w.@-])(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?\b|(?<![\w.@-])[a-z][a-z0-9-]*:\d{2,5}\b/gi,
-      )) {
-        const range = document.createRange();
-        range.setStart(node, m.index);
-        range.setEnd(node, m.index + m[0].length);
-        const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
-        if (lines.size > 1) out.push(m[0]);
+    for (const root of roots) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const parent = node.parentElement;
+        if (!parent || parent.offsetParent === null || parent.closest("code, pre, textarea, input, [contenteditable]")) continue;
+        for (const m of (node.textContent ?? "").matchAll(
+          /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<![\w.:/])\/[a-z0-9][\w.-]*(?:\/[\w.-]+)*|(?<![\w.@-])(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?\b|(?<![\w.@-])[a-z][a-z0-9-]*:\d{2,5}\b/gi,
+        )) {
+          const range = document.createRange();
+          range.setStart(node, m.index);
+          range.setEnd(node, m.index + m[0].length);
+          const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
+          if (lines.size > 1) out.push(m[0]);
+        }
       }
     }
     return out;
@@ -689,53 +692,118 @@ test("every sheet keeps the sheet's rules at 390", async ({ browser }) => {
 });
 
 /**
- * A long address or username stays whole on a phone (ui-shell.md §5): the seeded world's are short, so this gives two
- * people and a team names too long for a 390 px line, and the member a calendar on a long host where new bookings go,
- * then walks the pages that show them, and puts the names back.
+ * The pages that list calendars, accounts, members or bookers: each shows one of the long addresses below.
+ * A sheet route (a booking's) is measured with its sheet.
  */
-test("a long address or username stays whole at 390 (and a long host on Calendars at 1440)", async ({ browser }) => {
+const LISTS_ADDRESSES = [
+  // Calendars: a calendar named by its account's address (the one that comes with sign-in), a long host.
+  "member-calendars",
+  // Accounts.
+  "admin-users",
+  "admin-user",
+  "member-settings",
+  // Members (the team's availability, its hosts and the audit log name people, not their addresses).
+  "admin-teams",
+  "manager-team",
+  "manager-team-members",
+  "admin-team",
+  // Bookers: the list with its details beside it from 1440, and a booking's sheet.
+  "manager-bookings",
+  "member-bookings",
+  "admin-payment-booking",
+] as const;
+
+/**
+ * A long address or username stays whole (ui-shell.md §5): the seeded world's are short, so this gives two people,
+ * a team and the bookers names too long for a 390 px line, and the member a calendar on a long host where new bookings
+ * go and the calendar that comes with signing in, named by the member's address (as a sign-in provider names it),
+ * then walks every page that lists calendars, accounts, members or bookers at 390 and 1440, and puts the names back.
+ */
+test("a long address or username stays whole at 390 and 1440", async ({ browser }) => {
   const LONG = "maximiliana-fernandez-castellanos";
   const [manager] = await sql<{ email: string; username: string }>(`SELECT email, username FROM "user" WHERE id = $1`, [world.ids.manager]);
   const [member] = await sql<{ email: string; username: string }>(`SELECT email, username FROM "user" WHERE id = $1`, [world.ids.member]);
   const [team] = await sql<{ slug: string }>(`SELECT slug FROM team WHERE id = $1`, [world.team]);
+  const attendees = await sql<{ id: string; email: string }>(`SELECT id, email FROM attendee`);
   const rename = (id: string, local: string) =>
     sql(`UPDATE "user" SET email = $2, username = $3 WHERE id = $1`, [id, `${local}@example.com`, local]);
+  const memberLocal = `${LONG}-ruiz-${Date.now().toString(36)}`;
   await rename(world.ids.manager, `${LONG}-${Date.now().toString(36)}`);
-  await rename(world.ids.member, `${LONG}-ruiz-${Date.now().toString(36)}`);
+  await rename(world.ids.member, memberLocal);
   await sql(`UPDATE team SET slug = $2 WHERE id = $1`, [world.team, `${LONG}-success-team-${Date.now().toString(36)}`]);
-  // Never read: the calendar checks no conflicts, and the walk books nothing.
-  const credential = `layout-long-host-${Date.now().toString(36)}`;
-  await sql(`INSERT INTO credential (id, user_id, provider, label, encrypted_payload) VALUES ($1, $2, 'caldav', $3, 'x')`, [
+  await sql(`UPDATE attendee SET email = split_part(email, '@', 1) || '.${LONG}@example.com'`);
+  // Never read: the calendars check no conflicts, and the walk books nothing.
+  const stamp = Date.now().toString(36);
+  const credential = `layout-long-host-${stamp}`;
+  const signIn = `layout-sign-in-${stamp}`;
+  await sql(`INSERT INTO credential (id, user_id, provider, label, encrypted_payload) VALUES ($1, $2, 'caldav', $3, 'x'), ($4, $2, 'oidc_caldav', $5, 'x')`, [
     credential,
     world.ids.member,
     `hana@calendars.${LONG}.example:5232`,
+    signIn,
+    `${memberLocal}@example.com`,
   ]);
-  await sql(`INSERT INTO connected_calendar (id, credential_id, user_id, external_id, name) VALUES ($1, $1, $2, 'https://dav.example/work/', 'Work')`, [credential, world.ids.member]);
+  await sql(
+    `INSERT INTO connected_calendar (id, credential_id, user_id, external_id, name) VALUES
+      ($1, $1, $2, 'https://dav.example/work/', 'Work'), ($3, $3, $2, 'https://id.example/dav/calendars/me/', $4)`,
+    [credential, world.ids.member, signIn, `${memberLocal}@example.com`],
+  );
   const [destination] = await sql<{ id: string }>(`SELECT connected_calendar_id AS id FROM destination_calendar WHERE user_id = $1`, [world.ids.member]);
   await sql(
     `INSERT INTO destination_calendar (user_id, connected_calendar_id) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET connected_calendar_id = $2`,
     [world.ids.member, credential],
   );
   try {
-    for (const [name, width] of [["admin-users", 390], ["admin-user", 390], ["admin-teams", 390], ["member-settings", 390], ["member-calendars", 390], ["member-calendars", 1440]] as const) {
-      const route = SIGNED_IN.find((r) => r.name === name)!;
-      await test.step(`${name} at ${width}`, async () => {
-        const { context, page } = await open(browser, route, width);
-        try {
-          await expect(page.getByText(new RegExp(LONG)).first()).toBeVisible();
-          await checkIdentifiers(page, route);
-          await checkLocked(page, route);
-        } finally {
-          await context.close();
-        }
-      });
+    for (const width of [390, 1440]) {
+      for (const name of LISTS_ADDRESSES) {
+        const route = APP_ROUTES.find((r) => r.name === name)!;
+        await test.step(`${name} at ${width}`, async () => {
+          const { context, page } = await open(browser, route, width);
+          try {
+            // The page shows one of the long names (else it measures nothing here).
+            await check(page.locator("[data-shell=main], [data-shell=sheet]").getByText(new RegExp(LONG)).locator("visible=true").first(), `${name}: shows a long name`).toBeVisible();
+            await checkIdentifiers(page, route);
+            await checkLocked(page, route);
+          } finally {
+            await context.close();
+          }
+        });
+      }
     }
   } finally {
     await sql(`UPDATE "user" SET email = $2, username = $3 WHERE id = $1`, [world.ids.manager, manager.email, manager.username]);
     await sql(`UPDATE "user" SET email = $2, username = $3 WHERE id = $1`, [world.ids.member, member.email, member.username]);
     await sql(`UPDATE team SET slug = $2 WHERE id = $1`, [world.team, team.slug]);
+    await sql(`UPDATE attendee a SET email = o.email FROM unnest($1::text[], $2::text[]) AS o(id, email) WHERE a.id = o.id`, [
+      attendees.map((a) => a.id),
+      attendees.map((a) => a.email),
+    ]);
     if (destination) await sql(`UPDATE destination_calendar SET connected_calendar_id = $2 WHERE user_id = $1`, [world.ids.member, destination.id]);
-    await sql(`DELETE FROM credential WHERE id = $1`, [credential]);
+    await sql(`DELETE FROM credential WHERE id = ANY($1)`, [[credential, signIn]]);
+  }
+});
+
+/**
+ * A read-only value (an endpoint, a key's hint) shows whole in a browser that cannot size a field to its text
+ * (CSS `field-sizing`, which Firefox lacks): the field grows with its value by itself, never one line that scrolls.
+ * Here Chromium is made such a browser by switching `field-sizing` off.
+ */
+test("a read-only value shows whole without field-sizing", async ({ browser }) => {
+  for (const width of [390, 1440]) {
+    // Payments shows where its keys are set and the webhook's endpoint, a long address in a field with Copy beside it.
+    for (const name of ["admin-payments"]) {
+      const route = APP_ROUTES.find((r) => r.name === name)!;
+      await test.step(`${name} at ${width}`, async () => {
+        const { context, page } = await open(browser, route, width);
+        try {
+          await page.addStyleTag({ content: "textarea, input { field-sizing: fixed !important; }" });
+          await expect(page.locator("[data-shell=main] textarea[readonly]").first()).toBeVisible();
+          await checkReadOnly(page, route);
+        } finally {
+          await context.close();
+        }
+      });
+    }
   }
 });
 

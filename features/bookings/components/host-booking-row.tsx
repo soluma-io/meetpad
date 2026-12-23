@@ -7,6 +7,7 @@ import { locationMessage, meetingJoinUrl } from "@/features/dashboard/overview";
 import { paymentLine, paymentReview } from "@/features/payments/host-view";
 import { type FormatPrefs, formatDateLong, formatTime } from "@/lib/format";
 import type { HostBooking } from "../server/service";
+import { NameParts } from "@/components/name-parts";
 
 type LocationKey =
   | "location.videoCall"
@@ -85,13 +86,24 @@ export function HostBookingDetails({ b, prefs, isHost, hosts, reviewAction }: { 
         </Detail>
         <Detail label={t("eventType")}>{b.eventTitle}</Detail>
         {hosts && hosts.length > 0 && <Detail label={t("hosts", { count: hosts.length })}>{hosts.join(", ")}</Detail>}
+        {/* A name and its address as parts: the address wraps whole onto its own line or is cut with its title. */}
         {primary && (
           <Detail label={t("attendee")}>
-            {primary.name} ({primary.email})
+            <NameParts parts={[primary.name, primary.email]} />
           </Detail>
         )}
-        {others.length > 0 && <Detail label={t("attendees")}>{others.map((a) => `${a.name} (${a.email})`).join(", ")}</Detail>}
-        {guests.length > 0 && <Detail label={t("guests")}>{guests.map((g) => g.email).join(", ")}</Detail>}
+        {others.length > 0 && (
+          <Detail label={t("attendees")}>
+            {others.map((a) => (
+              <NameParts key={a.id} parts={[a.name, a.email]} />
+            ))}
+          </Detail>
+        )}
+        {guests.length > 0 && (
+          <Detail label={t("guests")}>
+            <NameParts parts={guests.map((g) => g.email)} />
+          </Detail>
+        )}
         <Detail label={t("where")}>
           {locationUrl ? (
             <a href={locationUrl} target="_blank" rel="noreferrer" className="break-all text-foreground underline underline-offset-4">

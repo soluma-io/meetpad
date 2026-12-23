@@ -101,8 +101,8 @@
     "readOnly": "Read-only",
     "needsAttention": "Needs attention",
     "cannotBeRead": "Can’t be read",
-    "viaSignIn": "{label} · connected when you sign in",
-    "viaCaldav": "{label} · CalDAV",
+    "viaSignIn": "connected when you sign in",
+    "viaCaldav": "CalDAV",
     "checkConflicts": "Check {name} for conflicts",
     "readOnlyNoBookings": "Read-only: bookings can't be added",
     "addBookingsTo": "Add new bookings to {name}",
@@ -113,7 +113,7 @@
     "disconnect": "Disconnect",
     "signInFailed": "Couldn't start the sign-in. Try again.",
     "otherCaldav": "Other CalDAV server",
-    "viaOrganization": "{label} · connected by your organization"
+    "viaOrganization": "connected by your organization"
   },
   "disconnect": {
     "title": "Disconnect {name}?",

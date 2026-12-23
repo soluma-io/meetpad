@@ -47,9 +47,24 @@ describe("ReadOnlySetting", () => {
     expect(out).toContain('<label for="keys"');
   });
 
+  it("is as tall as its value without CSS field-sizing: a hidden copy in the same cell sets its height", () => {
+    const out = renderToStaticMarkup(<ReadOnlySetting id="keys" label="Keys" value={LONG} code />);
+    const cell = out.match(/<div class="grid w-full min-w-0"><textarea[^>]*>[^<]*<\/textarea><span[^>]*>[^<]*<\/span><\/div>/)?.[0] ?? "";
+    expect(cell).not.toBe("");
+    const field = cell.match(/<textarea[^>]*class="([^"]*)"/)?.[1].split(" ") ?? [];
+    const twin = cell.match(/<span[^>]*class="([^"]*)"/)?.[1].split(" ") ?? [];
+    expect(cell).toMatch(/<span aria-hidden="true" data-read-only-twin="[^"]*" class="[^"]*invisible/);
+    expect(cell).toContain(`>${LONG} </span>`);
+    // The copy is set in the field's box and type, so it wraps where the field does.
+    for (const c of ["border", "px-2.5", "wrap-anywhere", "whitespace-pre-wrap", "font-mono", "text-xs", "py-[7px]", "max-medium:py-[11px]", "min-h-8", "max-medium:min-h-10", "[grid-area:1/1]"]) {
+      expect(field, c).toContain(c);
+      expect(twin, c).toContain(c);
+    }
+  });
+
   it("puts an action (Copy) beside the value, and sets code in its font", () => {
     const out = renderToStaticMarkup(<ReadOnlySetting id="url" label="Endpoint URL" value="https://x.example/a" code action={<button type="button">Copy</button>} />);
-    expect(out).toMatch(/<textarea[^>]*class="[^"]*font-mono[^"]*"[^>]*>https:\/\/x\.example\/a<\/textarea><button type="button">Copy<\/button>/);
+    expect(out).toMatch(/<textarea[^>]*class="[^"]*font-mono[^"]*"[^>]*>https:\/\/x\.example\/a<\/textarea><span[^>]*>[^<]*<\/span><\/div><button type="button">Copy<\/button>/);
   });
 
   it("keeps its action and hint when the heading names it (`hideLabel`)", () => {
@@ -58,7 +73,7 @@ describe("ReadOnlySetting", () => {
     );
     expect(out).not.toContain("<label");
     expect(out).toMatch(/<textarea[^>]*aria-label="Signing secret"[^>]*aria-describedby="secret-hint"|<textarea[^>]*aria-describedby="secret-hint"[^>]*aria-label="Signing secret"/);
-    expect(out).toMatch(/<\/textarea><button type="button">Copy<\/button>/);
+    expect(out).toMatch(/<\/textarea><span[^>]*>[^<]*<\/span><\/div><button type="button">Copy<\/button>/);
     expect(out).toMatch(/id="secret-hint"[^>]*>Shown once\.</);
   });
 });
