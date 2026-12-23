@@ -3,9 +3,13 @@ import { ConfigCell, ConfigTable, ConfigTableRow, TIME_CELL } from "@/components
 import { ConfigSection, SectionAdd } from "@/components/config-page";
 import type { InstalledApp } from "../server/service";
 
-/** Name, Scopes, Last used, the chevron; a phone keeps Name, Last used and the chevron. */
+/**
+ * Name, Scopes, Last used, the chevron; a phone keeps Name, Last used and the chevron, the scopes folded under the
+ * name. Scopes are never cut: they wrap.
+ */
 const GRID = "grid-cols-[minmax(0,1fr)_96px_16px] medium:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_150px_16px]";
 const WIDE = "max-medium:hidden";
+const SCOPES = "font-mono text-xs text-muted-foreground wrap-anywhere";
 export const INSTALL_APP_HREF = "/settings/integrations/apps/new";
 export const appHref = (id: string) => `/settings/integrations/apps/${id}`;
 
@@ -39,8 +43,12 @@ export async function AppsTab({ apps, when }: { apps: readonly InstalledApp[]; w
               label={t("open", { name: app.name })}
               data-testid={`app-row-${app.id}`}
             >
-              <ConfigCell title={app.name}>{app.name}</ConfigCell>
-              <ConfigCell title={scopes} className={`${WIDE} font-mono text-xs text-muted-foreground`}>
+              {/* On a phone the Scopes column is hidden: they fold under the name, whole, as a muted line. */}
+              <span role="cell" className="flex min-w-0 flex-col py-1">
+                <span className="truncate" title={app.name}>{app.name}</span>
+                <span className={`${SCOPES} medium:hidden`}>{scopes}</span>
+              </span>
+              <ConfigCell wrap className={`${WIDE} ${SCOPES}`}>
                 {scopes}
               </ConfigCell>
               <ConfigCell className={TIME_CELL}>

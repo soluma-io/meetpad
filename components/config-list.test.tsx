@@ -24,6 +24,15 @@ describe("ConfigCell", () => {
     expect(render(<ConfigCell>{null}</ConfigCell>, "de")).toContain("Keine Angabe");
   });
 
+  it("wraps a value it may not cut (`wrap`): no ellipsis, the words break onto more lines", () => {
+    const html = render(<ConfigCell wrap>bookings:read, event_types:read</ConfigCell>);
+    const classes = html.match(/class="([^"]*)"/)?.[1].split(" ") ?? [];
+    expect(html).toContain('data-wrap="true"');
+    expect(classes).not.toContain("truncate");
+    expect(classes).toContain("wrap-anywhere");
+    expect(render(<ConfigCell>/ana</ConfigCell>)).toMatch(/class="[^"]*truncate/);
+  });
+
   it("shows a value as it is, zero included", () => {
     expect(render(<ConfigCell>/ana</ConfigCell>)).not.toContain("data-empty-mark");
     expect(render(<ConfigCell>{0}</ConfigCell>)).toContain(">0<");

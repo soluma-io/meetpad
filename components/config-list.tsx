@@ -131,9 +131,13 @@ export function EmptyMark() {
 /** A cell without a value (null, false or "") shows the empty mark, never a blank. */
 export const isBlank = (value: ReactNode) => value === null || value === undefined || value === false || value === "";
 
-export function ConfigCell({ title, className, children }: { title?: string; className?: string; children: ReactNode }) {
+/**
+ * A cell, its value cut to its width with the whole in `title`. `wrap`: a value that may not be cut (an app's
+ * scopes) wraps onto more lines instead, breaking a long word where it must.
+ */
+export function ConfigCell({ title, className, wrap, children }: { title?: string; className?: string; wrap?: boolean; children: ReactNode }) {
   return (
-    <span role="cell" title={title} className={cn("min-w-0 truncate", className)}>
+    <span role="cell" title={title} data-wrap={wrap || undefined} className={cn("min-w-0", wrap ? "py-1 wrap-anywhere" : "truncate", className)}>
       {isBlank(children) ? <EmptyMark /> : children}
     </span>
   );
