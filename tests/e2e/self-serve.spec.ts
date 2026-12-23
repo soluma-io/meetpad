@@ -296,3 +296,62 @@ test("the sign-up host has its own pages and no others", async ({ request }) => 
   // And an organization's own host doesn't have them.
   expect((await request.get(at(base.hostname, "/front_door/signup"))).status()).toBe(404);
 });
+
+test("every screen that adds an account says what it does to the bill, only where it raises it", async ({ page }) => {
+  test.setTimeout(240_000);
+  const email = uniqueEmail("bea");
+  const slug = newSlug();
+  const host = `${slug}.meet.localhost`;
+  await prove(page, email);
+  await page.getByLabel("Your name").fill("Bea Billing");
+  await page.getByLabel("Organization name").fill("Seat Co");
+  await page.getByLabel("Address", { exact: true }).fill(slug);
+  await expect(page.getByText(`${slug}.meet.localhost is free.`)).toBeVisible();
+  await page.getByRole("button", { name: "Create organization" }).click();
+  await page.waitForURL(at(host, "/settings/welcome"));
+
+  const note = page.getByTestId("seat-bill-note");
+  const sql = (text: string, values: unknown[] = []) => pool.query(text, values);
+  const account = (set: string) => sql(`UPDATE hosted_account SET ${set} WHERE organization_id = $1`, [slug]);
+  // Two more accounts in use: three, the plan's least, so one more goes past the seats billed.
+  for (const name of ["Cy", "Di"]) {
+    await sql(`INSERT INTO "user" (id, organization_id, name, email, email_verified) VALUES ($1, $2, $3, $4, true)`, [`${slug}-${name.toLowerCase()}`, slug, name, `${name.toLowerCase()}@${slug}.example.com`]);
+  }
+  await sql(`INSERT INTO "user" (id, organization_id, name, email, email_verified, disabled_at) VALUES ($1, $2, 'Ed Off', $3, true, now())`, [`${slug}-ed`, slug, `ed@${slug}.example.com`]);
+  await sql(`INSERT INTO team (id, organization_id, name, slug) VALUES ($1, $2, 'Seat team', $1)`, [`${slug}-team`, slug]);
+  const screens = [
+    { href: "/settings/users?sheet=invite", text: /Someone without an account takes a seat when they accept/ },
+    { href: `/teams/${slug}-team?tab=members&sheet=invite`, text: /Someone without an account takes a seat when they accept/ },
+    { href: "/settings/welcome?step=invite", text: /Someone without an account takes a seat when they accept/ },
+    { href: `/settings/users/${slug}-ed`, text: /Enabling the account takes a seat/ },
+  ];
+  const visit = async (href: string) => {
+    await page.goto(at(host, href));
+    await waitForHydration(page);
+  };
+
+  // A trial that has not chosen to pay yet: nothing to say.
+  for (const s of screens) {
+    await visit(s.href);
+    await expect(note, s.href).toHaveCount(0);
+  }
+  // Paying: each screen says so, with the price and the proration.
+  await account(`subscription_status = 'active', current_period_end = now() + interval '20 days'`);
+  for (const s of screens) {
+    await visit(s.href);
+    await expect(note, s.href).toHaveText(s.text);
+    await expect(note, s.href).toContainText(/pro rata on your next invoice/);
+  }
+  // A trial that leads to paying: from its end.
+  await account(`subscription_status = 'trialing'`);
+  await visit(screens[0].href);
+  await expect(note).toContainText(/from the end of your trial on/);
+  // Set to end, or within the seats billed: nothing.
+  await account(`subscription_status = 'active', cancel_at_period_end = true`);
+  await visit(screens[0].href);
+  await expect(note).toHaveCount(0);
+  await account(`cancel_at_period_end = false`);
+  await sql(`UPDATE "user" SET disabled_at = now() WHERE id = $1`, [`${slug}-di`]);
+  await visit(screens[0].href);
+  await expect(note).toHaveCount(0);
+});

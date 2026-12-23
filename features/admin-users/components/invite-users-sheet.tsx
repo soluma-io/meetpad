@@ -12,6 +12,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type ActionState, idle } from "@/lib/actions";
 import { useServerText } from "@/lib/i18n/server-text-client";
 import { submitWithoutReset } from "@/lib/submit-without-reset";
+import { SeatBillNote } from "@/features/billing/components/seat-bill-note";
+import type { SeatBill } from "@/features/billing/server/seat-note";
 import { MAX_INVITE_EMAILS } from "../schemas";
 import { inviteUsersAction } from "../server/invite-actions";
 
@@ -23,7 +25,7 @@ const ROLES = ["user", "admin"] as const;
  * line or separated by commas, and the role they all get (Member unless picked); "Send invite" in
  * the footer (Mod+Enter). Sent, the sheet closes and the invitations show under the accounts.
  */
-export function InviteUsersSheet({ closeHref }: { closeHref: string }) {
+export function InviteUsersSheet({ closeHref, bill = null }: { closeHref: string; /** What one more account does to the bill (`addedSeatBill`). */ bill?: SeatBill | null }) {
   const t = useTranslations("admin.users.invite");
   const st = useServerText();
   const [state, action] = useActionState<ActionState, FormData>(inviteUsersAction, idle);
@@ -76,6 +78,7 @@ export function InviteUsersSheet({ closeHref }: { closeHref: string }) {
           </ToggleGroup>
           <span className="text-xs text-muted-foreground">{values.role === "admin" ? t("roleAdminHint") : t("roleMemberHint")}</span>
         </div>
+        <SeatBillNote bill={bill} way="invite" />
         {state.status === "error" && state.message && !emailsError && (
           <Alert variant="destructive">
             <AlertDescription>{st(state.message)}</AlertDescription>

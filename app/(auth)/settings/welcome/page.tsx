@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { listConnections } from "@/features/calendars/server/connections";
+import { addedSeatBill } from "@/features/billing/server/seat-note";
 import { CalendarStep, EventStep, InviteStep } from "@/features/hosted/components/welcome-steps";
 import { welcomeStepOf } from "@/features/hosted/onboarding";
 import { loadHostedAccount } from "@/features/hosted/server/account";
@@ -36,7 +37,7 @@ export default async function WelcomePage({ searchParams }: PageProps<"/settings
   const providers = listProviders(env).filter(({ provider, configured }) => configured && provider.auth === "oauth2" && !provider.viaSignIn && provider.id !== "zoom");
   const error = ERRORS.find((e) => e === params.error);
   return (
-    <I18nProvider namespaces={["common", "ui", "welcome", "settings", "admin"]}>
+    <I18nProvider namespaces={["common", "ui", "welcome", "settings", "admin", "billing"]}>
       {step === "calendar" && (
         <CalendarStep
           providers={providers.map(({ provider }) => ({ id: provider.id, name: provider.name }))}
@@ -48,7 +49,9 @@ export default async function WelcomePage({ searchParams }: PageProps<"/settings
       {step === "event" && (
         <EventStep username={admin.username ? null : suggestUsername(admin.name)} host={(await organizationAppUrl()).replace(/^https?:\/\//, "")} />
       )}
-      {step === "invite" && <InviteStep />}
+      {step === "invite" && (
+        <InviteStep bill={await addedSeatBill(db, { mayOpenBilling: true, locale: await getLocale(), timeZone: admin.timeZone ?? "UTC" })} />
+      )}
     </I18nProvider>
   );
 }

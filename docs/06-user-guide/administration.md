@@ -532,6 +532,15 @@ You pay for each account in use, with a minimum number of seats the page shows. 
 people and the seats follow by themselves. **Manage billing** opens Stripe's page for invoices, the
 card, and cancelling.
 
+Where one more account would raise your bill, the screens that add one say so, with the price per
+seat: **Invite** in Settings > Users, on a team's Members tab and in the first steps, and **Enable
+account** on a disabled account's page. An invited person takes their seat when they accept and
+their account is made, not when you send the invitation; someone who already has an account takes
+none. Paying, the bill goes up within a quarter of an hour and the rest of the billing period is
+charged pro rata on your next invoice; during a trial that leads to paying, the seat is charged
+from the trial's end. Below your plan's minimum, or once billing is set to end, nothing changes and
+nothing is said.
+
 If the trial ends without billing, your booking pages stop taking new bookings. Bookings you already
 have stay, and their emails still go out. Add billing and the pages open again at once. The page also
 says when your organization's data will be deleted if you don't; you get an email before that happens.

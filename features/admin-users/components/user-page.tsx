@@ -36,6 +36,8 @@ import { StartImpersonation } from "@/features/impersonation/components/start-im
 import { deleteUserAction, setUserDisabledAction, setUserRoleAction } from "../server/actions";
 import { ResetTwoFactor } from "./reset-two-factor";
 import { type UserTeam, UserTeamsTab } from "./user-teams-tab";
+import { SeatBillNote } from "@/features/billing/components/seat-bill-note";
+import type { SeatBill } from "@/features/billing/server/seat-note";
 
 /** What the page shows of one account; dates are already written out by the server, in the page's language. */
 export type UserPageData = {
@@ -103,7 +105,7 @@ function DeleteAccount({ user }: { user: UserPageData }) {
 }
 
 /** Disable (asks first: it signs them out) or Enable, then Delete. A refusal shows under the buttons. */
-function AdminActions({ user }: { user: UserPageData }) {
+function AdminActions({ user, bill }: { user: UserPageData; bill: SeatBill | null }) {
   const t = useTranslations("admin.user");
   const serverText = useServerText();
   const [error, setError] = useState<string>();
@@ -114,34 +116,37 @@ function AdminActions({ user }: { user: UserPageData }) {
       setError(result.status === "error" ? serverText(result.message) : undefined);
     });
   return (
-    <ConfigActions error={error}>
-      {user.disabled ? (
-        <Button type="button" variant="outline" className={ACTION_BUTTON} disabled={pending} onClick={() => setDisabled(false)}>
-          {pending && <Spinner />}
-          {t("enable")}
-        </Button>
-      ) : (
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button type="button" variant="outline" className={ACTION_BUTTON} disabled={pending}>
-              {pending && <Spinner />}
-              {t("disable")}
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t("disableTitle", { name: user.name })}</AlertDialogTitle>
-              <AlertDialogDescription>{t("disableDescription")}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel className="h-8">{t("cancel")}</AlertDialogCancel>
-              <AlertDialogAction className="h-8" onClick={() => setDisabled(true)}>{t("disable")}</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
-      <DeleteAccount user={user} />
-    </ConfigActions>
+    <>
+      <ConfigActions error={error}>
+        {user.disabled ? (
+          <Button type="button" variant="outline" className={ACTION_BUTTON} disabled={pending} onClick={() => setDisabled(false)}>
+            {pending && <Spinner />}
+            {t("enable")}
+          </Button>
+        ) : (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button type="button" variant="outline" className={ACTION_BUTTON} disabled={pending}>
+                {pending && <Spinner />}
+                {t("disable")}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{t("disableTitle", { name: user.name })}</AlertDialogTitle>
+                <AlertDialogDescription>{t("disableDescription")}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="h-8">{t("cancel")}</AlertDialogCancel>
+                <AlertDialogAction className="h-8" onClick={() => setDisabled(true)}>{t("disable")}</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
+        <DeleteAccount user={user} />
+      </ConfigActions>
+      {user.disabled && <SeatBillNote bill={bill} way="enable" />}
+    </>
   );
 }
 
@@ -173,7 +178,13 @@ function UserMenu({ user }: { user: UserPageData }) {
  * two-factor and sign-in activity, then the admin actions, Delete last and red. Your own account
  * shows no role control and no actions: another admin changes those, so nobody locks themselves out.
  */
-export function UserPage({ user, teams, self }: { user: UserPageData; teams: readonly UserTeam[]; self: boolean }) {
+export function UserPage({ user, teams, self, bill = null }: {
+  user: UserPageData;
+  teams: readonly UserTeam[];
+  self: boolean;
+  /** What enabling this (disabled) account does to the bill (`addedSeatBill`). */
+  bill?: SeatBill | null;
+}) {
   const t = useTranslations("admin");
   const roleName = (role: "user" | "admin") => t("users.roleName", { role });
   const form = useAutosave({ role: user.role as string }, async (values) =>
@@ -220,7 +231,7 @@ export function UserPage({ user, teams, self }: { user: UserPageData; teams: rea
         {user.twoFactorEnabled && !self && <ResetTwoFactor userId={user.id} name={user.name} />}
       </ConfigSection>
       <ConfigSection id="admin-heading" title={t("user.actionsTitle")} description={self ? t("user.actionsSelf") : t("user.actionsOther", { status })}>
-        {!self && <AdminActions user={user} />}
+        {!self && <AdminActions user={user} bill={bill} />}
       </ConfigSection>
     </SettingsFrame>
   );

@@ -80,3 +80,34 @@ function stateOf(account: BillingAccount, state: HostedState, paying: boolean): 
   if (account.cancelAtPeriodEnd) return { kind: "ending", at: periodEnd };
   return account.subscriptionStatus === "trialing" ? { kind: "starts", at: periodEnd } : { kind: "active", nextAt: periodEnd };
 }
+
+/**
+ * What one more account does to the organization's bill, for the screens that add one (an
+ * invitation, enabling an account). Null where it changes nothing: billing is off, the organization
+ * doesn't pay and its trial doesn't lead to paying (no subscription, or one set to end), or the
+ * accounts in use are still within the seats the plan starts at.
+ *
+ * When it does, the seats job sets the subscription's seats to the accounts in use within a quarter
+ * of an hour of the account being made (`reconcileBilling`). Stripe prorates that change (its
+ * default; nothing here asks otherwise): the rest of the current period is charged pro rata on the
+ * next invoice, then each seat costs `perSeat` (minor units) a `per` period. During a subscription's
+ * trial nothing is charged until it ends at `trialEnds`.
+ */
+export type SeatNote = { kind: "paying" } | { kind: "trial"; trialEnds: number | null };
+export type SeatPrice = { perSeat: number; per: "month" | "year"; currency: string };
+
+export function seatNote(
+  account: Pick<BillingAccount, "subscriptionStatus" | "cancelAtPeriodEnd" | "currentPeriodEnd"> | null,
+  input: { billing: boolean; used: number; minSeats: number },
+): SeatNote | null {
+  if (!account || !input.billing || !isPaying(account.subscriptionStatus) || account.cancelAtPeriodEnd) return null;
+  if (billableSeats(input.used + 1, input.minSeats) <= billableSeats(input.used, input.minSeats)) return null;
+  return account.subscriptionStatus === "trialing" ? { kind: "trial", trialEnds: account.currentPeriodEnd?.getTime() ?? null } : { kind: "paying" };
+}
+
+/** A seat's price as the organization pays it: by the month, or twelve months at the yearly rate each year. */
+export function seatPrice(billing: Pick<Billing, "monthlyPrice" | "yearlyPrice" | "currency">, interval: string): SeatPrice {
+  return interval === "yearly"
+    ? { perSeat: billing.yearlyPrice * 12, per: "year", currency: billing.currency }
+    : { perSeat: billing.monthlyPrice, per: "month", currency: billing.currency };
+}

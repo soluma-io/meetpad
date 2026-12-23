@@ -20,6 +20,7 @@ import { listInviteLinks } from "../server/invites";
 import { listInvitations, listMembers } from "../server/service";
 import { InvitationsList } from "./invitations-list";
 import { InviteLinks } from "./invite-links";
+import { addedSeatBill } from "@/features/billing/server/seat-note";
 import { InviteSheet } from "./invite-sheet";
 import { AddMemberSheet, type Candidate, MembersPanel } from "./members-panel";
 import type { MemberView } from "./members-table";
@@ -192,6 +193,7 @@ export async function membersTab({ db, actor, viewer, team, user, query, appUrl 
         how={wayFrom(query.how)}
         wayHref={`${tabHref}&sheet=invite&how=`}
         closeHref={tabHref}
+        bill={await addedSeatBill(db, { mayOpenBilling: viewer.admin, locale: await getLocale(), timeZone: user.timeZone })}
         actions={{
           email: inviteMemberAction.bind(null, team.id),
           link: createInviteLinkAction.bind(null, team.id),
