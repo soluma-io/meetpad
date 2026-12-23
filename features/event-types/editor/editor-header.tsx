@@ -106,7 +106,7 @@ export function EditorMenu({ title, previewUrl, copyUrl, embedTarget, duplicate,
             </Link>
           </DropdownMenuItem>
         )}
-        {duplicate && !lockedBy && (
+        {duplicate && lockedBy == null && (
           <DropdownMenuItem
             disabled={pending}
             onSelect={() =>
@@ -122,7 +122,7 @@ export function EditorMenu({ title, previewUrl, copyUrl, embedTarget, duplicate,
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
-        {lockedBy ? (
+        {lockedBy != null ? (
           <ManagedCopyItems id="editor" team={lockedBy} />
         ) : (
           <DropdownMenuItem

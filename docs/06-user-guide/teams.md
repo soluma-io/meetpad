@@ -41,8 +41,8 @@ administrators change it.
   a private team lists only you). Its ⋮ copies the team's public link, opens the public page, and
   holds **Leave team**. The team event types you host are also listed under **Event types**, read
   only, with "You host this"; their ⋮ copies the booking page's link (**Copy link**) or opens it
-  (**Preview page**). A copy of a managed event type is your own and shows there with "Managed by
-  team".
+  (**Preview page**). Your copy of a managed event type is among your own event types, with
+  "Managed by team": you can turn it off, but only the team's managers can delete or duplicate it.
 
 Someone in no team has no **Teams** item; a team they are not in gets "page not found" at its
 page's address. A manager of one team who is a member of another gets each team's own page: the
@@ -215,6 +215,8 @@ A template that is copied to each assigned member. The team's managers and admin
 3. Under **Locked fields**, tick what always follows the template: Title, description and event name; Durations; Locations; Booking questions; Buffers, notice and booking window; Limits and guests; Requires confirmation; Cancellation and redirect policies.
 4. Click **Save** at the foot of the settings.
 5. Each assigned member gets their own copy among their personal event types, at their own URL with the template's slug. Members can change the unlocked settings; the locked ones and the URL are shown in their editor but are off, with a line saying that the team's managers can change them.
+
+A member can turn their copy off and on, but not delete or duplicate it: in its ⋮, **Duplicate** and **Delete** are off, with a line saying the team set it up and only its managers can. The team's managers take a copy away by unticking the member under **Assigned members**. A manager of the team, and an administrator, can still delete or duplicate their own copy. Once the member leaves the team or is removed from it, the copy is their own again, to delete or duplicate.
 
 When you update the template, the locked fields are pushed to all copies.
 

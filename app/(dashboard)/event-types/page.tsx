@@ -122,7 +122,7 @@ export default async function EventTypesPage({ searchParams }: PageProps<"/event
   const locks = await lockedCopies(db, sessionActor(user), eventTypes.map((et) => et.parentId));
   const mine = eventTypes.map((et) => ({
     ...toRow(et, weekCounts, pageUrl, username, say, locale),
-    lockedBy: (et.parentId && locks.get(et.parentId)?.team) || null,
+    lockedBy: et.parentId ? (locks.get(et.parentId)?.team ?? null) : null,
   }));
 
   // Owner filter: everyone's by default, or only mine, or one team's (each team that has a row here).

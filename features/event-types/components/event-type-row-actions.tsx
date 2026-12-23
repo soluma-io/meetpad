@@ -179,7 +179,7 @@ export function EventTypeRowMenu({
             </Link>
           </DropdownMenuItem>
         )}
-        {!lockedBy && (
+        {lockedBy == null && (
           <DropdownMenuItem disabled={pending} onSelect={() => run(() => duplicateEventTypeAction(id))}>
             <CopyPlus aria-hidden />
             {t("duplicate")}
@@ -194,7 +194,7 @@ export function EventTypeRowMenu({
           {t("moveDown")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        {lockedBy ? (
+        {lockedBy != null ? (
           <ManagedCopyItems id={id} team={lockedBy} />
         ) : (
           <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>
