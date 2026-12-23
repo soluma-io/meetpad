@@ -18,7 +18,7 @@ export function blocklistHref(place: BlocklistPlace, extra: Record<string, strin
 
 /** Value, Kind, Reason, Added by, Added on, Remove; a phone keeps Value and Remove. */
 const GRID =
-  "grid-cols-[minmax(0,1fr)_32px_0px] medium:grid-cols-[minmax(0,1.3fr)_72px_minmax(0,1fr)_minmax(0,1fr)_96px_32px_0px]";
+  "grid-cols-[minmax(0,1fr)_32px] medium:grid-cols-[minmax(0,1.3fr)_72px_minmax(0,1fr)_minmax(0,1fr)_96px_32px]";
 const WIDE = "max-medium:hidden";
 
 /**

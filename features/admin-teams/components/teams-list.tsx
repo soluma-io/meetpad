@@ -17,14 +17,15 @@ const WIDE = "max-medium:hidden";
  * opens the team's page (the standard empty state while there is none). No Filter and no chips:
  * the list has nothing to filter by but its search.
  * `managed`: a manager's Teams page, the teams they manage (a few, so no search).
+ * `organization`: the name of a hosted organization, one of the server's several, named in place of "this server".
  */
-export function TeamsList({ rows, query, managed = false }: { rows: AdminTeamRow[]; query?: string; managed?: boolean }) {
+export function TeamsList({ rows, query, managed = false, organization }: { rows: AdminTeamRow[]; query?: string; managed?: boolean; organization?: string | null }) {
   const t = useTranslations("adminTeams.list");
   return (
     <ConfigSection
       id="teams-heading"
       title={managed ? t("managed.title") : t("title")}
-      description={managed ? t("managed.description") : t("description")}
+      description={managed ? t("managed.description") : organization ? t("descriptionIn", { organization }) : t("description")}
     >
       {!managed && <ConfigSearch label={t("searchLabel")} placeholder={t("searchPlaceholder")} defaultValue={query} />}
       {rows.length === 0 && !query ? (

@@ -4,6 +4,7 @@
   "list": {
     "title": "All teams",
     "description": "Every team on this server. A row opens the team, where you change its event types, members, managers and settings without joining it.",
+    "descriptionIn": "Every team in {organization}. A row opens the team, where you change its event types, members, managers and settings without joining it.",
     "searchLabel": "Search teams",
     "searchPlaceholder": "Search a team name or URL…",
     "tableLabel": "Teams",

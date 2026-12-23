@@ -21,9 +21,10 @@ export function IntegrationsPage({ webhooks, apps, calendars }: { webhooks: Reac
   ];
   const tab = useConfigTab(tabs);
   return (
-    // Webhooks is a list you search and filter; Apps and Calendars are a few records each beside
-    // their description, so they sit in the form column (docs/04-development/ui-shell.md, kinds).
-    <SettingsFrame kind={tab === "webhooks" ? "list" : "form"} tabs={<ConfigTabs label={t("title")} tabs={tabs} current={tab} />}>
+    // Every tab is one of the place's own lists of records (webhooks, apps, delegations), each row opening its
+    // record, so all three are lists at one width: switching tabs never moves the content's edge, and Webhooks,
+    // a list you search and filter, is a list in any case (docs/04-development/ui-shell.md, kinds).
+    <SettingsFrame kind="list" tabs={<ConfigTabs label={t("title")} tabs={tabs} current={tab} />}>
       {tab === "apps" ? apps : tab === "calendars" ? calendars : webhooks}
     </SettingsFrame>
   );

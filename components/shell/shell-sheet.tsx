@@ -36,7 +36,13 @@ export function ShellSheet({ icon: Icon, title, closeHref, defaultOpen, footer, 
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
         {footer && (
-          <div data-shell="sheet-foot" className="flex h-[var(--shell-bar)] shrink-0 items-center justify-end gap-2 border-t border-border bg-background px-3">
+          // From 600 px the 48 px bar holds 32 px buttons 8 px off each edge. On a phone the buttons are 48 high, so the
+          // bar grows round them as the save footer does: 8 px above, 16 px at the sides like the body's, and below at
+          // least 8 px or the phone's home indicator, whichever is more.
+          <div
+            data-shell="sheet-foot"
+            className="flex shrink-0 items-center justify-end gap-2 border-t border-border bg-background px-3 medium:h-[var(--shell-bar)] max-medium:min-h-[var(--shell-bar)] max-medium:px-4 max-medium:pt-2 max-medium:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+          >
             <SheetCancel closeHref={closeHref} label={footer.dismiss} />
             {footer.action}
             {footer.menu}

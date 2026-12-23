@@ -4,6 +4,7 @@
   "list": {
     "title": "Alle Teams",
     "description": "Alle Teams auf diesem Server. Eine Zeile öffnet das Team. Dort ändern Sie Terminarten, Mitglieder, Manager und Einstellungen, ohne dem Team beizutreten.",
+    "descriptionIn": "Alle Teams in {organization}. Eine Zeile öffnet das Team. Dort ändern Sie Terminarten, Mitglieder, Manager und Einstellungen, ohne dem Team beizutreten.",
     "searchLabel": "Teams durchsuchen",
     "searchPlaceholder": "Teamname oder URL suchen …",
     "tableLabel": "Teams",

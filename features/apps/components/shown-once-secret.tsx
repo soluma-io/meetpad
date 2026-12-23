@@ -3,10 +3,8 @@
 import { Check, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { CONFIG_FIELD_CLASS } from "@/components/config-fields";
+import { ReadOnlyValue } from "@/components/config-fields";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/cn";
 
 /**
  * A secret shown once (an app's secret, a webhook's signing secret): a read-only field the
@@ -39,15 +37,14 @@ export function ShownOnceSecret({
       <label htmlFor={id} className="text-xs text-muted-foreground">
         {label}
       </label>
-      <div className="flex min-w-0 items-center gap-2">
-        <Input
+      <div className="flex min-w-0 items-start gap-2">
+        <ReadOnlyValue
           id={id}
           value={secret}
-          readOnly
+          code
           spellCheck={false}
           onFocus={(e) => e.currentTarget.select()}
           aria-describedby={`${id}-hint`}
-          className={cn(CONFIG_FIELD_CLASS, "font-mono text-xs")}
         />
         <Button type="button" variant="outline" className="h-8 shrink-0 font-normal max-medium:h-10" onClick={copy}>
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}

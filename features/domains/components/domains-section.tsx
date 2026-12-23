@@ -19,7 +19,7 @@ export function domainsHref(path: string, param?: { [DOMAINS_SHEET_PARAM]: "add"
 }
 
 /** Domain, Kind, Status, ⋮; a phone keeps Domain, Status and ⋮. */
-const GRID = "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_32px_0px] medium:grid-cols-[minmax(0,1.4fr)_96px_minmax(0,1fr)_32px_0px]";
+const GRID = "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_32px] medium:grid-cols-[minmax(0,1.4fr)_96px_minmax(0,1fr)_32px]";
 const WIDE = "max-medium:hidden";
 
 /**

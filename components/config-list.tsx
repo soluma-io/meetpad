@@ -84,7 +84,8 @@ export function ConfigTable({ label, columns, grid, empty, children }: {
 
 /**
  * One row, 32 high (44 for a finger). With `href` the whole row opens the item's page: a link named
- * `label` covers it, and a chevron ends it. Without, it is plain and has no chevron.
+ * `label` covers it, and a chevron ends it in a cell of its own (the grid ends in a column for it, its
+ * header `{ label: "" }`). Without, it is plain and has no chevron, nor a cell for one.
  */
 export function ConfigTableRow({ href, label, grid, children, ...rest }: {
   href?: string; label?: string; grid: string; children: ReactNode; "data-testid"?: string;
@@ -100,13 +101,13 @@ export function ConfigTableRow({ href, label, grid, children, ...rest }: {
       {...rest}
     >
       {children}
-      <span role="cell" className="flex justify-end text-muted-foreground">
-        {href && (
+      {href && (
+        <span role="cell" className="flex justify-end text-muted-foreground">
           <Link href={href} aria-label={label} className="absolute inset-0 rounded-sm outline-offset-[-2px]">
             <ChevronRight className="absolute top-1/2 right-2 size-3.5 -translate-y-1/2" strokeWidth={2} aria-hidden />
           </Link>
-        )}
-      </span>
+        </span>
+      )}
     </div>
   );
 }
@@ -131,9 +132,13 @@ export function EmptyMark() {
 /** A cell without a value (null, false or "") shows the empty mark, never a blank. */
 export const isBlank = (value: ReactNode) => value === null || value === undefined || value === false || value === "";
 
-export function ConfigCell({ title, className, children }: { title?: string; className?: string; children: ReactNode }) {
+/**
+ * A cell, its value cut to its width with the whole in `title`. `wrap`: a value that may not be cut (an app's
+ * scopes) wraps onto more lines instead, breaking a long word where it must.
+ */
+export function ConfigCell({ title, className, wrap, children }: { title?: string; className?: string; wrap?: boolean; children: ReactNode }) {
   return (
-    <span role="cell" title={title} className={cn("min-w-0 truncate", className)}>
+    <span role="cell" title={title} data-wrap={wrap || undefined} className={cn("min-w-0", wrap ? "py-1 wrap-anywhere" : "truncate", className)}>
       {isBlank(children) ? <EmptyMark /> : children}
     </span>
   );

@@ -66,8 +66,10 @@ questions as a form, responses as a list) picks the kind per view.
 Which kind: a view is a `list` when it is the place's own list of records (Bookings, Event types,
 Teams…) or a view you search or filter (Users, the audit log, Webhooks). Any other view made of
 sections is a `form`, even when a section holds a short table of records added one at a time beside
-its description (Settings > Access, Integrations > Apps and Calendars, a member's Integrations):
-its tables stay inside the 760 px column. Nothing in the content runs past its right edge.
+its description (Settings > Access, a member's Integrations): its tables stay inside the 760 px
+column. Nothing in the content runs past its right edge. Tabs that are each one of the place's
+lists keep one kind, so switching tabs never moves the content's edge: an admin's Integrations
+(Webhooks, Apps, Calendars, each a list of records whose rows open them) is a `list` on every tab.
 
 The `editor` kind (`features/event-types/editor/editor-frame.tsx`) is a settings column of 600 px
 with its save footer at its own foot, and the live preview filling the rest, sticky under the top
@@ -282,7 +284,9 @@ to `form`).
   title of the lit sidebar row, and the actions at the right end with the primary action first.
   It also asserts that nothing runs past the content's right edge, that a tab row's end slot and the
   save footer's buttons end on it, that every save footer has Cancel the height of Save and is the
-  page's only Save, and that no number or time in a table is cut; on a phone, that a nested page names itself in the top bar, that the bar's
+  page's only Save, that no number or time in a table is cut, nor a cell that wraps its value (`data-wrap`),
+  that a table row has no more cells than its grid has columns (none drops to a blank second line), and
+  that a read-only value is shown whole; on a phone, that a nested page names itself in the top bar, that the bar's
   primary action is its icon alone, that
   row actions sit under their text, that meta lines are one line, that a row's ⋮ stays on its first line and that filters are full or half
   width. On every page it checks one field look, no ⇕ chevron and no checkbox outside a
@@ -290,9 +294,10 @@ to `form`).
   section's heading sits where every section's does and no hint sits under a field. On every page it
   also checks that no table cell under a named column is blank, that a select's hint does not talk
   about leaving it empty, that short code stays on one line, that every picture loads, that a count
-  without its column's heading says what it counts, that a section's add button is on its heading's
-  line, that a focused field draws no outline beside its border and that a sheet's footer has Cancel
-  the height of its action, and that a control that is off (`data-locked`) is disabled and described by a
+  without its column's heading says what it counts (`data-week`, `data-count`), that a section's add button
+  is on its heading's line and keeps off its description, that a focused field draws no outline beside its
+  border and that a sheet's footer has Cancel the height of its action and its buttons 6 px or more off the
+  bar's edges (every sheet route at 390 too), and that a control that is off (`data-locked`) is disabled and described by a
   visible reason. Every signed-out page is checked for its one card (centred across, at
   the top and rounded from 600 px, the whole width and square on a phone) and booking pages for the
   way back to the host.
@@ -301,7 +306,8 @@ to `form`).
   `data-public-back`, `data-pick-list`, `data-chip`, `data-locked`.
 - `tests/e2e/access-map.spec.ts` walks the places and Settings sections as a member, a team manager, an
   administrator and signed out: what a role has opens and has its row, and what it does not have has no
-  row, no command and an address that ends elsewhere. It reads the same lists the sidebar is built from.
+  row, no command and an address that leads Home (docs/04-development/app-map.md, section 4). It reads the
+  same lists the sidebar is built from.
 - **Before every release**, take the contact sheets and look at every screen side by side:
 
   ```sh

@@ -446,6 +446,7 @@
     },
     "active": "Active",
     "paused": "Paused",
+    "scopeLine": "Made for: {scope}",
     "empty": "No webhook covers this event type's bookings.",
     "manage": "Manage webhooks",
     "readOnly": "Only an admin adds or changes webhooks."
