@@ -64,8 +64,7 @@ test("member: old addresses land on the new ones; Organization, Teams and admin 
   await page.locator("[data-shell=top-bar]").getByRole("link", { name: "Event types" }).first().click();
   await expect(page).toHaveURL(/\/event-types$/);
 
-  expect((await page.goto("/teams"))?.status()).toBe(404);
-  for (const path of ["/admin", "/admin/users", "/admin/settings"]) {
+  for (const path of ["/teams", "/admin", "/admin/users", "/admin/settings"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/home$/);
   }

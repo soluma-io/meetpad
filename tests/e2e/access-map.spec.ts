@@ -19,6 +19,7 @@ const sections = (isAdmin: boolean, billing = false) => settingsGroups(isAdmin, 
 const ALL_PLACES = places({ isAdmin: true, managesTeam: true });
 const ALL_SECTIONS = [...sections(true, true), SETTINGS_FOOT.href];
 const EVERYWHERE = [...ALL_PLACES, ...ALL_SECTIONS];
+const SETTINGS_BILLING = "/settings/billing";
 /** Availability's views: everyone's own, with no row of their own. */
 const VIEWS = AVAILABILITY_VIEWS.map((v) => v.href);
 
@@ -56,7 +57,11 @@ async function walk(page: Page, role: { isAdmin: boolean; managesTeam: boolean }
       expect.soft(answer?.status(), `${href} answers`).toBe(200);
       await expect.soft(page.locator("[data-shell=panel]:visible [aria-current=page]"), `${href} lights its row`).toHaveAttribute("href", href);
     } else {
-      const away = pathOf(page) === "/home" || answer?.status() === 404;
+      // A place or a section the person's role does not give them leads Home, Teams as much as Settings'
+      // organization sections. Billing alone is a section the organization lacks (it did not sign itself up),
+      // not one the role lacks: an administrator gets the 404 page there.
+      const lacking = href === SETTINGS_BILLING && role.isAdmin;
+      const away = lacking ? answer?.status() === 404 : pathOf(page) === "/home";
       expect.soft(away, `${href} is closed (ended on ${pathOf(page)}, ${answer?.status()})`).toBe(true);
     }
   }
@@ -81,6 +86,17 @@ test("a team manager has Teams too, and nothing of the organization's", async ({
   await execSql(`INSERT INTO team (id, name, slug) VALUES ($1, 'Map team', $1)`, [team]);
   await execSql(`INSERT INTO membership (team_id, user_id, is_manager) VALUES ($1, $2, true)`, [team, id]);
   await walk(page, { isAdmin: false, managesTeam: true });
+});
+
+test("a team's page someone may not open answers as one that does not exist", async ({ page }) => {
+  await signUpAs(page, "user", "Nell Nonmanager", "mapn");
+  const team = `map-${Date.now().toString(36)}`;
+  await execSql(`INSERT INTO team (id, name, slug) VALUES ($1, 'Closed team', $1)`, [team]);
+  for (const href of [`/teams/${team}`, `/teams/${team}-missing`]) {
+    const answer = await page.goto(href);
+    expect.soft(answer?.status(), `${href} answers 404`).toBe(404);
+    expect.soft(pathOf(page), `${href} stays put`).toBe(href);
+  }
 });
 
 test("an administrator has every place and section", async ({ page }) => {
