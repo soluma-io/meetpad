@@ -129,6 +129,9 @@ export const RULES = [
   // A person's limits are a view of Availability; the tab row of the four views is on Calendars too.
   [/^features\/settings\/components\/personal-limits\.tsx$/, { areas: ["availability"] }],
   [/^features\/schedules\/(views\.ts|components\/availability-(tabs|views)\.tsx)$/, { areas: ["availability", "calendars", "shell"] }],
+  // The limits' fields are a team's too, and Settings' server code saves a person's limits.
+  [/^features\/teams\/components\/team-limits\.tsx$/, { areas: ["teams", "availability"] }],
+  [/^features\/settings\/server\//, { areas: ["settings", "availability"] }],
   [/^features\/(account|settings)\//, { areas: ["settings"] }],
   [/^features\/admin-users\//, { areas: ["admin-users"] }],
   [/^features\/(admin-teams|teams)\//, { areas: ["teams"] }],

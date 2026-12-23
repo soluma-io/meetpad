@@ -55,6 +55,11 @@ describe("select-tests", () => {
     for (const file of ["app/(dashboard)/availability/page.tsx", "app/(dashboard)/availability/time-off/page.tsx", "app/(dashboard)/availability/limits/page.tsx", "features/settings/components/personal-limits.tsx", "features/schedules/components/availability-views.tsx"]) {
       expect(select(file).e2e, file).toContain("tests/e2e/availability.spec.ts");
     }
+    // What the views share with a team's page and with Settings runs both areas' specs.
+    for (const [file, own] of [["features/teams/components/team-limits.tsx", "teams"], ["features/settings/server/actions.ts", "settings"], ["features/settings/server/service.ts", "settings"]]) {
+      expect(select(file).e2e, file).toContain("tests/e2e/availability.spec.ts");
+      expect(select(file).e2e, file).toContain(`tests/e2e/${own}.spec.ts`);
+    }
     // The tab row is on Calendars too.
     expect(select("features/schedules/components/availability-views.tsx").e2e).toContain("tests/e2e/calendars.spec.ts");
   });
