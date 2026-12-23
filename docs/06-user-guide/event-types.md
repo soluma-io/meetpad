@@ -40,6 +40,11 @@ own address (e.g. `/event-types/<id>/limits`). On a phone they are in the menu.
 A team event type has **Hosts** (or **Assignment**, for a managed one) under Setup instead, and no
 Recurring or Workflows. Older links to the editor (`?section=…`) still open the right section.
 
+Your copy of a team's managed event type opens in the same editor. What the team's template sets is
+shown but off, with one line at the top of the section: "Set by the team's template. Sales's managers can
+change it." Everything else is yours to change and save, and a section with nothing locked says so. The
+**URL** always follows the template. See [Managed](./teams.md#managed).
+
 Beside the settings, a **live preview** shows what bookers see as you type: the booking page, the
 filled-in form under **Booking form**, and the confirmation page under **Confirmation** and
 **Reschedule & cancel**. Times come from the last save. On a narrow screen, switch between
@@ -246,7 +251,7 @@ Under **Privacy & security**, tick **Confirm the email with a code**. The first 
 
 ### Leave notes out of calendar events
 
-Under **Privacy & security**, tick **Leave the booker's notes and answers out** to keep the booker's notes out of the calendar event written to your calendars and the invitation attached to emails. The notes stay in MeetPad and in the email text.
+Under **Privacy & security**, turn on **Leave the booker's notes out of calendar events** to keep what the booker wrote under **Notes** out of the calendar event written to your calendars and the invitation attached to emails. The notes stay in MeetPad and in the email text.
 
 ### Lock time zone
 
