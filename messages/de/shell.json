@@ -20,6 +20,22 @@
     "profile": "Ihr Profil: {name}",
     "backToApp": "Zurück zu {app}"
   },
+  "commands": {
+    "groups": {
+      "places": "Öffnen",
+      "create": "Erstellen",
+      "teams": "Teams",
+      "help": "Hilfe"
+    },
+    "section": "Einstellungen: {section}",
+    "troubleshooter": "Fehlersuche",
+    "newEventType": "Neue Terminart",
+    "newSchedule": "Neuer Zeitplan",
+    "newRoutingForm": "Neues Routing-Formular",
+    "connectCalendar": "Kalender verbinden",
+    "invite": "Person einladen",
+    "newTeam": "Neues Team"
+  },
   "home": {
     "title": "Übersicht",
     "newEventType": "Terminart",

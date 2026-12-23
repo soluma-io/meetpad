@@ -20,6 +20,22 @@
     "profile": "Your profile: {name}",
     "backToApp": "Back to {app}"
   },
+  "commands": {
+    "groups": {
+      "places": "Go to",
+      "create": "Create",
+      "teams": "Teams",
+      "help": "Help"
+    },
+    "section": "Settings: {section}",
+    "troubleshooter": "Troubleshooter",
+    "newEventType": "New event type",
+    "newSchedule": "New schedule",
+    "newRoutingForm": "New routing form",
+    "connectCalendar": "Connect a calendar",
+    "invite": "Invite someone",
+    "newTeam": "New team"
+  },
   "home": {
     "title": "Home",
     "newEventType": "Event type",
