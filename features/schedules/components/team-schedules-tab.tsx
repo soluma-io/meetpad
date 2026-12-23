@@ -31,10 +31,19 @@ export const teamScheduleHref = (teamId: string, id: string) => `/teams/${teamId
 
 /** What the members' grid below the section is showing; opening and closing the sheet keeps it. */
 type GridView = { view?: string; date?: string };
-const gridQuery = ({ view, date }: GridView) => [view && `&view=${encodeURIComponent(view)}`, date && `&date=${encodeURIComponent(date)}`].filter(Boolean).join("");
+
+/**
+ * The Availability tab: the members' grid on `view` and `date`, with the New schedule sheet open when
+ * `schedule` is "new". Every link on the tab is built here, so paging the grid keeps an open sheet
+ * and opening or closing the sheet keeps the grid where it is.
+ */
+export function teamAvailabilityHref(teamId: string, { view, date, schedule }: GridView & { schedule?: "new" }): string {
+  const query = [view && `&view=${encodeURIComponent(view)}`, date && `&date=${encodeURIComponent(date)}`, schedule && `&schedule=${schedule}`];
+  return `${teamTabHref(teamId, "availability")}${query.filter(Boolean).join("")}`;
+}
 
 /** The tab with its New schedule sheet open. */
-export const newTeamScheduleHref = (teamId: string, grid: GridView = {}) => `${teamTabHref(teamId, "availability")}${gridQuery(grid)}&schedule=new`;
+export const newTeamScheduleHref = (teamId: string, grid: GridView = {}) => teamAvailabilityHref(teamId, { ...grid, schedule: "new" });
 
 /**
  * Where a page under a team's page stands (a team schedule, event type or routing form), as the
@@ -106,7 +115,7 @@ export async function teamSchedulesSection({ db, actor, team, user, query }: Tea
       : [],
   );
   const grid = { view: query.view, date: query.date };
-  const closeHref = `${teamTabHref(team.id, "availability")}${gridQuery(grid)}`;
+  const closeHref = teamAvailabilityHref(team.id, grid);
   return {
     content: <TeamSchedulesList teamId={team.id} rows={rows} grid={grid} />,
     actions: {

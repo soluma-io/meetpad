@@ -9,7 +9,7 @@ import { cachedExternalBusyFor } from "@/features/calendars/server/runtime";
 import { EmbedSheet } from "@/features/embed/components/embed-sheet";
 import { teamEventTypeTarget } from "@/features/embed/targets";
 import { durationsOf } from "@/features/event-types/server/service";
-import { teamSchedulesSection } from "@/features/schedules/components/team-schedules-tab";
+import { teamAvailabilityHref, teamSchedulesSection } from "@/features/schedules/components/team-schedules-tab";
 import { AvailabilityGrid } from "@/features/teams/components/availability-grid";
 import { NewTeamEventTypeAction } from "@/features/teams/components/new-team-event-type";
 import { TeamTypeRows } from "@/features/teams/components/team-cards";
@@ -109,7 +109,8 @@ async function membersAvailability({ db, actor, team, user, query }: TeamTabCont
   const days = view === "week" ? 7 : 1;
   const window = { start: wallToUtc(first, 0, timeZone), end: wallToUtc(addDays(first, days), 0, timeZone) };
   const members = await teamAvailability(db, actor, team.id, window, (userId) => cachedExternalBusyFor({ id: userId, timeZone }, ""));
-  const link = (d: string, v: string) => `${teamTabHref(team.id, "availability")}&view=${v}&date=${d}`;
+  // Paging keeps the New schedule sheet open when it is.
+  const link = (d: string, v: string) => teamAvailabilityHref(team.id, { view: v, date: d, schedule: query.schedule === "new" ? "new" : undefined });
   const segment = (v: "day" | "week", label: string) => (
     <Link
       aria-current={view === v ? "page" : undefined}
