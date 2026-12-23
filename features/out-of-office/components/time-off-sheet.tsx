@@ -2,7 +2,7 @@
 
 import { CalendarOff } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { unstable_rethrow, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { CONFIG_FIELD_CLASS, ConfigField } from "@/components/config-fields";
 import { ShellSheet } from "@/components/shell/shell-sheet";
@@ -33,8 +33,8 @@ type Dates = { startDate: string; endDate: string };
 /** The sheet's fields with what they send. `errors` are the server's, by the names of what is sent; `sent`, the days they are about. */
 export function TimeOffFields({ initial, min, weekStart, errors, sent }: {
   initial: Initial;
-  /** The first day that can be picked. */
-  min: string;
+  /** The first day each picker offers (`firstPickable`). */
+  min: { from: string; to: string };
   weekStart: number;
   errors: Partial<Record<string, string>>;
   sent?: Dates;
@@ -55,7 +55,7 @@ export function TimeOffFields({ initial, min, weekStart, errors, sent }: {
           name={key}
           value={values[key]}
           onValueChange={onPick}
-          min={min}
+          min={key === "startDate" ? min.from : min.to}
           weekStartsOn={weekStart}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
@@ -128,8 +128,9 @@ export function TimeOffFields({ initial, min, weekStart, errors, sent }: {
 }
 
 /**
- * Sends the sheet. No answer at all (no connection) is said in the words the save footers use, as an
- * answer the sheet shows like any refusal; a redirect from the server (signed out, viewing only) goes on.
+ * Sends the sheet. A request that never got an answer (the browser's fetch failed: no connection) is
+ * said in the words the save footers use, as an answer the sheet shows like any refusal. Anything else,
+ * a redirect from the server (signed out, viewing only) included, goes on to the error boundary.
  */
 export async function saveEntry(
   save: typeof createOooAction,
@@ -140,13 +141,13 @@ export async function saveEntry(
   try {
     return await save(prev, data);
   } catch (error) {
-    unstable_rethrow(error);
+    if (!(error instanceof TypeError)) throw error;
     return { status: "error", message: offline };
   }
 }
 
 /** "+ Time off" and an entry's Edit: whole days, the reason and a note. Save (Mod+Enter) closes the sheet. */
-export function TimeOffSheet({ entry, min, weekStart }: { entry?: TimeOffEntry; min: string; weekStart: number }) {
+export function TimeOffSheet({ entry, min, weekStart }: { entry?: TimeOffEntry; min: { from: string; to: string }; weekStart: number }) {
   const t = useTranslations("availability.timeOff");
   const st = useServerText();
   const offline = useTranslations("ui.saveFooter")("offline");

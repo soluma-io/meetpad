@@ -64,7 +64,7 @@ describe("TimeOffList", () => {
 
 describe("TimeOffFields", () => {
   const fields = (errors: Record<string, string>, value = entry(), sent = { startDate: value.startDate, endDate: value.endDate }) =>
-    html(<TimeOffFields initial={value} min="2026-12-23" weekStart={1} errors={errors} sent={sent} />);
+    html(<TimeOffFields initial={value} min={{ from: "2026-12-23", to: "2026-12-23" }} weekStart={1} errors={errors} sent={sent} />);
 
   it("shows the server's error at the field it names", () => {
     const out = fields({ startDate: "This overlaps another out-of-office entry", endDate: "End must be on or after start" });
@@ -97,7 +97,7 @@ describe("TimeOffFields", () => {
     expect(words(out)).toContain("Teammate named for these days: Dee Remove");
     expect(out).toMatch(/<button[^>]*type="button"[^>]*aria-label="Remove Dee"[^>]*aria-describedby="time-off-forward-error"/);
     expect(out).toMatch(/id="time-off-forward-error"[^>]*>Pick a teammate from one of your teams/);
-    expect(words(html(<TimeOffFields initial={named} min="2026-12-23" weekStart={1} errors={{}} />, "de"))).toContain("Für diese Tage genannt: Dee Entfernen");
+    expect(words(html(<TimeOffFields initial={named} min={{ from: "2026-12-23", to: "2026-12-23" }} weekStart={1} errors={{}} />, "de"))).toContain("Für diese Tage genannt: Dee Entfernen");
     // Nobody named: nothing to take off.
     expect(words(fields({}))).not.toContain("Remove");
   });
@@ -149,6 +149,10 @@ describe("saving the sheet", () => {
 
   it("says when there is no connection, in the words it is given", async () => {
     expect(await saveEntry(() => Promise.reject(new TypeError("Failed to fetch")), { status: "idle" }, data(), "offline")).toEqual({ status: "error", message: "offline" });
+  });
+
+  it("lets any other failure through to the error boundary", async () => {
+    await expect(saveEntry(() => Promise.reject(new Error("boom")), { status: "idle" }, data(), "offline")).rejects.toThrow("boom");
   });
 
   it("lets the server's redirect through: it is not a lost connection", async () => {
