@@ -2,7 +2,7 @@
 
 import { CalendarOff } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { CONFIG_FIELD_CLASS, ConfigField } from "@/components/config-fields";
 import { ShellSheet } from "@/components/shell/shell-sheet";
@@ -127,14 +127,33 @@ export function TimeOffFields({ initial, min, weekStart, errors, sent }: {
   );
 }
 
+/**
+ * Sends the sheet. No answer at all (no connection) is said in the words the save footers use, as an
+ * answer the sheet shows like any refusal; a redirect from the server (signed out, viewing only) goes on.
+ */
+export async function saveEntry(
+  save: typeof createOooAction,
+  prev: ActionState,
+  data: FormData,
+  offline: string,
+): Promise<ActionState> {
+  try {
+    return await save(prev, data);
+  } catch (error) {
+    unstable_rethrow(error);
+    return { status: "error", message: offline };
+  }
+}
+
 /** "+ Time off" and an entry's Edit: whole days, the reason and a note. Save (Mod+Enter) closes the sheet. */
 export function TimeOffSheet({ entry, min, weekStart }: { entry?: TimeOffEntry; min: string; weekStart: number }) {
   const t = useTranslations("availability.timeOff");
   const st = useServerText();
+  const offline = useTranslations("ui.saveFooter")("offline");
   const router = useRouter();
   const save = entry ? updateOooAction : createOooAction;
   const [{ state, sent }, action, pending] = useActionState<{ state: ActionState; sent?: Dates }, FormData>(
-    async (prev, data) => ({ state: await save(prev.state, data), sent: { startDate: String(data.get("startDate")), endDate: String(data.get("endDate")) } }),
+    async (prev, data) => ({ state: await saveEntry(save, prev.state, data, offline), sent: { startDate: String(data.get("startDate")), endDate: String(data.get("endDate")) } }),
     { state: idle },
   );
   const errors = state.fieldErrors ?? {};

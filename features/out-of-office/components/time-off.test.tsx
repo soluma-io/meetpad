@@ -6,7 +6,7 @@ import type { ActionState } from "@/lib/actions";
 import { MESSAGES } from "@/lib/i18n/messages";
 import { OOO_REASONS } from "../schemas";
 import { HolidaysSection } from "./holidays-section";
-import { TimeOffFields } from "./time-off-sheet";
+import { saveEntry, TimeOffFields } from "./time-off-sheet";
 import { removeEntry, type TimeOffEntry, TimeOffList } from "./time-off-list";
 
 vi.mock("next/navigation", async (orig) => ({ ...(await orig<typeof import("next/navigation")>()), useRouter: () => ({ replace: () => {}, refresh: () => {} }) }));
@@ -129,6 +129,31 @@ describe("deleting an entry", () => {
   it("lets the server's redirect through: it is not a lost connection", async () => {
     const { redirect } = await vi.importActual<typeof import("next/navigation")>("next/navigation");
     await expect(removeEntry("one", async () => redirect("/login"), text)).rejects.toThrow("NEXT_REDIRECT");
+  });
+});
+
+describe("saving the sheet", () => {
+  const data = () => {
+    const form = new FormData();
+    form.set("startDate", "2027-01-04");
+    return form;
+  };
+
+  it("passes the server's answer on", async () => {
+    const answer: ActionState = { status: "error", message: "Please fix the highlighted fields.", fieldErrors: { startDate: "Pick today or a later day" } };
+    const save = vi.fn(async (_prev: ActionState, _data: FormData) => answer);
+    const sent = data();
+    expect(await saveEntry(save, { status: "idle" }, sent, "offline")).toBe(answer);
+    expect(save.mock.calls[0][1]).toBe(sent);
+  });
+
+  it("says when there is no connection, in the words it is given", async () => {
+    expect(await saveEntry(() => Promise.reject(new TypeError("Failed to fetch")), { status: "idle" }, data(), "offline")).toEqual({ status: "error", message: "offline" });
+  });
+
+  it("lets the server's redirect through: it is not a lost connection", async () => {
+    const { redirect } = await vi.importActual<typeof import("next/navigation")>("next/navigation");
+    await expect(saveEntry(async () => redirect("/login"), { status: "idle" }, data(), "offline")).rejects.toThrow("NEXT_REDIRECT");
   });
 });
 

@@ -290,6 +290,11 @@ test("time off: a day away closes on the booking page, the day after stays open;
   await expect(sheet.getByRole("heading", { name: "Edit time off" })).toBeVisible();
   await expect(sheet.getByLabel("Note")).toHaveValue("At the sea");
   await pickDate(page, sheet.getByLabel("To"), wednesday);
+  // Without a connection: said in the sheet, in the words every save gives, and the sheet keeps what was picked.
+  await page.context().setOffline(true);
+  await save.click();
+  await expect(sheet.getByRole("alert")).toHaveText("Couldn't save. Check your connection and try again.");
+  await page.context().setOffline(false);
   await save.click();
   await expect(sheet).toHaveCount(0);
   await expectDay(guest, url, wednesday, "closed");
