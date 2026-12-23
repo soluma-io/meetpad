@@ -52,11 +52,8 @@ function oooFailure(error: unknown): ApiResult<never> {
     case "BAD_FORWARD":
       return bad("conflict", "Forward to someone who shares a team with you.");
     case "IN_PAST":
-      return bad("validation_failed", "Invalid body.", [
-        error.field === "startDate"
-          ? { path: "startDate", issue: "Use today or later in the person's time zone, or the entry's own first day" }
-          : { path: "endDate", issue: "Use today or later in the person's time zone" },
-      ]);
+      // Only a last day: the API saves with `pastStart`, so a first day already over is taken.
+      return bad("validation_failed", "Invalid body.", [{ path: "endDate", issue: "Use today or later in the person's time zone" }]);
   }
 }
 

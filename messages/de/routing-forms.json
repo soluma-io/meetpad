@@ -60,8 +60,6 @@
   "builder": {
     "form": "Formular",
     "name": "Name",
-    "owner": "Inhaber",
-    "ownerHint": "Ein Team-Formular wird von den Administratoren des Teams verwaltet.",
     "description": "Beschreibung (optional)"
   },
   "fields": {
