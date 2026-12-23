@@ -162,6 +162,7 @@
     "busy": "Belegt",
     "unreadable": "Kalender kann nicht gelesen werden",
     "unreadableRanges": "Kalender kann nicht gelesen werden {ranges}",
+    "unchecked": "Kalender nicht geprüft",
     "aria": "Team-Verfügbarkeit",
     "member": "Mitglied",
     "noSchedule": "Kein Zeitplan",

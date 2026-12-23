@@ -162,6 +162,7 @@
     "busy": "Busy",
     "unreadable": "Calendar can’t be read",
     "unreadableRanges": "Calendar can’t be read {ranges}",
+    "unchecked": "Calendar not checked",
     "aria": "Team availability",
     "member": "Member",
     "noSchedule": "No schedule",

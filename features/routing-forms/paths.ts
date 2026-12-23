@@ -15,6 +15,16 @@ export function formHref(form: Owned, tab?: FormTab): string {
   return tab ? `${base}?tab=${tab}` : base;
 }
 
+/** The tabs drawn by the form's one builder: Questions (the form's own address) and Rules. */
+const builderTab = (url: URL) => ["questions", "rules"].includes(url.searchParams.get("tab") ?? "questions");
+
+/**
+ * Whether going `to` keeps the builder at `here`: Questions and Rules are one form, so what is typed
+ * on one is still there on the other (lib/leave-guard.ts). Responses and Share are not.
+ */
+export const sameBuilder = (to: URL, here: URL): boolean =>
+  to.origin === here.origin && to.pathname === here.pathname && builderTab(to) && builderTab(here);
+
 /** Where a new form is made: a person's own from Routing forms, a team's from its team. */
 export const newFormHref = (teamId: string | null): string => (teamId === null ? "/routing-forms/new" : `/teams/${teamId}/routing-forms/new`);
 

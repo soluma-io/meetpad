@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { TopBarMenu } from "@/components/overflow-menu";
+import { leaveOr } from "@/components/shell/leave-guard";
 import { type Crumb, PageHeader } from "@/components/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -108,7 +109,8 @@ export function EditorMenu({ title, previewUrl, copyUrl, embedTarget, duplicate,
             onSelect={() =>
               startTransition(async () => {
                 await duplicate();
-                router.push("/event-types");
+                // The copy is made from what is saved; going to the list drops what is typed here.
+                leaveOr("/event-types", () => router.push("/event-types"));
               })
             }
           >

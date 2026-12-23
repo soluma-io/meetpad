@@ -154,7 +154,9 @@
       "switchLabel": "{name} is on",
       "edit": "Edit",
       "delete": "Delete",
-      "newWorkflow": "New workflow"
+      "newWorkflow": "New workflow",
+      "emptyEventType": "No workflow sends email for this event type.",
+      "emptyTeam": "No workflow sends email for this team’s event types."
     },
     "summary": {
       "line": "Email {recipient} {when}",

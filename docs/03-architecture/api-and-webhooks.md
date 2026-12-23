@@ -122,7 +122,7 @@ answers. In short:
 | Me | `GET /me`; `GET, PUT /me/booking-limits` | `profile:read`; `schedules:read` / `schedules:write` |
 | Event types | `GET, POST /event-types`; `GET, PATCH, DELETE /event-types/{id}`; `POST /event-types/{id}/one-time-links` | `event_types:read` / `event_types:write`; `links:write` |
 | Schedules | `GET, POST /schedules`; `GET, PATCH, DELETE /schedules/{id}` | `schedules:read` / `schedules:write` |
-| Out of office | `GET, POST /ooo`; `PATCH, DELETE /ooo/{id}`. `subjectId` acts for a member of a team the person manages | `schedules:read` / `schedules:write` |
+| Out of office | `GET, POST /ooo`; `PATCH, DELETE /ooo/{id}`. `subjectId` acts for a member of a team the person manages. Days are the subject's, in their profile time zone: an entry that ends before today is `validation_failed`; an entry may start on a day already over (an absence recorded late), and a change may move its first day to another such day; a change keeps a last day already over only unchanged (a notes-only change to an ended entry saves). A change that sends the days back as they are keeps the stored instants | `schedules:read` / `schedules:write` |
 | Slots | `GET /slots`; `POST /slots/reservations`; `DELETE /slots/reservations/{uid}` | `slots:read`; `bookings:create` |
 | Bookings | `GET /bookings` (`from`, `to`, `status`, `updatedSince`, `limit`, `cursor`); `GET /bookings/{uid}` | `bookings:read` |
 | | `POST /bookings` (`Idempotency-Key`); `POST /bookings/{uid}/reschedule`, `/guests`; `PATCH /bookings/{uid}/location` | `bookings:create` |

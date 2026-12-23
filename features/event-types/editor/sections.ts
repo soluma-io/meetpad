@@ -64,6 +64,15 @@ export function editorPathAt(pathname: string): { base: string; section: string 
   return hit ? { base: hit[1]!, section: hit[2]! } : null;
 }
 
+/**
+ * Whether going `to` stays in the editor at `here`: its form lives above the sections, so moving
+ * between them (or to its own address, which opens Basics) keeps what is typed (lib/leave-guard.ts).
+ */
+export function sameEditor(to: URL, here: URL): boolean {
+  const from = editorPathAt(here.pathname);
+  return from !== null && to.origin === here.origin && (to.pathname === from.base || editorPathAt(to.pathname)?.base === from.base);
+}
+
 /** Whether the sidebar is the editor's nav: on an event type's section address. */
 export const isEditorPath = (pathname: string) => editorPathAt(pathname) !== null;
 

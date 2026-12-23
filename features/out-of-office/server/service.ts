@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, lt, ne } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Database, DbOrTx } from "@/db/client";
 import { membership, outOfOffice, type OutOfOfficeRow, user } from "@/db/schema";
@@ -9,8 +9,9 @@ import { emitOooCreated } from "@/features/webhooks/server/emit-ooo";
 import { newId } from "@/lib/ids";
 import { enqueue } from "@/lib/jobs/enqueue";
 import { errorSummary, logger } from "@/lib/logger";
-import { addDays, parseDate, wallToUtc } from "@/lib/availability/tz";
+import { addDays, formatDate, localDateOf, parseDate, wallToUtc } from "@/lib/availability/tz";
 import type { Interval } from "@/lib/availability/types";
+import { entryDays } from "../days";
 import type { OooForm } from "../schemas";
 
 /**
@@ -19,14 +20,29 @@ import type { OooForm } from "../schemas";
  * engine's `ooo` intervals, so personal, collective and round-robin targets all honour them.
  */
 
-export type OooErrorCode = "NOT_FOUND" | "FORBIDDEN" | "OVERLAPS" | "BAD_FORWARD";
+export type OooErrorCode = "NOT_FOUND" | "FORBIDDEN" | "OVERLAPS" | "BAD_FORWARD" | "IN_PAST";
 
 export class OooError extends Error {
-  constructor(public readonly code: OooErrorCode) {
+  constructor(
+    public readonly code: OooErrorCode,
+    /** IN_PAST: the date that is already over. */
+    public readonly field?: "startDate" | "endDate",
+  ) {
     super(code);
     this.name = "OooError";
   }
 }
+
+/** When a save is made: the time now, and whether the entry's first day may be one already over. */
+export type OooClock = {
+  now: number;
+  /**
+   * The API's: an absence recorded late, or copied from another system, began before today, and its
+   * first day may be corrected to another past day. The pages start today or later, and keep a begun
+   * entry's first day only as it is.
+   */
+  pastStart?: boolean;
+};
 
 export type OutOfOfficeView = OutOfOfficeRow & { forwardToName: string | null; createdByName: string | null };
 
@@ -65,6 +81,35 @@ function toInterval(input: OooForm, timeZone: string): Interval {
     start: wallToUtc(parseDate(input.startDate), 0, timeZone),
     end: wallToUtc(addDays(parseDate(input.endDate), 1), 0, timeZone),
   };
+}
+
+/** The subject's today, `YYYY-MM-DD` in their profile time zone. */
+const todayIn = (timeZone: string, now: number): string => formatDate(localDateOf(now, timeZone));
+
+/**
+ * Days already over, in the subject's own time zone: no entry may end before today (an ended entry is
+ * in no list and blocks nothing), nor start before today unless `pastStart` allows it (the API). An
+ * edit may send back the days the entry already has: one that has begun keeps its first day, one that
+ * has ended its last (a change to its note alone still saves), and either may otherwise only move to
+ * today or later (the first day, without `pastStart`).
+ */
+function requireNotPast(input: OooForm, today: string, allowed: { pastStart?: boolean; saved?: { startDate: string; endDate: string } }): void {
+  if (input.startDate < today && !allowed.pastStart && input.startDate !== allowed.saved?.startDate) throw new OooError("IN_PAST", "startDate");
+  if (input.endDate < today && input.endDate !== allowed.saved?.endDate) throw new OooError("IN_PAST", "endDate");
+}
+
+/**
+ * Serializes the saves of one person's entries, so two saves at once can't both pass the overlap check:
+ * a create or an update takes it first in its transaction, before reading for overlaps, and holds it to
+ * the commit. Lock order: this lock, then the person's out_of_office rows, then the audit row. Each
+ * transaction takes it for one person only and nothing takes it later in a transaction, so no two
+ * saves wait on each other in a cycle. Deletes don't take it: removing an entry can't make an overlap.
+ * An advisory lock needs no grant and reads no rows, so it is the same for the app role under
+ * row-level security; user ids are unique across organizations, and a hash collision only makes
+ * two people's saves wait for each other.
+ */
+export async function lockTimeOff(tx: DbOrTx, userId: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`meetpad:out-of-office:${userId}`}))`);
 }
 
 async function requireForwardTarget(db: DbOrTx, subjectId: string, targetId: string | null): Promise<void> {
@@ -136,14 +181,19 @@ export async function createOoo(
   actorId: string,
   subjectId: string,
   input: OooForm,
+  clock: OooClock,
   deps: CreateOooDeps = {},
   source?: AuditSource,
 ): Promise<string> {
   await requireManage(db, actorId, subjectId);
-  const span = toInterval(input, await subjectZone(db, subjectId));
+  const zone = await subjectZone(db, subjectId);
+  requireNotPast(input, todayIn(zone, clock.now), { pastStart: clock.pastStart });
+  const span = toInterval(input, zone);
   await requireForwardTarget(db, subjectId, input.forwardToUserId);
   const id = newId();
+  // One transaction: the entry and its audit row are written together or not at all.
   await db.transaction(async (tx) => {
+    await lockTimeOff(tx, subjectId);
     await requireNoOverlap(tx, subjectId, span);
     await tx.insert(outOfOffice).values({
       id,
@@ -172,11 +222,25 @@ async function findEntry(db: DbOrTx, actorId: string, id: string): Promise<OutOf
   return row;
 }
 
-export async function updateOoo(db: Database, actorId: string, id: string, input: OooForm, source?: AuditSource): Promise<void> {
+/** Changes an entry. It may keep days already over that it has (`requireNotPast`). */
+export async function updateOoo(db: Database, actorId: string, id: string, input: OooForm, clock: OooClock, source?: AuditSource): Promise<void> {
   const row = await findEntry(db, actorId, id);
-  const span = toInterval(input, await subjectZone(db, row.userId));
+  const zone = await subjectZone(db, row.userId);
   await requireForwardTarget(db, row.userId, input.forwardToUserId);
   await db.transaction(async (tx) => {
+    await lockTimeOff(tx, row.userId);
+    // Read again under the lock: the days to keep are the ones stored now, not before another save.
+    const [saved] = await tx.select({ startAt: outOfOffice.startAt, endAt: outOfOffice.endAt }).from(outOfOffice).where(eq(outOfOffice.id, id));
+    if (!saved) throw new OooError("NOT_FOUND");
+    const days = entryDays(saved, zone);
+    requireNotPast(input, todayIn(zone, clock.now), { pastStart: clock.pastStart, saved: days });
+    // A day sent back as it is keeps its stored instant: after the person moves to another time zone, a
+    // change to the note alone neither shifts the entry nor brings an ended one back.
+    const fresh = toInterval(input, zone);
+    const span = {
+      start: input.startDate === days.startDate ? saved.startAt.getTime() : fresh.start,
+      end: input.endDate === days.endDate ? saved.endAt.getTime() : fresh.end,
+    };
     await requireNoOverlap(tx, row.userId, span, id);
     await tx
       .update(outOfOffice)

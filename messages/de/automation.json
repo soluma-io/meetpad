@@ -154,7 +154,9 @@
       "switchLabel": "{name} ist aktiv",
       "edit": "Bearbeiten",
       "delete": "Löschen",
-      "newWorkflow": "Neuer Workflow"
+      "newWorkflow": "Neuer Workflow",
+      "emptyEventType": "Kein Workflow sendet E-Mails für diese Terminart.",
+      "emptyTeam": "Kein Workflow sendet E-Mails für die Terminarten dieses Teams."
     },
     "summary": {
       "line": "E-Mail an {recipient}: {when}",

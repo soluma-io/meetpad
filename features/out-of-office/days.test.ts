@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comingHolidays, entryDays, formatDays } from "./days";
+import { comingHolidays, entryDays, firstPickable, formatDays } from "./days";
 
 const at = (iso: string) => new Date(iso);
 /** Intl separates with thin and no-break spaces; the words are what matters. */
@@ -31,5 +31,16 @@ describe("comingHolidays", () => {
   });
   it("counts a year from a leap day", () => {
     expect(comingHolidays([{ date: "2029-02-28", name: "x" }, { date: "2029-03-02", name: "y" }], "2028-02-29").map((h) => h.date)).toEqual(["2029-02-28"]);
+  });
+});
+
+describe("firstPickable", () => {
+  it("offers today on for a new entry and for one that has not begun", () => {
+    expect(firstPickable("2026-12-23")).toEqual({ from: "2026-12-23", to: "2026-12-23" });
+    expect(firstPickable("2026-12-23", { startDate: "2027-01-04" })).toEqual({ from: "2026-12-23", to: "2026-12-23" });
+  });
+
+  it("keeps a begun entry's own first day in From, and its last day from today on", () => {
+    expect(firstPickable("2026-12-23", { startDate: "2026-12-21" })).toEqual({ from: "2026-12-21", to: "2026-12-23" });
   });
 });

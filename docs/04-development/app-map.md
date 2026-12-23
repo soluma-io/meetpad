@@ -91,6 +91,12 @@ Where MeetPad departs from Twenty:
   first departure above. It is set up once; what it changes is when a person is free.
 - **Availability's row carries "to reconnect"**, the count Calendars had.
 - **Go to…** opens the command menu (section 7). It is a button above the places, not a place.
+- **A place or a section the role does not give leads Home.** A member who opens `/teams` (no team
+  to run) goes to `/home`, as one who opens an organization section of Settings does. A record they
+  may not open draws the 404 page, the same as one that does not exist, so it tells nothing about
+  whether it exists: a team's page (`/teams/<id>`) for anyone but an administrator or its managers.
+  Signed out, every address asks to sign in. Billing is the one section an organization can lack
+  (it did not sign itself up): there an administrator gets the 404 page.
 
 ### Settings
 

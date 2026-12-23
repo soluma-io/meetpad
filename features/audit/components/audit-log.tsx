@@ -11,9 +11,9 @@ import { ACTION_LABEL_KEYS } from "../labels";
 import type { AuditLogViewData } from "../server/load";
 import { AuditFilters } from "./audit-filters";
 
-/** Time, Action, Person, Target, IP, Details and the row's end; a phone keeps Time, Action and Person. */
+/** Time, Action, Person, Target, IP, Details; a phone keeps Time, Action and Person. Rows open nothing. */
 const GRID =
-  "grid-cols-[110px_minmax(0,1fr)_minmax(0,1fr)_0px] medium:grid-cols-[180px_minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_120px_minmax(0,1.4fr)_0px]";
+  "grid-cols-[110px_minmax(0,1fr)_minmax(0,1fr)] medium:grid-cols-[180px_minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_120px_minmax(0,1.4fr)]";
 const WIDE = "max-medium:hidden";
 /** The CSV download of the same filtered view (app/api/admin/audit-log). */
 const EXPORT_PATH = "/api/admin/audit-log";
@@ -41,7 +41,6 @@ export async function AuditLog({ data, path, keep = {} }: { data: AuditLogViewDa
           { label: t("columns.target"), className: WIDE },
           { label: t("columns.ip"), className: WIDE },
           { label: t("columns.details"), className: WIDE },
-          { label: "" },
         ]}
         empty={rows.length ? undefined : filtered || filter.cursor ? t("empty") : t("emptyAll")}
       >

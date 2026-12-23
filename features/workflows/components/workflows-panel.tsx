@@ -59,14 +59,19 @@ export function WorkflowsPanel({ scope, workflows, newInTopBar = false, inEditor
   return (
     <section aria-labelledby="workflows-title" className={cn("flex flex-col", inEditor ? "gap-1" : "gap-2")}>
       {/* The section's add button ends its heading's line (docs/04-development/ui-shell.md). In the
-          editor the line keeps the heading's height, so the heading sits where every section's does. */}
-      <div data-section-head className={cn("flex min-w-0 items-center justify-between gap-3", inEditor && "h-6")}>
+          editor the line keeps the heading's height from 600 px, so the heading sits where every section's
+          does; on a phone the button is 40 high, and the line grows to it so the button never covers the
+          description under it (as in every ConfigSection). */}
+      <div data-section-head className={cn("flex min-w-0 items-center justify-between gap-3", inEditor && "medium:h-6")}>
         <h2 id="workflows-title" className={inEditor ? "text-base font-semibold" : "text-sm font-semibold"}>
           {t("title")}
         </h2>
         {!newInTopBar && <SectionAdd href={hrefFor("new")} label={t("newWorkflow")} scroll={false} />}
       </div>
       <p className="text-sm text-muted-foreground">{scope.kind === "team" ? t("introTeam") : t("introEventType")}</p>
+      {workflows.length === 0 && (
+        <p className={cn("text-sm text-muted-foreground", inEditor ? "pt-3" : "pt-1")}>{scope.kind === "team" ? t("emptyTeam") : t("emptyEventType")}</p>
+      )}
       {workflows.length > 0 && (
         <ul className={cn("flex flex-col", inEditor && "pt-1")}>
           {workflows.map((w) => (

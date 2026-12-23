@@ -104,6 +104,7 @@ export function AttributePage({ teamId, attribute, crumbs, listHref }: { teamId:
         <SaveFooter
           form={FORM_ID}
           label={t("save")}
+          dirty={form.dirty}
           disabled={!form.dirty}
           saving={form.saving}
           cancel={{ href: listHref, label: t("cancel") }}

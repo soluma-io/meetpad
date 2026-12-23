@@ -212,7 +212,14 @@ See at a glance when the team's members are available.
 2. View each member's working hours (from their default schedule) and busy blocks (from bookings and connected calendars), in your time zone.
 3. Switch between **Day** and **Week**, and use **Previous** and **Next**.
 
-This view shows busy time only, not meeting details.
+This view shows busy time only, not meeting details. Two notes say when it can't be sure, again
+with nothing about the calendar itself:
+
+- **Calendar can't be read** (striped): one of the member's calendars can't be read just now, so
+  that time counts as busy and nobody can book it.
+- **Calendar not checked**, under the member's name: one of their calendars waits to be connected
+  again. Until they do, it isn't checked for conflicts, so their time looks free and bookings can
+  overlap what is in that calendar.
 
 ## Team bookings
 

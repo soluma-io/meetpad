@@ -51,6 +51,12 @@ function oooFailure(error: unknown): ApiResult<never> {
       return bad("conflict", "That overlaps another out-of-office entry.");
     case "BAD_FORWARD":
       return bad("conflict", "Forward to someone who shares a team with you.");
+    case "IN_PAST":
+      return bad("validation_failed", "Invalid body.", [
+        error.field === "startDate"
+          ? { path: "startDate", issue: "Use today or later in the person's time zone, or the entry's own first day" }
+          : { path: "endDate", issue: "Use today or later in the person's time zone" },
+      ]);
   }
 }
 
@@ -78,20 +84,24 @@ async function viewOf(db: Database, actorId: string, subjectId: string, id: stri
   return oooView(db, entry);
 }
 
-export async function createApiOoo(db: Database, actorId: string, subjectId: string | undefined, body: unknown): Promise<ApiResult<OooView>> {
+/**
+ * An entry that ends before today (the subject's) is refused; one that began earlier is taken: an
+ * absence recorded late, or copied from another system.
+ */
+export async function createApiOoo(db: Database, actorId: string, subjectId: string | undefined, body: unknown, now = Date.now()): Promise<ApiResult<OooView>> {
   const parsed = oooFormSchema.safeParse(body);
   if (!parsed.success) return invalid(parsed.error);
   const subject = subjectId ?? actorId;
   try {
-    const id = await createOoo(db, actorId, subject, parsed.data, {}, viaApp(actorId));
+    const id = await createOoo(db, actorId, subject, parsed.data, { now, pastStart: true }, {}, viaApp(actorId));
     return good(await viewOf(db, actorId, subject, id));
   } catch (error) {
     return oooFailure(error);
   }
 }
 
-/** The stored entry's dates, reason, notes and forwarding merged with the keys sent. */
-export async function patchApiOoo(db: Database, actorId: string, id: string, body: unknown): Promise<ApiResult<OooView>> {
+/** The stored entry's dates, reason, notes and forwarding merged with the keys sent. Its first day may be any day, as on create; an ended entry keeps its last day only as it is. */
+export async function patchApiOoo(db: Database, actorId: string, id: string, body: unknown, now = Date.now()): Promise<ApiResult<OooView>> {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return bad("validation_failed", "Send a JSON object.");
   if (!id || id.length > 64) return bad("not_found", NO_ENTRY);
   try {
@@ -100,7 +110,7 @@ export async function patchApiOoo(db: Database, actorId: string, id: string, bod
     const { startDate, endDate, reason, notes, forwardToUserId } = current;
     const parsed = oooFormSchema.safeParse({ startDate, endDate, reason, notes, forwardToUserId, ...body });
     if (!parsed.success) return invalid(parsed.error);
-    await updateOoo(db, actorId, id, parsed.data, viaApp(actorId));
+    await updateOoo(db, actorId, id, parsed.data, { now, pastStart: true }, viaApp(actorId));
     return good(await viewOf(db, actorId, current.userId, id));
   } catch (error) {
     return oooFailure(error);

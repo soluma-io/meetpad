@@ -119,7 +119,7 @@ describe("AppPage", () => {
     expect(out).toContain("Revoked on 6 Dec 2026.");
     expect(out).not.toContain("Rotate secret");
     expect(out).not.toContain('data-testid="revoke-app"');
-    expect(out.match(/<input[^>]*id="app-name"[^>]*>/)?.[0]).toContain("readOnly");
+    expect(out.match(/<textarea[^>]*id="app-name"[^>]*>/)?.[0]).toContain("readOnly");
     expect(out).not.toContain('role="checkbox"');
     expect(out).not.toContain(">event_types:read<");
     expect(out).not.toContain("applies at once");

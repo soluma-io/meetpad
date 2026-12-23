@@ -35,7 +35,8 @@ describe("Settings > Payments (PAY-001)", () => {
     expect(out).not.toContain("Test mode");
     expect(out).toContain(">Connect Stripe</a>");
     expect(out).not.toContain("Disconnect");
-    expect(out).toContain(`value="${URL}"`);
+    // Read-only values are shown whole, wrapping: a read-only textarea, its value its content.
+    expect(out).toContain(`>${URL}</textarea>`);
     expect(out).toContain("checkout.session.async_payment_failed");
     expect(out).toContain("Use test keys (sk_test_…) to try it");
   });
@@ -50,8 +51,8 @@ describe("Settings > Payments (PAY-001)", () => {
     const out = html({ source: "settings", mode: "test", secretKeyHint: "…1234", webhookSecretHint: "…5678" });
     expect(out).toContain(">Connected<");
     expect(out).toContain(">Test mode<");
-    expect(out).toContain('value="…1234"');
-    expect(out).toContain('value="…5678"');
+    expect(out).toContain(">…1234</textarea>");
+    expect(out).toContain(">…5678</textarea>");
     expect(out).toContain(">Change keys</a>");
     expect(out).toContain("Disconnect");
   });
@@ -59,7 +60,7 @@ describe("Settings > Payments (PAY-001)", () => {
   it("shows keys from the environment read-only: Live, where they come from, nothing to change", () => {
     const out = html({ source: "env", mode: "live", secretKeyHint: "…abcd", webhookSecretHint: "…efgh" });
     expect(out).toContain(">Live<");
-    expect(out).toContain('value="Set in the server environment (STRIPE_SECRET_KEY)"');
+    expect(out).toContain(">Set in the server environment (STRIPE_SECRET_KEY)</textarea>");
     expect(out).not.toContain("…abcd");
     expect(out).not.toContain("Change keys");
     expect(out).not.toContain("Disconnect");

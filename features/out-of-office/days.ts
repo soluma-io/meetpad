@@ -14,6 +14,14 @@ export function entryDays({ startAt, endAt }: { startAt: Date; endAt: Date }, ti
   };
 }
 
+/**
+ * The first days the sheet's pickers offer: today, but From keeps a begun entry's own first day (the
+ * one day already over it may send back). To starts today: no entry ends before it.
+ */
+export function firstPickable(today: string, entry?: { startDate: string }): { from: string; to: string } {
+  return { from: entry && entry.startDate < today ? entry.startDate : today, to: today };
+}
+
 /** "Mon, Jan 4, 2027", or a range with what its two ends share written once; order and words follow the locale. */
 export function formatDays(startDate: string, endDate: string, locale: string): string {
   const format = new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });

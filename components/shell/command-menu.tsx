@@ -7,6 +7,7 @@ import { useRef } from "react";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Kbd } from "@/components/ui/kbd";
 import { type CommandGroup as Group, type CommandItem as Item, commandScore } from "@/features/dashboard/commands";
+import { leaveOr } from "./leave-guard";
 import { NAV_ICONS } from "./nav-icons";
 import { useApple } from "./platform";
 import { useShell } from "./shell-provider";
@@ -50,7 +51,8 @@ export function CommandMenu({ groups, labels }: { groups: Group[]; labels: Comma
         onPick={(item) => {
           setCommandOpen(false);
           setNavOpen(false);
-          router.push(item.href);
+          // Off a page with unsaved changes it asks first, like a link.
+          leaveOr(item.href, () => router.push(item.href));
         }}
       />
     </CommandDialog>

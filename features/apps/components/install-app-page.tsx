@@ -81,7 +81,7 @@ export function InstallAppPage({ scopes }: { scopes: readonly string[] }) {
       </Button>
     </div>
   ) : (
-    <SaveFooter form="install-app-form" label={a("install")} disabled={!ready} saving={installing} cancel={{ href: APPS_HREF, label: a("cancel") }} />
+    <SaveFooter form="install-app-form" label={a("install")} dirty={name.trim() !== "" || picked.size > 0} disabled={!ready} saving={installing} cancel={{ href: APPS_HREF, label: a("cancel") }} />
   );
 
   return (

@@ -33,8 +33,8 @@ type Dates = { startDate: string; endDate: string };
 /** The sheet's fields with what they send. `errors` are the server's, by the names of what is sent; `sent`, the days they are about. */
 export function TimeOffFields({ initial, min, weekStart, errors, sent }: {
   initial: Initial;
-  /** The first day that can be picked. */
-  min: string;
+  /** The first day each picker offers (`firstPickable`). */
+  min: { from: string; to: string };
   weekStart: number;
   errors: Partial<Record<string, string>>;
   sent?: Dates;
@@ -55,7 +55,7 @@ export function TimeOffFields({ initial, min, weekStart, errors, sent }: {
           name={key}
           value={values[key]}
           onValueChange={onPick}
-          min={min}
+          min={key === "startDate" ? min.from : min.to}
           weekStartsOn={weekStart}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
@@ -127,14 +127,34 @@ export function TimeOffFields({ initial, min, weekStart, errors, sent }: {
   );
 }
 
+/**
+ * Sends the sheet. A request that never got an answer (the browser's fetch failed: no connection) is
+ * said in the words the save footers use, as an answer the sheet shows like any refusal. Anything else,
+ * a redirect from the server (signed out, viewing only) included, goes on to the error boundary.
+ */
+export async function saveEntry(
+  save: typeof createOooAction,
+  prev: ActionState,
+  data: FormData,
+  offline: string,
+): Promise<ActionState> {
+  try {
+    return await save(prev, data);
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    return { status: "error", message: offline };
+  }
+}
+
 /** "+ Time off" and an entry's Edit: whole days, the reason and a note. Save (Mod+Enter) closes the sheet. */
-export function TimeOffSheet({ entry, min, weekStart }: { entry?: TimeOffEntry; min: string; weekStart: number }) {
+export function TimeOffSheet({ entry, min, weekStart }: { entry?: TimeOffEntry; min: { from: string; to: string }; weekStart: number }) {
   const t = useTranslations("availability.timeOff");
   const st = useServerText();
+  const offline = useTranslations("ui.saveFooter")("offline");
   const router = useRouter();
   const save = entry ? updateOooAction : createOooAction;
   const [{ state, sent }, action, pending] = useActionState<{ state: ActionState; sent?: Dates }, FormData>(
-    async (prev, data) => ({ state: await save(prev.state, data), sent: { startDate: String(data.get("startDate")), endDate: String(data.get("endDate")) } }),
+    async (prev, data) => ({ state: await saveEntry(save, prev.state, data, offline), sent: { startDate: String(data.get("startDate")), endDate: String(data.get("endDate")) } }),
     { state: idle },
   );
   const errors = state.fieldErrors ?? {};

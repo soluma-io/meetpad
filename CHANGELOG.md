@@ -6,6 +6,30 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.43.0] - 2026-12-23
+
+Unsaved changes are no longer lost by following a link, and many screens read better on a phone.
+
+### New
+- Leaving a page with unsaved changes asks first, whether you follow a link, use the command menu, press Back or Forward, or press Cancel; nothing asks when nothing changed.
+- An event type's Workflows section says so when no workflow sends email for it.
+
+### Improved
+- Time off refuses days that are already over, in your own time zone; an entry that has begun can still be changed, and the API still takes a start that was recorded late.
+- Saving time off without a connection says so in the sheet instead of failing silently.
+- Paging a team's availability grid keeps the New schedule sheet open, with what you typed.
+- A team's Availability tab marks a member whose calendar waits to be connected again as Calendar not checked, since their time looks free though bookings can overlap that calendar.
+- The empty Teams page of an organization names the organization instead of "this server".
+- Someone who runs no team and opens Teams goes to Home, as from a Settings section they don't have.
+- Settings > Integrations has the same width on every tab, and an app's scopes wrap instead of being cut off.
+- On a phone, an event type's Webhooks list shows who each webhook was made for, and the routing forms list says what its count counts.
+
+### Fixed
+- Long read-only values in Settings > Payments, such as the endpoint and the keys, show in full instead of being cut off.
+- On a phone, a section's add button no longer covers its description, and a sheet's buttons no longer touch the edges of its footer.
+- Two saves of time off at the same moment can no longer both pass the overlap check.
+- The hour labels on a team's Availability tab now sit over their hours; 18 was near the end of the day, so working hours read several hours early.
+
 ## [0.42.1] - 2026-12-23
 
 You now hear about a calendar MeetPad can't read, instead of quietly showing as busy.

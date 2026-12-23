@@ -147,7 +147,8 @@ If it doesn't clear up, connect the calendar again from its ⋮ menu, or turn of
 conflicts** for it so it no longer blocks your times.
 
 Your team's managers see that time on the team's **Availability** tab as **Calendar can't be
-read**, with nothing about the calendar itself.
+read**, with nothing about the calendar itself. A calendar that waits to be connected again is
+shown there as **Calendar not checked** under your name instead: it no longer blocks your times.
 
 ## Set a destination calendar
 

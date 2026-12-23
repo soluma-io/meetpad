@@ -49,7 +49,7 @@ describe("out of office blocks slots (AVL-009)", () => {
     const t = await target({ username: "cy", slug: "own" });
     const slotsOf = () => getAvailableSlots(db, { host: t.host, eventType: t.eventType, durationMin: 30, window, now: NOW });
     expect((await slotsOf()).length).toBeGreaterThan(0);
-    await createOoo(db, "cy", "cy", ooo());
+    await createOoo(db, "cy", "cy", ooo(), { now: NOW });
     expect(await slotsOf()).toEqual([]);
     const explained = await explainDay(db, { host: t.host, eventType: t.eventType, date: "2026-10-05", now: NOW });
     expect(explained.slots.length).toBeGreaterThan(0);
@@ -68,7 +68,7 @@ describe("out of office blocks slots (AVL-009)", () => {
         ["dee", 2],
       ]),
     );
-    await createOoo(db, "cy", "cy", ooo());
+    await createOoo(db, "cy", "cy", ooo(), { now: NOW });
     const slots = await teamSlots("intro");
     expect(slots.length).toBeGreaterThan(0);
     for (const s of slots) expect(s.poolHostIds).toEqual(["dee"]);
@@ -87,7 +87,7 @@ describe("out of office blocks slots (AVL-009)", () => {
       roundRobinWindowDays: 30,
     });
     expect((await teamSlots("all")).length).toBeGreaterThan(0);
-    await createOoo(db, "cy", "cy", ooo());
+    await createOoo(db, "cy", "cy", ooo(), { now: NOW });
     expect(await teamSlots("all")).toEqual([]);
   });
 
@@ -96,7 +96,7 @@ describe("out of office blocks slots (AVL-009)", () => {
     const t = await target({ username: "cy", slug: "own" });
     const slotsOf = () => getAvailableSlots(db, { host: t.host, eventType: t.eventType, durationMin: 30, window, now: NOW, displayCache: true });
     expect((await slotsOf()).length).toBeGreaterThan(0);
-    const id = await createOoo(db, "cy", "cy", ooo());
+    const id = await createOoo(db, "cy", "cy", ooo(), { now: NOW });
     expect(await slotsOf()).toEqual([]);
     await deleteOoo(db, "cy", id);
     expect((await slotsOf()).length).toBeGreaterThan(0);
@@ -115,7 +115,7 @@ describe("out of office blocks slots (AVL-009)", () => {
         ["ada", 2],
       ]),
     );
-    await createOoo(db, "dee", "dee", ooo());
+    await createOoo(db, "dee", "dee", ooo(), { now: NOW });
     const created = await bookTeam("intro", MON("10:00"));
     expect(created.booking.organizerId).toBe("cy");
     const result = await removeMember(
@@ -130,15 +130,15 @@ describe("out of office blocks slots (AVL-009)", () => {
 
 describe("out of office authorization and validation", () => {
   it("an admin may create an entry for a member; a member may not; an outsider sees nothing", async () => {
-    const id = await createOoo(db, "bob", "cy", ooo());
+    const id = await createOoo(db, "bob", "cy", ooo(), { now: NOW });
     const [row] = await db.select().from(outOfOffice).where(eq(outOfOffice.id, id));
     expect(row).toMatchObject({ userId: "cy", createdById: "bob" });
-    expect(await code(createOoo(db, "dee", "cy", ooo({ startDate: "2026-10-12", endDate: "2026-10-12" })))).toBe("FORBIDDEN");
-    expect(await code(createOoo(db, "eve", "cy", ooo({ startDate: "2026-10-12", endDate: "2026-10-12" })))).toBe("NOT_FOUND");
+    expect(await code(createOoo(db, "dee", "cy", ooo({ startDate: "2026-10-12", endDate: "2026-10-12" }), { now: NOW }))).toBe("FORBIDDEN");
+    expect(await code(createOoo(db, "eve", "cy", ooo({ startDate: "2026-10-12", endDate: "2026-10-12" }), { now: NOW }))).toBe("NOT_FOUND");
     expect(await code(listOoo(db, "eve", "cy", NOW))).toBe("NOT_FOUND");
     expect(await code(listOoo(db, "dee", "cy", NOW))).toBe("FORBIDDEN");
-    expect(await code(updateOoo(db, "dee", id, ooo()))).toBe("FORBIDDEN");
-    expect(await code(updateOoo(db, "eve", id, ooo()))).toBe("NOT_FOUND");
+    expect(await code(updateOoo(db, "dee", id, ooo(), { now: NOW }))).toBe("FORBIDDEN");
+    expect(await code(updateOoo(db, "eve", id, ooo(), { now: NOW }))).toBe("NOT_FOUND");
     expect(await code(deleteOoo(db, "dee", id))).toBe("FORBIDDEN");
     expect(await code(deleteOoo(db, "eve", id))).toBe("NOT_FOUND");
     expect(await code(deleteOoo(db, "bob", "missing"))).toBe("NOT_FOUND");
@@ -146,41 +146,41 @@ describe("out of office authorization and validation", () => {
   });
 
   it("an entry for oneself has no creator and the list shows names", async () => {
-    await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee", notes: "Back soon" }));
+    await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee", notes: "Back soon" }), { now: NOW });
     const [view] = await listOoo(db, "cy", "cy", NOW);
     expect(view).toMatchObject({ createdById: null, forwardToName: "Dee", createdByName: null, notes: "Back soon" });
-    await createOoo(db, "bob", "cy", ooo({ startDate: "2026-10-12", endDate: "2026-10-12" }));
+    await createOoo(db, "bob", "cy", ooo({ startDate: "2026-10-12", endDate: "2026-10-12" }), { now: NOW });
     expect((await listOoo(db, "cy", "cy", NOW)).map((v) => v.createdByName)).toEqual([null, "Bob"]);
     expect(await listOoo(db, "cy", "cy", Date.parse("2026-10-07T00:00:00Z"))).toHaveLength(1);
   });
 
   it("forwarding must go to a teammate, never to the subject", async () => {
-    expect(await code(createOoo(db, "cy", "cy", ooo({ forwardToUserId: "eve" })))).toBe("BAD_FORWARD");
-    expect(await code(createOoo(db, "cy", "cy", ooo({ forwardToUserId: "cy" })))).toBe("BAD_FORWARD");
-    expect(await code(createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee" })))).toBe("OK");
+    expect(await code(createOoo(db, "cy", "cy", ooo({ forwardToUserId: "eve" }), { now: NOW }))).toBe("BAD_FORWARD");
+    expect(await code(createOoo(db, "cy", "cy", ooo({ forwardToUserId: "cy" }), { now: NOW }))).toBe("BAD_FORWARD");
+    expect(await code(createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee" }), { now: NOW }))).toBe("OK");
     expect((await forwardCandidates(db, "cy")).map((c) => c.id).toSorted()).toEqual(["ada", "bob", "dee"]);
     expect(await forwardCandidates(db, "eve")).toEqual([]);
   });
 
   it("overlapping entries for one user are refused; edits may keep their own span", async () => {
-    const id = await createOoo(db, "cy", "cy", ooo({ startDate: "2026-10-05", endDate: "2026-10-09" }));
-    expect(await code(createOoo(db, "cy", "cy", ooo({ startDate: "2026-10-09", endDate: "2026-10-12" })))).toBe("OVERLAPS");
-    expect(await code(createOoo(db, "cy", "dee", ooo({ startDate: "2026-10-09", endDate: "2026-10-12" })))).toBe("FORBIDDEN");
-    expect(await code(createOoo(db, "cy", "cy", ooo({ startDate: "2026-10-10", endDate: "2026-10-12" })))).toBe("OK");
-    expect(await code(updateOoo(db, "cy", id, ooo({ startDate: "2026-10-05", endDate: "2026-10-08", reason: "vacation" })))).toBe("OK");
-    expect(await code(updateOoo(db, "cy", id, ooo({ startDate: "2026-10-05", endDate: "2026-10-10" })))).toBe("OVERLAPS");
+    const id = await createOoo(db, "cy", "cy", ooo({ startDate: "2026-10-05", endDate: "2026-10-09" }), { now: NOW });
+    expect(await code(createOoo(db, "cy", "cy", ooo({ startDate: "2026-10-09", endDate: "2026-10-12" }), { now: NOW }))).toBe("OVERLAPS");
+    expect(await code(createOoo(db, "cy", "dee", ooo({ startDate: "2026-10-09", endDate: "2026-10-12" }), { now: NOW }))).toBe("FORBIDDEN");
+    expect(await code(createOoo(db, "cy", "cy", ooo({ startDate: "2026-10-10", endDate: "2026-10-12" }), { now: NOW }))).toBe("OK");
+    expect(await code(updateOoo(db, "cy", id, ooo({ startDate: "2026-10-05", endDate: "2026-10-08", reason: "vacation" }), { now: NOW }))).toBe("OK");
+    expect(await code(updateOoo(db, "cy", id, ooo({ startDate: "2026-10-05", endDate: "2026-10-10" }), { now: NOW }))).toBe("OVERLAPS");
     expect((await db.select().from(outOfOffice).where(eq(outOfOffice.id, id)))[0].reason).toBe("vacation");
   });
 
   it("OooError carries its code", async () => {
-    await expect(createOoo(db, "eve", "cy", ooo())).rejects.toBeInstanceOf(OooError);
+    await expect(createOoo(db, "eve", "cy", ooo(), { now: NOW })).rejects.toBeInstanceOf(OooError);
   });
 });
 
 describe("out of office intervals", () => {
   it("covers whole local days across the America/New_York fall-back weekend", async () => {
     await person(db, "fay", "Fay", { timeZone: "America/New_York" });
-    await createOoo(db, "fay", "fay", ooo({ startDate: "2026-10-31", endDate: "2026-11-01" }));
+    await createOoo(db, "fay", "fay", ooo({ startDate: "2026-10-31", endDate: "2026-11-01" }), { now: NOW });
     const [row] = await db.select().from(outOfOffice).where(eq(outOfOffice.userId, "fay"));
     expect(row.startAt.toISOString()).toBe("2026-10-31T04:00:00.000Z"); // 00:00 EDT
     expect(row.endAt.toISOString()).toBe("2026-11-02T05:00:00.000Z"); // 00:00 EST, 49 hours later
@@ -191,7 +191,7 @@ describe("out of office intervals", () => {
   });
 
   it("activeOooFor finds the entry covering an instant", async () => {
-    const id = await createOoo(db, "cy", "cy", ooo());
+    const id = await createOoo(db, "cy", "cy", ooo(), { now: NOW });
     expect((await activeOooFor(db, "cy", MON("12:00")))?.id).toBe(id);
     expect(await activeOooFor(db, "cy", MON("00:00") - 1)).toBeNull();
     expect(await activeOooFor(db, "cy", MON("00:00") + 86_400_000)).toBeNull();

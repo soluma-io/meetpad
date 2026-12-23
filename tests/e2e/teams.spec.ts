@@ -292,6 +292,19 @@ test.describe("a team's schedules on Availability and its attributes in Settings
     await sectionAdd(manager, "Schedules", "Schedule").click();
     const sheet = manager.locator("[data-shell=sheet]");
     await sheet.getByLabel("Name").fill("Support hours");
+    // Paging the members' grid below keeps the sheet open, and what was typed in it.
+    const period = manager.getByRole("navigation", { name: "Period" });
+    for (const [link, url] of [
+      ["Next", /&view=week&date=[\d-]+&schedule=new$/],
+      ["Day", /&view=day&date=[\d-]+&schedule=new$/],
+      ["Previous", /&view=day&date=[\d-]+&schedule=new$/],
+    ] as const) {
+      const before = manager.url();
+      await period.getByRole("link", { name: link, exact: true }).click();
+      await expect(manager).not.toHaveURL(before);
+      await expect(manager, link).toHaveURL(url);
+      await expect(sheet.getByLabel("Name"), link).toHaveValue("Support hours");
+    }
     await sheet.getByRole("button", { name: /^Create/ }).click();
     await expect(manager).toHaveURL(new RegExp(`${path}/schedules/[^/?]+$`));
 
