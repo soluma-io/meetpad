@@ -7,6 +7,7 @@ import { type FormEvent, type ReactNode, useState, useTransition } from "react";
 import { ConfigSection } from "@/components/config-page";
 import { DANGER_BUTTON_CLASS } from "@/components/config-fields";
 import { FormField } from "@/components/form-field";
+import { LockedReason } from "@/components/locked-reason";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -46,7 +47,11 @@ export type TwoFactorSettingsProps = {
   required: boolean;
   /** Called after the backup codes are saved (the required-setup page goes on from there). */
   onEnabled?: () => void;
+  /** Why the controls are off (an admin is signed in as the member; the server refuses them too). */
+  locked?: string;
 };
+
+const LOCKED_ID = "two-factor-locked";
 
 /** Runs an action with the form's fields, keeps a refusal to show, and hands on a success. */
 function useAction() {
@@ -181,7 +186,7 @@ function PasswordDialog<S extends ActionState>({ trigger, title, body, confirm, 
  * then the backup codes once), new backup codes, and turning it off. Used on Settings, Security
  * and on the setup page an instance that requires two-factor sends members to.
  */
-export function TwoFactorSettings({ enabled, hasPassword, email, required, onEnabled }: TwoFactorSettingsProps) {
+export function TwoFactorSettings({ enabled, hasPassword, email, required, onEnabled, locked }: TwoFactorSettingsProps) {
   const t = useTranslations("twoFactor.panel");
   const st = useServerText();
   const router = useRouter();
@@ -189,6 +194,9 @@ export function TwoFactorSettings({ enabled, hasPassword, email, required, onEna
   const [setup, setSetup] = useState<TwoFactorSetupState>(idle);
   const [codes, setCodes] = useState<string[]>([]);
   const { pending, refused, run, clear } = useAction();
+
+  const lock = locked ? { disabled: true, "data-locked": "", "aria-describedby": LOCKED_ID } : {};
+  const reason = locked && <LockedReason id={LOCKED_ID}>{locked}</LockedReason>;
 
   const begin = (data: FormData) =>
     run(startTwoFactorSetupAction, data, (state) => {
@@ -210,7 +218,7 @@ export function TwoFactorSettings({ enabled, hasPassword, email, required, onEna
         <div className="flex flex-col gap-2 medium:flex-row">
           <PasswordDialog<BackupCodesState>
             trigger={
-              <Button type="button" variant="outline">
+              <Button type="button" variant="outline" {...lock}>
                 <KeyRound aria-hidden />
                 {t("regenerate")}
               </Button>
@@ -228,7 +236,7 @@ export function TwoFactorSettings({ enabled, hasPassword, email, required, onEna
           <PasswordDialog
             danger
             trigger={
-              <Button type="button" variant="outline" className={DANGER_BUTTON_CLASS}>
+              <Button type="button" variant="outline" className={DANGER_BUTTON_CLASS} {...lock}>
                 <ShieldOff aria-hidden />
                 {t("turnOff")}
               </Button>
@@ -244,6 +252,7 @@ export function TwoFactorSettings({ enabled, hasPassword, email, required, onEna
             }}
           />
         </div>
+        {reason}
       </ConfigSection>
     );
   }
@@ -319,10 +328,11 @@ export function TwoFactorSettings({ enabled, hasPassword, email, required, onEna
         </form>
       ) : (
         <div className="flex flex-col gap-2">
-          <Button type="button" variant="outline" className="self-start" disabled={pending} onClick={() => (hasPassword ? setPhase("password") : begin(new FormData()))}>
+          <Button type="button" variant="outline" className="self-start" disabled={pending} onClick={() => (hasPassword ? setPhase("password") : begin(new FormData()))} {...lock}>
             {pending && <Spinner />}
             {t("start")}
           </Button>
+          {reason}
           <Refusal state={refused} />
         </div>
       )}

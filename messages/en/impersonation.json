@@ -7,6 +7,10 @@
     "stop": "Stop",
     "stopping": "Stopping…"
   },
+  "locked": {
+    "account": "Only {name} can change this.",
+    "viewOnly": "{name} allowed administrators to look, not to change."
+  },
   "start": {
     "button": "Sign in as {name}",
     "title": "Sign in as {name}",

@@ -7,6 +7,10 @@
     "stop": "Beenden",
     "stopping": "Wird beendet…"
   },
+  "locked": {
+    "account": "Nur {name} kann das ändern.",
+    "viewOnly": "{name} hat Administratoren nur das Ansehen erlaubt, keine Änderungen."
+  },
   "start": {
     "button": "Als {name} anmelden",
     "title": "Als {name} anmelden",

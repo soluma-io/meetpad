@@ -48,7 +48,7 @@ const records = {
 
 describe("DomainSheet", () => {
   it("shows the two DNS records with copy buttons, Verify now and how verification works", () => {
-    const out = html(<DomainSheet domain={pending} records={records} closeHref="/settings/general" signIn="acme.meetpad.example" graceHours={72} />);
+    const out = html(<DomainSheet domain={pending} records={records} closeHref="/settings/general" signIn="acme.meetpad.example" graceHours={72} allowed />);
     expect(out).toContain('data-testid="domain-txt-name"');
     expect(out).toContain(">_meetpad-challenge.book.acme.com</code>");
     expect(out).toContain(">mp-0123456789abcdef0123456789abcdef</code>");
@@ -75,7 +75,7 @@ describe("DomainSheet", () => {
       checkResult: "missing",
       failing: { since: "9 Dec 2026, 12:00", until: "12 Dec 2026, 12:00" },
     };
-    const words = text(html(<DomainSheet domain={failing} records={records} closeHref="/settings/general" signIn="acme.meetpad.example" graceHours={72} />));
+    const words = text(html(<DomainSheet domain={failing} records={records} closeHref="/settings/general" signIn="acme.meetpad.example" graceHours={72} allowed />));
     expect(words).toContain("Record missing");
     expect(words).toContain("10 Dec 2026, 09:00 · No TXT record found");
     expect(words).toContain("missing since 9 Dec 2026, 12:00");
@@ -83,16 +83,30 @@ describe("DomainSheet", () => {
     expect(words).toContain("Check now");
   });
 
+  it("switches Verify now off with the reason when the plan has no own domains", () => {
+    const sheet = (domain: DomainRowView, locale: "en" | "de" = "en") =>
+      html(<DomainSheet domain={domain} records={records} closeHref="/settings/general" signIn="acme.meetpad.example" graceHours={72} allowed={false} />, locale);
+    const button = (out: string) => out.match(/<button[^>]*form="verify-domain-form"[^>]*>/)![0];
+    const out = sheet(pending);
+    expect(button(out)).toContain('disabled=""');
+    expect(button(out)).toContain('aria-describedby="verify-domain-locked"');
+    expect(out).toMatch(/<p id="verify-domain-locked" data-locked-reason/);
+    expect(text(out)).toContain(MESSAGES.en.domains.notAllowed);
+    expect(text(sheet(pending, "de"))).toContain(MESSAGES.de.domains.notAllowed);
+    // A domain that is verified already can still be checked: the server allows that without the plan.
+    expect(button(sheet({ ...pending, serving: true, state: "serving" }))).not.toContain('disabled=""');
+  });
+
   it("needs no records for the organization's own subdomain", () => {
     const own: DomainRowView = { ...pending, host: "acme.meetpad.example", kind: "subdomain", isPrimary: true, serving: true, state: "serving" };
-    const out = html(<DomainSheet domain={own} records={null} closeHref="/settings/general" signIn="acme.meetpad.example" graceHours={72} />);
+    const out = html(<DomainSheet domain={own} records={null} closeHref="/settings/general" signIn="acme.meetpad.example" graceHours={72} allowed />);
     expect(out).not.toContain("domain-txt-name");
     expect(out).not.toContain("verify-domain-form");
     expect(text(out)).toContain("It needs no DNS records");
   });
 
   it("speaks German", () => {
-    const words = text(html(<DomainSheet domain={pending} records={records} closeHref="/settings/general" signIn="acme.meetpad.example" graceHours={72} />, "de"));
+    const words = text(html(<DomainSheet domain={pending} records={records} closeHref="/settings/general" signIn="acme.meetpad.example" graceHours={72} allowed />, "de"));
     expect(words).toContain("Wartet auf Bestätigung");
     expect(words).toContain("Jetzt bestätigen");
     expect(words).toContain("nach 72 Stunden");

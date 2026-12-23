@@ -12,6 +12,7 @@
     "usernameLabel": "Benutzername",
     "emailTitle": "E-Mail",
     "emailDescription": "Die Adresse, mit der Sie sich anmelden; Buchungen und Erinnerungen gehen dorthin.",
+    "emailLocked": "Eine E-Mail-Adresse lässt sich nicht ändern: Ein Konto behält die, mit der es angelegt wurde.",
     "emailLabel": "E-Mail",
     "zoneTitle": "Zeitzone",
     "zoneDescription": "Ihre Verfügbarkeit und Buchungen werden darin angezeigt. Ihre Buchungsseite öffnet sich in der Zeitzone des jeweiligen Teilnehmers.",

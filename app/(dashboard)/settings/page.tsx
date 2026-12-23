@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { getDb } from "@/db/client";
 import { DeleteAccount } from "@/features/account/components/delete-account";
 import { isOnlyActiveAdmin } from "@/features/account/server/service";
+import { impersonationLocks } from "@/features/impersonation/server/locks";
 import { ProfileForm } from "@/features/settings/components/account-forms";
 import { SettingsFrame } from "@/features/settings/components/settings-frame";
 import { getProfile } from "@/features/settings/server/service";
@@ -18,11 +19,17 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ProfileSettingsPage() {
   const user = await requireUser();
   const db = getDb();
-  const [profile, onlyAdmin] = await Promise.all([getProfile(db, user.id), isOnlyActiveAdmin(db, user.id)]);
+  const [profile, onlyAdmin, locks] = await Promise.all([getProfile(db, user.id), isOnlyActiveAdmin(db, user.id), impersonationLocks()]);
   if (!profile) notFound();
   return (
     <SettingsFrame>
-      <ProfileForm profile={profile} image={user.image ?? null} appUrl={await organizationAppUrl()} deleteAccount={<DeleteAccount email={profile.email} onlyAdmin={onlyAdmin} />} />
+      <ProfileForm
+        profile={profile}
+        image={user.image ?? null}
+        appUrl={await organizationAppUrl()}
+        deleteAccount={<DeleteAccount email={profile.email} onlyAdmin={onlyAdmin} locked={locks.account} />}
+        viewOnly={locks.viewOnly}
+      />
     </SettingsFrame>
   );
 }

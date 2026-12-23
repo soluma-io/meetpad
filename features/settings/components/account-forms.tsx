@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { ComboboxSetting, ConfigField, ConfigForm, CONFIG_FIELD_CLASS, DangerZone, SelectSetting, SwitchList, SwitchSetting, TextSetting } from "@/components/config-fields";
 import { ConfigSection } from "@/components/config-page";
+import { LockedReason } from "@/components/locked-reason";
 import { ProfilePicture } from "@/components/shell/profile-picture";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
@@ -23,6 +24,10 @@ import { saveSettingsAction } from "../server/actions";
 import { ThemeTiles, ZoneClock } from "./preference-controls";
 
 const WEEK_START_DAYS = [0, 1, 6] as const;
+
+/** The one reason over a form an admin may only look at; every field points to it. */
+const VIEW_ONLY_ID = "view-only-locked";
+const viewOnlyReason = (reason?: string) => reason && <LockedReason id={VIEW_ONLY_ID}>{reason}</LockedReason>;
 
 type ProfileValues = { name: string; username: string; allowDynamicGroup: boolean };
 type PreferenceValues = { locale: string; timeZone: string; weekStart: string; timeFormat: string; theme: string };
@@ -49,14 +54,17 @@ function useAccountSettings<V extends Record<string, string | boolean>>(saved: V
  * Settings > Profile: who you are to the people who book you (picture, name, booking page address,
  * group bookings), the address you sign in with, signing out, and deleting the account.
  */
-export function ProfileForm({ profile, image, appUrl, deleteAccount }: {
+export function ProfileForm({ profile, image, appUrl, deleteAccount, viewOnly }: {
   profile: Profile;
   image: string | null;
   /** The instance's public origin, e.g. "https://cal.example.com". */
   appUrl: string;
   /** The account's deletion (its own confirm and form). */
   deleteAccount: ReactNode;
+  /** Why every field is off: an admin signed in as the member, who allowed looking only. */
+  viewOnly?: string;
 }) {
+  const lockedBy = viewOnly && VIEW_ONLY_ID;
   const t = useTranslations("settings.profile");
   const router = useRouter();
   const origin = appUrl.replace(/\/$/, "");
@@ -74,11 +82,12 @@ export function ProfileForm({ profile, image, appUrl, deleteAccount }: {
         </div>
       </div>
       <ConfigForm form={form}>
+        {viewOnlyReason(viewOnly)}
         <ConfigSection id="name-heading" title={t("nameTitle")} description={t("nameDescription")}>
-          <TextSetting form={form} name="name" label={t("nameLabel")} maxLength={100} required autoComplete="name" />
+          <TextSetting form={form} lockedBy={lockedBy} name="name" label={t("nameLabel")} maxLength={100} required autoComplete="name" />
         </ConfigSection>
         <ConfigSection id="username-heading" title={t("addressTitle")} description={t("addressDescription")}>
-          <TextSetting form={form} name="username" label={t("usernameLabel")} prefix={`${host}/`} maxLength={32} required autoComplete="off" spellCheck={false} />
+          <TextSetting form={form} lockedBy={lockedBy} name="username" label={t("usernameLabel")} prefix={`${host}/`} maxLength={32} required autoComplete="off" spellCheck={false} />
           {pageUrl && (
             <div className="flex flex-wrap gap-2">
               <CopyButton value={pageUrl} variant="outline" iconClassName="size-3.5" copiedMessage={t("linkCopied")}>
@@ -98,14 +107,15 @@ export function ProfileForm({ profile, image, appUrl, deleteAccount }: {
             <SwitchSetting
               form={form}
               name="allowDynamicGroup"
+              lockedBy={lockedBy}
               title={t("groupSwitch")}
               description={t("groupHint", { host, username: form.values.username || t("usernameExample") })}
             />
           </SwitchList>
         </ConfigSection>
         <ConfigSection id="email-heading" title={t("emailTitle")} description={t("emailDescription")}>
-          <ConfigField name="email" label={t("emailLabel")}>
-            <Input id="email" value={profile.email} disabled readOnly className={CONFIG_FIELD_CLASS} />
+          <ConfigField name="email" label={t("emailLabel")} locked={t("emailLocked")}>
+            <Input id="email" value={profile.email} disabled readOnly data-locked="" aria-describedby="email-locked" className={CONFIG_FIELD_CLASS} />
           </ConfigField>
         </ConfigSection>
       </ConfigForm>
@@ -131,7 +141,13 @@ export function ProfileForm({ profile, image, appUrl, deleteAccount }: {
 }
 
 /** Settings > Preferences: how the app reads to you. Language first; each saves as it changes. */
-export function PreferencesForm({ profile, timeZones }: { profile: Profile; timeZones: string[] }) {
+export function PreferencesForm({ profile, timeZones, viewOnly }: {
+  profile: Profile;
+  timeZones: string[];
+  /** Why every field is off, as on Profile. */
+  viewOnly?: string;
+}) {
+  const lockedBy = viewOnly && VIEW_ONLY_ID;
   const t = useTranslations("settings.profile");
   const locale = useLocale();
   // An account that still stores a language the app no longer offers shows the one in use.
@@ -148,13 +164,15 @@ export function PreferencesForm({ profile, timeZones }: { profile: Profile; time
   return (
     // Keyed by the language: Radix keeps the option texts it first saw in a hidden native select.
     <ConfigForm key={locale} form={form}>
+      {viewOnlyReason(viewOnly)}
       <ConfigSection id="locale-heading" title={t("languageTitle")} description={t("languageDescription")}>
-        <SelectSetting form={form} name="locale" label={t("languageLabel")} options={LOCALE_LABELS} />
+        <SelectSetting form={form} lockedBy={lockedBy} name="locale" label={t("languageLabel")} options={LOCALE_LABELS} />
       </ConfigSection>
       <ConfigSection id="zone-heading" title={t("zoneTitle")} description={t("zoneDescription")}>
         <ComboboxSetting
           form={form}
           name="timeZone"
+          lockedBy={lockedBy}
           label={t("zoneLabel")}
           options={timeZoneOptions(timeZones, form.values.timeZone)}
           searchPlaceholder={t("zoneSearch")}
@@ -171,14 +189,14 @@ export function PreferencesForm({ profile, timeZones }: { profile: Profile; time
       </ConfigSection>
       <div className="grid gap-8 medium:grid-cols-2">
         <ConfigSection id="week-heading" title={t("weekTitle")} description={t("weekDescription")}>
-          <SelectSetting form={form} name="weekStart" label={t("weekLabel")} options={weekStarts} />
+          <SelectSetting form={form} lockedBy={lockedBy} name="weekStart" label={t("weekLabel")} options={weekStarts} />
         </ConfigSection>
         <ConfigSection id="clock-heading" title={t("clockTitle")} description={t("clockDescription")}>
-          <SelectSetting form={form} name="timeFormat" label={t("clockLabel")} options={timeFormats} />
+          <SelectSetting form={form} lockedBy={lockedBy} name="timeFormat" label={t("clockLabel")} options={timeFormats} />
         </ConfigSection>
       </div>
       <ConfigSection id="theme-heading" title={t("themeTitle")} description={t("themeDescription")}>
-        <ThemeTiles value={form.values.theme} onValueChange={(v) => form.set("theme", v)} labelledBy="theme-heading" invalid={Boolean(form.errors.theme)} />
+        <ThemeTiles value={form.values.theme} onValueChange={(v) => form.set("theme", v)} labelledBy="theme-heading" invalid={Boolean(form.errors.theme)} lockedBy={lockedBy} />
         {form.errors.theme && <FieldError className="text-xs">{form.errors.theme}</FieldError>}
       </ConfigSection>
     </ConfigForm>

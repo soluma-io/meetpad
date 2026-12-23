@@ -85,6 +85,7 @@ export async function DomainsSection({ data, prefs, path }: { data: DomainsSecti
           closeHref={path}
           signIn={signIn}
           graceHours={data.graceHours}
+          allowed={data.allowed}
         />
       )}
     </>

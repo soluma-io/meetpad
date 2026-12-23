@@ -14,16 +14,16 @@ export type ImpersonationHistoryItem = { at: string; admin: string; mode: Impers
 /**
  * ADM-016, Settings > Security: whether admins may sign in as this member (Off, View only, View and
  * make changes; saved on change), and the latest times one did. Self-contained: needs only the
- * current consent and the history.
+ * current consent and the history. `locked`: why the choice is off (an admin is signed in as the member).
  */
-export function ConsentSettings({ consent, history }: { consent: ImpersonationConsent; history: readonly ImpersonationHistoryItem[] }) {
+export function ConsentSettings({ consent, history, locked }: { consent: ImpersonationConsent; history: readonly ImpersonationHistoryItem[]; locked?: string }) {
   const t = useTranslations("impersonation.consent");
   const form = useAutosave({ consent: consent as string }, async (values) => fromActionState(await saveImpersonationConsentAction(values.consent)));
   return (
     <>
       <ConfigForm form={form}>
         <ConfigSection id="impersonation-heading" title={t("title")} description={t("description")}>
-          <SelectSetting form={form} name="consent" label={t("label")} options={[["none", t("none")], ["read", t("read")], ["write", t("write")]]} />
+          <SelectSetting form={form} name="consent" locked={locked} label={t("label")} options={[["none", t("none")], ["read", t("read")], ["write", t("write")]]} />
         </ConfigSection>
       </ConfigForm>
       <ConfigSection id="impersonation-history-heading" title={t("historyTitle")} description={history.length ? t("historyDescription") : t("historyEmpty")}>

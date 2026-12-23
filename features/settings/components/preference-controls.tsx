@@ -65,9 +65,9 @@ const THEME_TILES = [
   { value: "dark", preview: <PlainPreview dark /> },
 ] as const;
 
-/** System / Light / Dark tiles with mini previews (a radio group). */
-export function ThemeTiles({ value, onValueChange, labelledBy, invalid }: {
-  value: string; onValueChange: (value: string) => void; labelledBy: string; invalid?: boolean;
+/** System / Light / Dark tiles with mini previews (a radio group). `lockedBy`: off, for the reason with that id. */
+export function ThemeTiles({ value, onValueChange, labelledBy, invalid, lockedBy }: {
+  value: string; onValueChange: (value: string) => void; labelledBy: string; invalid?: boolean; lockedBy?: string;
 }) {
   const t = useTranslations("settings.profile.theme");
   const labels = { system: t("system"), light: t("light"), dark: t("dark") };
@@ -83,7 +83,8 @@ export function ThemeTiles({ value, onValueChange, labelledBy, invalid }: {
         <RadioGroupPrimitive.Item
           key={tile.value}
           value={tile.value}
-          className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-border p-1.5 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=checked]:border-foreground data-[state=checked]:font-semibold sm:p-2.5"
+          {...(lockedBy && { disabled: true, "data-locked": "", "aria-describedby": lockedBy })}
+          className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-border p-1.5 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=checked]:border-foreground data-[state=checked]:font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:p-2.5"
         >
           {tile.preview}
           <span className="px-0.5">{labels[tile.value]}</span>

@@ -61,11 +61,12 @@ function DeleteAccountForm({ email }: { email: string }) {
 /**
  * The Danger zone's button: an outline button with its icon, opening the typed-email confirmation.
  * `onlyAdmin`: the organization's only administrator can't go (the server refuses it too), so the
- * button is off and says why, with the way out.
+ * button is off and says why, with the way out. `locked`: off for another reason (an admin signed in as
+ * the member).
  */
-export function DeleteAccount({ email, onlyAdmin = false }: { email: string; onlyAdmin?: boolean }) {
+export function DeleteAccount({ email, onlyAdmin = false, locked }: { email: string; onlyAdmin?: boolean; locked?: string }) {
   const t = useTranslations("settings.account");
-  if (onlyAdmin) {
+  if (locked || onlyAdmin) {
     return (
       <div className="flex flex-col items-start gap-2">
         <Button type="button" variant="outline" disabled data-locked="" aria-describedby="delete-account-locked" className={DANGER_BUTTON_CLASS}>
@@ -73,7 +74,7 @@ export function DeleteAccount({ email, onlyAdmin = false }: { email: string; onl
           {t("trigger")}
         </Button>
         <LockedReason id="delete-account-locked">
-          {t.rich("onlyAdmin", {
+          {locked ?? t.rich("onlyAdmin", {
             users: (chunks) => (
               <Link href="/settings/users" className="font-medium text-foreground underline underline-offset-4">
                 {chunks}

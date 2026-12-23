@@ -12,6 +12,7 @@
     "usernameLabel": "Username",
     "emailTitle": "Email",
     "emailDescription": "The address you sign in with; bookings and reminders go there.",
+    "emailLocked": "An email address cannot be changed: an account keeps the one it was made with.",
     "emailLabel": "Email",
     "zoneTitle": "Time zone",
     "zoneDescription": "Your availability and bookings are shown in it. Your booking page opens in each invitee's own.",
