@@ -1,0 +1,273 @@
+# The app's map
+
+Where every part of the signed-in app lives, who sees it and who can change it. The shell's look is
+in [ui-shell.md](./ui-shell.md); this page says what goes where and why. The decision is recorded in
+[ADR-0025](../adr/0025-app-map.md).
+
+Last updated: 2026-12-23
+
+## 1. Who there is
+
+| Layer | What it is in the code | What it adds |
+| --- | --- | --- |
+| Operator | whoever runs the server: environment, the command line, the platform API | creates organizations, sets what an organization may use, the sign-in provider, mail |
+| Administrator | `user.role = "admin"` (`requireAdmin`) | Settings > Organization, every team, every account |
+| Team manager | `membership.isManager` (`requireTeam(…, "manage")`) | runs the teams they manage; nothing under Settings |
+| Member | any signed-in account (`requireUser`) | their own bookings, event types, forms, availability and account |
+| Administrator signed in as a member | impersonation (ADR-0022) | sees what the member sees; changes only with the member's consent, never the account itself |
+| Organization state | trial, active, paused, suspended (ADR-0024) | paused stops new bookings; suspended closes the app |
+
+Access is decided on the server by those guards. This map only decides what is drawn. A row that is
+not drawn is also refused when its address is opened; `tests/e2e/access-map.spec.ts` checks both for
+every role.
+
+## 2. Principles
+
+Twenty (the open-source CRM, v2.58.1) was the guide for the structure. Paths below are in its
+repository, under `packages/twenty-front/src/modules/` unless they start with another package.
+
+1. **One object, one place.** Bookings, event types and routing forms each have one list. Whose they
+   are (mine, a team's) is a filter or a view of that list, never a second place per level. Twenty
+   lists each object once and scopes it by view (`twenty-shared/src/types/ViewVisibility.ts`).
+2. **Three levels, one configuration home each.** You: Settings > Your account. A team: the team's
+   own page. The organization: Settings > Organization. Twenty has two levels (User, Workspace:
+   `settings/hooks/useSettingsNavigationItems.tsx`); MeetPad has teams with their own managers, so
+   the team's page is the third home and no team setting sits under Settings.
+3. **Daily work in the sidebar, configuration in Settings.** The sidebar holds what a person comes
+   back to; what is set once is in Settings or on the object's own page. Settings replaces the
+   sidebar and has no second column (`navigation/components/AppNavigationDrawer.tsx`).
+4. **No right, no row.** What a person cannot open is not drawn and is refused by address
+   (`settings/components/SettingsNavigationDrawerItem.tsx`,
+   `settings/components/SettingsProtectedRouteWrapper.tsx`). What they can see but not change is
+   drawn switched off with one line that says why and who can change it, when knowing that helps
+   (section 6).
+5. **Not in the plan is shown, locked.** Something the organization's plan leaves out is drawn with
+   its reason, not hidden, so an administrator learns it exists
+   (`settings/enterprise/components/SettingsEnterpriseFeatureGateCard.tsx`).
+6. **One map.** The sidebar, the Settings nav, the command menu, the layout checks and the access
+   tests read the same lists (`features/dashboard/nav.ts`, `features/settings/sections.ts`,
+   `tests/e2e/routes.ts`). Twenty's command menu and its page guards read different flags and can
+   disagree; here they cannot.
+
+Where MeetPad departs from Twenty:
+
+- **Connected calendars are not under Settings.** Twenty keeps connected accounts under Settings >
+  Accounts. In a scheduling product a connected calendar decides when a person can be booked, and a
+  broken connection needs them today, so calendars are a view of Availability and the sidebar row
+  carries the count to reconnect.
+- **No favourites, no "opened" list, no custom views.** A member has five places; there is nothing
+  to pin.
+- **A record opens in the side sheet or on its own page as the shell already decides**, not by a
+  per-object setting.
+- **The account is a profile picture that opens Profile**, not a menu.
+
+## 3. Approaches considered
+
+- **A. Everything personal under Settings.** Calendars, availability, time off and limits become
+  Settings sections, as in Twenty. The sidebar shrinks to records. Rejected: availability is looked
+  at and changed weekly, a broken calendar loses its count in the sidebar, and Settings grows to
+  seven personal sections.
+- **B. A sidebar per level.** Sections "Personal", one per team and "Organization", each with its own
+  Bookings, Event types and Forms. It mirrors the permission layers. Rejected: every object gets
+  several homes, the sidebar grows with each team, and a member of three teams looks in three places
+  for a booking.
+- **C. One place per object, three configuration homes (chosen).** The sidebar is flat and short.
+  Levels show as views and filters inside a place, and as the three homes of principle 2.
+
+## 4. Navigation, by role
+
+### Sidebar
+
+| | Before | After |
+| --- | --- | --- |
+| Member | Home, Bookings, Event types, Routing forms, Availability, Calendars; Settings | Go to…, Home, Bookings, Event types, Routing forms, Availability; Settings |
+| Team manager | the same and Teams | the same and Teams |
+| Administrator | the same and Teams (every team) | the same and Teams (every team) |
+
+- **Calendars leaves the sidebar** and becomes a view of Availability. Reason: principle 3 and the
+  first departure above. It is set up once; what it changes is when a person is free.
+- **Availability's row carries "to reconnect"**, the count Calendars had.
+- **Go to…** opens the command menu (section 7). It is a button above the places, not a place.
+
+### Settings
+
+| | Before | After |
+| --- | --- | --- |
+| Member | Profile, Preferences, Security, Integrations, Help | Your account: Profile, Preferences, Security, Integrations. Foot: Help |
+| Team manager | as a member | as a member |
+| Administrator | Your account: Profile, Preferences, Security, Help. Organization: Integrations, General, Users, Access, Branding, Payments, Billing, Audit log | Your account: Profile, Preferences, Security. Organization: General, Users, Access, Branding, Payments, Billing, Integrations, Audit log. Foot: Help |
+
+- **Help is pinned at the foot** of the Settings nav, as it is in the event type editor's nav. It is
+  not a setting, and it sat between a member's sections and an administrator's.
+- **Organization starts with General.** Integrations sat first because of how the list was sorted.
+  The order now goes from what the organization is (General, Users, Access) to how it looks
+  (Branding), money (Payments, Billing), then what connects to it and what happened (Integrations,
+  Audit log).
+- **Billing** is drawn only for an organization that signed itself up (ADR-0024), as before.
+- A team manager gets nothing extra in Settings: a team's settings are on the team's page.
+
+## 5. Page by page
+
+"See" and "Change" name the lowest layer that can. Everyone means any signed-in account.
+
+### Home (`/home`), daily work
+
+| Part | See | Change | Note |
+| --- | --- | --- | --- |
+| Needs you: requests to confirm | host | host | |
+| Needs you: calendar to reconnect | everyone | everyone | links to Availability > Calendars |
+| Needs you: payments to check | host of the booking | host | new: until now only Settings > Payments listed them, which a host who is not an administrator cannot open |
+| Needs you: team invitations | the invited | the invited | |
+| Setup steps | everyone | everyone | |
+| Organization steps | administrator of a self-signed-up organization | administrator | |
+| Coming up, booking page link | everyone | | |
+
+### Bookings (`/bookings`), daily work
+
+One list. Views: Upcoming, Unconfirmed, Past, Cancelled. Filters: event type, team, dates. The team
+filter's "all hosts" is the team's view: a manager for their teams, an administrator for every team.
+
+| Action | Who |
+| --- | --- |
+| Accept, decline, ask to reschedule | a host of the booking |
+| Cancel, mark as no-show | a host, or the team's manager in the team's view |
+| Reassign | the team's manager in the team's view |
+| Mark a payment as checked | a host, or an administrator |
+| Open a booking by its link | a host, the team's manager, or an administrator (read only) |
+
+While the organization is paused, **Ask to reschedule is drawn off with the reason** (it was offered
+and then refused). The link to the viewer's calendars is drawn only on a booking they host.
+
+### Event types (`/event-types`), daily work
+
+One list: a person's own, and the team event types of the teams they are in (all of them for a
+manager, the ones they host for a member). The owner filter is the level. A team's event types are
+also a tab of the team's page, which is where they are made and where an administrator who is not in
+the team finds them.
+
+In the editor, **a setting that a managed copy takes from the team is drawn off, with "Set by the
+team's template"**. Until now the field could be edited, said "Saved", and was put back by the
+server.
+
+### Routing forms (`/routing-forms`), daily work
+
+A person's own forms. A team's forms are a tab of the team's page.
+
+### Availability (`/availability`), when a person can be booked
+
+Everything that decides when a person is free is here, as four views. All are the person's own;
+no role changes what they show.
+
+| View | Address | Holds | Was |
+| --- | --- | --- | --- |
+| Schedules | `/availability` | weekly hours and date overrides, by schedule | the same |
+| Calendars | `/availability/calendars` | connected calendars: which block time, where bookings are written | `/calendars`, a sidebar place |
+| Time off | `/availability/time-off` | days away, and the public holidays of a country | no screen (the API only) |
+| Limits | `/availability/limits` | bookings and booked time per day, week, month and year, across all event types | no screen (the API only) |
+
+The troubleshooter stays in the ⋮ and in the command menu (`/availability/troubleshoot`).
+
+A calendar that the organization connects for everyone (a delegated connection) is listed, with
+"Connected by your organization" in place of Disconnect.
+
+### Teams (`/teams`), for team managers and administrators
+
+The list: every team for an administrator (with "+ Team"), the teams they manage for a manager.
+
+A team's page (`/teams/<id>`) is the team's work and its configuration home. Its tabs go from eight
+to six:
+
+| Tab | Holds | Who changes | Was |
+| --- | --- | --- | --- |
+| Event types | the team's event types | manager | the same |
+| Routing forms | the team's forms | manager | the same |
+| Workflows | the team's workflows | manager (webhook steps: administrator) | the same |
+| Members | who is in the team, their attributes' values | administrator adds and removes, sets managers; manager sets values | the same |
+| Availability | the team's schedules, then each member's availability | manager | two tabs: Availability and Schedules |
+| Settings | name and address, logo, private (administrator); limits and member attributes (manager); webhooks, delete (administrator) | as named | two tabs: Settings and Attributes |
+
+- **Schedules joins Availability**: both answer when the team can be booked.
+- **Attribute definitions join Settings** as the section "Member attributes": they are the team's
+  own fields, set up once, the way Twenty keeps its data model under Settings. The values stay on
+  Members, where the people are.
+- A manager's Settings tab holds only what a manager can change. What only an administrator can
+  change is not drawn for them.
+- Old `?tab=schedules` and `?tab=attributes` links open the tab that now holds them.
+
+### Settings > Your account
+
+| Section | Holds | Change |
+| --- | --- | --- |
+| Profile (`/settings`) | name, booking page address, group bookings, email (read only), sign out, delete account | the person |
+| Preferences | language, time zone, week start, time format, theme | the person |
+| Security | two-factor, whether an administrator may sign in as you, recent administrator sign-ins | the person |
+| Integrations | apps that may act for you, webhooks that receive your bookings | read only; an administrator manages them |
+
+### Settings > Organization (administrators)
+
+| Section | Holds |
+| --- | --- |
+| General | defaults for new accounts; the organization's domains |
+| Users | accounts, invitations, roles, sign in as |
+| Access | who can create an account, sign-in rules, single sign-on, the blocklist |
+| Branding | identity, theme, emails, pages |
+| Payments | the payment account; payments to check |
+| Billing | the organization's own plan and seats (self-signed-up organizations) |
+| Integrations | webhooks, apps, calendars connected for everyone |
+| Audit log | what was changed, by whom |
+
+## 6. Off, with its reason
+
+A control that a person can see but not use is drawn switched off, and one line under it says why
+and who can change it (`LockedReason` in `components/locked-reason.tsx`; the line is the control's
+description for a screen reader). It is used only where the reason helps; otherwise the control is
+not drawn.
+
+| Where | What is off | Reason shown |
+| --- | --- | --- |
+| Profile | Delete account, for the only administrator | make someone else an administrator first |
+| Profile | Email | where it can be changed |
+| Security, Profile | account controls while an administrator is signed in as the member | only the member can change these |
+| Your account | every field while signed in as a member to look only | the member allowed looking, not changing |
+| Access | "Sign in through the provider only", when the operator has fixed it | set for this server by its operator |
+| General > Domains | Verify, when the plan has no own domains | not part of the organization's plan |
+| Event type editor | a managed copy's locked settings | set by the team's template |
+| Bookings | Ask to reschedule, while the organization is paused | bookings are paused |
+| Availability > Calendars | Disconnect on a calendar the organization connected | connected by your organization |
+
+## 7. The command menu
+
+**⌘K / Ctrl K**, or "Go to…" at the top of the sidebar, opens a list to search: the places, the
+Availability views, the Settings sections, the teams a person runs, and what they can make ("New
+event type", "New schedule", "Invite someone"). The layout builds the list on the server from the
+same lists as the sidebar and the Settings nav, for the person's role, so it never offers a page
+they cannot open. It adds no way in: every entry is a link to a page that is in the navigation.
+
+## 8. Old addresses
+
+Nothing that was bookmarked or sent in an email breaks (`lib/navigation/moved-paths.ts`).
+
+| Old | Opens |
+| --- | --- |
+| `/calendars` (and `/settings/calendars`) | `/availability/calendars`, query string kept (a calendar provider's return, a link in an email) |
+| `/teams/<id>?tab=schedules` | the team's Availability tab |
+| `/teams/<id>?tab=attributes` | the team's Settings tab |
+
+The API, the command line and public booking pages have no address that moved.
+
+## 9. Not on the map yet
+
+Things the server can do that have no screen, and where they go when they get one:
+
+| What | Its home |
+| --- | --- |
+| Reports as CSV (bookings over time, by member, by event type, routing) | Bookings ⋮ > Download a report; a team's ⋮ for the team's |
+| Change a booking's location, add guests, act on several bookings at once | the booking's sheet; the Bookings list |
+| A host books for someone | Bookings "+ Booking" |
+| A teammate to send people to while away | Availability > Time off, with the notice on the booking page |
+| A team schedule for a team event type | the editor's Availability section |
+
+Waiting for a decision, because it would give a role more than it has today:
+
+- **A member cannot see the teams they are in**, who else is in them, or leave one. A Teams place for
+  every member (read only: the team, its members, its event types, with Leave) would be their home.
