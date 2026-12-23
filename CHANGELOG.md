@@ -12,6 +12,7 @@ An organization always keeps an administrator, and two smaller fixes.
 
 ### Security
 - Fixed a security issue in Settings; update recommended.
+- Takes the published security fixes for a library that writes the text version of emails.
 
 ### Fixed
 - The only administrator of an organization can no longer delete their own account and leave it with nobody in charge. Profile says so and points to Users, where you make someone else an administrator first.
