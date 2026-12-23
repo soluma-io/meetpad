@@ -74,7 +74,8 @@ stay as they are.
 
 Two entries can't overlap. To change or remove one, use **Edit** or **Delete** in its ⋮ menu. A
 manager of your team can also add days away for you through the
-[API](./embedding-and-integrations.md#api-access); they appear in the same list. If such an entry names a teammate, **Remove** in its **Edit** panel takes them off.
+[API](./embedding-and-integrations.md#api-access); they appear in the same list. If such
+an entry names a teammate, **Remove** in its **Edit** panel takes them off.
 
 ## Keep public holidays free
 
