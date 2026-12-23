@@ -77,7 +77,7 @@
       "paymentsMore": "{count, plural, one {und # weitere Zahlung zu prüfen} other {und # weitere Zahlungen zu prüfen}}",
       "allBookings": "Alle Buchungen",
       "payments": "{count, plural, one {# Zahlung zu prüfen} other {# Zahlungen zu prüfen}}",
-      "paymentsHint": "Mit einem anderen Betrag als dem Preis belastet, bei Buchungen anderer Gastgeber.",
+      "paymentsHint": "Mit einem anderen Betrag als dem Preis belastet, bei Buchungen, deren Gastgeber Sie nicht sind.",
       "openPayments": "Zahlungen öffnen",
       "invitation": "{team} beitreten"
     },

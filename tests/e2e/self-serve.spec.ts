@@ -201,7 +201,10 @@ test("a trial becomes a plan, and a plan that ends pauses the booking pages", as
   await expect(reschedule).toHaveAccessibleDescription("Bookings are paused for this organization.");
   await expect(menu.locator("[data-locked-reason]")).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: "Cancel booking" })).toBeEnabled();
-  // The reason is no menu item: the menu may hold it only without a role of its own. The menu alone, as an open one hides the page behind it.
+  // The reason is no menu item: a menu may hold it only without a role of its own.
+  await expect(menu.locator("[data-locked-reason]")).toHaveAttribute("role", "none");
+  // Contrast and the ARIA rules of the open menu, once it has faded in. The menu alone, as an open one hides the page behind it.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
   const inMenu = await new AxeBuilder({ page }).include("[role=menu]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(inMenu.passes.map((p) => p.id)).toContain("aria-required-children");
   expect(inMenu.violations.map((v) => v.id)).toEqual([]);

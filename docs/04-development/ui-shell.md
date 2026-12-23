@@ -213,8 +213,9 @@ ground above it with the 16 px gutter. A booking page keeps its way back to the 
   opens a picker, `data-section-add`) sits at the end of the section heading's line.
 - **A section's heading sits at the same height on every section**, with or without an add button
   at the end of its line: the button overhangs the heading's line rather than making it taller.
-- **A managed copy's notice** names what follows the team on the section shown (the URL on Basics,
-  the locked settings the section holds), or says the section's settings are the member's own.
+- **A managed copy** draws the settings its team's template locks off, with one reason line on the
+  section that holds them (section 8). A section with nothing locked has the notice that its settings
+  are the member's own.
 
 ## 8. Off, with its reason
 

@@ -77,7 +77,7 @@
       "paymentsMore": "{count, plural, one {and # more payment to check} other {and # more payments to check}}",
       "allBookings": "All bookings",
       "payments": "{count, plural, one {# payment to check} other {# payments to check}}",
-      "paymentsHint": "Charged at another amount than the price, on bookings other people host.",
+      "paymentsHint": "Charged at another amount than the price, on bookings you don't host.",
       "openPayments": "Open payments",
       "invitation": "Join {team}"
     },

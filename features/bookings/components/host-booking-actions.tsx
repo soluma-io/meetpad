@@ -218,7 +218,8 @@ export function BookingMenu({
               {t("paused")}
             </LockedReason>
             {canAddBilling && (
-              <DropdownMenuItem asChild>
+              // Arrow keys skip the item that is off: the next one says why as well.
+              <DropdownMenuItem asChild aria-describedby={pausedId}>
                 <Link href={BILLING_HREF}>{billing("addBilling")}</Link>
               </DropdownMenuItem>
             )}
