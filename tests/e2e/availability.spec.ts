@@ -417,6 +417,8 @@ test("public holidays: a country's next holiday closes, its switch opens it; qui
     option.click();
   }, flipped);
   await expect(page.getByLabel("Country")).toHaveText("Austria");
+  // Picking closes the list. Opened again before it is gone, it would still hold "Austria" in its search.
+  await expect(page.getByPlaceholder("Search countries…")).toHaveCount(0);
   const stored = `SELECT country_code || ' ' || jsonb_array_length(disabled_dates) FROM holiday_setting WHERE user_id = (SELECT id FROM "user" WHERE email = $1)`;
   await expect.poll(() => queryValue<string>(stored, [email])).toBe("AT 4");
   await expectSaved(page);
