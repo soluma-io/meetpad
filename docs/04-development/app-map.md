@@ -236,7 +236,7 @@ not drawn.
 | General > Domains | Verify now on a domain not yet verified, when the plan has no own domains | not part of the organization's plan |
 | Event type editor | a managed copy's locked settings | set by the team's template |
 | Bookings | Ask to reschedule, while the organization is paused | bookings are paused |
-| Availability > Calendars | Disconnect on a calendar the organization connected | connected by your organization |
+| Availability > Calendars | a calendar the organization connected has no Disconnect; its line says why | connected by your organization |
 
 ## 7. The command menu
 
