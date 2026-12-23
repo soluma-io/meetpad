@@ -145,6 +145,13 @@ test("a trial becomes a plan, and a plan that ends pauses the booking pages", as
   await expect(banner).toContainText("7 days left in your trial");
   await banner.getByRole("link", { name: "Add billing" }).click();
   await expect(page.getByTestId("billing-state")).toContainText("Trial");
+  // Billing's place: in the Settings nav between Payments and Integrations, and in the command menu.
+  const nav = await page.locator("[data-shell=panel]:visible [data-shell=nav] [data-shell=nav-item]").evaluateAll((els) => els.map((el) => el.getAttribute("href")));
+  expect(nav.slice(nav.indexOf("/settings/payments"), nav.indexOf("/settings/integrations") + 1)).toEqual(["/settings/payments", "/settings/billing", "/settings/integrations"]);
+  await page.locator("[data-shell=command-button]:visible").click();
+  await page.getByRole("combobox").fill("billing");
+  await expect(page.getByRole("option", { name: "Billing" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await waitForHydration(page);
   await expectAccessible(page);
 
