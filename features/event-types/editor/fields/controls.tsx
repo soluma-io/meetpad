@@ -3,19 +3,23 @@
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import type { LockProps } from "../managed";
 
 /**
  * One setting turned on or off: a switch, its label and an optional line under it. A checkbox is
  * only for picking items from a list (docs/04-development/ui-shell.md, "Controls").
  */
-export function SettingSwitch({ id, label, checked, onChange, hint, disabled }: {
+export function SettingSwitch({ id, label, checked, onChange, hint, disabled, lock }: {
   id: string;
   label: string;
   checked: boolean;
   onChange: (v: boolean) => void;
   hint?: string;
   disabled?: boolean;
+  /** Off because the team's template sets it; its label stays as dark as the others, to be read. */
+  lock?: LockProps;
 }) {
+  const hintId = hint ? `${id}-hint` : undefined;
   return (
     <Field orientation="horizontal" data-disabled={disabled || undefined}>
       <Switch
@@ -23,14 +27,15 @@ export function SettingSwitch({ id, label, checked, onChange, hint, disabled }: 
         checked={checked}
         disabled={disabled}
         onCheckedChange={onChange}
-        aria-describedby={hint ? `${id}-hint` : undefined}
+        {...lock}
+        aria-describedby={[hintId, lock?.["aria-describedby"]].filter(Boolean).join(" ") || undefined}
       />
       <FieldContent>
         <FieldLabel htmlFor={id} className="font-normal">
           {label}
         </FieldLabel>
         {hint && (
-          <FieldDescription id={`${id}-hint`} className="text-xs">
+          <FieldDescription id={hintId} className="text-xs">
             {hint}
           </FieldDescription>
         )}
@@ -42,7 +47,7 @@ export function SettingSwitch({ id, label, checked, onChange, hint, disabled }: 
 const num = (value: string) => (value === "" ? 0 : Number(value));
 
 /** A whole number; empty reads as 0 (the schema names a wrong one). */
-export function NumberInput({ id, value, onChange, min, max, step, className = "w-40", invalid }: {
+export function NumberInput({ id, value, onChange, min, max, step, className = "w-40", invalid, lock }: {
   id: string;
   value: number | null | undefined;
   onChange: (value: number) => void;
@@ -51,6 +56,7 @@ export function NumberInput({ id, value, onChange, min, max, step, className = "
   step?: number;
   className?: string;
   invalid?: boolean;
+  lock?: LockProps;
 }) {
   return (
     <Input
@@ -64,12 +70,13 @@ export function NumberInput({ id, value, onChange, min, max, step, className = "
       aria-invalid={invalid || undefined}
       aria-describedby={invalid ? `${id}-error` : undefined}
       onChange={(e) => onChange(num(e.target.value))}
+      {...lock}
     />
   );
 }
 
 /** A number that may be left empty (null). */
-export function OptionalNumberInput({ id, value, onChange, min, max, step, className = "w-40", invalid, disabled }: {
+export function OptionalNumberInput({ id, value, onChange, min, max, step, className = "w-40", invalid, disabled, lock }: {
   id: string;
   disabled?: boolean;
   value: number | null | undefined;
@@ -79,6 +86,7 @@ export function OptionalNumberInput({ id, value, onChange, min, max, step, class
   step?: number;
   className?: string;
   invalid?: boolean;
+  lock?: LockProps;
 }) {
   return (
     <Input
@@ -93,6 +101,7 @@ export function OptionalNumberInput({ id, value, onChange, min, max, step, class
       aria-invalid={invalid || undefined}
       aria-describedby={invalid ? `${id}-error` : undefined}
       onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+      {...lock}
     />
   );
 }

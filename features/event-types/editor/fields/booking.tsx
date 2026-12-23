@@ -11,7 +11,7 @@ import { useTimeZones } from "@/lib/use-time-zones";
 import { PaymentSettings } from "../../components/payment-settings";
 import { QuestionsEditor } from "../../components/questions-editor";
 import { EVENT_NAME_VARIABLES, type Question } from "../../schemas";
-import { useEditorState } from "../state";
+import { useEditorState, useLock } from "../state";
 import { SettingSwitch, NumberInput, OptionalNumberInput } from "./controls";
 
 /** The default name of a calendar event (a title is data, so it stays English). */
@@ -28,17 +28,18 @@ const HOST = "__host";
 /** Booking form: one name field or two, the questions after name and email, and how many guests a booker may add. */
 export function BookingFormFields() {
   const { form, set, errors } = useEditorState();
+  const lock = useLock();
   const t = useTranslations("eventTypes");
   return (
     <>
       <FieldRow label={t("bookingForm.splitName")} hint={t("bookingForm.splitNameHint")}>
-        <SettingSwitch id="splitName" label={t("bookingForm.splitNameLabel")} checked={Boolean(form.splitName)} onChange={(v) => set({ splitName: v })} />
+        <SettingSwitch id="splitName" label={t("bookingForm.splitNameLabel")} checked={Boolean(form.splitName)} onChange={(v) => set({ splitName: v })} lock={lock("splitName")} />
       </FieldRow>
       <div className="border-b border-border">
-        <QuestionsEditor questions={(form.questions ?? []) as Question[]} onChange={(questions) => set({ questions })} errors={errors} />
+        <QuestionsEditor questions={(form.questions ?? []) as Question[]} onChange={(questions) => set({ questions })} errors={errors} lock={lock("questions")} />
       </div>
       <FieldRow label={t("limits.maxGuests")} htmlFor="maxGuests" error={errors.maxGuests} hint={t("bookingForm.guestsHint")}>
-        <NumberInput id="maxGuests" min={0} max={10} value={form.maxGuests} onChange={(v) => set({ maxGuests: v })} invalid={Boolean(errors.maxGuests)} />
+        <NumberInput id="maxGuests" min={0} max={10} value={form.maxGuests} onChange={(v) => set({ maxGuests: v })} invalid={Boolean(errors.maxGuests)} lock={lock("maxGuests", "maxGuests-hint")} />
       </FieldRow>
     </>
   );
@@ -47,6 +48,7 @@ export function BookingFormFields() {
 /** Confirmation: the calendar event's name and where the booker goes after booking. */
 export function ConfirmationFields() {
   const { form, set, errors } = useEditorState();
+  const lock = useLock();
   const t = useTranslations("eventTypes.policies");
   return (
     <>
@@ -62,6 +64,7 @@ export function ConfirmationFields() {
           placeholder={DEFAULT_EVENT_NAME}
           value={form.eventNameTemplate ?? ""}
           onChange={(e) => set({ eventNameTemplate: e.target.value || null })}
+          {...lock("eventNameTemplate", "eventNameTemplate-hint")}
         />
       </FieldRow>
       <FieldRow label={t("redirect")} htmlFor="redirectUrl" hint={t("redirectHint")} error={errors.redirectUrl}>
@@ -71,6 +74,7 @@ export function ConfirmationFields() {
           value={form.redirectUrl ?? ""}
           aria-invalid={errors.redirectUrl ? true : undefined}
           onChange={(e) => set({ redirectUrl: e.target.value || null })}
+          {...lock("redirectUrl", "redirectUrl-hint")}
         />
         {form.redirectUrl && (
           <SettingSwitch
@@ -79,6 +83,7 @@ export function ConfirmationFields() {
             hint={t("redirectForwardHint")}
             checked={Boolean(form.redirectForwardParams)}
             onChange={(v) => set({ redirectForwardParams: v })}
+            lock={lock("redirectForwardParams")}
           />
         )}
       </FieldRow>
@@ -90,6 +95,7 @@ export function ConfirmationFields() {
           value={form.replyToEmail ?? ""}
           aria-invalid={errors.replyToEmail ? true : undefined}
           onChange={(e) => set({ replyToEmail: e.target.value || null })}
+          {...lock("replyToEmail", "replyToEmail-hint")}
         />
       </FieldRow>
     </>
@@ -99,6 +105,7 @@ export function ConfirmationFields() {
 /** Appearance: the layout the booking page opens in, the first day of its week, and the time zone times are shown in. */
 export function AppearanceFields() {
   const { form, set, errors } = useEditorState();
+  const lock = useLock();
   const t = useTranslations("eventTypes");
   const locale = useLocale();
   const timeZones = useTimeZones();
@@ -106,7 +113,7 @@ export function AppearanceFields() {
     <>
       <FieldRow label={t("appearance.defaultLayout")} htmlFor="defaultLayout" hint={t.rich("appearance.layoutsBody", { code: (chunks) => <code className="whitespace-nowrap">{chunks}</code> })} error={errors.defaultLayout}>
         <Select value={form.defaultLayout ?? "month"} onValueChange={(value) => set({ defaultLayout: value === "month" ? null : (value as "week" | "column") })}>
-          <SelectTrigger id="defaultLayout" className="w-full">
+          <SelectTrigger id="defaultLayout" className="w-full" {...lock("defaultLayout", "defaultLayout-hint")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -118,7 +125,7 @@ export function AppearanceFields() {
       </FieldRow>
       <FieldRow label={t("appearance.weekStart")} htmlFor="weekStart" error={errors.weekStart}>
         <Select value={form.weekStart == null ? HOST : String(form.weekStart)} onValueChange={(value) => set({ weekStart: value === HOST ? null : Number(value) })}>
-          <SelectTrigger id="weekStart" className="w-full">
+          <SelectTrigger id="weekStart" className="w-full" {...lock("weekStart")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -139,6 +146,7 @@ export function AppearanceFields() {
           onValueChange={(value) => set({ lockTimeZone: value || null })}
           searchPlaceholder={t("policies.searchTimeZones")}
           aria-invalid={errors.lockTimeZone ? true : undefined}
+          {...lock("lockTimeZone", "lockTimeZone-hint")}
         />
       </FieldRow>
     </>

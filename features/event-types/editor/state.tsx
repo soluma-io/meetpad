@@ -15,6 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { LockedReason } from "@/components/locked-reason";
 import { SaveFooter } from "@/components/shell/save-footer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { type ActionState, idle } from "@/lib/actions";
@@ -22,6 +23,7 @@ import { cn } from "@/lib/cn";
 import { useServerText } from "@/lib/i18n/server-text-client";
 import { submitWithoutReset } from "@/lib/submit-without-reset";
 import type { EventTypeFormInput } from "../schemas";
+import { type Locks, type LockProps, lockPropsFor, lockReasonId, locksSection, withoutLocked } from "./managed";
 import { useEditorNav } from "./nav-state";
 import { SECTION_KEYS, type SectionKey, sectionHref, sectionOfField } from "./sections";
 import { ExtraDirtyContext } from "./extra-dirty";
@@ -64,6 +66,8 @@ export type EditorConfig = {
   bookingTarget: { username: string; team?: string } | null;
   /** The instance asks bookers for a proof of work (ADM-007); the preview never sends one. */
   captcha: boolean;
+  /** A member's copy of a team's managed event type: the settings the template locks. Never set on the template. */
+  locks?: Locks;
 };
 
 const NOTICE_UNITS = { minutes: 1, hours: 60, days: 1440 } as const;
@@ -114,6 +118,12 @@ export function useEditorState(): EditorState {
   return ctx;
 }
 
+/** For each setting's control: what turns it off when the team's template locks it, spread last on the control. */
+export function useLock(): (key: keyof EventTypeFormInput, hintId?: string) => LockProps {
+  const { locks } = useEditorState().config;
+  return (key, hintId) => lockPropsFor(locks, key, hintId);
+}
+
 /** The event type being edited, as one state for the top bar (Hidden), the settings column and the preview. */
 export function EditorStateProvider({ initial, calendarSettings: initialCalendars, config, action, children }: {
   initial: EventTypeFormInput;
@@ -160,7 +170,7 @@ export function EditorStateProvider({ initial, calendarSettings: initialCalendar
     () => ({
       config,
       form,
-      set: (patch) => setForm((f) => ({ ...f, ...patch })),
+      set: (patch) => setForm((f) => ({ ...f, ...withoutLocked(patch, config.locks) })),
       slugTouched,
       setSlugTouched,
       notice,
@@ -247,7 +257,7 @@ export function EditorForm({ base, section, children }: { base: string | null; s
   );
 }
 
-/** One section of the form: its title and fields; hidden unless it is the one shown. */
+/** One section of the form: its title, why some of it is off, and its fields; hidden unless it is the one shown. */
 export function Section({ id, current, title, intro, children }: {
   id: SectionKey;
   current: SectionKey | null;
@@ -255,6 +265,8 @@ export function Section({ id, current, title, intro, children }: {
   intro?: ReactNode;
   children: ReactNode;
 }) {
+  const { locks } = useEditorState().config;
+  const t = useTranslations("eventTypes.editor");
   return (
     <section
       id={id}
@@ -267,6 +279,11 @@ export function Section({ id, current, title, intro, children }: {
         {title}
       </h2>
       {intro && <p className="pt-1 text-sm text-muted-foreground">{intro}</p>}
+      {locks && locksSection(locks, id) && (
+        <LockedReason id={lockReasonId(id)} className="pt-2">
+          {t("lockedByTeam", { team: locks.team })}
+        </LockedReason>
+      )}
       <div className="flex flex-col pt-2">{children}</div>
     </section>
   );

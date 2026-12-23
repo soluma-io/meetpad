@@ -185,12 +185,13 @@ export async function seed(browser: Browser): Promise<World> {
     sam,
   ]);
 
-  // A managed team event type, and the manager's own copy of it (its bookings carry the team's badge).
+  // A managed team event type, and the manager's own copy of it (its bookings carry the team's badge). The template
+  // locks its durations and its timing, so the copy's Basics and Limits show settings that are off.
   const managed = id();
   const managedCopy = id();
   await sql(
-    `INSERT INTO event_type (id, owner_user_id, team_id, scheduling_type, title, slug, duration_minutes, description) VALUES
-      ($1, $2, $3, 'managed', 'Product demo', 'product-demo', 30, 'A walk through the product.')`,
+    `INSERT INTO event_type (id, owner_user_id, team_id, scheduling_type, title, slug, duration_minutes, description, locked_fields) VALUES
+      ($1, $2, $3, 'managed', 'Product demo', 'product-demo', 30, 'A walk through the product.', '["durations","timing"]')`,
     [managed, admin.id, team],
   );
   await sql(

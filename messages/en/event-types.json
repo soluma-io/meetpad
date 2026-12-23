@@ -124,10 +124,8 @@
     "duplicate": "Duplicate",
     "delete": "Delete",
     "managedTitle": "Managed by {team}",
-    "managedFields": "The URL and these settings follow the team: {fields}. Changes to them here are ignored.",
-    "managedUrl": "The URL follows the team; a change to it here is ignored.",
-    "managedSectionFields": "These settings follow the team: {fields}. Changes to them here are ignored.",
     "managedOwn": "The settings in this section are your own.",
+    "lockedByTeam": "Set by the team’s template. {team}’s managers can change it.",
     "hidden": "Hidden",
     "newIntro": "Give it a name and a length. Its other settings open after you save."
   },

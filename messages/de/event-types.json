@@ -124,10 +124,8 @@
     "duplicate": "Duplizieren",
     "delete": "Löschen",
     "managedTitle": "Verwaltet von {team}",
-    "managedFields": "Die URL und diese Einstellungen folgen dem Team: {fields}. Änderungen daran werden hier ignoriert.",
-    "managedUrl": "Die URL folgt dem Team. Änderungen daran werden hier ignoriert.",
-    "managedSectionFields": "Diese Einstellungen folgen dem Team: {fields}. Änderungen daran werden hier ignoriert.",
     "managedOwn": "Die Einstellungen in diesem Abschnitt gehören Ihnen.",
+    "lockedByTeam": "Von der Vorlage des Teams festgelegt. Die Manager von {team} können das ändern.",
     "hidden": "Verborgen",
     "newIntro": "Geben Sie ihr einen Namen und eine Dauer. Die übrigen Einstellungen öffnen sich nach dem Speichern."
   },
