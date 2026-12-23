@@ -214,6 +214,22 @@ ground above it with the 16 px gutter. A booking page keeps its way back to the 
 - **A managed copy's notice** names what follows the team on the section shown (the URL on Basics,
   the locked settings the section holds), or says the section's settings are the member's own.
 
+## 8. Off, with its reason
+
+What a person may see but not change is drawn **off, with one line that says why and who can change
+it**; what they may not see is not on the page at all. The page never decides access: the server
+refuses the same change, and a control is drawn off only where it does.
+
+- A setting bound to a form (`components/config-fields.tsx`) takes `locked`, the reason: the control is
+  disabled, shows the value in force and never saves, and `LockedReason` (`components/locked-reason.tsx`:
+  a small lock and the line, 12 px grey) stands in the hint's place.
+- A whole form that is off for one reason says it once, at its top, and each field points to it with
+  `lockedBy` (the reason's `id`); the fields keep their hints.
+- Any other control (a button) is `disabled` with `data-locked` and an `aria-describedby` naming the
+  `LockedReason` under it, so a screen reader hears the reason with the control.
+- The reason names a person or a role that can change it ("Only an administrator can…"), or says what
+  has to happen first. It is in both languages.
+
 ## Writing a page
 
 ```tsx

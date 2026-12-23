@@ -4,6 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 import { FIELD_LABEL_CLASS } from "@/components/form-field";
+import { LockedReason } from "@/components/locked-reason";
 import { Button } from "@/components/ui/button";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { FieldDescription, FieldError } from "@/components/ui/field";
@@ -23,27 +24,46 @@ import type { Autosave } from "@/lib/use-autosave";
 type Values = Record<string, unknown>;
 type Bound<V extends Values> = { form: Autosave<V>; name: keyof V & string };
 
+/**
+ * A control drawn off, with its reason (the server refuses the change too). `locked`: why, and who can
+ * change it, drawn in the hint's place. `lockedBy`: the id of a reason drawn once for the whole form.
+ */
+export type Lockable = { locked?: ReactNode; lockedBy?: string };
+
+/** What a locked control carries; nothing for one that works. It goes last, over the control's own. */
+function lockProps(name: string, { locked, lockedBy }: Lockable, hint?: ReactNode) {
+  if (!locked && !lockedBy) return {};
+  return {
+    disabled: true,
+    "data-locked": "",
+    "aria-invalid": undefined,
+    "aria-describedby": locked ? `${name}-locked` : [hint && `${name}-hint`, lockedBy].filter(Boolean).join(" "),
+  };
+}
+
 /** 32 high (40 on a phone) and the column's width. */
 export const CONFIG_FIELD_CLASS = "h-8 w-full max-medium:h-10";
 
 const describedBy = (name: string, error?: string, hint?: ReactNode) =>
   error ? `${name}-error` : hint ? `${name}-hint` : undefined;
 
-/** The small label above, the control, then its hint or its error. */
-export function ConfigField({ name, label, hint, error, children }: {
-  name: string; label: string; hint?: ReactNode; error?: string; children: ReactNode;
+/** The small label above, the control, then its hint, its error, or why it is off. */
+export function ConfigField({ name, label, hint, error: refused, locked, children }: {
+  name: string; label: string; hint?: ReactNode; error?: string; locked?: ReactNode; children: ReactNode;
 }) {
+  const error = locked ? undefined : refused;
   return (
     <div data-invalid={error ? true : undefined} className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={name} className={FIELD_LABEL_CLASS}>{label}</label>
       {children}
-      {hint && !error && <FieldDescription id={`${name}-hint`} className="text-xs">{hint}</FieldDescription>}
+      {locked && <LockedReason id={`${name}-locked`}>{locked}</LockedReason>}
+      {hint && !error && !locked && <FieldDescription id={`${name}-hint`} className="text-xs">{hint}</FieldDescription>}
       {error && <FieldError id={`${name}-error`} className="text-xs">{error}</FieldError>}
     </div>
   );
 }
 
-export function TextSetting<V extends Values>({ form, name, label, hint, multiline, prefix, ...input }: Bound<V> & {
+export function TextSetting<V extends Values>({ form, name, label, hint, multiline, prefix, locked, lockedBy, ...input }: Bound<V> & Lockable & {
   label: string; hint?: ReactNode; multiline?: boolean; placeholder?: string; maxLength?: number; required?: boolean;
   /** Text before the field, inside its frame (a host before a username). */
   prefix?: string;
@@ -60,9 +80,10 @@ export function TextSetting<V extends Values>({ form, name, label, hint, multili
     "aria-invalid": error ? true : undefined,
     "aria-describedby": describedBy(name, error, hint),
     ...input,
+    ...lockProps(name, { locked, lockedBy }, hint),
   };
   return (
-    <ConfigField name={name} label={label} hint={hint} error={error}>
+    <ConfigField name={name} label={label} hint={hint} error={error} locked={locked}>
       {multiline ? (
         <Textarea rows={3} {...common} />
       ) : prefix ? (
@@ -112,7 +133,7 @@ export function ConfigFieldRow({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3">{children}</div>;
 }
 
-export function SelectSetting<V extends Values>({ form, name, label, hint, options, onPick }: Bound<V> & {
+export function SelectSetting<V extends Values>({ form, name, label, hint, options, onPick, locked, lockedBy }: Bound<V> & Lockable & {
   label: string; hint?: ReactNode;
   /** Pairs keep their order; a record's integer-like keys would sort first. */
   options: Record<string, string> | readonly (readonly [string, string])[];
@@ -122,7 +143,7 @@ export function SelectSetting<V extends Values>({ form, name, label, hint, optio
   const entries = Array.isArray(options) ? options : Object.entries(options);
   const value = form.values[name];
   return (
-    <ConfigField name={name} label={label} hint={hint} error={error}>
+    <ConfigField name={name} label={label} hint={hint} error={error} locked={locked}>
       <Select
         value={String(value)}
         onValueChange={(next) => {
@@ -136,6 +157,7 @@ export function SelectSetting<V extends Values>({ form, name, label, hint, optio
           className={cn(CONFIG_FIELD_CLASS, "data-[size=default]:h-8 max-medium:data-[size=default]:h-10")}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(name, error, hint)}
+          {...lockProps(name, { locked, lockedBy }, hint)}
         >
           <SelectValue />
         </SelectTrigger>
@@ -149,14 +171,14 @@ export function SelectSetting<V extends Values>({ form, name, label, hint, optio
   );
 }
 
-export function ComboboxSetting<V extends Values>({ form, name, label, hint, options, searchPlaceholder, emptyText, className, children }: Bound<V> & {
+export function ComboboxSetting<V extends Values>({ form, name, label, hint, options, searchPlaceholder, emptyText, className, children, locked, lockedBy }: Bound<V> & Lockable & {
   label: string; hint?: ReactNode; options: readonly ComboboxOption[]; searchPlaceholder: string; emptyText: string; className?: string;
   /** Drawn over the field's end (the time zone's clock). */
   children?: ReactNode;
 }) {
   const error = form.errors[name];
   return (
-    <ConfigField name={name} label={label} hint={hint} error={error}>
+    <ConfigField name={name} label={label} hint={hint} error={error} locked={locked}>
       <div className="relative">
         <Combobox
           id={name}
@@ -168,6 +190,7 @@ export function ComboboxSetting<V extends Values>({ form, name, label, hint, opt
           className={cn(CONFIG_FIELD_CLASS, className)}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(name, error, hint)}
+          {...lockProps(name, { locked, lockedBy }, hint)}
         />
         {children}
       </div>
@@ -181,15 +204,16 @@ export function SwitchList({ children }: { children: ReactNode }) {
 }
 
 /** A row: title, description, the switch at the end; its error under the description. */
-export function SwitchSetting<V extends Values>({ form, name, title, description, onPick }: Bound<V> & {
+export function SwitchSetting<V extends Values>({ form, name, title, description, onPick, locked, lockedBy }: Bound<V> & Lockable & {
   title: string; description?: ReactNode; onPick?: (checked: boolean) => void;
 }) {
-  const error = form.errors[name];
+  const error = locked ? undefined : form.errors[name];
   return (
     <div data-invalid={error ? true : undefined} className="flex min-h-14 items-center gap-3 px-3 py-2">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <label htmlFor={name} className="text-sm font-medium">{title}</label>
-        {description && <span id={`${name}-hint`} className="text-xs text-muted-foreground">{description}</span>}
+        {locked && <LockedReason id={`${name}-locked`}>{locked}</LockedReason>}
+        {description && !locked && <span id={`${name}-hint`} className="text-xs text-muted-foreground">{description}</span>}
         {error && <FieldError id={`${name}-error`} className="text-xs">{error}</FieldError>}
       </div>
       <Switch
@@ -201,6 +225,7 @@ export function SwitchSetting<V extends Values>({ form, name, title, description
         }}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(name, error, description)}
+        {...lockProps(name, { locked, lockedBy }, description)}
       />
     </div>
   );
@@ -210,7 +235,7 @@ export function SwitchSetting<V extends Values>({ form, name, title, description
  * A colour: a picker and a hex field (blank is the built-in default, shown as the placeholder).
  * The picker saves at once; the hex field like any text.
  */
-export function ColorSetting<V extends Values>({ form, name, label, placeholder, blank, hint }: Bound<V> & {
+export function ColorSetting<V extends Values>({ form, name, label, placeholder, blank, hint, locked, lockedBy }: Bound<V> & Lockable & {
   label: string; placeholder: string; hint?: ReactNode;
   /** What a blank field shows; the placeholder colour is the default by default. */
   blank?: string;
@@ -218,9 +243,10 @@ export function ColorSetting<V extends Values>({ form, name, label, placeholder,
   const t = useTranslations("ui.configFields");
   const error = form.errors[name];
   const value = String(form.values[name] ?? "");
+  const off = Boolean(locked || lockedBy);
   const valid = /^#[0-9a-f]{6}$/i.test(value);
   return (
-    <ConfigField name={name} label={label} hint={hint} error={error}>
+    <ConfigField name={name} label={label} hint={hint} error={error} locked={locked}>
       <div className="flex items-center gap-2">
         <input
           type="color"
@@ -228,7 +254,8 @@ export function ColorSetting<V extends Values>({ form, name, label, placeholder,
           value={valid ? value.toLowerCase() : /^#[0-9a-f]{6}$/i.test(placeholder) ? placeholder.toLowerCase() : "#000000"}
           onChange={(e) => form.set(name, e.target.value as V[typeof name], { debounce: true })}
           onBlur={() => form.flush(name)}
-          className="h-8 w-10 shrink-0 cursor-pointer rounded-lg border border-input bg-background p-1 max-medium:h-10"
+          disabled={off}
+          className="h-8 w-10 shrink-0 cursor-pointer rounded-lg border border-input bg-background p-1 disabled:cursor-not-allowed disabled:opacity-50 max-medium:h-10"
         />
         <Input
           id={name}
@@ -242,8 +269,9 @@ export function ColorSetting<V extends Values>({ form, name, label, placeholder,
           className={cn(CONFIG_FIELD_CLASS, "font-mono")}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(name, error, hint)}
+          {...lockProps(name, { locked, lockedBy }, hint)}
         />
-        {value && (
+        {value && !off && (
           <Button type="button" variant="outline" className="h-8 shrink-0 max-medium:h-10" onClick={() => form.set(name, "" as V[typeof name])}>
             <RotateCcw aria-hidden />
             {t("reset")}

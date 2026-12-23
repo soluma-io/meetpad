@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useActionState, useEffect } from "react";
 import { DANGER_BUTTON_CLASS } from "@/components/config-fields";
 import { FormField } from "@/components/form-field";
+import { LockedReason } from "@/components/locked-reason";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -67,11 +68,11 @@ export function DeleteAccount({ email, onlyAdmin = false }: { email: string; onl
   if (onlyAdmin) {
     return (
       <div className="flex flex-col items-start gap-2">
-        <Button type="button" variant="outline" disabled aria-describedby="delete-account-reason" className={DANGER_BUTTON_CLASS}>
+        <Button type="button" variant="outline" disabled data-locked="" aria-describedby="delete-account-locked" className={DANGER_BUTTON_CLASS}>
           <Trash2 aria-hidden />
           {t("trigger")}
         </Button>
-        <p id="delete-account-reason" className="text-sm text-muted-foreground">
+        <LockedReason id="delete-account-locked">
           {t.rich("onlyAdmin", {
             users: (chunks) => (
               <Link href="/settings/users" className="font-medium text-foreground underline underline-offset-4">
@@ -79,7 +80,7 @@ export function DeleteAccount({ email, onlyAdmin = false }: { email: string; onl
               </Link>
             ),
           })}
-        </p>
+        </LockedReason>
       </div>
     );
   }

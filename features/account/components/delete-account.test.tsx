@@ -24,8 +24,8 @@ describe("Delete account on Profile", () => {
 
   it("is switched off for the only administrator, with the reason and the way out", () => {
     const out = html(<DeleteAccount email="ada@example.com" onlyAdmin />);
-    expect(out).toMatch(/<button[^>]*disabled=""[^>]*aria-describedby="delete-account-reason"|<button[^>]*aria-describedby="delete-account-reason"[^>]*disabled=""/);
-    expect(out).toContain('id="delete-account-reason"');
+    expect(out).toMatch(/<button[^>]*disabled=""[^>]*aria-describedby="delete-account-locked"|<button[^>]*aria-describedby="delete-account-locked"[^>]*disabled=""/);
+    expect(out).toContain('id="delete-account-locked"');
     expect(out).toContain("You are the only administrator.");
     expect(out).toContain('href="/settings/users"');
   });
