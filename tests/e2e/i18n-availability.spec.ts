@@ -174,6 +174,14 @@ test("a German host sees Time off in German: the list, the sheet with the server
   await page.getByRole("option", { name: "Deutschland" }).click();
   await expect(page.getByTestId("holiday-row").filter({ hasText: "Tag der Deutschen Einheit" })).toContainText(t("holidays.off"));
   await expectNoEnglish(page, [...namespaces], fixtures);
+
+  // Limits, with a refused value.
+  await page.goto("/availability/limits");
+  await waitForHydration(page);
+  await expect(page.getByText(de("availability", "limits.description"))).toBeVisible();
+  await page.locator('[name="bookingLimits.day"]').fill("0");
+  await expect(page.getByText(/^Geben Sie eine ganze Zahl von 1 bis 10\.000 ein/)).toBeVisible();
+  await expectNoEnglish(page, [...namespaces], fixtures);
 });
 
 test("?lang=en shows the availability page in English for a German account", async ({ page }) => {

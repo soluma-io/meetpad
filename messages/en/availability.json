@@ -56,6 +56,17 @@
       "switch": "Off on {name}, {day}"
     }
   },
+  "limits": {
+    "title": "Limits",
+    "description": "How much you can be booked, over all your event types together. An event type's own limits are in its editor, under Limits & buffers; a team's are on the team's page. Leave a field empty for no limit.",
+    "bookings": "Bookings",
+    "minutes": "Booked minutes",
+    "day": "Per day",
+    "week": "Per week",
+    "month": "Per month",
+    "year": "Per year",
+    "wholeNumber": "Enter a whole number from 1 to {max}, or leave it empty."
+  },
   "list": {
     "newShort": "Schedule",
     "troubleshooter": "Troubleshooter",

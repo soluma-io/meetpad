@@ -82,6 +82,7 @@ export const APP_ROUTES: AppRoute[] = [
   { name: "member-calendars", as: "member", path: () => "/availability/calendars", kind: "list", place: "Availability" },
   { name: "member-time-off", as: "member", path: () => "/availability/time-off", kind: "form", place: "Availability" },
   { name: "member-time-off-new", as: "member", path: () => "/availability/time-off?sheet=new", kind: "form", place: "Availability", sheet: true },
+  { name: "member-limits", as: "member", path: () => "/availability/limits", kind: "form", place: "Availability" },
   { name: "member-settings", as: "member", path: () => "/settings", kind: "form" },
   { name: "member-settings-menu", as: "member", path: () => "/settings", kind: "form", menu: true },
   { name: "member-settings-preferences", as: "member", path: () => "/settings/preferences", kind: "form" },

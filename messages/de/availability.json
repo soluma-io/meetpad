@@ -56,6 +56,17 @@
       "switch": "Frei am {day}: {name}"
     }
   },
+  "limits": {
+    "title": "Limits",
+    "description": "Wie viel man Sie buchen kann, für alle Ihre Terminarten zusammen. Die Grenzen einer einzelnen Terminart finden Sie in ihrem Editor unter „Begrenzungen & Puffer“, die eines Teams auf der Seite des Teams. Lassen Sie ein Feld leer, wenn es keine Grenze geben soll.",
+    "bookings": "Buchungen",
+    "minutes": "Gebuchte Minuten",
+    "day": "Pro Tag",
+    "week": "Pro Woche",
+    "month": "Pro Monat",
+    "year": "Pro Jahr",
+    "wholeNumber": "Geben Sie eine ganze Zahl von 1 bis {max} ein, oder lassen Sie das Feld leer."
+  },
   "list": {
     "newShort": "Zeitplan",
     "troubleshooter": "Fehlersuche",

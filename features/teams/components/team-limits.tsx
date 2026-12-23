@@ -74,9 +74,16 @@ function LimitInput<V extends LimitValues>({ form, field, label }: { form: Autos
   );
 }
 
-/** The Limits section, bound to the team's Settings form (saved from the page's footer). */
-export function TeamLimitsSection<V extends LimitValues>({ form }: { form: Autosave<V> }) {
-  const t = useTranslations("teams.limits");
+/**
+ * The Limits section, bound to the team's Settings form (saved from the page's footer). A person's own
+ * limits (Availability > Limits) are the same fields under their own words and heading.
+ */
+export function TeamLimitsSection<V extends LimitValues>({ form, namespace = "teams.limits", headingId = "team-limits-heading" }: {
+  form: Autosave<V>;
+  namespace?: "teams.limits" | "availability.limits";
+  headingId?: string;
+}) {
+  const t = useTranslations(namespace);
   const group = (kind: Kind, legend: string) => (
     <fieldset className="flex min-w-0 flex-col gap-2">
       <legend className="mb-2 text-xs font-medium">{legend}</legend>
@@ -88,7 +95,7 @@ export function TeamLimitsSection<V extends LimitValues>({ form }: { form: Autos
     </fieldset>
   );
   return (
-    <ConfigSection id="team-limits-heading" title={t("title")} description={t("description")}>
+    <ConfigSection id={headingId} title={t("title")} description={t("description")}>
       {group("bookingLimits", t("bookings"))}
       {group("durationLimits", t("minutes"))}
     </ConfigSection>

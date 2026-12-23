@@ -6,12 +6,14 @@ import {
   expectAccessible,
   expectSaved,
   expectTopBar,
+  firstSlotButton,
   guardBrowserErrors,
   pickDate,
   pickOption,
   signUpVerified,
   waitForHydration,
 } from "./helpers";
+import { uniqueEmail } from "./mailpit";
 
 guardBrowserErrors();
 
@@ -371,5 +373,47 @@ test("public holidays: a country's next holiday closes, its switch opens it; qui
   await expectSaved(page);
   await page.reload();
   await expect(page.getByLabel("Country")).toHaveText("None");
+  await guest.context().close();
+});
+
+test("limits: one booking a day closes a day that has one, an emptied field opens it, a wrong value is kept with its error", async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { guest, url } = await bookableHost(page, browser, "Lin Limits", "avlim");
+  const [tuesday, wednesday] = tuesdayAndWednesday();
+  await expectDay(guest, url, tuesday, "open");
+  await (await firstSlotButton(guest)).click();
+  await guest.getByLabel("Your name").fill("Bob Booker");
+  await guest.getByLabel("Email").fill(uniqueEmail("booker"));
+  await guest.getByRole("button", { name: "Confirm booking" }).click();
+  await expect(guest.getByRole("heading", { name: /You are scheduled/ })).toBeVisible({ timeout: 20_000 });
+  await expectDay(guest, url, tuesday, "open");
+
+  await page.goto("/availability/limits");
+  await waitForHydration(page);
+  await expect(page.locator("[data-shell=view-row] [aria-current=page]")).toHaveText("Limits");
+  await expect(page.locator("[data-shell=save-footer]")).toHaveCount(0);
+  await expectAccessible(page);
+  const perDay = page.getByRole("group", { name: "Bookings", exact: true }).getByLabel("Per day");
+  await perDay.fill("1");
+  await expectSaved(page);
+  await page.reload();
+  await waitForHydration(page);
+  await expect(perDay).toHaveValue("1");
+  await expectDay(guest, url, tuesday, "closed");
+  await expectDay(guest, url, wednesday, "open");
+
+  // More than the most: the error at the field, what was typed stays, and the saved limit still holds.
+  await perDay.fill("10001");
+  await expect(page.getByText("Enter a whole number from 1 to 10,000, or leave it empty.")).toBeVisible();
+  await expect(perDay).toHaveValue("10001");
+  await expect(perDay).toHaveAttribute("aria-invalid", "true");
+  await expectDay(guest, url, tuesday, "closed");
+
+  await perDay.fill("");
+  await expectSaved(page);
+  await page.reload();
+  await expect(perDay).toHaveValue("");
+  await expectDay(guest, url, tuesday, "open");
   await guest.context().close();
 });
