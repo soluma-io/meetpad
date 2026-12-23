@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { randomInt, randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { expect, type Page, test } from "./fixtures";
@@ -200,7 +201,10 @@ test("a trial becomes a plan, and a plan that ends pauses the booking pages", as
   await expect(reschedule).toHaveAccessibleDescription("Bookings are paused for this organization.");
   await expect(menu.locator("[data-locked-reason]")).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: "Cancel booking" })).toBeEnabled();
-  await expectAccessible(page);
+  // The reason is no menu item: the menu may hold it only without a role of its own. The menu alone, as an open one hides the page behind it.
+  const inMenu = await new AxeBuilder({ page }).include("[role=menu]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(inMenu.passes.map((p) => p.id)).toContain("aria-required-children");
+  expect(inMenu.violations.map((v) => v.id)).toEqual([]);
   await menu.getByRole("menuitem", { name: "Add billing" }).click();
   await page.waitForURL(own("/settings/billing"));
   await expect(page.getByTestId("billing-state")).toContainText("Paused");
