@@ -15,10 +15,17 @@ const hostOf = (url: string) => {
   }
 };
 
-/** Account, Status. */
-const APP_GRID = "grid-cols-[minmax(0,1fr)_110px]";
-/** Address host, Where it was made, Status. */
-const HOOK_GRID = "grid-cols-[minmax(0,1fr)_110px] medium:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_110px]";
+/**
+ * Account, Status, then the row's chevron cell (`ConfigTableRow` always draws it), 0 wide: these rows open nothing.
+ * Without its column the cell drops to a blank second line.
+ */
+const APP_GRID = "grid-cols-[minmax(0,1fr)_110px_0px]";
+/**
+ * Address host, Where it was made, Status, the empty chevron cell. A phone keeps Host and Status, where it was made
+ * folded under the host.
+ */
+const HOOK_GRID = "grid-cols-[minmax(0,1fr)_110px_0px] medium:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_110px_0px]";
+const WIDE = "max-medium:hidden";
 
 /**
  * Apps: the accounts this event type's bookings use, its calendars and video meetings. They are
@@ -35,7 +42,7 @@ export async function AppsSection({ connections, team }: { connections: Connecti
         <ConfigTable
           label={t("table")}
           grid={APP_GRID}
-          columns={[{ label: t("columns.account") }, { label: t("columns.status") }]}
+          columns={[{ label: t("columns.account") }, { label: t("columns.status") }, { label: "" }]}
           empty={connections.length ? undefined : t("empty")}
         >
           {connections.map((c) => (
@@ -70,15 +77,18 @@ export async function WebhooksSection({ hooks, manageHref }: { hooks: CoveringWe
       <ConfigTable
         label={t("table")}
         grid={HOOK_GRID}
-        columns={[{ label: t("columns.host") }, { label: t("columns.scope"), className: "max-medium:hidden" }, { label: t("columns.status") }]}
+        columns={[{ label: t("columns.host") }, { label: t("columns.scope"), className: WIDE }, { label: t("columns.status") }, { label: "" }]}
         empty={hooks.length ? undefined : t("empty")}
       >
         {hooks.map((h) => (
           <ConfigTableRow key={h.id} grid={HOOK_GRID} data-testid="editor-webhook">
-            <ConfigCell title={hostOf(h.url)} className="font-mono text-xs">
-              {hostOf(h.url)}
-            </ConfigCell>
-            <ConfigCell className="text-muted-foreground max-medium:hidden">{t(`scope.${h.scope}`)}</ConfigCell>
+            <span role="cell" className="flex min-w-0 flex-col py-1">
+              <span title={hostOf(h.url)} className="truncate font-mono text-xs">
+                {hostOf(h.url)}
+              </span>
+              <span className="text-xs text-muted-foreground medium:hidden">{t("scopeLine", { scope: t(`scope.${h.scope}`) })}</span>
+            </span>
+            <ConfigCell className={`text-muted-foreground ${WIDE}`}>{t(`scope.${h.scope}`)}</ConfigCell>
             <ConfigCell>
               <Badge variant="chip">{h.active ? t("active") : t("paused")}</Badge>
             </ConfigCell>

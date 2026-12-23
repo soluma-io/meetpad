@@ -446,6 +446,7 @@
     },
     "active": "Aktiv",
     "paused": "Pausiert",
+    "scopeLine": "Angelegt für: {scope}",
     "empty": "Kein Webhook erfasst Buchungen dieser Terminart.",
     "manage": "Webhooks verwalten",
     "readOnly": "Nur Admins legen Webhooks an oder ändern sie."
