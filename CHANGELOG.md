@@ -6,6 +6,18 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.42.1] - 2026-12-23
+
+You now hear about a calendar MeetPad can't read, instead of quietly showing as busy.
+
+### Improved
+- When every read of one of your calendars fails for more than 30 minutes, its row says Can't be read, a banner on Availability > Calendars names it, it is counted in the sidebar and listed on Home, and you get one email.
+- On a team's Availability tab, time blocked by a member's calendar that can't be read is striped and labelled Calendar can't be read, instead of looking like a plain busy day.
+
+### Fixed
+- A calendar whose sign-in the provider no longer accepts now asks you to reconnect it at once, by email and on Calendars, instead of leaving you unbookable without a word. Until you reconnect it, it isn't checked for conflicts.
+- A settings fault on the server's side, such as a wrong client secret, no longer tells every person to reconnect their calendar.
+
 ## [0.42.0] - 2026-12-23
 
 Availability now holds your calendars, time off and limits, and a team's page is down to six tabs.

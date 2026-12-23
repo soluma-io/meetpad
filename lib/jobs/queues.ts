@@ -150,6 +150,11 @@ export const emailContent = z.discriminatedUnion("template", [
     props: z.object({ name, provider: z.string().max(100), account: z.string().max(300), url, signInWith: name.optional() }),
   }),
   z.object({
+    /** INT-012: every read of a calendar has failed for a while; its times count as busy until one works. */
+    template: z.literal("calendar-unreadable"),
+    props: z.object({ name, provider: z.string().max(100), account: z.string().max(300), url }),
+  }),
+  z.object({
     /** BKG-010: the host asks the booker to pick a new time; the booking stays until they do. */
     template: z.literal("reschedule-requested"),
     props: bookingView.omit({ ics: true }).extend({

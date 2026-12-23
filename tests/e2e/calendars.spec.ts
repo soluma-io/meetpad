@@ -151,6 +151,52 @@ test("a view of Availability: its tab is lit, the sidebar and the title name the
   await expect(panel.locator('[data-shell=nav] a[href="/availability"]')).toContainText("1");
 });
 
+test("a calendar that can't be read: the team's Availability says so at once, its owner is told after a while, once (INT-012)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const email = await signUpVerified(page, "Uma Unread", "calunread");
+  const team = crypto.randomUUID();
+  const credential = crypto.randomUUID();
+  await execSql(`INSERT INTO team (id, name, slug) VALUES ($1, 'Unread crew', $2)`, [team, `unread-${team.slice(0, 8)}`]);
+  await execSql(`INSERT INTO membership (team_id, user_id, is_manager) SELECT $1, id, true FROM "user" WHERE email = $2`, [team, email]);
+  // A connection whose sealed payload cannot be opened: every read of it fails, like a server that is down.
+  await execSql(
+    `INSERT INTO credential (id, user_id, provider, label, encrypted_payload) SELECT $1, id, 'caldav', 'uma@dav.example', 'x' FROM "user" WHERE email = $2`,
+    [credential, email],
+  );
+  await execSql(
+    `INSERT INTO connected_calendar (id, credential_id, user_id, external_id, name, check_conflicts) SELECT gen_random_uuid()::text, $1, id, 'https://dav.example/uma/work/', 'Work', true FROM "user" WHERE email = $2`,
+    [credential, email],
+  );
+
+  // The team's Availability names the cause at once, and nothing about the calendar.
+  await page.goto(`/teams/${team}?tab=availability`);
+  const grid = page.getByRole("table", { name: "Team availability" });
+  await expect(page.getByText("Calendar can’t be read", { exact: true })).toBeVisible();
+  await expect(grid.locator("[data-unreadable]").first()).toBeVisible();
+  await expect(grid.getByRole("img").first()).toHaveAttribute("aria-label", /Calendar can’t be read 00:00–/);
+  await expect(grid).not.toContainText("Work");
+
+  // A short outage raises nothing for the owner yet.
+  await page.goto("/availability/calendars");
+  await expect(page.getByText("Work", { exact: true })).toBeVisible();
+  await expect(page.getByText(/can’t be read/)).toHaveCount(0);
+
+  // After half an hour of failed reads: the banner, the row, the count and Home, and one email.
+  await execSql(`UPDATE credential SET unreadable_since = now() - interval '1 hour' WHERE id = $1`, [credential]);
+  // A read that fails again tells them (a day: not the week the page has just read and keeps for a few seconds).
+  await page.goto(`/teams/${team}?tab=availability&view=day`);
+  await expect(grid.locator("[data-unreadable]").first()).toBeVisible();
+  await page.goto("/availability/calendars");
+  await expect(page.getByText(/^dav\.example \(.+\) can’t be read\.$/)).toBeVisible();
+  await expect(page.getByText("Can’t be read", { exact: true })).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Availability views" });
+  await expect(tabs.locator("[aria-current=page]")).toHaveText(["Calendars1"]);
+  await page.goto("/home");
+  await expect(page.locator("[data-needs=unreadable]")).toContainText("can’t be read");
+  const mail = await waitForEmail(email, /can’t be read/);
+  expect(mail.text).toContain("uma@dav.example");
+});
+
 test("a provider's way back and a link in an old email end on Calendars with what they said", async ({ page }) => {
   await signUpVerified(page, "Bea Back", "calback");
   // The three ways an address of before still arrives: both old addresses, and the provider's callback.

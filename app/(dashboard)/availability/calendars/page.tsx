@@ -77,6 +77,7 @@ export default async function CalendarsPage({ searchParams }: PageProps<"/availa
   const presetParam = one(params.preset);
   const preset = presetParam && presetParam in CALDAV_PRESETS ? (presetParam as keyof typeof CALDAV_PRESETS) : "icloud";
   const broken = connections.filter((c) => c.invalid);
+  const unreadable = connections.filter((c) => c.unreadable);
   const locale = (await getLocale()) as Locale;
 
   return (
@@ -113,6 +114,11 @@ export default async function CalendarsPage({ searchParams }: PageProps<"/availa
         {broken.map((conn) => (
           <Banner key={conn.id} tone="attention" title={t("attentionTitle", { name: accountDisplay(feedName, conn).title, kind: t(`kinds.${connectionKind(conn)}`) })}>
             {t("attentionBody", { error: (conn.lastError ? translateServerText(conn.lastError, locale) : t("stopped")).replace(/\.+$/, "") })}
+          </Banner>
+        ))}
+        {unreadable.map((conn) => (
+          <Banner key={conn.id} tone="attention" title={t("unreadableTitle", { name: accountDisplay(feedName, conn).title, kind: t(`kinds.${connectionKind(conn)}`) })}>
+            {t("unreadableBody")}
           </Banner>
         ))}
         {backFromSignIn && <SignInConnectingNotice name={signInName} connected={connections.some((c) => c.viaSignIn)} />}

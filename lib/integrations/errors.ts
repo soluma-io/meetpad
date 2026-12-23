@@ -9,10 +9,22 @@ export class IntegrationError extends Error {
     public readonly kind: IntegrationErrorKind,
     message: string,
     public readonly status?: number,
+    /** The provider's own error code (OAuth's `error`, e.g. invalid_grant), when it gave one. */
+    public readonly providerError?: string,
   ) {
     super(message);
     this.name = "IntegrationError";
   }
+}
+
+/** What a log line may say about a failed provider call: its kind, HTTP status and the provider's error code. Never a body or a token. */
+export function integrationFailure(error: unknown): Record<string, string | number> {
+  if (!(error instanceof IntegrationError)) return {};
+  return {
+    kind: error.kind,
+    ...(error.status !== undefined && { status: error.status }),
+    ...(error.providerError && { providerError: error.providerError }),
+  };
 }
 
 export function kindForStatus(status: number): IntegrationErrorKind {

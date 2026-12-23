@@ -45,6 +45,10 @@ export const credential = tenantTable(
     /** Set when the provider rejects the credential (INT-012). */
     invalidAt: timestamp("invalid_at", { withTimezone: true }),
     lastError: text("last_error"),
+    /** Since when every read of its calendars failed for another reason than a lost sign-in; cleared by one that works. */
+    unreadableSince: timestamp("unreadable_since", { withTimezone: true }),
+    /** When the owner was told of the current run of failed reads (once per run). */
+    unreadableToldAt: timestamp("unreadable_told_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [index("credential_user_idx").on(t.userId), uniqueIndex("credential_user_provider_label_uq").on(t.userId, t.provider, t.label)],
