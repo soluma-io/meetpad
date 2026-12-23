@@ -32,6 +32,12 @@ function Chips({ b, now }: { b: HostBooking; now: number }) {
 }
 
 /**
+ * The list's columns: the time as wide as the widest in the list (a 12-hour time with two-digit hours is), who, where and
+ * the chips. The list sets them once; each day, list and row takes them over (subgrid), so the columns line up.
+ */
+export const BOOKING_COLUMNS = "grid-cols-[auto_minmax(0,1fr)] medium:grid-cols-[max-content_minmax(0,1fr)_180px_200px]";
+
+/**
  * One booking in the list: time, who, where and its chips. The row is a link that opens the booking's sheet.
  * `hosts`, in a team's view of every host: who hosts it, a quiet line under the invitee.
  */
@@ -55,14 +61,13 @@ export function BookingListRow({
   const primary = b.attendees.find((a) => !a.isGuest) ?? b.attendees[0];
   const name = primary?.name ?? t("invitee");
   return (
-    <li>
+    <li className="col-span-full grid grid-cols-subgrid">
       <Link
         href={href}
         scroll={false}
         aria-current={selected ? "true" : undefined}
         className={cn(
-          "grid min-h-12 w-full items-center gap-x-3 gap-y-0.5 border-b border-border p-2 text-left hover:bg-accent/60",
-          "grid-cols-[auto_minmax(0,1fr)] medium:grid-cols-[120px_minmax(0,1fr)_180px_200px]",
+          "col-span-full grid min-h-12 grid-cols-subgrid items-center gap-y-0.5 border-b border-border p-2 text-left hover:bg-accent/60",
           selected && "bg-accent",
         )}
       >

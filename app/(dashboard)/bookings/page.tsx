@@ -11,7 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { getDb } from "@/db/client";
 import { BookingFilterButton, BookingFilterChips } from "@/features/bookings/components/booking-filters";
-import { BookingListRow } from "@/features/bookings/components/booking-list-row";
+import { BOOKING_COLUMNS, BookingListRow } from "@/features/bookings/components/booking-list-row";
 import { BookingSheet } from "@/features/bookings/components/booking-sheet";
 import { type BookingDay, groupByDay } from "@/features/bookings/host-list";
 import { hostsOfRow, loadBookingsView } from "@/features/bookings/server/bookings-view";
@@ -22,6 +22,7 @@ import { isAdmin, sessionActor } from "@/features/teams/server/actor";
 import { addDays, localDateOf, parseDate, wallToUtc } from "@/lib/availability/tz";
 import { requireUser } from "@/lib/auth/session";
 import { requestTime } from "@/lib/clock";
+import { cn } from "@/lib/cn";
 import { type FormatPrefs, formatDateLong, formatWeekdayDate, timeZoneLabel } from "@/lib/format";
 import { hrefWith, pickSheetRow, SHEET_NONE } from "@/lib/shell/sheet";
 
@@ -214,13 +215,14 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
           <p data-testid="times-in" className="text-xs text-muted-foreground">
             {t("timesIn", { zone: timeZoneLabel(tz, now, locale) })}
           </p>
-          <div className="flex flex-col gap-4">
+          {/* One grid for every day, so a column is as wide as its widest cell in the whole list (the time) and lines up. */}
+          <div className={cn("grid gap-x-3 gap-y-4", BOOKING_COLUMNS)}>
             {groups.map((group) => {
               const label = dayLabel(t, group, prefs, now);
               return (
-                <section key={label} aria-label={label}>
-                  <h2 className="flex h-8 items-center text-xs font-medium text-muted-foreground">{label}</h2>
-                  <ul>
+                <section key={label} aria-label={label} className="col-span-full grid grid-cols-subgrid">
+                  <h2 className="col-span-full flex h-8 items-center text-xs font-medium text-muted-foreground">{label}</h2>
+                  <ul className="col-span-full grid grid-cols-subgrid">
                     {group.rows.map((b) => (
                       <BookingListRow
                         key={b.id}
