@@ -15,7 +15,7 @@ const stamp = Date.now().toString(36);
 const RUN = `Org ${stamp}`;
 const OTHER = `Other ${stamp}`;
 const ELSEWHERE = `Elsewhere ${stamp}`;
-const PERSONAL_MENU = ["Home", "Bookings", "Event types", "Routing forms", "Availability", "Calendars"];
+const PERSONAL_MENU = ["Home", "Bookings", "Event types", "Routing forms", "Availability"];
 
 let admin: Page;
 let manager: Page;
