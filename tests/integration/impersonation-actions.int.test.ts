@@ -1,6 +1,6 @@
 import { eq, isNotNull } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { auditEvent, session, user } from "@/db/schema";
+import { auditEvent, outOfOffice, session, user } from "@/db/schema";
 import { setUserDisabled, setUserRole } from "@/features/admin-users/server/service";
 import { authRequest, clearAuditLog, resetDatabase, testAuth, testDatabase } from "./helpers";
 
@@ -34,7 +34,11 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { saveSettingsAction } = await import("@/features/settings/server/actions");
+const { saveLimitsAction, saveSettingsAction } = await import("@/features/settings/server/actions");
+const { getUserLimits } = await import("@/features/settings/server/service");
+const { createOooAction } = await import("@/features/out-of-office/server/actions");
+const { saveHolidaysAction } = await import("@/features/out-of-office/server/holiday-actions");
+const { getHolidaySetting } = await import("@/features/out-of-office/server/holidays");
 const { deleteAccountAction } = await import("@/features/account/server/actions");
 const { saveImpersonationConsentAction } = await import("@/features/impersonation/server/actions");
 const { requireAdminAction, requireUser, impersonationRefusal, getSession } = await import("@/lib/auth/session");
@@ -100,6 +104,37 @@ describe("Server Actions while an admin views as a member (ADM-016)", () => {
     expect(await nameOf(member.id)).toBe("mo");
     // A read still works.
     expect((await requireUser({ access: "read" })).id).toBe(member.id);
+  });
+
+  it("holds for the public holidays, the limits and the days away: refused while viewing only and signed out, saved by the member", async () => {
+    const { member, cookie } = await impersonating("read", false);
+    const fields = (values: Record<string, string>) => {
+      const data = new FormData();
+      for (const [key, value] of Object.entries(values)) data.set(key, value);
+      return data;
+    };
+    const writes = [
+      { path: "/availability/time-off", save: () => saveHolidaysAction({ status: "idle" }, fields({ countryCode: "DE" })) },
+      { path: "/availability/limits", save: () => saveLimitsAction({ bookingLimits: { day: 3 }, durationLimits: {} }) },
+      { path: "/availability/time-off", save: () => createOooAction({ status: "idle" }, fields({ startDate: "2027-01-04", endDate: "2027-01-05" })) },
+    ];
+    const stored = async () => ({
+      holidays: (await getHolidaySetting(db, member.id)).countryCode,
+      limits: (await getUserLimits(db, member.id)).bookingLimits,
+      away: (await db.select().from(outOfOffice)).length,
+    });
+    for (const { path, save } of writes) {
+      asServerAction(cookie, path);
+      await expect(save(), path).rejects.toMatchObject({ href: `${path}?impersonation=read-only` });
+      asServerAction("", path);
+      await expect(save(), path).rejects.toMatchObject({ href: "/login" });
+    }
+    expect(await stored()).toEqual({ holidays: null, limits: {}, away: 0 });
+    for (const { path, save } of writes) {
+      asServerAction(member.cookie, path);
+      expect(await save(), path).toMatchObject({ status: "success" });
+    }
+    expect(await stored()).toEqual({ holidays: "DE", limits: { day: 3 }, away: 1 });
   });
 
   it("changes allowed: the change goes through and is recorded with the admin behind it", async () => {

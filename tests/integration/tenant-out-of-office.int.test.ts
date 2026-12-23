@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/db/client";
 import { holidaySetting, organization, outOfOffice, user } from "@/db/schema";
@@ -72,12 +73,17 @@ describe("time off in another organization", () => {
     expect(await as(B, () => listOoo(db, `${B}_maya`, `${B}_maya`, NOW))).toEqual([]);
     expect(await as(B, () => updateOooAction(idle, fd({ id: entry.id, ...DAYS, notes: "Changed" })))).toEqual(gone);
     expect(await as(B, () => deleteOooAction(idle, fd({ id: entry.id })))).toEqual(gone);
-    expect(await as(B, () => createOooAction(idle, fd({ subjectId: `${A}_maya`, startDate: "2026-10-12", endDate: "2026-10-12" })))).toEqual(gone);
-    expect(await owner.db.select().from(outOfOffice)).toEqual([entry]);
+    // The person posted is not read: B's own person gets the entry, A's nothing.
+    expect(await as(B, () => createOooAction(idle, fd({ subjectId: `${A}_maya`, startDate: "2026-10-12", endDate: "2026-10-12" })))).toMatchObject({ status: "success" });
+    expect(await owner.db.select().from(outOfOffice).where(eq(outOfOffice.userId, `${A}_maya`))).toEqual([entry]);
+    // The database itself holds it back: with no condition at all, each organization selects its own rows.
+    const all = (org: string) => as(org, async () => (await db.select().from(outOfOffice)).map((row) => row.userId));
+    expect(await all(B)).toEqual([`${B}_maya`]);
+    expect(await all(A)).toEqual([`${A}_maya`]);
 
     // The same address by A's own member still works, so the refusals above are about who asks.
     expect(await as(A, () => deleteOooAction(idle, fd({ id: entry.id })))).toMatchObject({ status: "success" });
-    expect(await owner.db.select().from(outOfOffice)).toEqual([]);
+    expect(await owner.db.select().from(outOfOffice).where(eq(outOfOffice.userId, `${A}_maya`))).toEqual([]);
   });
 
   it("holds for the public holidays: each saves and reads only their own", async () => {
