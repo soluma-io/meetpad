@@ -10,7 +10,7 @@ import { getEnv } from "@/lib/env";
 import { organizationOidcProvider } from "@/features/sso/server/oidc-provider";
 import { logger } from "@/lib/logger";
 import { checkAsset } from "../assets";
-import { ASSET_KINDS, type AssetKind } from "../defaults";
+import { ASSET_KINDS, type AssetKind, refuseOidcOnly } from "../defaults";
 import { accessSchema, brandingSchema, defaultsSchema, emailSchema, homePageSchema, securitySchema, themeSchema } from "../schemas";
 import { deleteAsset, putAsset, type SettingsPatch, updateInstanceSettings } from "./service";
 
@@ -63,9 +63,13 @@ export async function saveHomePageAction(_prev: ActionState, formData: FormData)
  * identity provider: without it nobody could sign in.
  */
 export async function saveAccessAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  return saveSection(accessSchema, formData, "access", async (value) =>
-    value.oidcOnly && !(await organizationOidcProvider(getDb(), getEnv())) ? { oidcOnly: "This server has no identity provider to sign in through." } : null,
-  );
+  return saveSection(accessSchema, formData, "access", async (value) => {
+    if (value.oidcOnly === undefined || value.oidcOnly === null) return null;
+    const refused = refuseOidcOnly(value.oidcOnly, await organizationOidcProvider(getDb(), getEnv()));
+    if (refused === "no_provider") return { oidcOnly: "This server has no identity provider to sign in through." };
+    if (refused === "locked") return { oidcOnly: "Set for this server by its operator." };
+    return null;
+  });
 }
 
 /** What a new account starts with (Settings > General). */

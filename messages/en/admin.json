@@ -183,6 +183,7 @@
     "off": "Off",
     "oidcOnly": {
       "label": "Sign in through {provider} only",
+      "locked": "Everyone signs in through {provider}. Set for this server by its operator.",
       "hints": {
         "on": "Everyone signs in through {provider}. Passwords, sign-in links, Google, Microsoft and SAML are turned off.",
         "off": "People sign in with any method this server offers."
@@ -398,6 +399,7 @@
     "tooCloseDarkSidebarAt45": "Too close to the dark sidebar (needs 4.5:1 contrast)",
     "tooLightForEmailAt45": "Too light for a button on a white email (needs 4.5:1 contrast)",
     "embedOrigins": "Use origins like https://example.com, separated by spaces",
-    "noIdentityProvider": "This server has no identity provider to sign in through."
+    "noIdentityProvider": "This server has no identity provider to sign in through.",
+    "setByOperator": "Set for this server by its operator."
   }
 }

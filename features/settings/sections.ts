@@ -2,22 +2,26 @@
  * Settings (the sidebar's pinned A3): one home for every setting, in two groups. "Your account" is
  * everyone's; "Organization" is the instance administrators' (it was Administration before 0.14).
  * Integrations has one home: an admin manages every webhook and app there (Organization); anyone else
- * reads the ones that act for them (Your account). Pure, so the nav, the pages and the tests agree.
+ * reads the ones that act for them (Your account). Help is in neither group: its row is pinned at the
+ * nav's foot. The order here is the nav's. Pure, so the nav, the pages and the tests agree.
  */
 export const SETTINGS_SECTIONS = [
   { id: "profile", group: "account", href: "/settings" },
   { id: "preferences", group: "account", href: "/settings/preferences" },
   { id: "security", group: "account", href: "/settings/security" },
-  { id: "integrations", group: "either", href: "/settings/integrations" },
-  { id: "help", group: "account", href: "/settings/help" },
   { id: "general", group: "organization", href: "/settings/general" },
   { id: "users", group: "organization", href: "/settings/users" },
   { id: "access", group: "organization", href: "/settings/access" },
   { id: "branding", group: "organization", href: "/settings/branding" },
   { id: "payments", group: "organization", href: "/settings/payments" },
   { id: "billing", group: "organization", href: "/settings/billing" },
+  { id: "integrations", group: "either", href: "/settings/integrations" },
   { id: "audit-log", group: "organization", href: "/settings/audit-log" },
+  { id: "help", group: "foot", href: "/settings/help" },
 ] as const;
+
+/** The row pinned at the foot of the Settings nav, for everyone. */
+export const SETTINGS_FOOT = { id: "help", href: "/settings/help" } as const;
 
 export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]["id"];
 export type SettingsGroupId = "account" | "organization";

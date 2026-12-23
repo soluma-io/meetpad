@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { TopBarMenu } from "@/components/overflow-menu";
+import { LockedReason } from "@/components/locked-reason";
 import { ShellSheet } from "@/components/shell/shell-sheet";
 import { SheetAction } from "@/components/shell/sheet-shortcut";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -20,6 +21,7 @@ import { MakePrimaryDialog, RemoveDomainDialog } from "./domain-dialogs";
 import type { DomainRowView } from "./view";
 
 const FORM_ID = "verify-domain-form";
+const LOCKED_ID = "verify-domain-locked";
 /** DNS record types: the same in every language. */
 const TYPES = { txt: "TXT", cname: "CNAME" } as const;
 
@@ -68,20 +70,25 @@ function DnsRecord({ kind, record }: { kind: keyof typeof TYPES; record: { name:
  * "Verify now" in the footer, which looks the TXT record up at once. Make primary and Remove are in
  * its ⋮. The organization's own subdomain needs no records: the sheet says so.
  */
-export function DomainSheet({ domain, records, closeHref, signIn, graceHours }: {
+export function DomainSheet({ domain, records, closeHref, signIn, graceHours, allowed }: {
   domain: DomainRowView;
   records: DomainRecords | null;
   closeHref: string;
   /** The organization's own subdomain (sign-in, and the fallback primary). */
   signIn: string | null;
   graceHours: number;
+  /** Whether the organization's plan has own domains: without them a new one is not verified. */
+  allowed: boolean;
 }) {
   const t = useTranslations("domains.sheet");
+  const td = useTranslations("domains");
   const st = useServerText();
   const router = useRouter();
   const [state, action, verifying] = useActionState<DomainActionState, FormData>(verifyDomainAction, idle);
   const [dialog, setDialog] = useState<"primary" | "remove" | null>(null);
   const custom = domain.kind === "custom";
+  // A domain verified before the plan changed can still be checked, as the server allows.
+  const locked = custom && domain.state === "pending" && !allowed;
   const canMakePrimary = domain.serving && !domain.isPrimary;
 
   // A check changes the status and the last check shown: read them again.
@@ -108,7 +115,7 @@ export function DomainSheet({ domain, records, closeHref, signIn, graceHours }: 
       footer={{
         dismiss: "close",
         action: custom ? (
-          <SheetAction form={FORM_ID} disabled={verifying}>
+          <SheetAction form={FORM_ID} disabled={verifying} lockedBy={locked ? LOCKED_ID : undefined}>
             {domain.state === "pending" ? t("verify") : t("check")}
           </SheetAction>
         ) : null,
@@ -141,6 +148,8 @@ export function DomainSheet({ domain, records, closeHref, signIn, graceHours }: 
             </>
           )}
         </dl>
+
+        {locked && <LockedReason id={LOCKED_ID}>{td("notAllowed")}</LockedReason>}
 
         {domain.failing && (
           <Alert>

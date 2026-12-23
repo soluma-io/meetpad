@@ -22,10 +22,18 @@ describe("Delete account on Profile", () => {
     expect(out).not.toContain("only administrator");
   });
 
+  it("is switched off with the reason while an admin is signed in as the member", () => {
+    const out = html(<DeleteAccount email="ada@example.com" locked="Only Ada can change this." />);
+    const button = out.match(/<button[^>]*>/)![0];
+    expect(button).toContain('disabled=""');
+    expect(button).toContain('aria-describedby="delete-account-locked"');
+    expect(out).toContain("<span>Only Ada can change this.</span>");
+  });
+
   it("is switched off for the only administrator, with the reason and the way out", () => {
     const out = html(<DeleteAccount email="ada@example.com" onlyAdmin />);
-    expect(out).toMatch(/<button[^>]*disabled=""[^>]*aria-describedby="delete-account-reason"|<button[^>]*aria-describedby="delete-account-reason"[^>]*disabled=""/);
-    expect(out).toContain('id="delete-account-reason"');
+    expect(out).toMatch(/<button[^>]*disabled=""[^>]*aria-describedby="delete-account-locked"|<button[^>]*aria-describedby="delete-account-locked"[^>]*disabled=""/);
+    expect(out).toContain('id="delete-account-locked"');
     expect(out).toContain("You are the only administrator.");
     expect(out).toContain('href="/settings/users"');
   });

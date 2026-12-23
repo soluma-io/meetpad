@@ -131,7 +131,7 @@ async function checkHeader(page: Page, route: AppRoute) {
  * the editor's sections: it lights up the section, and the title stays the place the editor belongs to.
  */
 async function checkPlace(page: Page, route: AppRoute) {
-  const rows = page.locator("[data-shell=nav] [aria-current=page]").locator("visible=true");
+  const rows = page.locator("[data-shell=nav] [aria-current=page], [data-shell=panel-foot] [aria-current=page]").locator("visible=true");
   await check(rows, `${route.name}: the sidebar lights up one row`).toHaveCount(1);
   if ((await rows.count()) !== 1) return;
   const label = (await rows.getAttribute("title")) ?? "";
@@ -482,6 +482,23 @@ async function checkLabels(page: Page, route: AppRoute) {
   check(result.odd, `${route.name}: field labels look like every form's (${result.expected})`).toEqual([]);
 }
 
+/**
+ * A control drawn off says why (ui-shell.md §8): it is disabled, and one of the lines that describe it is a visible
+ * reason with text in it.
+ */
+async function checkLocked(page: Page, route: AppRoute) {
+  const silent = await page.locator("[data-locked]").evaluateAll((controls) =>
+    controls
+      .filter((c) => {
+        const reasons = (c.getAttribute("aria-describedby") ?? "").split(/\s+/).map((id) => (id ? document.getElementById(id) : null));
+        const told = reasons.some((r) => r?.hasAttribute("data-locked-reason") && r.offsetParent !== null && !!r.textContent?.trim());
+        return !told || !c.matches(":disabled, [aria-disabled=true]");
+      })
+      .map((c) => c.id || (c.textContent ?? "").trim().slice(0, 40)),
+  );
+  check(silent, `${route.name}: a control that is off is disabled and says why`).toEqual([]);
+}
+
 /** A switch in the top bar (an event type's Hidden) shows its name beside it at every width, not only to a screen reader. */
 async function checkBarSwitches(page: Page, route: AppRoute) {
   const unnamed = await page.locator("[data-shell=top-bar] [role=switch]").evaluateAll((switches) =>
@@ -518,6 +535,7 @@ test("every page keeps the shell's rules at 1440", async ({ browser }) => {
         await checkSheet(page, route);
         await checkFocus(page, route);
         await checkIdentifiers(page, route);
+        await checkLocked(page, route);
         await checkLabels(page, route);
         if (route.kind === "editor") await checkEditorColumn(page, route);
       } catch (error) {
@@ -546,6 +564,7 @@ test("every page keeps the shell's rules at 390", async ({ browser }) => {
         await checkPhone(page, route);
         await checkTabRows(page, route);
         await checkIdentifiers(page, route);
+        await checkLocked(page, route);
         await checkLabels(page, route);
         await checkBarSwitches(page, route);
         await page.getByRole("button", { name: "Open menu" }).click();
@@ -584,6 +603,7 @@ test("a long address or username stays whole at 390", async ({ browser }) => {
         try {
           await expect(page.getByText(new RegExp(LONG)).first()).toBeVisible();
           await checkIdentifiers(page, route);
+          await checkLocked(page, route);
         } finally {
           await context.close();
         }

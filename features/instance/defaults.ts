@@ -113,6 +113,17 @@ export function resolveOidcOnly(settings: Pick<ResolvedSettings, "oidcOnly">, en
   return settings.oidcOnly ?? env.OIDC_ONLY ?? false;
 }
 
+/**
+ * Why a choice for OIDC-only cannot be saved, or null: on without a provider nobody could sign in
+ * (`no_provider`), and off does not count while the operator has fixed it (`locked`; the page draws
+ * that control off).
+ */
+export function refuseOidcOnly(choice: boolean | null | undefined, provider: { locked?: boolean } | null): "no_provider" | "locked" | null {
+  if (choice === true && !provider) return "no_provider";
+  if (choice === false && provider?.locked === true) return "locked";
+  return null;
+}
+
 /** The organization's embed allow-list, parsed; a stored list that no longer parses allows no framing. */
 export function resolveEmbedAllowedOrigins(settings: Pick<ResolvedSettings, "embedAllowedOrigins">, envOrigins: readonly string[] | undefined): readonly string[] {
   if (settings.embedAllowedOrigins === null) return envOrigins ?? parseEmbedAllowedOrigins(undefined);

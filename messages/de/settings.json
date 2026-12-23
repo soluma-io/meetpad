@@ -12,6 +12,7 @@
     "usernameLabel": "Benutzername",
     "emailTitle": "E-Mail",
     "emailDescription": "Die Adresse, mit der Sie sich anmelden; Buchungen und Erinnerungen gehen dorthin.",
+    "emailLocked": "Eine E-Mail-Adresse lässt sich nicht ändern: Ein Konto behält die, mit der es angelegt wurde.",
     "emailLabel": "E-Mail",
     "zoneTitle": "Zeitzone",
     "zoneDescription": "Ihre Verfügbarkeit und Buchungen werden darin angezeigt. Ihre Buchungsseite öffnet sich in der Zeitzone des jeweiligen Teilnehmers.",
@@ -254,8 +255,9 @@
     "guide": "Benutzerhandbuch",
     "report": "Problem melden",
     "keysTitle": "Tastatur",
-    "keysDescription": "Überall in der App, solange nichts eingegeben wird.",
+    "keysDescription": "Überall in der App. N und / wirken, solange nichts eingegeben wird.",
     "keys": {
+      "commands": "Eine Seite öffnen oder etwas erstellen, auch während einer Eingabe",
       "new": "Neues Element auf der aktuellen Seite",
       "search": "Liste auf der Seite durchsuchen",
       "close": "Seitenleiste schließen",

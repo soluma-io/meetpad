@@ -4,6 +4,7 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { CommandButton } from "@/components/shell/command-menu";
 import { DrawerLink } from "@/components/shell/drawer-link";
 import { NAV_ICONS } from "@/components/shell/nav-icons";
 import { useShell } from "@/components/shell/shell-provider";
@@ -55,19 +56,21 @@ export function NavRow({ node, current }: { node: NavNode; current: boolean }) {
 
 /** A Settings group: its name over its sections (the name is spoken only in the 64 px rail). */
 export type SettingsNavGroup = { id: string; label: string; nodes: NavNode[] };
+/** The Settings nav: its groups, and Help pinned at the foot. */
+export type SettingsNav = { label: string; groups: SettingsNavGroup[]; foot: NavNode };
 
 /**
  * The sidebar's body. In the app: A1, the places (A2) and Settings pinned at the foot (A3). Inside
  * Settings the sidebar becomes the Settings nav: a "Back to <app>" row takes A1's place, the sections
- * follow in their groups, and nothing is pinned at the foot. An event type's editor takes it over the
+ * follow in their groups, and Help is pinned at the foot. An event type's editor takes it over the
  * same way with its own nav (`editorNav`, the layout's `@nav` slot). Never a second nav column beside
- * the page.
+ * the page. Both the app's nav and the Settings nav start with "Go to…", which opens the command menu.
  */
 export function PanelBody({ head, nodes, settingsNode, settingsNav, editorNav, mainLabel, backLabel }: {
   head: ReactNode;
   nodes: NavNode[];
   settingsNode: NavNode;
-  settingsNav: { label: string; groups: SettingsNavGroup[] };
+  settingsNav: SettingsNav;
   /** The editor's nav; shown only on an editor's address (a slot keeps its last page after a soft navigation away). */
   editorNav?: ReactNode;
   mainLabel: string;
@@ -91,6 +94,7 @@ export function PanelBody({ head, nodes, settingsNode, settingsNav, editorNav, m
           </DrawerLink>
         </div>
         <nav data-shell="nav" data-nav="settings" aria-label={settingsNav.label} className="min-h-0 flex-1 overflow-y-auto py-2">
+          <CommandButton />
           {settingsNav.groups.map((group) => (
             <div key={group.id} role="group" aria-labelledby={`settings-group-${group.id}`} className="flex flex-col gap-px pb-3">
               <h2
@@ -108,6 +112,9 @@ export function PanelBody({ head, nodes, settingsNode, settingsNav, editorNav, m
             </div>
           ))}
         </nav>
+        <div data-shell="panel-foot" className="shrink-0 border-t border-sidebar-border py-2">
+          <NavRow node={settingsNav.foot} current={sectionAt(settingsNav.foot.href) === current} />
+        </div>
       </>
     );
   }
@@ -115,6 +122,7 @@ export function PanelBody({ head, nodes, settingsNode, settingsNav, editorNav, m
     <>
       {head}
       <nav data-shell="nav" data-nav="app" aria-label={mainLabel} className="min-h-0 flex-1 overflow-y-auto py-2">
+        <CommandButton />
         <AppNav nodes={nodes} />
       </nav>
       <div data-shell="panel-foot" className="shrink-0 border-t border-sidebar-border py-2">

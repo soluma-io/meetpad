@@ -29,6 +29,7 @@ Decisions are never deleted; they are superseded by a newer ADR.
 | [0022](./0022-impersonation.md) | Admins sign in as a member only with consent, read-only by default, audited | Accepted | 2026-12-07 |
 | [0023](./0023-many-organizations-in-one-server.md) | Many organizations in one server | Accepted | 2026-12-09 |
 | [0024](./0024-self-serve-sign-up-and-billing.md) | Self-serve sign-up, trial and billing on a hosted server | Accepted | 2026-12-16 |
+| [0025](./0025-app-map.md) | One place per object, three homes for configuration | Accepted | 2026-12-23 |
 
 ## Candidate future ADRs
 

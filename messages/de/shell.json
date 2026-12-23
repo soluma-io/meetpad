@@ -20,6 +20,28 @@
     "profile": "Ihr Profil: {name}",
     "backToApp": "Zurück zu {app}"
   },
+  "commands": {
+    "title": "Öffnen oder erstellen",
+    "description": "Durchsuchen Sie die Seiten der App und alles, was Sie erstellen können, und drücken Sie die Eingabetaste.",
+    "placeholder": "Öffnen oder erstellen …",
+    "empty": "Nichts gefunden.",
+    "button": "Öffnen …",
+    "shortcutCtrl": "Strg K",
+    "groups": {
+      "places": "Öffnen",
+      "create": "Erstellen",
+      "teams": "Teams",
+      "help": "Hilfe"
+    },
+    "section": "Einstellungen: {section}",
+    "troubleshooter": "Fehlersuche",
+    "newEventType": "Neue Terminart",
+    "newSchedule": "Neuer Zeitplan",
+    "newRoutingForm": "Neues Routing-Formular",
+    "connectCalendar": "Kalender verbinden",
+    "invite": "Person einladen",
+    "newTeam": "Neues Team"
+  },
   "home": {
     "title": "Übersicht",
     "newEventType": "Terminart",

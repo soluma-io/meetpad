@@ -6,8 +6,6 @@ and the record of what happened. Only administrators see:
 
 - **Teams** in the sidebar: every team, who is in it and who manages it.
 - The **Organization** group in **Settings**:
-  - **Integrations**: the webhooks that send bookings to other services, the apps that use the API,
-    and the calendars your organization connects for everyone in a domain.
   - **General**: the server's default language, and the time zone, week start and clock new accounts start with.
   - **Users**: every account, a page for each one, invitations, and signing in as a member to help.
   - **Access**: who can sign up, which sign-in buttons show, whether two-factor sign-in is required,
@@ -15,9 +13,11 @@ and the record of what happened. Only administrators see:
   - **Branding**: the app's name, logo, colors, emails and the landing page.
   - **Payments**: the server's Stripe account, which takes payments for paid event types (see
     [Payments](#payments)).
-  - **Audit log**: sign-ins and administrative changes, with who, when and from where.
   - **Billing**: your plan and seats, when you signed up for hosted MeetPad yourself (see
     [Billing](#billing)).
+  - **Integrations**: the webhooks that send bookings to other services, the apps that use the API,
+    and the calendars your organization connects for everyone in a domain.
+  - **Audit log**: sign-ins and administrative changes, with who, when and from where.
 
 **Last updated:** 2026-12-16
 

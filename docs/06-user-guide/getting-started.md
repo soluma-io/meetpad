@@ -39,6 +39,13 @@ On the sign-in page, enter your **Email** and **Password** and click **Sign in**
 - Click **Sign in with an email link instead** and then **Email me a sign-in link**. The link expires in 15 minutes.
 - Click **Forgot your password?** to get a reset link by email. It expires in 60 minutes.
 
+## Get around
+
+The sidebar lists the app's pages. To go straight to one, click **Go to…** at the sidebar's top or press
+**⌘K** (**Ctrl K** on Windows and Linux), type a few letters of what you want and press **Enter**. The
+list has every page you can open, your Settings sections, the teams you run, and what you can make, such
+as **New event type** or **Connect a calendar**. **Esc** closes it.
+
 ## Publish your booking page
 
 To let people book you, you need a verified email address, a username and at least one event type that is turned on. The **Home** page shows a **Get set up** checklist with these steps (and setting your time zone and connecting a calendar), each with a link to where it is done. For the time zone, a button such as **Use Europe/Berlin** takes the zone your browser reports, or **Set time zone** opens **Settings > Preferences**. **Connect calendar** opens **Calendars**.
@@ -47,8 +54,8 @@ To let people book you, you need a verified email address, a username and at lea
 
 Click your picture at the top of the sidebar, or **Settings** at its foot. In **Settings**
 (`/settings`) the sidebar shows its sections instead of the app's pages: **Profile**,
-**Preferences**, **Security**, **Integrations** and **Help** (on a phone, in the menu). **Back to
-MeetPad** at its top takes you back to the app. **Integrations** is read only: it lists
+**Preferences**, **Security** and **Integrations**, with **Help** at its foot (on a phone, in the
+menu). **Back to MeetPad** at its top takes you back to the app. **Integrations** is read only: it lists
 the apps an administrator installed that may act for you, and the webhooks that receive your
 bookings (see [Apps](./embedding-and-integrations.md#apps)).
 
@@ -66,7 +73,7 @@ Your public page is now at `/{username}`. **Profile** shows its address with **C
 **Open page**; **Event types** has **Embed** and the page's link in its ⋮ menu.
 
 On **Profile** you can also set your **Name**, which is shown on your booking page and in emails.
-Your **Email** is shown there too; it is the address you sign in with.
+Your **Email** is shown there too; it is the address you sign in with, and it cannot be changed.
 
 ### Time zone and display preferences
 
@@ -139,7 +146,8 @@ When you need help, an administrator can see MeetPad as you do, but only if you 
 - **View and make changes**: they may also save changes for you, each one recorded.
 
 Even with changes allowed, an administrator signed in as you can never change your password,
-two-factor sign-in, email, sessions or this setting, and can't delete your account. Each time lasts
+two-factor sign-in, email, sessions or this setting, and can't delete your account: those buttons are
+off for them, with a line saying why. With **View only**, all of your settings are. Each time lasts
 an hour at most. Lowering the setting ends any running one at once.
 
 Each time an administrator signs in as you, you get an email saying who, when it started and when

@@ -183,6 +183,7 @@
     "off": "Aus",
     "oidcOnly": {
       "label": "Anmeldung nur über {provider}",
+      "locked": "Alle melden sich über {provider} an. Vom Betreiber dieses Servers festgelegt.",
       "hints": {
         "on": "Alle melden sich über {provider} an. Passwörter, Anmeldelinks, Google, Microsoft und SAML sind ausgeschaltet.",
         "off": "Personen melden sich mit jeder Methode an, die dieser Server anbietet."
@@ -398,6 +399,7 @@
     "tooCloseDarkSidebarAt45": "Zu nah an der dunklen Seitenleiste (erforderlicher Kontrast: 4,5:1)",
     "tooLightForEmailAt45": "Zu hell für eine Schaltfläche in einer weißen E-Mail (erforderlicher Kontrast: 4,5:1)",
     "embedOrigins": "Verwenden Sie Origins wie https://example.com, durch Leerzeichen getrennt",
-    "noIdentityProvider": "Dieser Server hat keinen Identitätsanbieter, über den Personen sich anmelden könnten."
+    "noIdentityProvider": "Dieser Server hat keinen Identitätsanbieter, über den Personen sich anmelden könnten.",
+    "setByOperator": "Vom Betreiber dieses Servers festgelegt."
   }
 }
