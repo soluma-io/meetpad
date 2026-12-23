@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/db/client";
 import { holidaySetting, organization, outOfOffice, user } from "@/db/schema";
@@ -6,7 +6,8 @@ import { createTenantDatabase, runAsTenant } from "@/db/tenant";
 import { createOooAction, deleteOooAction, updateOooAction } from "@/features/out-of-office/server/actions";
 import { saveHolidaysAction } from "@/features/out-of-office/server/holiday-actions";
 import { getHolidaySetting } from "@/features/out-of-office/server/holidays";
-import { listOoo } from "@/features/out-of-office/server/service";
+import { oooFormSchema } from "@/features/out-of-office/schemas";
+import { createOoo, listOoo, lockTimeOff, OooError, updateOoo } from "@/features/out-of-office/server/service";
 import { resetDatabase, testDatabase } from "./helpers";
 import { appRoleUrl, createAppRole, removeOtherOrganizations } from "./tenant-helpers";
 
@@ -97,6 +98,54 @@ describe("time off in another organization", () => {
     expect(await as(B, () => saveHolidaysAction(idle, fd({ countryCode: "FR", userId: `${A}_maya` })))).toMatchObject({ status: "success" });
     const rows = await owner.db.select().from(holidaySetting);
     expect(rows.map(({ userId, countryCode }) => [userId, countryCode]).sort()).toEqual([[`${A}_maya`, "DE"], [`${B}_maya`, "FR"]]);
+  });
+});
+
+describe("two saves of one person's time off at once", () => {
+  const maya = `${A}_maya`;
+  const day = (date: string) => new Date(`${date}T00:00:00Z`);
+
+  /**
+   * Runs `save` while another save of Maya's time off is half done: it holds her lock and has written
+   * an entry for the 5th and 6th, not yet committed. Once `save` waits on the lock (or, with no lock to
+   * wait on, has finished), the other commits. The answer is what `save` ended with.
+   */
+  async function whileAnotherSaves(save: () => Promise<unknown>): Promise<string> {
+    let commit!: () => void;
+    let written!: () => void;
+    const open = new Promise<void>((resolve) => (commit = resolve));
+    const ready = new Promise<void>((resolve) => (written = resolve));
+    const other = as(A, () =>
+      db.transaction(async (tx) => {
+        await lockTimeOff(tx, maya);
+        await tx.insert(outOfOffice).values({ id: "other", userId: maya, startAt: day("2026-10-05"), endAt: day("2026-10-07") });
+        written();
+        await open;
+      }),
+    );
+    await ready;
+    let ended: string | undefined;
+    const saving = as(A, save).then(
+      () => (ended = "saved"),
+      (error: unknown) => (ended = error instanceof OooError ? error.code : String(error)),
+    );
+    const waiting = async () =>
+      Number((await owner.db.execute<{ n: number }>(sql`select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted`)).rows[0].n);
+    for (let i = 0; i < 200 && ended === undefined && (await waiting()) === 0; i++) await new Promise((resolve) => setTimeout(resolve, 50));
+    commit();
+    await other;
+    return saving;
+  }
+
+  it("a create waits for the other and then finds the overlap", async () => {
+    expect(await whileAnotherSaves(() => createOoo(db, maya, maya, oooFormSchema.parse({ startDate: "2026-10-06", endDate: "2026-10-08" }), { now: NOW }))).toBe("OVERLAPS");
+    expect((await owner.db.select().from(outOfOffice)).map((row) => row.id)).toEqual(["other"]);
+  });
+
+  it("so does a change moving an entry onto the other's days", async () => {
+    const id = await as(A, () => createOoo(db, maya, maya, oooFormSchema.parse({ startDate: "2026-10-12", endDate: "2026-10-12" }), { now: NOW }));
+    expect(await whileAnotherSaves(() => updateOoo(db, maya, id, oooFormSchema.parse({ startDate: "2026-10-06", endDate: "2026-10-06" }), NOW))).toBe("OVERLAPS");
+    expect(await owner.db.select({ startAt: outOfOffice.startAt }).from(outOfOffice).where(eq(outOfOffice.id, id))).toEqual([{ startAt: day("2026-10-12") }]);
   });
 });
 

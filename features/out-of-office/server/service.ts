@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, lt, ne } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Database, DbOrTx } from "@/db/client";
 import { membership, outOfOffice, type OutOfOfficeRow, user } from "@/db/schema";
@@ -93,6 +93,20 @@ function requireNotPast(input: OooForm, today: string, allowed: { pastStart?: bo
   if (input.endDate < today) throw new OooError("IN_PAST", "endDate");
 }
 
+/**
+ * Serializes the saves of one person's entries, so two saves at once can't both pass the overlap check:
+ * a create or an update takes it first in its transaction, before reading for overlaps, and holds it to
+ * the commit. Lock order: this lock, then the person's out_of_office rows, then the audit row. Each
+ * transaction takes it for one person only and nothing takes it later in a transaction, so no two
+ * saves wait on each other in a cycle. Deletes don't take it: removing an entry can't make an overlap.
+ * An advisory lock needs no grant and reads no rows, so it is the same for the app role under
+ * row-level security; user ids are unique across organizations, and a hash collision only makes
+ * two people's saves wait for each other.
+ */
+export async function lockTimeOff(tx: DbOrTx, userId: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`meetpad:out-of-office:${userId}`}))`);
+}
+
 async function requireForwardTarget(db: DbOrTx, subjectId: string, targetId: string | null): Promise<void> {
   if (targetId === null) return;
   if (targetId === subjectId) throw new OooError("BAD_FORWARD");
@@ -174,6 +188,7 @@ export async function createOoo(
   const id = newId();
   // One transaction: the entry and its audit row are written together or not at all.
   await db.transaction(async (tx) => {
+    await lockTimeOff(tx, subjectId);
     await requireNoOverlap(tx, subjectId, span);
     await tx.insert(outOfOffice).values({
       id,
@@ -209,7 +224,8 @@ export async function updateOoo(db: Database, actorId: string, id: string, input
   const span = toInterval(input, zone);
   await requireForwardTarget(db, row.userId, input.forwardToUserId);
   await db.transaction(async (tx) => {
-    // Read again in the transaction: the first day to keep is the one stored now.
+    await lockTimeOff(tx, row.userId);
+    // Read again under the lock: the first day to keep is the one stored now, not before another save.
     const [saved] = await tx.select({ startAt: outOfOffice.startAt, endAt: outOfOffice.endAt }).from(outOfOffice).where(eq(outOfOffice.id, id));
     if (!saved) throw new OooError("NOT_FOUND");
     requireNotPast(input, todayIn(zone, now), { savedStart: entryDays(saved, zone).startDate });
