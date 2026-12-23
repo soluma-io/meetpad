@@ -4,11 +4,15 @@
  * records (schedules, teams) are on its page. A count means "needs you", never a total; zero shows nothing.
  */
 import type { SectionKey } from "@/features/event-types/editor/sections";
+import type { AvailabilityView } from "@/features/schedules/views";
 import { sectionAt, SETTINGS_SECTIONS, type SettingsSectionId } from "@/features/settings/sections";
 
-/** The app's places and, inside Settings, each section: every sidebar row and every top bar has one. `calendars` is the command menu's, for that view. */
+/**
+ * The app's places and, inside Settings, each section: every sidebar row and every top bar has one. Those
+ * of Availability's views and the troubleshooter, and `new` (whatever is made), are the command menu's.
+ */
 export type NavIcon = "home" | "bookings" | "event-types" | "routing-forms" | "availability" | "teams"
-  | "calendars" | "settings" | SettingsSectionId | `section-${SectionKey}`;
+  | AvailabilityView | "troubleshooter" | "new" | "settings" | SettingsSectionId | `section-${SectionKey}`;
 export type NavNode = {
   href: string; label: string; icon: NavIcon;
   /** What needs this person here; the label after it is spoken ("3 to confirm"). */

@@ -36,15 +36,15 @@ export type CommandText = {
   section: (name: string) => string;
 };
 
-/** What each place's "+" makes, at the address that button uses. */
+/** What each place's "+" makes, at the address that button uses; every row carries that plus. */
 const CREATE = [
-  { key: "newEventType", href: "/event-types/new", icon: "event-types" },
-  { key: "newSchedule", href: "/availability?sheet=new", icon: "availability" },
-  { key: "newRoutingForm", href: "/routing-forms/new", icon: "routing-forms" },
-  { key: "connectCalendar", href: "/availability/calendars?sheet=connect", icon: "calendars" },
-  { key: "invite", href: "/settings/users?sheet=invite", icon: "users", admin: true },
-  { key: "newTeam", href: "/teams?sheet=new", icon: "teams", admin: true },
-] as const satisfies readonly { key: CreateKey; href: string; icon: NavIcon; admin?: true }[];
+  { key: "newEventType", href: "/event-types/new" },
+  { key: "newSchedule", href: "/availability?sheet=new" },
+  { key: "newRoutingForm", href: "/routing-forms/new" },
+  { key: "connectCalendar", href: "/availability/calendars?sheet=connect" },
+  { key: "invite", href: "/settings/users?sheet=invite", admin: true },
+  { key: "newTeam", href: "/teams?sheet=new", admin: true },
+] as const satisfies readonly { key: CreateKey; href: string; admin?: true }[];
 
 export function buildCommands(i: CommandInput, t: CommandText): CommandGroup[] {
   // The views have no sidebar row of their own; the place's name finds them too.
@@ -56,15 +56,15 @@ export function buildCommands(i: CommandInput, t: CommandText): CommandGroup[] {
       items: [
         ...i.places.map((p) => ({ id: `place:${p.href}`, label: p.label, href: p.href, icon: p.icon })),
         ...AVAILABILITY_VIEWS.map((v): CommandItem => ({
-          id: `view:${v.href}`, label: t.word(`views.${v.label}`), href: v.href, icon: v.id === "calendars" ? "calendars" : "availability", keywords: availability,
+          id: `view:${v.href}`, label: t.word(`views.${v.label}`), href: v.href, icon: v.id, keywords: availability,
         })),
-        { id: "place:troubleshooter", label: t.word("troubleshooter"), href: "/availability/troubleshoot", icon: "availability" },
+        { id: "place:troubleshooter", label: t.word("troubleshooter"), href: "/availability/troubleshoot", icon: "troubleshooter" },
       ],
     },
     {
       id: "create",
       label: t.word("groups.create"),
-      items: CREATE.filter((c) => i.isAdmin || !("admin" in c)).map((c) => ({ id: `create:${c.key}`, label: t.word(c.key), href: c.href, icon: c.icon })),
+      items: CREATE.filter((c) => i.isAdmin || !("admin" in c)).map((c) => ({ id: `create:${c.key}`, label: t.word(c.key), href: c.href, icon: "new" })),
     },
     {
       id: "teams",

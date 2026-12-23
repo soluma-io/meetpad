@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { NAV_ICONS } from "@/components/shell/nav-icons";
@@ -87,6 +88,18 @@ describe("buildCommands", () => {
           expect(NAV_ICONS[item.icon]).toBeDefined();
         }
       }
+    }
+  });
+
+  it("draws every place with its own glyph, and everything to make with the same plus", () => {
+    for (const role of [member, manager, admin]) {
+      const glyphs = (id: string) => commands(role).find((g) => g.id === id)!.items.map((i) => ({ label: i.label, glyph: NAV_ICONS[i.icon] }));
+      const seen = new Map<unknown, string>();
+      for (const { label, glyph } of glyphs("places")) {
+        expect(seen.get(glyph), `${label} shares its glyph with`).toBeUndefined();
+        seen.set(glyph, label);
+      }
+      expect(new Set(glyphs("create").map((i) => i.glyph))).toEqual(new Set([Plus]));
     }
   });
 
