@@ -247,7 +247,7 @@ function NoCalendars() {
     <p className="pt-1.5 text-sm text-muted-foreground">
       {t.rich("calendars.none", {
         link: (chunks) => (
-          <Link href={CALENDARS_PATH}className="text-foreground underline underline-offset-4">
+          <Link href={CALENDARS_PATH} className="text-foreground underline underline-offset-4">
             {chunks}
           </Link>
         ),
@@ -293,7 +293,7 @@ export function AvailabilityFields({ base }: { base: string | null }) {
           <AlertTitle>{t("availability.brokenTitle")}</AlertTitle>
           <AlertDescription>
             <p>{t("availability.brokenBody", { accounts: broken.map((c) => c.label).join(", ") })}</p>
-            <Link href={CALENDARS_PATH}className="font-medium text-foreground underline underline-offset-4">
+            <Link href={CALENDARS_PATH} className="font-medium text-foreground underline underline-offset-4">
               {t("availability.reconnect")}
             </Link>
           </AlertDescription>

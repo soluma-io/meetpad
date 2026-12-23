@@ -50,7 +50,7 @@ export async function AppsSection({ connections, team }: { connections: Connecti
           ))}
         </ConfigTable>
       )}
-      <Link href={CALENDARS_PATH}className="self-start text-sm underline underline-offset-4">
+      <Link href={CALENDARS_PATH} className="self-start text-sm underline underline-offset-4">
         {t("manage")}
       </Link>
     </section>

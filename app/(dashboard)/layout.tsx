@@ -15,7 +15,7 @@ import { ThemeSync } from "@/features/dashboard/components/theme-sync";
 import { buildNav, settingsNode } from "@/features/dashboard/nav";
 import { loadHostedAccount } from "@/features/hosted/server/account";
 import { SETTINGS_FOOT, settingsGroups } from "@/features/settings/sections";
-import { countInvalidCredentials } from "@/features/calendars/server/connections";
+import { calendarsToReconnect } from "@/features/calendars/server/reconnect";
 import { ImpersonationBannerSlot } from "@/features/impersonation/components/impersonation-banner-slot";
 import { TrialBannerSlot } from "@/features/hosted/components/trial-banner-slot";
 import { countHostBookings } from "@/features/bookings/server/service";
@@ -31,9 +31,9 @@ export default async function DashboardLayout({ children, nav }: { children: Rea
   const user = await requireUser();
   const db = getDb();
   const isAdmin = user.role === "admin";
-  const [profile, calendarsToReconnect, counts, teams, everyTeam, settings, hosted, navText, settingsText, commandText] = await Promise.all([
+  const [profile, toReconnect, counts, teams, everyTeam, settings, hosted, navText, settingsText, commandText] = await Promise.all([
     getProfile(db, user.id),
-    countInvalidCredentials(db, user.id),
+    calendarsToReconnect(user.id),
     countHostBookings(db, user.id, { now: requestTime() }),
     // An admin sees Teams (every team) whatever they manage.
     isAdmin ? [] : listMyTeams(db, user.id),
@@ -47,7 +47,7 @@ export default async function DashboardLayout({ children, nav }: { children: Rea
     getTranslations("shell.commands"),
   ]);
   const nodes = buildNav(
-    { needs: { toConfirm: counts.unconfirmed, calendarsToReconnect }, managesTeam: teams.some((team) => team.isManager), isAdmin },
+    { needs: { toConfirm: counts.unconfirmed, calendarsToReconnect: toReconnect }, managesTeam: teams.some((team) => team.isManager), isAdmin },
     navText,
   );
   // Inside Settings the sidebar is the Settings nav: the sections this person can open, by group, and Help at its foot.

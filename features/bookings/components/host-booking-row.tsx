@@ -135,7 +135,7 @@ export function HostBookingDetails({ b, prefs, hosts, reviewAction }: { b: HostB
         <p className="text-destructive">
           {t.rich("syncFailed", {
             link: (chunks) => (
-              <Link href={CALENDARS_PATH}className="underline underline-offset-4">
+              <Link href={CALENDARS_PATH} className="underline underline-offset-4">
                 {chunks}
               </Link>
             ),
