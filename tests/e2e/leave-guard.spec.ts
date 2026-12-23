@@ -346,6 +346,16 @@ test("a routing form keeps what is typed between Questions and Rules, asks befor
   await expect(guard(page)).toHaveCount(0);
 });
 
+test("a new routing form left as it opened goes without asking", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signUpAs(page, "user", "Owen Opened", "guardopened");
+  await page.goto("/routing-forms/new");
+  await waitForHydration(page);
+  await sidebar(page).getByRole("link", { name: "Bookings", exact: true }).click();
+  await expect(page).toHaveURL(/\/bookings/);
+  await expect(guard(page)).toHaveCount(0);
+});
+
 test("the question is asked in German for a German admin", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const email = await signUpAs(page, "admin", "Greta Gehen", "guardde");
