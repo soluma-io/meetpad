@@ -6,6 +6,17 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.41.0] - 2026-12-23
+
+Jump to any page or action from the keyboard, and Settings in a clearer order.
+
+### New
+- Press Ctrl K (⌘K on a Mac), or Go to… at the top of the sidebar, to search every page you can open and start something new, such as an event type, a schedule or an invitation.
+
+### Improved
+- Settings lists the organization's sections in a steadier order: General, Users, Access, Branding, Payments, Billing, Integrations, Audit log. Help is always at the foot of the list.
+- A setting you can't change is shown switched off, with one line saying why and who can change it: your email address, a member's settings while an administrator is signed in as them, verifying a domain the plan doesn't include, and a sign-in rule fixed by whoever runs the server.
+
 ## [0.40.1] - 2026-12-23
 
 An organization always keeps an administrator, and two smaller fixes.
