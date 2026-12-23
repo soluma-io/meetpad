@@ -449,6 +449,33 @@ describe("a calendar that cannot be read (INT-012)", () => {
     expect(sent).toHaveLength(2);
   });
 
+  it("stops counting a calendar nobody checks for conflicts any more, and a reconnect starts afresh", async () => {
+    const row = await connected();
+    const userId = await adaId();
+    dav.down = true;
+    await busyNow();
+    now += UNREADABLE_AFTER_MS + 60_000;
+    await busyNow();
+    expect(await countCalendarsNeedingAttention(db, userId, now)).toBe(1);
+
+    // Following the banner's advice: none of its calendars is checked for conflicts now.
+    const [conn] = await listConnections(db, userId, env, now);
+    for (const cal of conn.calendars) await setConflictCheck(db, userId, cal.id, false);
+    expect(await countCalendarsNeedingAttention(db, userId, now)).toBe(0);
+    expect((await listConnections(db, userId, env, now))[0]).toMatchObject({ unreadable: false });
+
+    // Checked again while still down: shown again at once, it never worked meanwhile.
+    await setConflictCheck(db, userId, conn.calendars[0].id, true);
+    expect(await countCalendarsNeedingAttention(db, userId, now)).toBe(1);
+
+    // Signing in again reconnects it: nothing left of the old run.
+    await signInWithOidc(authWith(), ada);
+    await settle();
+    const [reconnected] = await signInCredentials();
+    expect(reconnected).toMatchObject({ id: row.id, invalidAt: null, unreadableSince: null, unreadableToldAt: null });
+    expect(await countCalendarsNeedingAttention(db, userId, now)).toBe(0);
+  });
+
   it("tells the owner only once when two reads fail at the same moment", async () => {
     await connected();
     dav.down = true;

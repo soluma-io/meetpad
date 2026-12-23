@@ -56,7 +56,7 @@
     "connectCaldav": "Connect with CalDAV",
     "addFeed": "Add a calendar feed",
     "attentionTitle": "{name} ({kind}) needs attention.",
-    "attentionBody": "{error}. Bookings are not checked against it.",
+    "attentionBody": "{error}. It isn’t checked for conflicts now, so people can book you at times it shows you busy until you connect it again.",
     "stopped": "The connection stopped working",
     "unreadableTitle": "{name} ({kind}) can’t be read.",
     "unreadableBody": "Every read has failed for more than 30 minutes. Until one works, the event types that check it for conflicts show you as busy. If it doesn’t clear up, connect it again, or stop checking it for conflicts.",

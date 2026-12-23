@@ -7,7 +7,7 @@ import { getProvider, isProviderId, providerDisplayName } from "@/lib/integratio
 import type { ProviderDefinition, ProviderId } from "@/lib/integrations/types";
 import { newId } from "@/lib/ids";
 import { logger } from "@/lib/logger";
-import { credentialLock, decryptCredential, type IntegrationDeps, UNREADABLE_AFTER_MS, withCredential } from "./credentials";
+import { CREDENTIAL_WORKS, credentialLock, decryptCredential, type IntegrationDeps, UNREADABLE_AFTER_MS, withCredential } from "./credentials";
 
 export class ConnectionError extends Error {
   /** DELEGATED: connected by the organization (INT-020); only an admin removes it, with the delegation. */
@@ -132,7 +132,7 @@ async function savePayload(deps: IntegrationDeps, key: CredentialKey, payload: u
     // Connecting an account the organization connected makes it the person's own (INT-020).
     await tx
       .update(credential)
-      .set({ encryptedPayload: deps.cipher.encrypt(JSON.stringify(payload), existing.id), invalidAt: null, lastError: null, delegationCredentialId: null })
+      .set({ encryptedPayload: deps.cipher.encrypt(JSON.stringify(payload), existing.id), ...CREDENTIAL_WORKS, delegationCredentialId: null })
       .where(eq(credential.id, existing.id));
     return existing.id;
   });
@@ -149,7 +149,7 @@ async function replacePayload(deps: IntegrationDeps, key: CredentialKey, payload
     await credentialLock(tx, existing.id);
     const updated = await tx
       .update(credential)
-      .set({ encryptedPayload: deps.cipher.encrypt(JSON.stringify(payload), existing.id), invalidAt: null, lastError: null, delegationCredentialId: null })
+      .set({ encryptedPayload: deps.cipher.encrypt(JSON.stringify(payload), existing.id), ...CREDENTIAL_WORKS, delegationCredentialId: null })
       .where(eq(credential.id, existing.id))
       .returning({ id: credential.id });
     return updated[0]?.id;
@@ -187,10 +187,11 @@ export type ConnectionView = {
 
 /** `env` gives names that depend on the instance (e.g. the sign-in provider's); else the static ones. */
 export async function listConnections(db: Database, userId: string, env?: Env, now = Date.now()): Promise<ConnectionView[]> {
-  const [creds, calendars, [destination]] = await Promise.all([
+  const [creds, calendars, [destination], checked] = await Promise.all([
     db.select().from(credential).where(eq(credential.userId, userId)).orderBy(asc(credential.createdAt)),
     db.select().from(connectedCalendar).where(eq(connectedCalendar.userId, userId)).orderBy(asc(connectedCalendar.name)),
     db.select().from(destinationCalendar).where(eq(destinationCalendar.userId, userId)),
+    checkedCredentials(db, userId),
   ]);
   return creds.map((c) => ({
     id: c.id,
@@ -201,7 +202,7 @@ export async function listConnections(db: Database, userId: string, env?: Env, n
     label: c.label,
     invalid: c.invalidAt !== null,
     lastError: c.lastError,
-    unreadable: isUnreadable(c, now),
+    unreadable: checked.has(c.id) && isUnreadable(c, now),
     calendars: calendars
       .filter((cal) => cal.credentialId === c.id)
       .map((cal) => ({
@@ -298,15 +299,20 @@ export async function setEventTypeCalendars(db: Database, userId: string, eventT
   });
 }
 
-/** For the credential health banner (INT-012). */
-export async function hasInvalidCredentials(db: Database, userId: string): Promise<boolean> {
-  return (await countInvalidCredentials(db, userId)) > 0;
-}
-
-/** Connections that stopped working and must be connected again. */
-export async function countInvalidCredentials(db: Database, userId: string): Promise<number> {
-  const rows = await db.select({ id: credential.id, invalidAt: credential.invalidAt }).from(credential).where(eq(credential.userId, userId));
-  return rows.filter((r) => r.invalidAt !== null).length;
+/**
+ * The person's connections with a calendar that is checked for conflicts, by default or by an event
+ * type: only those are read for busy times, so only those can block, and be said to be unreadable.
+ */
+async function checkedCredentials(db: Database, userId: string): Promise<Set<string>> {
+  const [byDefault, byEventType] = await Promise.all([
+    db.select({ id: connectedCalendar.credentialId }).from(connectedCalendar).where(and(eq(connectedCalendar.userId, userId), eq(connectedCalendar.checkConflicts, true))),
+    db
+      .select({ id: connectedCalendar.credentialId })
+      .from(eventTypeConflictCalendar)
+      .innerJoin(connectedCalendar, eq(connectedCalendar.id, eventTypeConflictCalendar.connectedCalendarId))
+      .where(eq(connectedCalendar.userId, userId)),
+  ]);
+  return new Set([...byDefault, ...byEventType].map((r) => r.id));
 }
 
 /** A connection whose reads have all failed for longer than the grace period, and whose sign-in still holds. */
@@ -315,11 +321,11 @@ const isUnreadable = (c: { invalidAt: Date | null; unreadableSince: Date | null 
 
 /** Connections to connect again or that cannot be read: the Availability count in the sidebar, and Home. */
 export async function countCalendarsNeedingAttention(db: Database, userId: string, now = Date.now()): Promise<number> {
-  const rows = await db
-    .select({ invalidAt: credential.invalidAt, unreadableSince: credential.unreadableSince })
-    .from(credential)
-    .where(eq(credential.userId, userId));
-  return rows.filter((r) => r.invalidAt !== null || isUnreadable(r, now)).length;
+  const [rows, checked] = await Promise.all([
+    db.select({ id: credential.id, invalidAt: credential.invalidAt, unreadableSince: credential.unreadableSince }).from(credential).where(eq(credential.userId, userId)),
+    checkedCredentials(db, userId),
+  ]);
+  return rows.filter((r) => r.invalidAt !== null || (checked.has(r.id) && isUnreadable(r, now))).length;
 }
 
 export { decryptCredential };

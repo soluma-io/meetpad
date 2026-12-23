@@ -118,6 +118,9 @@ export async function markCredentialInvalid(db: Database, id: string, reason: st
  */
 export const UNREADABLE_AFTER_MS = 30 * 60_000;
 
+/** What a credential that works again (reconnected, re-provisioned) is set to: no error, no run of failed reads. */
+export const CREDENTIAL_WORKS = { invalidAt: null, lastError: null, unreadableSince: null, unreadableToldAt: null } as const;
+
 /** A read of the credential's calendars worked: a run of failed reads, if any, ends. */
 export async function noteReadable(db: Database, id: string): Promise<void> {
   await db.update(credential).set({ unreadableSince: null, unreadableToldAt: null }).where(and(eq(credential.id, id), isNotNull(credential.unreadableSince)));
@@ -128,7 +131,7 @@ export async function noteReadable(db: Database, id: string): Promise<void> {
  * its start), and once it has lasted UNREADABLE_AFTER_MS tells the owner, once per run. Each
  * step is one conditional UPDATE, so reads failing at the same time tell them once: the second
  * claim finds `unreadable_told_at` set. A crash between the claim and the email loses the email,
- * not the state the owner sees in the app.
+ * not the state the owner sees in the app; an email that could not be queued is tried again.
  */
 export async function noteUnreadable(deps: IntegrationDeps, id: string, now: number): Promise<void> {
   await deps.db.update(credential).set({ unreadableSince: new Date(now) }).where(and(eq(credential.id, id), isNull(credential.unreadableSince)));
@@ -139,6 +142,8 @@ export async function noteUnreadable(deps: IntegrationDeps, id: string, now: num
       and(
         eq(credential.id, id),
         isNull(credential.invalidAt),
+        // A delegated connection's person cannot fix it (INT-020): they see it, but get no email.
+        isNull(credential.delegationCredentialId),
         isNull(credential.unreadableToldAt),
         lte(credential.unreadableSince, new Date(now - UNREADABLE_AFTER_MS)),
       ),
@@ -146,9 +151,13 @@ export async function noteUnreadable(deps: IntegrationDeps, id: string, now: num
     .returning({ userId: credential.userId, provider: credential.provider, label: credential.label });
   if (!claimed || !deps.onCredentialUnreadable) return;
   logger.warn("integration.credential_unreadable", { credentialId: id, provider: claimed.provider });
-  await deps
-    .onCredentialUnreadable({ userId: claimed.userId, credentialId: id, provider: getProvider(claimed.provider), label: claimed.label })
-    .catch((e) => logger.error("integration.notify_failed", errorSummary(e)));
+  try {
+    await deps.onCredentialUnreadable({ userId: claimed.userId, credentialId: id, provider: getProvider(claimed.provider), label: claimed.label });
+  } catch (e) {
+    logger.error("integration.notify_failed", errorSummary(e));
+    // Not sent: the next failed read tries again.
+    await deps.db.update(credential).set({ unreadableToldAt: null }).where(and(eq(credential.id, id), eq(credential.unreadableToldAt, new Date(now))));
+  }
 }
 
 /**

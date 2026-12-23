@@ -56,7 +56,7 @@
     "connectCaldav": "Mit CalDAV verbinden",
     "addFeed": "Kalender-Feed hinzufügen",
     "attentionTitle": "{name} ({kind}) braucht Ihre Aufmerksamkeit.",
-    "attentionBody": "{error}. Buchungen werden nicht dagegen geprüft.",
+    "attentionBody": "{error}. Er wird gerade nicht auf Konflikte geprüft, sodass Sie zu Zeiten gebucht werden können, die er als belegt zeigt, bis Sie ihn erneut verbinden.",
     "stopped": "Die Verbindung funktioniert nicht mehr",
     "unreadableTitle": "{name} ({kind}) kann nicht gelesen werden.",
     "unreadableBody": "Seit über 30 Minuten schlägt jeder Lesezugriff fehl. Bis einer gelingt, zeigen die Terminarten, die ihn auf Konflikte prüfen, Sie als belegt. Wenn sich das nicht von selbst löst, verbinden Sie ihn erneut oder lassen Sie ihn nicht mehr auf Konflikte prüfen.",

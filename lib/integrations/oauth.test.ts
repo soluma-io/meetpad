@@ -78,8 +78,10 @@ describe("oauth", () => {
     for (const description of ["Errors.User.RefreshToken.Invalid", "Errors.OIDCSession.RefreshTokenInvalid", "Errors.User.NotActive"]) {
       await expect(refusal(400, { error: "invalid_request", error_description: description })).resolves.toMatchObject({ kind: "auth", providerError: "invalid_request" });
     }
-    await expect(refusal(400, { error: "invalid_request", error_description: "The refresh token is expired" })).resolves.toMatchObject({ kind: "auth" });
-    await expect(refusal(400, { error: "invalid_request", error_description: "invalid refresh_token" })).resolves.toMatchObject({ kind: "auth" });
+    await expect(refusal(400, { error: "interaction_required" })).resolves.toMatchObject({ kind: "auth" });
+    // An invalid_request the provider does not name as one of those may be a request of ours built wrong: it keeps blocking.
+    await expect(refusal(400, { error: "invalid_request", error_description: "refresh_token invalid or missing" })).resolves.toMatchObject({ kind: "invalid" });
+    await expect(refusal(400, { error: "invalid_request", error_description: "Errors.Invalid.Argument" })).resolves.toMatchObject({ kind: "invalid" });
     // Ours to fix: never every person told to reconnect.
     await expect(refusal(401, { error: "invalid_client" })).resolves.toMatchObject({ kind: "invalid", status: 401, providerError: "invalid_client" });
     for (const description of ["invalid secret", "no active client not found", "empty client secret", "client_id does not correspond to the client_id in the refresh token"]) {

@@ -183,8 +183,8 @@ test("a calendar that can't be read: the team's Availability says so at once, it
 
   // After half an hour of failed reads: the banner, the row, the count and Home, and one email.
   await execSql(`UPDATE credential SET unreadable_since = now() - interval '1 hour' WHERE id = $1`, [credential]);
-  // A read that fails again tells them (the week: not the day the page has just read and keeps for a few seconds).
-  await page.goto(`/teams/${team}?tab=availability&view=week`);
+  // A read that fails again tells them (a day: not the week the page has just read and keeps for a few seconds).
+  await page.goto(`/teams/${team}?tab=availability&view=day`);
   await expect(grid.locator("[data-unreadable]").first()).toBeVisible();
   await page.goto("/availability/calendars");
   await expect(page.getByText(/^dav\.example \(.+\) can’t be read\.$/)).toBeVisible();

@@ -173,7 +173,8 @@ export async function getExternalBusy(
         logger.warn("calendar.busy_fetch_failed", { credentialId, provider: getProvider(cals[0].provider).id, ...errorSummary(error), ...integrationFailure(error) });
         // The sign-in is gone: withCredential marked it and told the owner; skipped like the others above.
         if (error instanceof IntegrationError && error.kind === "auth") return;
-        await noteUnreadable(deps, credentialId, now);
+        // Stamped when it failed: a slow read that started before one that worked must not backdate a new run.
+        await noteUnreadable(deps, credentialId, deps.now());
         for (const cal of cals) {
           const stale = await cached(deps.db, cal.id, input.window);
           const usable = stale && now - stale.fetchedAt.getTime() < STALE_MAX_MS;

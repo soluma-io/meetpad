@@ -109,10 +109,10 @@
     "subjectSignIn": "Erneut anmelden, um {provider} wieder zu verbinden",
     "preview": "{provider} funktioniert nicht mehr",
     "heading": "Hallo {name}",
-    "intro": "{appName} kann nicht mehr auf Ihr {provider}-Konto ({account}) zugreifen. Bis Sie es erneut verbinden, erscheinen neue Buchungen nicht in diesem Kalender, und seine Einträge blockieren Ihre Verfügbarkeit nicht.",
-    "introSignIn": "{appName} kann nicht mehr auf Ihr {provider}-Konto ({account}) zugreifen. Bis Sie es erneut verbinden, erscheinen neue Buchungen nicht in diesem Kalender, und seine Einträge blockieren Ihre Verfügbarkeit nicht. Wenn Sie sich erneut mit {signInWith} bei {appName} anmelden, wird es wieder verbunden.",
+    "intro": "{appName} kann nicht mehr auf Ihr {provider}-Konto ({account}) zugreifen. Bis Sie es erneut verbinden, erscheinen neue Buchungen nicht in diesem Kalender, und er wird nicht auf Konflikte geprüft, sodass Sie zu Zeiten gebucht werden können, die er als belegt zeigt.",
+    "introSignIn": "{appName} kann nicht mehr auf Ihr {provider}-Konto ({account}) zugreifen. Bis Sie es erneut verbinden, erscheinen neue Buchungen nicht in diesem Kalender, und er wird nicht auf Konflikte geprüft, sodass Sie zu Zeiten gebucht werden können, die er als belegt zeigt. Wenn Sie sich erneut mit {signInWith} bei {appName} anmelden, wird es wieder verbunden.",
     "cta": "Erneut verbinden",
-    "note": "Buchungen funktionieren in der Zwischenzeit weiter."
+    "note": "Buchungen funktionieren in der Zwischenzeit weiter, ohne diesen Kalender."
   },
   "calendarUnreadable": {
     "subject": "{provider} kann nicht gelesen werden: Ihre Zeiten dort gelten als belegt",
