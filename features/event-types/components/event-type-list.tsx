@@ -75,7 +75,7 @@ function MineRow({
         <EventTypeSwitch id={row.id} title={row.title} enabled={!off} />
       </div>
       <div className="@max-[60rem]:col-start-3 @max-[60rem]:row-start-1 @max-[60rem]:self-start">
-        <EventTypeRowMenu id={row.id} title={row.title} url={row.url} canEmbed={canEmbed} first={first} last={last} />
+        <EventTypeRowMenu id={row.id} title={row.title} url={row.url} canEmbed={canEmbed} first={first} last={last} lockedBy={row.lockedBy ?? null} />
       </div>
     </li>
   );

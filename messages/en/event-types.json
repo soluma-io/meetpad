@@ -69,7 +69,8 @@
     "deleteBody": "Its booking link stops working and this can’t be undone. An event type with upcoming bookings can’t be deleted: turn it off instead.",
     "cancel": "Cancel",
     "deleteConfirm": "Delete event type",
-    "deleteFailed": "Couldn't delete it."
+    "deleteFailed": "Couldn't delete it.",
+    "managedCopy": "Set up for you by {team}. Only its managers can delete or duplicate it; you can turn it off."
   },
   "privateLinks": {
     "sheetTitle": "New single-use link",
@@ -340,6 +341,7 @@
     "scheduleNotFound": "Schedule not found",
     "gone": "This event type no longer exists.",
     "upcomingBookings": "This event type has upcoming bookings. Turn it off instead, or cancel those bookings first.",
+    "managedCopy": "Your team set up this event type for you, so only the team's managers can delete or duplicate it. You can turn it off.",
     "calendarWritable": "Pick a writable calendar you own",
     "saved": "Event type saved.",
     "pickExpiry": "Pick a valid expiry date.",

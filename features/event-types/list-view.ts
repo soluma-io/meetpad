@@ -184,4 +184,9 @@ export type EventTypeListRow = {
   url: string | null;
   /** What the "Embed" action embeds (built on the server); null without a username. */
   embed: EmbedTarget | null;
+  /**
+   * A team's managed copy that this person may not delete or duplicate: the team's name, for the
+   * reason beside those controls (`lockedCopies`). Null otherwise.
+   */
+  lockedBy?: string | null;
 };

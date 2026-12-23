@@ -194,20 +194,20 @@ describe("team event types (TEAM-001/004/008)", () => {
     expect((await db.select().from(booking).where(eq(booking.eventTypeId, copy.id))).length).toBe(1);
   });
 
-  it("a duplicated managed copy is a plain event type, and copies get no extra reminder", async () => {
+  it("a managed copy duplicated by a manager who has one is a plain event type, and copies get no extra reminder", async () => {
     const template = await createTeamEventType(db, who("ada"), teamId, "managed", form({ slug: "demo" }));
-    await setManaged(db, who("ada"), teamId, template, { lockedFields: ["title"], assignees: ["cy", "cy"], now: NOW });
+    await setManaged(db, who("ada"), teamId, template, { lockedFields: ["title"], assignees: ["bob", "bob"], now: NOW });
     const [copy] = await db.select().from(eventType).where(eq(eventType.parentId, template));
     expect(await db.select().from(workflow).where(eq(workflow.eventTypeId, copy.id))).toEqual([]);
-    const dup = await duplicateEventType(db, "cy", copy.id);
+    const dup = await duplicateEventType(db, { id: "bob", role: "user" }, copy.id);
     const [row] = await db.select().from(eventType).where(eq(eventType.id, dup));
     expect(row).toMatchObject({ parentId: null, teamId: null, slug: "demo-copy" });
-    // Template edits still reach the copy (no slug clash with the duplicate).
+    // (A member's own copy can't be duplicated: managed-copy-lock.int.test.ts.) Template edits still reach the copy (no slug clash with the duplicate).
     expect(
       await code(
         setManaged(db, who("ada"), teamId, template, {
           lockedFields: ["title", "durations"],
-          assignees: ["cy"],
+          assignees: ["bob"],
           now: NOW,
         }),
       ),

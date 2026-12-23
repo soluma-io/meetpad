@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { type ActionState, idle } from "@/lib/actions";
 import { useServerText } from "@/lib/i18n/server-text-client";
+import { ManagedCopyItems } from "../components/event-type-row-actions";
 import { useEditorState } from "./state";
 
 /** Hidden (EVT-001): off the public profile, still bookable by its link. Saved with the rest. */
@@ -45,7 +46,7 @@ function HiddenSwitch() {
  * The editor's ⋮ (layout standard: secondary actions in the top bar's menu): preview the booking
  * page, embed it, copy its link, duplicate, and delete after a confirmation.
  */
-export function EditorMenu({ title, previewUrl, copyUrl, embedTarget, duplicate, remove }: {
+export function EditorMenu({ title, previewUrl, copyUrl, embedTarget, duplicate, remove, lockedBy }: {
   title: string;
   previewUrl: string | null;
   copyUrl: string | null;
@@ -54,6 +55,8 @@ export function EditorMenu({ title, previewUrl, copyUrl, embedTarget, duplicate,
   duplicate?: () => Promise<void>;
   /** A server action; a team's takes the previous state, a personal one's takes nothing. An error state is shown in the dialog. */
   remove: (prev: ActionState) => Promise<ActionState | void>;
+  /** A team's managed copy this person may not delete or duplicate: the team's name (both drawn off, with why). */
+  lockedBy?: string | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -103,7 +106,7 @@ export function EditorMenu({ title, previewUrl, copyUrl, embedTarget, duplicate,
             </Link>
           </DropdownMenuItem>
         )}
-        {duplicate && (
+        {duplicate && !lockedBy && (
           <DropdownMenuItem
             disabled={pending}
             onSelect={() =>
@@ -119,16 +122,20 @@ export function EditorMenu({ title, previewUrl, copyUrl, embedTarget, duplicate,
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant="destructive"
-          onSelect={() => {
-            setError(null);
-            setConfirming(true);
-          }}
-        >
-          <Trash2 aria-hidden />
-          {t("editor.delete")}
-        </DropdownMenuItem>
+        {lockedBy ? (
+          <ManagedCopyItems id="editor" team={lockedBy} />
+        ) : (
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => {
+              setError(null);
+              setConfirming(true);
+            }}
+          >
+            <Trash2 aria-hidden />
+            {t("editor.delete")}
+          </DropdownMenuItem>
+        )}
       </TopBarMenu>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>

@@ -62,28 +62,32 @@ function LeaveTeamForm({ teamId, teamName }: { teamId: string; teamName: string 
   }, [teamId, t]);
   const refused = preview?.status === "error" ? st(preview.message) : state.status === "error" ? (st(state.message) ?? t("failed")) : null;
   const affected = preview?.status === "ok" ? preview.reassigned + preview.cancelled : 0;
+  // What leaving does is said only once the server says it may happen: a refusal is the dialog's
+  // one line (with Stay), never under a body that reads as if leaving went ahead.
   return (
     <form action={formAction} className="contents">
       <AlertDialogHeader>
         <AlertDialogTitle>{t("title", { team: teamName })}</AlertDialogTitle>
-        <AlertDialogDescription>{t("body")}</AlertDialogDescription>
-      </AlertDialogHeader>
-      <div className="flex flex-col gap-2 text-sm" data-testid="leave-outcome">
         {refused ? (
-          <p role="alert" className="text-destructive">
+          <AlertDialogDescription role="alert" className="text-destructive">
             {refused}
-          </p>
-        ) : preview === null ? (
-          <p className="text-muted-foreground">{t("checking")}</p>
-        ) : preview.status === "ok" && affected === 0 ? (
-          <p>{t("noBookings")}</p>
-        ) : preview.status === "ok" ? (
-          <>
-            {preview.reassigned > 0 && <p>{t("reassigned", { count: preview.reassigned })}</p>}
-            {preview.cancelled > 0 && <p className="font-medium">{t("cancelled", { count: preview.cancelled })}</p>}
-          </>
-        ) : null}
-      </div>
+          </AlertDialogDescription>
+        ) : (
+          <AlertDialogDescription>{preview?.status === "ok" ? t("body") : t("checking")}</AlertDialogDescription>
+        )}
+      </AlertDialogHeader>
+      {!refused && preview?.status === "ok" && (
+        <div className="flex flex-col gap-2 text-sm" data-testid="leave-outcome">
+          {affected === 0 ? (
+            <p>{t("noBookings")}</p>
+          ) : (
+            <>
+              {preview.reassigned > 0 && <p>{t("reassigned", { count: preview.reassigned })}</p>}
+              {preview.cancelled > 0 && <p className="font-medium">{t("cancelled", { count: preview.cancelled })}</p>}
+            </>
+          )}
+        </div>
+      )}
       <AlertDialogFooter>
         <AlertDialogCancel type="button">{t("stay")}</AlertDialogCancel>
         {preview?.status === "ok" && !refused && (

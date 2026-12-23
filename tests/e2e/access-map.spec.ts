@@ -189,6 +189,63 @@ test("someone only in a team has Teams and reads that team, with no address of a
   await walk(page, { isAdmin: false, inTeam: false });
 });
 
+test("a member's copy of a team's managed event type can't be deleted or duplicated until they leave the team", async ({ page }) => {
+  const email = await signUpAs(page, "user", "Cleo Copy", "mapc");
+  const id = await queryValue<string>(`SELECT id FROM "user" WHERE email = $1`, [email]);
+  const team = `map-${Date.now().toString(36)}`;
+  await execSql(`INSERT INTO team (id, name, slug) VALUES ($1, 'Copy team', $1)`, [team]);
+  await execSql(`INSERT INTO membership (team_id, user_id, is_manager) VALUES ($1, $2, false)`, [team, id]);
+  await teammate(team, "Max Manager", true);
+  // The team's template, and Cleo's copy of it (as assigning her makes one).
+  await execSql(
+    `INSERT INTO event_type (id, owner_user_id, team_id, scheduling_type, title, slug, duration_minutes) VALUES ($1, $2, $3, 'managed', 'Team demo', 'team-demo', 30)`,
+    [`${team}-demo`, `${team}-max`, team],
+  );
+  await execSql(`INSERT INTO event_type (id, owner_user_id, parent_id, title, slug, duration_minutes) VALUES ($1, $2, $3, 'Team demo', 'team-demo', 30)`, [
+    `${team}-copy`,
+    id,
+    `${team}-demo`,
+  ]);
+  const reason = "Set up for you by Copy team. Only its managers can delete or duplicate it; you can turn it off.";
+
+  // The list's ⋮: both drawn off, with the reason they point to.
+  await page.goto("/event-types");
+  await waitForHydration(page);
+  const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Team demo", exact: true }) });
+  await row.getByRole("button", { name: "More actions for Team demo" }).click();
+  for (const name of ["Duplicate", "Delete"]) {
+    const item = page.getByRole("menuitem", { name });
+    await expect(item).toHaveAttribute("aria-disabled", "true");
+    await expect(item).toHaveAccessibleDescription(reason);
+  }
+  await page.keyboard.press("Escape");
+  // Turning it off and on stays hers.
+  const on = row.getByRole("switch");
+  await on.click();
+  await expect(on).not.toBeChecked();
+  await expect.poll(() => queryValue<string>(`SELECT enabled::text FROM event_type WHERE id = $1`, [`${team}-copy`])).toBe("false");
+
+  // The editor's ⋮ says the same.
+  await page.goto(`/event-types/${team}-copy`);
+  await waitForHydration(page);
+  await page.locator("[data-shell=top-bar]").getByRole("button", { name: "More actions", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Duplicate" })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("menuitem", { name: "Delete" })).toHaveAccessibleDescription(reason);
+  await page.keyboard.press("Escape");
+
+  // Once she has left the team the copy is hers again.
+  await page.goto(`/teams/${team}`);
+  await openLeave(page);
+  await page.getByRole("alertdialog").getByRole("button", { name: "Leave team" }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  expect(await queryValue<string | null>(`SELECT parent_id FROM event_type WHERE id = $1`, [`${team}-copy`])).toBeNull();
+  await page.goto("/event-types");
+  await waitForHydration(page);
+  await page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Team demo", exact: true }) }).getByRole("button", { name: "More actions for Team demo" }).click();
+  await expect(page.getByRole("menuitem", { name: "Duplicate" })).not.toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("menuitem", { name: "Delete" })).not.toHaveAttribute("aria-disabled", "true");
+});
+
 test("an administrator who is only a member of a team still gets the team's full page", async ({ page }) => {
   const email = await signUpAs(page, "admin", "Abe Admin", "mapb");
   const id = await queryValue<string>(`SELECT id FROM "user" WHERE email = $1`, [email]);
@@ -211,6 +268,9 @@ test("a team's last manager is told why they may not leave", async ({ page }) =>
   await openLeave(page);
   const dialog = page.getByRole("alertdialog");
   await expect(dialog.getByRole("alert")).toHaveText("You are this team's only manager. Ask an administrator to make someone else a manager first.");
+  // Only the reason: nothing that reads as if leaving went ahead.
+  await expect(dialog).not.toContainText("You leave the team at once");
+  await expect(dialog).not.toContainText("Checking your upcoming bookings");
   await expect(dialog.getByRole("button", { name: "Leave team" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Stay" }).click();
   expect(await queryValue<string>(`SELECT count(*)::text FROM membership WHERE team_id = $1 AND user_id = $2`, [team, id])).toBe("1");

@@ -162,7 +162,7 @@ describe("deleting an event type", () => {
     const consult = await personalType();
     const made = await cancelledAtCheckout(consult);
     jobs = [];
-    await deleteEventType(db, "ada", consult.eventType.id, now, paymentsOff());
+    await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, paymentsOff());
     await bookingGone(made.created.booking.id);
     expect(await db.select().from(eventType).where(eq(eventType.id, consult.eventType.id))).toEqual([]);
     expect(emails()).toEqual([]); // nothing was paid
@@ -173,7 +173,7 @@ describe("deleting an event type", () => {
     const consult = await personalType();
     const made = await cancelledAtCheckout(consult);
     jobs = [];
-    await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+    await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
     expect(fake.sessions.get(made.payment.externalId!)!.status).toBe("expired");
     expect(await paymentRow(made.payment.id)).toMatchObject({ bookingId: null, status: "expired", checkoutUrl: null });
     expect(emails()).toEqual([]);
@@ -184,7 +184,7 @@ describe("deleting an event type", () => {
     const made = await cancelledAtCheckout(consult);
     fake.pay(made.payment.externalId!, now); // paid at Stripe, webhook on its way
     jobs = [];
-    await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+    await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
     await runRefunds();
     expect(fake.refunds.map((r) => r.amount)).toEqual([5000]);
     expect(await paymentRow(made.payment.id)).toMatchObject({ bookingId: null, status: "refunded", refundedAmount: 5000 });
@@ -200,7 +200,7 @@ describe("deleting an event type", () => {
     const made = await cancelledAtCheckout(consult);
     jobs = [];
     fake.failNext(500, "Stripe is down");
-    await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+    await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
     await bookingGone(made.created.booking.id);
     const queued = jobs.find((j) => j.key === "paymentExpire" && j.payload.paymentId === made.payment.id)!;
     expect(queued.options?.id).toBeTruthy();
@@ -217,7 +217,7 @@ describe("deleting an event type", () => {
     now = MONDAY - 60 * MIN;
     await cancelByAttendee(db, { uid: made.created.booking.uid, token: made.created.token, now });
     jobs = []; // the booking job that would decide and email never ran
-    await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+    await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
     expect(await paymentRow(made.payment.id)).toMatchObject({ bookingId: null, status: "partially_refunded", refundedAmount: 2500 });
     await runRefunds();
     expect(fake.refunds.map((r) => r.amount)).toEqual([2500]);
@@ -230,7 +230,7 @@ describe("deleting an event type", () => {
     // Declined by the host (as `applyDecision` records it); the job that refunds and emails never ran.
     await db.update(booking).set({ status: "rejected", rejectionReason: "Fully booked", decidedAt: new Date(now) }).where(eq(booking.id, made.created.booking.id));
     jobs = [];
-    await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+    await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
     expect(await paymentRow(made.payment.id)).toMatchObject({ bookingId: null, status: "refunded", refundedAmount: 5000 });
     expect(emails()).toEqual([notice(made.email, { reason: "Fully booked", ...fullRefund }, "booking-rejected")]);
   });
@@ -241,7 +241,7 @@ describe("deleting an event type", () => {
     await cancelByAttendee(db, { uid: made.created.booking.uid, token: made.created.token, now });
     await decideRefund(db, enqueue, made.created.booking.id, now); // the job ran
     jobs = [];
-    await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+    await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
     expect(await paymentRow(made.payment.id)).toMatchObject({ bookingId: null, status: "refunded", refundedAmount: 5000 });
     expect(jobs).toEqual([]);
   });
@@ -252,7 +252,7 @@ describe("deleting an event type", () => {
     expect((await db.select().from(booking).where(eq(booking.id, made.created.booking.id)))[0].status).toBe("pending");
     now = MONDAY + DAY; // its time passed without a decision
     jobs = [];
-    await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+    await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
     expect(await paymentRow(made.payment.id)).toMatchObject({ bookingId: null, status: "refunded", refundedAmount: 5000 });
     expect(emails()).toEqual([notice(made.email, fullRefund, "booking-rejected")]);
   });
@@ -278,7 +278,7 @@ describe("deleting an event type", () => {
       payments: {
         // The job has read the booking; the deletion takes the payment's lock first and commits.
         decideRefund: async (id) => {
-          await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+          await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
           return decideRefundForJob(db, { enqueue, cipher }, id, now);
         },
         tellRefund: async (id, refunded, email) => {
@@ -362,7 +362,7 @@ describe("deleting an event type", () => {
       expect(job.sent).toEqual([]);
       expect(await paymentRow(made.payment.id)).toMatchObject({ status: "refunded", refundedAmount: 5000 });
 
-      await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+      await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
       await job.run(bookingId, 1);
 
       expect(job.sent).toEqual([]);
@@ -376,7 +376,7 @@ describe("deleting an event type", () => {
       const { consult, made, bookingId } = await cancelledPaid({ kind: "notice", hours: 96, latePercent: 50 });
       const job = bookingJob();
       await expect(job.run(bookingId, 0, unreachable)).rejects.toBeInstanceOf(RetrySyncError);
-      await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+      await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
       await job.run(bookingId, 1);
       expect(job.sent).toEqual([]);
       expect(emails()).toEqual([notice(made.email, { cancelledBy: "attendee", refund: { amount: 5000, refunded: 2500, currency: "EUR" } })]);
@@ -388,7 +388,7 @@ describe("deleting an event type", () => {
       const job = bookingJob({
         decideRefund: async (id) => {
           const owed = await decideRefundForJob(db, { enqueue, cipher }, id, now);
-          await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+          await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
           return owed;
         },
       });
@@ -404,7 +404,7 @@ describe("deleting an event type", () => {
       await job.run(bookingId, 1);
       expect(job.toBooker(made.email)).toEqual([expect.objectContaining({ template: "booking-cancelled", props: expect.objectContaining(fullRefund) })]);
       expect(await paymentRow(made.payment.id)).toMatchObject({ refundNoticeSealed: null });
-      await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+      await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
       expect(emails()).toEqual([]);
     });
 
@@ -415,7 +415,7 @@ describe("deleting an event type", () => {
       await expect(job.run(bookingId, 0, unreachable)).rejects.toBeInstanceOf(RetrySyncError);
       await createMaintenanceHandler({ db, now: () => new Date(now + 10 * MIN) })();
       expect((await paymentRow(made.payment.id)).refundNoticeSealed).toBeTruthy();
-      await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+      await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
       expect(emails()).toEqual([notice(made.email, { cancelledBy: "attendee", ...fullRefund })]);
     });
 
@@ -442,7 +442,7 @@ describe("deleting an event type", () => {
       const { consult, made, bookingId } = await cancelledPaid();
       await bookingJob({}, true).run(bookingId, 5);
       expect((await paymentRow(made.payment.id)).refundNoticeSealed).toBeTruthy();
-      await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+      await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
       expect(emails()).toEqual([notice(made.email, { cancelledBy: "attendee", ...fullRefund })]);
     });
 
@@ -451,7 +451,7 @@ describe("deleting an event type", () => {
       const job = bookingJob({
         // The job is about to queue the booker's email when the event type is deleted.
         tellRefund: async (id, refunded, email) => {
-          await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+          await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
           return tellRefund(db, { enqueue: async () => void job.sent.push({ id: "from-job", ...(email as Omit<Sent, "id">) }), cipher }, id, refunded, email);
         },
       });
@@ -465,7 +465,7 @@ describe("deleting an event type", () => {
       const job = bookingJob();
       await expect(job.run(bookingId, 0, unreachable)).rejects.toBeInstanceOf(RetrySyncError);
       expect((await paymentRow(made.payment.id)).refundNoticeSealed).toBeTruthy();
-      await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+      await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
       await job.run(bookingId, 1);
       expect(job.sent).toEqual([]);
       // The email says nothing goes back, and why (the host's policy).
@@ -479,7 +479,7 @@ describe("deleting an event type", () => {
       const job = bookingJob();
       await job.run(bookingId, 0);
       expect(job.toBooker(made.email)).toEqual([expect.objectContaining({ template: "booking-cancelled", props: expect.objectContaining({ refund: { amount: 5000, refunded: 0, currency: "EUR" } }) })]);
-      await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+      await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
       expect(emails()).toEqual([]);
     });
   });
@@ -489,7 +489,7 @@ describe("deleting an event type", () => {
     const made = await paidBooking(consult);
     now = MONDAY + DAY;
     jobs = [];
-    await deleteEventType(db, "ada", consult.eventType.id, now, payments());
+    await deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments());
     expect(await paymentRow(made.payment.id)).toMatchObject({ bookingId: null, status: "paid", refundedAmount: 0 });
     expect(jobs).toEqual([]);
   });
@@ -498,7 +498,7 @@ describe("deleting an event type", () => {
     const consult = await personalType();
     const made = await bookAndCheckout(consult);
     jobs = [];
-    await expect(deleteEventType(db, "ada", consult.eventType.id, now, payments())).rejects.toMatchObject({ code: "HAS_UPCOMING_BOOKINGS" });
+    await expect(deleteEventType(db, { id: "ada", role: "user" }, consult.eventType.id, now, payments())).rejects.toMatchObject({ code: "HAS_UPCOMING_BOOKINGS" });
     expect(await paymentRow(made.payment.id)).toMatchObject({ bookingId: made.created.booking.id, status: "pending", refundNoticeSealed: null });
     expect(fake.sessions.get(made.payment.externalId!)!.status).toBe("open");
     expect(jobs).toEqual([]);
@@ -507,7 +507,7 @@ describe("deleting an event type", () => {
   it("answers NOT_FOUND for another person's event type, whatever its bookings", async () => {
     const consult = await personalType();
     await bookAndCheckout(consult);
-    await expect(deleteEventType(db, "cy", consult.eventType.id, now, payments())).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(deleteEventType(db, { id: "cy", role: "user" }, consult.eventType.id, now, payments())).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
 

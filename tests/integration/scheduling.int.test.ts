@@ -120,7 +120,7 @@ describe("event types (EVT-001, EVT-002, BKG-001)", () => {
     await updateEventType(db, "u1", a, form({ title: "Intro call", slug: "intro", extraDurations: [45] }));
     expect((await listEventTypes(db, "u1"))[0]).toMatchObject({ title: "Intro call", extraDurations: [45] });
 
-    const copy = await duplicateEventType(db, "u1", a);
+    const copy = await duplicateEventType(db, { id: "u1", role: "user" }, a);
     expect((await listEventTypes(db, "u1")).find((e) => e.id === copy)).toMatchObject({ slug: "intro-copy", extraDurations: [45] });
 
     await moveEventType(db, "u1", b, "up");
@@ -131,7 +131,7 @@ describe("event types (EVT-001, EVT-002, BKG-001)", () => {
     expect((await listPublicEventTypes(db, host.id)).map((e) => e.slug)).toEqual(["intro", "intro-copy"]);
     expect(await findPublicEventType(db, host.id, "deep-dive")).toBeNull();
 
-    await deleteEventType(db, "u1", copy);
+    await deleteEventType(db, { id: "u1", role: "user" }, copy);
     expect(await listEventTypes(db, "u1")).toHaveLength(2);
   });
 
@@ -150,9 +150,9 @@ describe("event types (EVT-001, EVT-002, BKG-001)", () => {
   it("blocks other users from changing my event types", async () => {
     const a = await createEventType(db, "u1", form({ title: "Intro", slug: "intro" }));
     await expect(updateEventType(db, "u2", a, form({ title: "Hacked", slug: "intro" }))).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(deleteEventType(db, "u2", a)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(deleteEventType(db, { id: "u2", role: "user" }, a)).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(setEventTypeEnabled(db, "u2", a, false)).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(duplicateEventType(db, "u2", a)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(duplicateEventType(db, { id: "u2", role: "user" }, a)).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(moveEventType(db, "u2", a, "up")).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
@@ -173,9 +173,9 @@ describe("event type deletion guard", () => {
       guests: [],
       now,
     });
-    await expect(deleteEventType(db, "u1", id, now)).rejects.toMatchObject({ code: "HAS_UPCOMING_BOOKINGS" });
+    await expect(deleteEventType(db, { id: "u1", role: "user" }, id, now)).rejects.toMatchObject({ code: "HAS_UPCOMING_BOOKINGS" });
     // Once the meeting is over, deletion is allowed.
-    await expect(deleteEventType(db, "u1", id, Date.parse("2026-10-06T00:00:00Z"))).resolves.toBeUndefined();
+    await expect(deleteEventType(db, { id: "u1", role: "user" }, id, Date.parse("2026-10-06T00:00:00Z"))).resolves.toBeUndefined();
   });
 });
 

@@ -39,6 +39,7 @@ import { getProfile } from "@/features/settings/server/service";
 import { requireUser } from "@/lib/auth/session";
 import { requestTime } from "@/lib/clock";
 import { sessionActor } from "@/features/teams/server/actor";
+import { lockedCopies } from "@/features/teams/server/copy-locks";
 import { organizationAppUrl } from "@/lib/tenant/origin";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -117,7 +118,12 @@ export default async function EventTypesPage({ searchParams }: PageProps<"/event
   const appUrl = await organizationAppUrl();
   const username = profile?.username ?? user.username ?? null;
   const pageUrl = username ? `${appUrl}/${username}` : null;
-  const mine = eventTypes.map((et) => toRow(et, weekCounts, pageUrl, username, say, locale));
+  // A team's managed copies whose delete and duplicate are the team's (the server refuses them too).
+  const locks = await lockedCopies(db, sessionActor(user), eventTypes.map((et) => et.parentId));
+  const mine = eventTypes.map((et) => ({
+    ...toRow(et, weekCounts, pageUrl, username, say, locale),
+    lockedBy: (et.parentId && locks.get(et.parentId)?.team) || null,
+  }));
 
   // Owner filter: everyone's by default, or only mine, or one team's (each team that has a row here).
   const teams = ownerTeams(teamTypes);

@@ -6,6 +6,8 @@ import { newId } from "@/lib/ids";
 import { type EventTypeForm, eventTypeFormSchema, type LocationKind, type Question } from "../schemas";
 import { createDefaultReminder } from "@/features/workflows/server/service";
 import { applyLocks } from "@/features/teams/managed";
+import type { TeamActor } from "@/features/teams/server/access";
+import { copyLock } from "@/features/teams/server/copy-locks";
 import { closeAfterDelete, type DeletionPayments, deletionPaymentsFor, settleBeforeDelete } from "@/features/payments/server/deletion";
 
 export type EventTypeRow = typeof eventType.$inferSelect;
@@ -13,7 +15,8 @@ export type EventTypeLocationView = { kind: LocationKind; value: string | null }
 export type EventTypeView = EventTypeRow & { extraDurations: number[]; locations: EventTypeLocationView[]; questions: Question[] };
 
 export class EventTypeError extends Error {
-  constructor(public readonly code: "NOT_FOUND" | "SLUG_TAKEN" | "SCHEDULE_NOT_FOUND" | "HAS_UPCOMING_BOOKINGS") {
+  /** MANAGED_COPY: a team's managed copy, which only the team's managers delete or duplicate (`lockedCopies`). */
+  constructor(public readonly code: "NOT_FOUND" | "SLUG_TAKEN" | "SCHEDULE_NOT_FOUND" | "HAS_UPCOMING_BOOKINGS" | "MANAGED_COPY") {
     super(code);
     this.name = "EventTypeError";
   }
@@ -204,12 +207,19 @@ export async function setEventTypeEnabled(db: Database, userId: string, id: stri
  * deleted (turn it off instead, or cancel those bookings first so invitees are notified). The
  * bookings that do go with it (past, cancelled, declined) have their money settled first
  * (`settleBeforeDelete`): refunds not decided yet, open checkouts, the bookers' refund notices.
- * The event type row is locked first, so no booking can be added between the check and the delete.
+ * The event type row is locked first, so no booking can be added between the check and the delete,
+ * and a copy can't be detached from its template (or assigned again) between its lock check and the
+ * delete. A team's managed copy is refused to an owner who doesn't run the team (MANAGED_COPY).
  */
-export async function deleteEventType(db: Database, userId: string, id: string, now = Date.now(), payments?: DeletionPayments): Promise<void> {
+export async function deleteEventType(db: Database, actor: TeamActor, id: string, now = Date.now(), payments?: DeletionPayments): Promise<void> {
   const settled = await db.transaction(async (tx) => {
-    const [own] = await tx.select({ id: eventType.id }).from(eventType).where(and(eq(eventType.id, id), personalOf(userId))).for("update");
+    const [own] = await tx
+      .select({ id: eventType.id, parentId: eventType.parentId })
+      .from(eventType)
+      .where(and(eq(eventType.id, id), personalOf(actor.id)))
+      .for("update");
     if (!own) throw new EventTypeError("NOT_FOUND");
+    if (await copyLock(tx, actor, own.parentId)) throw new EventTypeError("MANAGED_COPY");
     const [upcoming] = await tx
       .select({ id: booking.id })
       .from(booking)
@@ -229,10 +239,12 @@ export async function deleteEventType(db: Database, userId: string, id: string, 
   await closeAfterDelete(settled);
 }
 
-/** Copies an event type with a free "-copy" slug. */
-export async function duplicateEventType(db: Database, userId: string, id: string): Promise<string> {
+/** Copies an event type with a free "-copy" slug; a team's managed copy only for whoever runs the team. */
+export async function duplicateEventType(db: Database, actor: TeamActor, id: string): Promise<string> {
+  const userId = actor.id;
   const source = await getEventType(db, userId, id);
   if (!source) throw new EventTypeError("NOT_FOUND");
+  if (await copyLock(db, actor, source.parentId)) throw new EventTypeError("MANAGED_COPY");
   const taken = new Set((await listEventTypes(db, userId)).map((e) => e.slug));
   let slug = `${source.slug}-copy`;
   for (let n = 2; taken.has(slug); n++) slug = `${source.slug}-copy-${n}`;

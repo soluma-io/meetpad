@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { type ActionState, parsePayload } from "@/lib/actions";
 import { requireUser } from "@/lib/auth/session";
+import { sessionActor } from "@/features/teams/server/actor";
 import { z } from "zod";
 import { ConnectionError, setEventTypeCalendars } from "@/features/calendars/server/connections";
 import { forgetCachedBusy } from "@/features/calendars/server/runtime";
@@ -25,6 +26,10 @@ const MESSAGES: Record<EventTypeError["code"], ActionState> = {
   SLUG_TAKEN: { status: "error", message: "Please fix the highlighted fields.", fieldErrors: { slug: "You already use this URL" } },
   SCHEDULE_NOT_FOUND: { status: "error", message: "Please fix the highlighted fields.", fieldErrors: { scheduleId: "Schedule not found" } },
   NOT_FOUND: { status: "error", message: "This event type no longer exists." },
+  MANAGED_COPY: {
+    status: "error",
+    message: "Your team set up this event type for you, so only the team's managers can delete or duplicate it. You can turn it off.",
+  },
   HAS_UPCOMING_BOOKINGS: {
     status: "error",
     message: "This event type has upcoming bookings. Turn it off instead, or cancel those bookings first.",
@@ -103,18 +108,24 @@ export async function toggleEventTypeAction(id: string, enabled: boolean): Promi
 
 export async function duplicateEventTypeAction(id: string): Promise<void> {
   const user = await requireUser();
-  await run(async () => {
-    await duplicateEventType(getDb(), user.id, id);
-  });
+  let refused: EventTypeError["code"] | null = null;
+  try {
+    await duplicateEventType(getDb(), sessionActor(user), id);
+  } catch (error) {
+    if (!(error instanceof EventTypeError)) throw error;
+    refused = error.code;
+  }
   invalidatePublicContext();
   revalidatePath("/event-types");
+  // A team's managed copy: the list says why (a code, never text, as for a refused delete).
+  if (refused === "MANAGED_COPY") redirect(`/event-types?error=${deleteErrorCode(refused)}`);
 }
 
 export async function deleteEventTypeAction(id: string): Promise<void> {
   const user = await requireUser();
   let refused: EventTypeError["code"] | null = null;
   try {
-    await deleteEventType(getDb(), user.id, id);
+    await deleteEventType(getDb(), sessionActor(user), id);
   } catch (error) {
     if (!(error instanceof EventTypeError)) throw error;
     refused = error.code;

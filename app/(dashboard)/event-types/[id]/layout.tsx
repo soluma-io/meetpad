@@ -13,6 +13,8 @@ import { eventTypeTarget } from "@/features/embed/targets";
 import { getDb } from "@/db/client";
 import { organizationEnv } from "@/features/instance/server/service";
 import { lockedKeys } from "@/features/teams/managed";
+import { sessionActor } from "@/features/teams/server/actor";
+import { copyLock } from "@/features/teams/server/copy-locks";
 import { getEnv } from "@/lib/env";
 
 /**
@@ -27,6 +29,8 @@ export default async function EventTypeEditorLayout({ params, children }: Layout
   const { user, et, parent } = editor;
   // The organization's choices (the booking check in the preview), else the server's variables.
   const env = await organizationEnv(getDb(), getEnv());
+  // A team's managed copy: delete and duplicate are the team's managers' (the server refuses them too).
+  const lockedBy = (await copyLock(getDb(), sessionActor(user), et.parentId))?.team ?? null;
   const base = editorBase({ kind: "personal", id });
   const embed = eventTypeTarget(user.username, { slug: et.slug, title: et.title, durations: durationsOf(et) });
   return (
@@ -61,6 +65,7 @@ export default async function EventTypeEditorLayout({ params, children }: Layout
               embedTarget: embed ? `eventType:${id}` : null,
               duplicate: duplicateEventTypeAction.bind(null, id),
               remove: deleteEventTypeAction.bind(null, id),
+              lockedBy,
             }}
           />
         }
