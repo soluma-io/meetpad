@@ -34,12 +34,23 @@ type GridView = { view?: string; date?: string };
 
 /**
  * The Availability tab: the members' grid on `view` and `date`, with the New schedule sheet open when
- * `schedule` is "new". Every link on the tab is built here, so paging the grid keeps an open sheet
- * and opening or closing the sheet keeps the grid where it is.
+ * `schedule` is "new", or a member's time off when `timeOff` names them (their list, or with `entry` an
+ * entry of theirs or "new"; `entry` comes last, so an id can be put after `&entry=`). Every link on the tab
+ * is built here, so paging the grid keeps an open sheet and opening or closing the sheet keeps the grid
+ * where it is.
  */
-export function teamAvailabilityHref(teamId: string, { view, date, schedule }: GridView & { schedule?: "new" }): string {
-  const query = [view && `&view=${encodeURIComponent(view)}`, date && `&date=${encodeURIComponent(date)}`, schedule && `&schedule=${schedule}`];
-  return `${teamTabHref(teamId, "availability")}${query.filter(Boolean).join("")}`;
+export function teamAvailabilityHref(
+  teamId: string,
+  { view, date, schedule, timeOff, entry }: GridView & { schedule?: "new"; timeOff?: string; entry?: string },
+): string {
+  const query = [
+    view && `&view=${encodeURIComponent(view)}`,
+    date && `&date=${encodeURIComponent(date)}`,
+    schedule && `&schedule=${schedule}`,
+    timeOff && `&timeOff=${encodeURIComponent(timeOff)}`,
+    timeOff && entry !== undefined && `&entry=${encodeURIComponent(entry)}`,
+  ];
+  return `${teamTabHref(teamId, "availability")}${query.filter((part) => part !== undefined && part !== false && part !== "").join("")}`;
 }
 
 /** The tab with its New schedule sheet open. */

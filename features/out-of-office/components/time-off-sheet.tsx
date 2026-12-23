@@ -26,13 +26,17 @@ const FORM_ID = "time-off-form";
 const MAX_NOTE = 280;
 
 type Initial = Omit<TimeOffEntry, "dates">;
-const NEW: Initial = { id: "", startDate: "", endDate: "", reason: "unspecified", notes: null, forwardToUserId: null, forwardToName: null };
+const NEW: Initial = { id: "", startDate: "", endDate: "", reason: "unspecified", notes: null, forwardToUserId: null, forwardToName: null, createdByName: null };
 
 type Dates = { startDate: string; endDate: string };
 
+/** Someone else whose days these are (a team member, from the team's Availability tab), in their own time zone. */
+export type TimeOffSubject = { id: string; name: string; timeZone: string };
+
 /** The sheet's fields with what they send. `errors` are the server's, by the names of what is sent; `sent`, the days they are about. */
-export function TimeOffFields({ initial, min, weekStart, errors, sent }: {
+export function TimeOffFields({ initial, subject, min, weekStart, errors, sent }: {
   initial: Initial;
+  subject?: TimeOffSubject;
   /** The first day each picker offers (`firstPickable`). */
   min: { from: string; to: string };
   weekStart: number;
@@ -67,10 +71,14 @@ export function TimeOffFields({ initial, min, weekStart, errors, sent }: {
   return (
     <>
       <input type="hidden" name="id" value={initial.id} />
+      {subject && <input type="hidden" name="subjectId" value={subject.id} />}
       <input type="hidden" name="reason" value={values.reason} />
       {/* Not offered here: an entry made through the API keeps the teammate it names, until they are taken off below. */}
       <input type="hidden" name="forwardToUserId" value={values.forwardToUserId} />
-      <p className="text-sm text-muted-foreground">{t("sheetIntro")}</p>
+      <p className="text-sm text-muted-foreground">
+        {/* Not the member's time zone by name: the API shows a manager the days, not the zone. */}
+        {subject ? t("sheetIntroFor") : t("sheetIntro")}
+      </p>
       {/* One day is the common case: the first pick fills both. */}
       {day("startDate", "time-off-start", t("from"), (startDate) => set({ startDate, ...(values.endDate === "" && { endDate: startDate }) }))}
       {day("endDate", "time-off-end", t("to"), (endDate) => set({ endDate }))}
@@ -88,7 +96,7 @@ export function TimeOffFields({ initial, min, weekStart, errors, sent }: {
           </SelectContent>
         </Select>
       </ConfigField>
-      <ConfigField name="time-off-notes" label={t("note")} hint={t("noteHint")} error={st(errors.notes)}>
+      <ConfigField name="time-off-notes" label={t("note")} hint={subject ? t("noteHintFor", { name: subject.name }) : t("noteHint")} error={st(errors.notes)}>
         <Textarea
           ref={noteRef}
           id="time-off-notes"
@@ -146,8 +154,17 @@ export async function saveEntry(
   }
 }
 
-/** "+ Time off" and an entry's Edit: whole days, the reason and a note. Save (Mod+Enter) closes the sheet. */
-export function TimeOffSheet({ entry, min, weekStart }: { entry?: TimeOffEntry; min: { from: string; to: string }; weekStart: number }) {
+/**
+ * "+ Time off" and an entry's Edit: whole days, the reason and a note. Save (Mod+Enter) closes the sheet. On a
+ * team's Availability tab it is a member's (`subject`), and goes back to `closeHref` there.
+ */
+export function TimeOffSheet({ entry, subject, min, weekStart, closeHref = TIME_OFF_PATH }: {
+  entry?: TimeOffEntry;
+  subject?: TimeOffSubject;
+  min: { from: string; to: string };
+  weekStart: number;
+  closeHref?: string;
+}) {
   const t = useTranslations("availability.timeOff");
   const st = useServerText();
   const offline = useTranslations("ui.saveFooter")("offline");
@@ -161,18 +178,18 @@ export function TimeOffSheet({ entry, min, weekStart }: { entry?: TimeOffEntry; 
   const shown = ["startDate", "endDate", "reason", "notes", "forwardToUserId"].some((key) => errors[key]);
 
   useEffect(() => {
-    if (state.status === "success") router.replace(TIME_OFF_PATH, { scroll: false });
-  }, [state, router]);
+    if (state.status === "success") router.replace(closeHref, { scroll: false });
+  }, [state, router, closeHref]);
 
   return (
     <ShellSheet
       icon={CalendarOff}
-      title={entry ? t("editTitle") : t("newTitle")}
-      closeHref={TIME_OFF_PATH}
+      title={subject ? t(entry ? "editTitleFor" : "newTitleFor", { name: subject.name }) : t(entry ? "editTitle" : "newTitle")}
+      closeHref={closeHref}
       footer={{ action: <SheetAction form={FORM_ID} disabled={pending}>{t("save")}</SheetAction> }}
     >
       <form id={FORM_ID} action={action} onSubmit={submitWithoutReset(action)} className="flex flex-col gap-4">
-        <TimeOffFields initial={entry ?? NEW} min={min} weekStart={weekStart} errors={errors} sent={sent} />
+        <TimeOffFields initial={entry ?? NEW} subject={subject} min={min} weekStart={weekStart} errors={errors} sent={sent} />
         {state.status === "error" && !shown && (
           <Alert variant="destructive">
             <AlertDescription>{st(state.message)}</AlertDescription>

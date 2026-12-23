@@ -1,4 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import deTeams from "@/messages/de/teams.json";
@@ -18,10 +19,19 @@ const member = (patch: Partial<MemberAvailability>): MemberAvailability => ({
   ...patch,
 });
 
-const render = (members: MemberAvailability[], options: { days?: number; timeZone?: string; locale?: "en" | "de"; firstDay?: { year: number; month: number; day: number } } = {}) =>
+const render = (
+  members: MemberAvailability[],
+  options: { days?: number; timeZone?: string; locale?: "en" | "de"; firstDay?: { year: number; month: number; day: number }; rowMenu?: (m: MemberAvailability) => ReactNode } = {},
+) =>
   renderToStaticMarkup(
     <NextIntlClientProvider locale={options.locale ?? "en"} messages={{ teams: options.locale === "de" ? deTeams : enTeams }}>
-      <AvailabilityGrid members={members} firstDay={options.firstDay ?? { year: 2027, month: 1, day: 4 }} days={options.days ?? 1} timeZone={options.timeZone ?? "UTC"} />
+      <AvailabilityGrid
+        members={members}
+        firstDay={options.firstDay ?? { year: 2027, month: 1, day: 4 }}
+        days={options.days ?? 1}
+        timeZone={options.timeZone ?? "UTC"}
+        rowMenu={options.rowMenu}
+      />
     </NextIntlClientProvider>,
   );
 
@@ -29,6 +39,20 @@ const render = (members: MemberAvailability[], options: { days?: number; timeZon
 const labelPositions = (html: string) => [...html.matchAll(/data-hour="(\d+)"[^>]*style="left:([\d.]+)%/g)].map((m) => [Number(m[1]), Number(m[2])]);
 
 describe("the team availability grid", () => {
+  it("draws a member's ⋮ by their name only where the page passes one", () => {
+    const html = render([member({ userId: "u1", name: "Ada" }), member({ userId: "u2", name: "Bob" })], {
+      rowMenu: (m) => (m.userId === "u2" ? <button type="button">menu for {m.name}</button> : null),
+    });
+    expect(html.match(/data-row-menu/g)).toHaveLength(1);
+    // The ⋮ is in Bob's name cell, not Ada's.
+    const cells = html.split('role="rowheader"').slice(1);
+    expect(cells.map((cell) => [cell.includes("Bob"), cell.split('role="cell"')[0].includes("data-row-menu")])).toEqual([
+      [false, false],
+      [true, true],
+    ]);
+    expect(render([member({})])).not.toContain("data-row-menu");
+  });
+
   it("puts each hour label where that hour sits on the bars, in the day and the week view", () => {
     const start = Date.UTC(2027, 0, 4);
     const working = [{ start: start + 9 * H, end: start + 17 * H }];

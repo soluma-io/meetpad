@@ -193,6 +193,11 @@ describe("TeamSchedulesList", () => {
     // With it closed they open nothing.
     expect(teamAvailabilityHref("t1", { view: "day", date: "2026-12-23" })).toBe("/teams/t1?tab=availability&view=day&date=2026-12-23");
     expect(teamAvailabilityHref("t1", {})).toBe("/teams/t1?tab=availability");
+    expect(teamAvailabilityHref("t1", { view: "day", date: "2026-12-23", timeOff: "u 2" })).toBe("/teams/t1?tab=availability&view=day&date=2026-12-23&timeOff=u%202");
+    // `entry` comes last, so an entry's id can be put after it; without a member it means nothing.
+    expect(teamAvailabilityHref("t1", { timeOff: "u2", entry: "" })).toBe("/teams/t1?tab=availability&timeOff=u2&entry=");
+    expect(teamAvailabilityHref("t1", { timeOff: "u2", entry: "new" })).toBe("/teams/t1?tab=availability&timeOff=u2&entry=new");
+    expect(teamAvailabilityHref("t1", { entry: "new" })).toBe("/teams/t1?tab=availability");
     expect(newTeamScheduleHref("t1", { view: "day", date: "2026-12-23" })).toBe(teamAvailabilityHref("t1", { view: "day", date: "2026-12-23", schedule: "new" }));
   });
 

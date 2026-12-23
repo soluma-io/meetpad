@@ -20,6 +20,7 @@ picked for.
 | Team event types, hosts and managed event types | yes | yes | sees the ones they host |
 | Team schedules, routing forms, workflows, attributes and limits | yes | yes | no |
 | Attribute values of the team's members | yes | yes | no |
+| A member's time off (add, change, remove) | only for members of a team they manage | yes | their own |
 | See every host's bookings; cancel, mark no-shows, reassign | yes | yes | their own bookings |
 | Webhooks that send the team's bookings elsewhere | yes (Settings > Integrations) | no | no |
 
@@ -249,6 +250,26 @@ with nothing about the calendar itself:
 - **Calendar not checked**, under the member's name: one of their calendars waits to be connected
   again. Until they do, it isn't checked for conflicts, so their time looks free and bookings can
   overlap what is in that calendar.
+
+### Time off for a member
+
+When someone calls in sick, their manager can mark the days for them, so nobody books them.
+
+1. Open the team, tab **Availability**. Under **Members' availability**, open the ⋮ by the
+   member's name.
+2. Click **Add time off**, pick the days under **From** and **To**, and if you like a **Reason**
+   and a **Note**. The days are whole days in the member's own time zone.
+3. Click **Save**. The panel then lists the member's time off; **Time off** in the same ⋮ opens
+   that list at any time, with **Edit** and **Delete** in each entry's ⋮.
+
+The member sees the days on their own **Availability > Time off** page, with **Added by** and your
+name, and can change or delete them. Bookings they already have on those days stay as they are,
+as when they add time off themselves: cancel or reassign them from **Bookings** if needed. The
+member isn't sent an email; the organization's audit log records who added, changed or removed
+the days.
+
+The ⋮ is there only for people whose time off you may manage: yourself, and anyone in a team you
+manage. Being an administrator alone doesn't let you change someone's time off.
 
 ## Team bookings
 
