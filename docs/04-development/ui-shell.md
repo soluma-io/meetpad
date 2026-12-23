@@ -104,6 +104,17 @@ Availability > Time off and Limits save each field as it changes instead (`useAu
 footer. A field you type in keeps a refused value beside its error; a switch or a pick has no typed
 text to keep, so it goes back to what is saved (`refused: "putBack"`) with the reason at its section.
 
+**Leaving unsaved changes asks first.** Every `SaveFooter` is told whether its page holds changes
+(`dirty`, required; `null` for a form that holds the page itself with `useLeaveGuard`, the routing form
+builder). While it does, every way off the page asks "Leave without saving?" (Stay, focused, or
+Leave without saving): a link anywhere (the sidebar, a crumb, a tab, Cancel), the command menu, and the
+browser's Back and Forward; closing or reloading the tab gets the browser's own question. One
+`LeaveGuard` in the signed-in layout asks (`components/shell/leave-guard.tsx`, rules in
+`lib/leave-guard.ts`). What keeps the page never asks: the same address with another sheet or anchor
+(same path and `tab`), and what the page names as keeping its changes (the event type editor's
+sections, a routing form's Questions and Rules). A new item counts as changed only once something
+differs from the empty form. A link that opens elsewhere (a new tab, a download, /api/) never asks.
+
 **A sheet's footer** (`ShellSheet`) is the save footer's twin: Cancel (back to the page under the
 sheet, the height of the action), the sheet's action, then its ⋮. A sheet that edits nothing (a
 booking, the embed code) passes `footer.dismiss: "close"` and that button says **Close**: there is

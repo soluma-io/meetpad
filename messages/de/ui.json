@@ -20,5 +20,11 @@
     "saved": "Gespeichert.",
     "notSaved": "Nicht gespeichert: Korrigieren Sie die markierten Felder.",
     "offline": "Speichern fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+  },
+  "leaveGuard": {
+    "title": "Seite verlassen, ohne zu speichern?",
+    "body": "Die Änderungen auf dieser Seite gehen verloren.",
+    "stay": "Bleiben",
+    "leave": "Verlassen, ohne zu speichern"
   }
 }

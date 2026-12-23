@@ -121,7 +121,7 @@ export async function RoutingFormView({
           />
         </ViewRow>
       }
-      footer={editing && <SaveFooter form={ROUTING_FORM_ID} label={t("save")} cancel={{ href: place.listHref, label: t("cancel") }} />}
+      footer={editing && <SaveFooter form={ROUTING_FORM_ID} label={t("save")} dirty={null} cancel={{ href: place.listHref, label: t("cancel") }} />}
     >
       {editing && (
         <RoutingFormBuilder
@@ -226,7 +226,7 @@ export async function NewRoutingFormView({ db, userId, teamId, place }: { db: Db
     <PageFrame
       kind="form"
       header={<PageHeader crumbs={[...place.crumbs, { label: t("crumb") }]} />}
-      footer={<SaveFooter form={ROUTING_FORM_ID} label={t("save")} cancel={{ href: place.listHref, label: t("cancel") }} />}
+      footer={<SaveFooter form={ROUTING_FORM_ID} label={t("save")} dirty={null} cancel={{ href: place.listHref, label: t("cancel") }} />}
     >
       <RoutingFormBuilder
         view="all"
