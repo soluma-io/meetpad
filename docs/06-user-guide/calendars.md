@@ -8,7 +8,8 @@ Connect your calendars to block your availability and automatically add bookings
 - **Automatic booking sync** — New bookings are added to your destination calendar as events.
 - **Video link generation** — With Google Meet or Microsoft Teams as an event type's location, the meeting link is created on your destination calendar.
 
-All of this is on the **Calendars** page (`/calendars`): click **Calendars** in the sidebar.
+All of this is under **Availability > Calendars** (`/availability/calendars`): click **Availability**
+in the sidebar, then the **Calendars** tab. The old address `/calendars` still leads there.
 
 ## Connect a calendar
 
@@ -64,11 +65,11 @@ Your CalDAV calendars now appear. All of them are checked for conflicts by defau
 
 If your administrator set it up, signing in with your organization's single sign-on also connects
 the calendars you have there. You don't connect anything yourself: after you sign in, the
-connection appears under **Calendars**, marked "connected when you sign in", with all its
+connection appears under **Availability > Calendars**, marked "connected when you sign in", with all its
 calendars checked for conflicts. Each later sign-in keeps it working.
 
 - To stop using it, choose **Disconnect** in its ⋮ menu. Signing in again won't bring it back.
-- To use it again, click **Turn on** on the **Calendars** page. You sign in once more and it connects.
+- To use it again, click **Turn on** under **Availability > Calendars**. You sign in once more and it connects.
 - If you had already connected the same calendars with a password, you see them twice. Keep one
   and disconnect the other. Events already written for upcoming bookings through the connection
   you remove stay in your calendar but are no longer moved or deleted when those bookings change.
@@ -76,8 +77,8 @@ calendars checked for conflicts. Each later sign-in keeps it working.
 ## Calendars connected by your organization
 
 If your administrator set up a delegation for your organization's Google Workspace or Microsoft 365,
-your work calendar is connected for you. It appears under **Calendars**, marked "connected by your
-organization". Your main calendar is checked for conflicts, and it becomes your destination
+your work calendar is connected for you. It appears under **Availability > Calendars**, marked
+"connected by your organization". Your main calendar is checked for conflicts, and it becomes your destination
 calendar if you had none.
 
 - You can turn conflict checking on or off for each of its calendars and choose it as destination,
@@ -119,9 +120,10 @@ When you have connected calendars, the event type editor has a **Calendars** sec
 
 ## Reconnect a broken calendar
 
-If a connection stops working (e.g., password changed, access revoked), **Calendars** in the
-sidebar gets a dot, the account's row says **Needs attention**, and a banner at the top of the
-**Calendars** page names the connection and what went wrong.
+If a connection stops working (e.g., password changed, access revoked), **Availability** in
+the sidebar and its **Calendars** tab show how many connections need you, the account's row says
+**Needs attention**, and a banner at the top of the **Calendars** tab names the connection and what
+went wrong.
 
 To fix it, open the account's ⋮ menu:
 
@@ -135,7 +137,7 @@ Until you reconnect, bookings still work, but MeetPad can't check this calendar 
 
 New bookings are added to your destination calendar as events. When you connect your first writable calendar, MeetPad picks one automatically (the primary calendar if there is one).
 
-1. Click **Calendars**.
+1. Open **Availability > Calendars**.
 2. Find the calendar you want to use.
 3. Turn on its **Add bookings here** switch.
 
@@ -162,7 +164,7 @@ If sync fails, the booking is marked **Calendar sync failed** in **Bookings**.
 
 ## Disconnect a calendar
 
-1. Click **Calendars**.
+1. Open **Availability > Calendars**.
 2. Open the account's ⋮ menu, click **Disconnect** and confirm.
 
 The account and its calendars are removed. If it held your destination calendar, another connected writable calendar becomes the destination, if you have one. Event types that sent bookings to one of its calendars go back to your default destination calendar.

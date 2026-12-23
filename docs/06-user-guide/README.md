@@ -15,15 +15,17 @@ Start here if you're new to MeetPad: [Getting started](./getting-started.md) cov
 
 - The **sidebar** on the left has three parts. At the top, the app's name, and your picture,
   which opens your **Settings**. In the middle, the places: **Home**, **Bookings**, **Event
-  types**, **Routing forms**, **Availability** and **Calendars**, plus **Teams** for
-  administrators and for people who manage a team. At the bottom, **Settings**.
+  types**, **Routing forms** and **Availability**, plus **Teams** for administrators and for
+  people who manage a team. At the bottom, **Settings**.
+- **Availability** has four tabs: **Schedules**, **Calendars**, **Time off** and **Limits**.
 - A number next to a place counts what needs you: requests to confirm in **Bookings**, calendars
-  to reconnect in **Calendars**. Nothing is shown when there is nothing to do.
+  to reconnect in **Availability** (the **Calendars** tab shows it too). Nothing is shown when
+  there is nothing to do.
 - On screens narrower than a laptop the sidebar shrinks to its icons. On tablets and phones it
   opens from the menu button in the top bar.
 - Each page's address matches its name: `/home`, `/bookings`, `/event-types`, `/routing-forms`,
-  `/availability`, `/calendars`, `/teams`, `/settings`. Addresses from older versions (such as
-  `/dashboard`, `/admin/users` or `/settings?tab=security`) still lead to the right page.
+  `/availability`, `/teams`, `/settings`. Addresses from older versions (such as `/dashboard`,
+  `/calendars`, `/admin/users` or `/settings?tab=security`) still lead to the right page.
 - Each page has a **top bar** with its title, at most one dark button to make something new (such
   as **+ Event type**), and a **⋮** menu with the rest. Lists have a ⋮ menu on each row.
 - Opening an item in a list (a booking, a workflow) often shows it in a **side panel** beside
@@ -71,7 +73,7 @@ can see but not change is switched off, with a line that says why.
 
 ## Key concepts
 
-- **Availability** - When you accept bookings, defined by schedules (weekly working hours) and date overrides. See [Availability](./availability.md).
+- **Availability** - When you accept bookings, defined by schedules (weekly working hours), date overrides, time off, public holidays and your own limits. See [Availability](./availability.md).
 - **Event types** - Bookable meeting templates, such as "30-minute intro" or "1-hour consultation". See [Event types](./event-types.md).
 - **Bookings** - Meetings booked through your event types. View, accept, cancel them, or ask the invitee to pick a new time. See [Bookings](./bookings.md).
 - **Calendars** - Connect Google Calendar, Microsoft 365 / Outlook, a CalDAV calendar or an ICS feed to block availability when you're busy elsewhere. See [Calendars](./calendars.md).
@@ -82,13 +84,15 @@ can see but not change is switched off, with a line that says why.
 
 - [How do I publish my booking page?](./getting-started.md#publish-your-booking-page) — Verify your email, choose a username and create an event type.
 - [How do I set my working hours?](./availability.md#create-or-edit-a-schedule) — Define a schedule with weekly hours.
-- [How do I block time off?](./availability.md#add-a-date-override) — Add a date override for holidays or unexpected closures.
+- [How do I block time off?](./availability.md#take-time-off): add the days under **Availability > Time off**.
+- [How do I keep public holidays free?](./availability.md#keep-public-holidays-free): pick your country under **Availability > Time off**.
+- [How do I change my hours for one day?](./availability.md#add-a-date-override): add a date override to the schedule.
 - [How do I set up a meeting link (Zoom, Google Meet, Microsoft Teams)?](./event-types.md#add-a-location) — Add a location to the event type.
-- [Can I limit how many times I'm booked per week?](./event-types.md#set-booking-and-duration-limits) — Yes, with booking frequency and total booked time limits.
+- [Can I limit how many times I'm booked per week?](./availability.md#limit-how-much-you-can-be-booked): yes, over all your event types under **Availability > Limits**, or [for one event type](./event-types.md#set-booking-and-duration-limits).
 - [How do I know why no slots are showing?](./availability.md#troubleshoot-your-availability) — Use the troubleshooter to see every possible start time of a day and why it is or isn't available.
 - [Can multiple people be booked at once (group events)?](./event-types.md#enable-seats) — Yes, with seats.
 - [How do I require approval before bookings are confirmed?](./event-types.md#require-confirmation) — Turn on **Requires confirmation** on an event type.
-- [How do I connect my calendar?](./calendars.md#connect-a-calendar) — Click **Connect calendar** on the **Calendars** page.
+- [How do I connect my calendar?](./calendars.md#connect-a-calendar): click **Connect calendar** under **Availability > Calendars**.
 - [How do I invite a colleague?](./administration.md#invite-people) — An administrator clicks **+ Invite** under **Settings > Users**, or **Invite** on a team's **Members** tab.
 - [How do I ask an invitee to pick a new time?](./bookings.md#manage-upcoming-bookings) — **Reschedule** in the booking's ⋮ menu.
 

@@ -48,7 +48,7 @@ as **New event type** or **Connect a calendar**. **Esc** closes it.
 
 ## Publish your booking page
 
-To let people book you, you need a verified email address, a username and at least one event type that is turned on. The **Home** page shows a **Get set up** checklist with these steps (and setting your time zone and connecting a calendar), each with a link to where it is done. For the time zone, a button such as **Use Europe/Berlin** takes the zone your browser reports, or **Set time zone** opens **Settings > Preferences**. **Connect calendar** opens **Calendars**.
+To let people book you, you need a verified email address, a username and at least one event type that is turned on. The **Home** page shows a **Get set up** checklist with these steps (and setting your time zone and connecting a calendar), each with a link to where it is done. For the time zone, a button such as **Use Europe/Berlin** takes the zone your browser reports, or **Set time zone** opens **Settings > Preferences**. **Connect calendar** opens **Availability > Calendars**.
 
 ### Your settings
 
