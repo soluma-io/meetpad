@@ -129,8 +129,19 @@ describe("two saves of one person's time off at once", () => {
       () => (ended = "saved"),
       (error: unknown) => (ended = error instanceof OooError ? error.code : String(error)),
     );
+    // Someone waiting on Maya's lock in this database: a one-number advisory lock shows its low 32 bits as objid.
+    const key = sql`hashtext(${`meetpad:out-of-office:${maya}`})::bigint`;
     const waiting = async () =>
-      Number((await owner.db.execute<{ n: number }>(sql`select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted`)).rows[0].n);
+      Number(
+        (
+          await owner.db.execute<{ n: number }>(
+            sql`select count(*)::int as n from pg_locks
+                where locktype = 'advisory' and not granted and objsubid = 1
+                  and database = (select oid from pg_database where datname = current_database())
+                  and objid::bigint = (${key} & 4294967295) and classid::bigint = ((${key} >> 32) & 4294967295)`,
+          )
+        ).rows[0].n,
+      );
     for (let i = 0; i < 200 && ended === undefined && (await waiting()) === 0; i++) await new Promise((resolve) => setTimeout(resolve, 50));
     commit();
     await other;
@@ -144,7 +155,7 @@ describe("two saves of one person's time off at once", () => {
 
   it("so does a change moving an entry onto the other's days", async () => {
     const id = await as(A, () => createOoo(db, maya, maya, oooFormSchema.parse({ startDate: "2026-10-12", endDate: "2026-10-12" }), { now: NOW }));
-    expect(await whileAnotherSaves(() => updateOoo(db, maya, id, oooFormSchema.parse({ startDate: "2026-10-06", endDate: "2026-10-06" }), NOW))).toBe("OVERLAPS");
+    expect(await whileAnotherSaves(() => updateOoo(db, maya, id, oooFormSchema.parse({ startDate: "2026-10-06", endDate: "2026-10-06" }), { now: NOW }))).toBe("OVERLAPS");
     expect(await owner.db.select({ startAt: outOfOffice.startAt }).from(outOfOffice).where(eq(outOfOffice.id, id))).toEqual([{ startAt: day("2026-10-12") }]);
   });
 });
