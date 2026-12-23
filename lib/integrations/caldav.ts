@@ -48,11 +48,25 @@ class SignInRefused extends Error {
 }
 
 /**
+ * A 401 tsdav answers itself, by one retry with Digest: a Digest challenge without Basic to a request
+ * not yet signed with Digest (a server that takes Digest only, such as Baïkal by default), or an
+ * expired nonce (`stale=true`) to one that was. A 401 to that retry is a refusal.
+ */
+function digestAsks(res: Response, init: RequestInit | undefined): boolean {
+  const challenge = res.headers.get("www-authenticate") ?? "";
+  const scheme = (name: string) => new RegExp(`(^|,)\\s*${name}\\b`, "i").test(challenge);
+  if (!scheme("digest")) return false;
+  const signedWithDigest = /^digest\b/i.test(new Headers(init?.headers).get("authorization") ?? "");
+  return signedWithDigest ? /\bstale\s*=\s*"?true"?/i.test(challenge) : !scheme("basic");
+}
+
+/**
  * A 401 from the server is a refused sign-in, and the client's requests end there: every later one
  * fails at once. Servers slow each failed sign-in on purpose, and tsdav's discovery would otherwise
  * try two more addresses, so a changed password took longer to come back than a busy read waits,
  * and the read failed as "can't be read" before it could say "reconnect". A 401 at the well-known
- * address (RFC 6764) only ends the discovery there: the server's own address decides.
+ * address (RFC 6764) only ends the discovery there: the server's own address decides. A Digest
+ * challenge goes back to tsdav, which signs the request again (`digestAsks`).
  */
 function signInChecked(fetch: FetchLike): FetchLike {
   let refused = false;
@@ -61,7 +75,7 @@ function signInChecked(fetch: FetchLike): FetchLike {
     const wellKnown = new URL(url).pathname.startsWith("/.well-known/");
     if (refused || (wellKnown && wellKnownRefused)) throw new SignInRefused();
     const res = await fetch(url, init);
-    if (res.status !== 401) return res;
+    if (res.status !== 401 || digestAsks(res, init)) return res;
     await res.body?.cancel().catch(() => undefined);
     if (wellKnown) wellKnownRefused = true;
     else refused = true;

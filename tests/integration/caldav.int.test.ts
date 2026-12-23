@@ -234,6 +234,25 @@ describe("CalDAV with a real server (INT-004)", () => {
       await vi.waitFor(async () => expect((await stored()).unreadableSince).toEqual(new Date(at)), { timeout: 4 * FETCH_TIMEOUT_MS, interval: 100 });
       expect((await stored()).invalidAt).toBeNull();
     }, 30_000);
+
+    it("a late read starts no run when a read begun after it has worked meanwhile", async () => {
+      await setup();
+      const warn = vi.spyOn(logger, "warn");
+      try {
+        const late = (): FetchLike => async () => {
+          await new Promise((resolve) => setTimeout(resolve, FETCH_TIMEOUT_MS));
+          return new Response("down", { status: 503 });
+        };
+        await getExternalBusy({ ...deps(), fetchFor: late }, { userId: "h1", window, timeZone: "UTC" });
+        // While the late read goes on, the next one reads the calendar.
+        expect((await getExternalBusy(deps(), { userId: "h1", window, timeZone: "UTC" })).degraded).toBe(false);
+        await vi.waitFor(() => expect(warn.mock.calls.some(([event]) => event === "calendar.busy_read_ended_late")).toBe(true), { timeout: 5 * FETCH_TIMEOUT_MS, interval: 100 });
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        expect((await stored()).unreadableSince).toBeNull();
+      } finally {
+        warn.mockRestore();
+      }
+    }, 40_000);
   });
 
   it("rejects wrong credentials without storing them", async () => {

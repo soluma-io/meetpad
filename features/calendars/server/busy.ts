@@ -127,14 +127,19 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 
 const isLostSignIn = (error: unknown) => error instanceof IntegrationError && error.kind === "auth";
 
+/** Reads in the order they began, and per credential the latest-begun one that worked (this process's own). */
+let readsBegun = 0;
+const lastWorked = new Map<string, number>();
+
 /**
  * A read that outlasted the wait failed for the slots it was for, but not yet for a reason: a refused
  * sign-in can take that long to come back (servers slow failed sign-ins on purpose). So the run of
  * failed reads is started when the read ends, and not at all when it ends in a lost sign-in, which
  * withCredential has then marked for reconnect. A read that ends well but late still counts as failed:
- * its times were blocked. Every request of a read has its own time limit, so it ends.
+ * its times were blocked. Not when a read begun after it has worked meanwhile: the connection reads,
+ * and a run must not start after that. Every request of a read has its own time limit, so it ends.
  */
-function noteUnreadableWhenEnded(deps: IntegrationDeps, credentialId: string, provider: string, read: Promise<unknown>): void {
+function noteUnreadableWhenEnded(deps: IntegrationDeps, credentialId: string, provider: string, read: Promise<unknown>, begun: number): void {
   void read
     .then(
       () => undefined,
@@ -142,7 +147,7 @@ function noteUnreadableWhenEnded(deps: IntegrationDeps, credentialId: string, pr
     )
     .then(async (error) => {
       logger.warn("calendar.busy_read_ended_late", { credentialId, provider, ...(error === undefined ? { ok: true } : { ...errorSummary(error), ...integrationFailure(error) }) });
-      if (!isLostSignIn(error)) await noteUnreadable(deps, credentialId, deps.now());
+      if (!isLostSignIn(error) && (lastWorked.get(credentialId) ?? 0) < begun) await noteUnreadable(deps, credentialId, deps.now());
     })
     .catch((error: unknown) => logger.error("calendar.busy_note_failed", { credentialId, ...errorSummary(error) }));
 }
@@ -175,6 +180,7 @@ export async function getExternalBusy(
 
   await Promise.all(
     [...toFetch].map(async ([credentialId, cals]) => {
+      const begun = ++readsBegun;
       const read = withCredential(deps, credentialId, (ctx, provider) =>
         provider.calendar!.getBusy(
           ctx,
@@ -195,6 +201,7 @@ export async function getExternalBusy(
               set: { busy, fetchedAt: new Date(now) },
             });
         }
+        lastWorked.set(credentialId, Math.max(begun, lastWorked.get(credentialId) ?? 0));
         await noteReadable(deps.db, credentialId);
       } catch (error) {
         degraded = true;
@@ -202,7 +209,7 @@ export async function getExternalBusy(
         // The sign-in is gone: withCredential marked it and told the owner; skipped like the others above.
         if (isLostSignIn(error)) return;
         // Stamped when it failed: a slow read that started before one that worked must not backdate a new run.
-        if (error instanceof ReadTimedOut) noteUnreadableWhenEnded(deps, credentialId, cals[0].provider, read);
+        if (error instanceof ReadTimedOut) noteUnreadableWhenEnded(deps, credentialId, cals[0].provider, read, begun);
         else await noteUnreadable(deps, credentialId, deps.now());
         for (const cal of cals) {
           const stale = await cached(deps.db, cal.id, input.window);
