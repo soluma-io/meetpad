@@ -111,6 +111,10 @@ test("the event type editor asks before a link, the command menu or Back drops w
   await title.fill("Guarded call, saved");
   await footer(page).getByRole("link", { name: "Cancel" }).click();
   await stay(page, basics, title, "Guarded call, saved");
+  // So is the ⋮ menu's Duplicate, which goes to the list once the copy is made.
+  await page.locator("[data-shell=top-bar]").getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Duplicate" }).click();
+  await stay(page, basics, title, "Guarded call, saved");
   await footer(page).getByRole("button", { name: /^Save/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "Event type saved." })).toBeVisible();
   await footer(page).getByRole("link", { name: "Cancel" }).click();
