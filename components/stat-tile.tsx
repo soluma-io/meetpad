@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { NameParts } from "./name-parts";
 
 /**
  * A number with its label: 1 px edge, radius 8, padding 12; label 13 muted, value 20 semibold. In a grid it may
@@ -15,19 +16,7 @@ export function StatTile({ label, value, children, className }: { label: string;
   );
 }
 
-/**
- * A tile's value that is a name of parts (a calendar and its account), in body size: the parts wrap between them,
- * each stays whole on its line, and one longer than the tile is cut with "…" with its full text as its title
- * (an address never breaks inside, docs/04-development/ui-shell.md §5).
- */
+/** A tile's value that is a name of parts (a calendar and its account), in body size: see `NameParts`. */
 export function StatName({ parts }: { parts: string[] }) {
-  return (
-    <span className="flex flex-wrap gap-x-1.5 text-base">
-      {parts.map((part, i) => (
-        <span key={i} title={part} className="max-w-full min-w-0 truncate">
-          {i < parts.length - 1 ? `${part} ·` : part}
-        </span>
-      ))}
-    </span>
-  );
+  return <NameParts parts={parts} className="text-base" />;
 }

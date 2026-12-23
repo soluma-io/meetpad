@@ -108,20 +108,25 @@ export function TextSetting<V extends Values>({ form, name, label, hint, multili
  * A read-only value in a field: the column's width and as tall as the value, which wraps (anywhere, for an address or
  * a key) so it is read whole, never one line that scrolls inside its field. One line is the height of a text field,
  * 32 (40 on a phone). It can still be selected and copied. `code`: an address, a key, a secret, in the code font.
+ *
+ * The height comes from a hidden copy of the value in the same grid cell, set in the field's box and type: the field
+ * stretches to it. CSS `field-sizing: content` would do it alone, but not every browser has it (Firefox).
  */
 export function ReadOnlyValue({ code, className, ...props }: Omit<ComponentProps<"textarea">, "readOnly" | "rows"> & { code?: boolean }) {
+  // The padding centres one line in the field's height: 24 px text on a phone, 20 px from 768 px; code is 16 px.
+  const box = cn(
+    "min-h-8 border px-2.5 text-base wrap-anywhere whitespace-pre-wrap md:text-sm max-medium:min-h-10 [grid-area:1/1]",
+    code ? "py-[7px] font-mono text-xs md:text-xs max-medium:py-[11px]" : "py-[3px] md:py-[5px] max-medium:py-[7px]",
+  );
+  const value = String(props.value ?? props.defaultValue ?? "");
   return (
-    <Textarea
-      readOnly
-      rows={1}
-      className={cn(
-        // The padding centres one line in the field's height: 24 px text on a phone, 20 px from 768 px; code is 16 px.
-        "min-h-8 resize-none wrap-anywhere max-medium:min-h-10",
-        code ? "py-[7px] font-mono text-xs md:text-xs max-medium:py-[11px]" : "py-[3px] md:py-[5px] max-medium:py-[7px]",
-        className,
-      )}
-      {...props}
-    />
+    <div className="grid w-full min-w-0">
+      <Textarea readOnly rows={1} className={cn(box, "resize-none overflow-hidden", className)} {...props} />
+      {/* A trailing space keeps a last empty line's height, as the field keeps it. */}
+      <span aria-hidden data-read-only-twin className={cn(box, "invisible block border-transparent")}>
+        {`${value} `}
+      </span>
+    </div>
   );
 }
 

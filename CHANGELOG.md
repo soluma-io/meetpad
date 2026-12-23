@@ -6,6 +6,16 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.43.2] - 2026-12-23
+
+Email addresses stay whole on a phone, and long read-only values show in full in every browser.
+
+### Fixed
+- On Availability > Calendars, a calendar named by an email address, such as the one that comes with signing in, and the account line under it stay whole or end in "…" with the full address on hover, instead of breaking mid-word on a phone.
+- A booking's details, in the sheet and beside the bookings list, keep the booker's and guests' email addresses whole instead of breaking them mid-word.
+- An email address cut short in the bookings list shows in full on hover.
+- Long read-only values, such as the endpoint and the keys in Settings > Payments, show in full in browsers that could only scroll them inside their field, such as older versions of Firefox.
+
 ## [0.43.1] - 2026-12-23
 
 A calendar whose password changed asks to be reconnected straight away, and a few screens read better on a phone.

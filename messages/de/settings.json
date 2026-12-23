@@ -101,8 +101,8 @@
     "readOnly": "Schreibgeschützt",
     "needsAttention": "Braucht Aufmerksamkeit",
     "cannotBeRead": "Kann nicht gelesen werden",
-    "viaSignIn": "{label} · wird bei der Anmeldung verbunden",
-    "viaCaldav": "{label} · über CalDAV",
+    "viaSignIn": "wird bei der Anmeldung verbunden",
+    "viaCaldav": "über CalDAV",
     "checkConflicts": "{name} auf Konflikte prüfen",
     "readOnlyNoBookings": "Schreibgeschützt: Buchungen können nicht eingetragen werden",
     "addBookingsTo": "Neue Buchungen in {name} eintragen",
@@ -113,7 +113,7 @@
     "disconnect": "Trennen",
     "signInFailed": "Die Anmeldung konnte nicht gestartet werden. Versuchen Sie es erneut.",
     "otherCaldav": "Anderer CalDAV-Server",
-    "viaOrganization": "{label} · von Ihrer Organisation verbunden"
+    "viaOrganization": "von Ihrer Organisation verbunden"
   },
   "disconnect": {
     "title": "{name} trennen?",

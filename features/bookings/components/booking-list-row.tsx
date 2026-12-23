@@ -71,7 +71,9 @@ export function BookingListRow({
         </span>
         <span className="order-3 col-span-2 flex min-w-0 flex-col gap-0.5 medium:order-none medium:col-span-1">
           <span className="truncate font-medium">{t("withInvitee", { title: b.eventTitle, name })}</span>
-          <span className="truncate text-xs text-muted-foreground">{primary?.email}</span>
+          <span title={primary?.email} className="truncate text-xs text-muted-foreground">
+            {primary?.email}
+          </span>
           {hosts && hosts.length > 0 && (
             <span className="truncate text-xs text-muted-foreground">{t("hostedBy", { names: hosts.join(", ") })}</span>
           )}

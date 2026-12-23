@@ -9,8 +9,8 @@ describe("StatTile", () => {
 
   it("shows a name part by part: each whole, cut with its full text as its title, wrapping between them", () => {
     const html = renderToStaticMarkup(<StatName parts={["Work", "calendars.example.org:5232"]} />);
-    expect(html).toContain('class="flex flex-wrap');
-    expect(html).toContain('<span title="Work" class="max-w-full min-w-0 truncate">Work ·</span>');
-    expect(html).toContain('<span title="calendars.example.org:5232" class="max-w-full min-w-0 truncate">calendars.example.org:5232</span>');
+    expect(html).toMatch(/^<span class="flex min-w-0 flex-wrap gap-x-1.5 text-base">/);
+    expect(html).toContain('<span title="Work" class="min-w-0 truncate">Work</span><span class="shrink-0 whitespace-pre"> ·</span>');
+    expect(html).toContain('<span title="calendars.example.org:5232" class="min-w-0 truncate">calendars.example.org:5232</span>');
   });
 });

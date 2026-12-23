@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
+import { NameParts } from "@/components/name-parts";
 import { RowMenu } from "@/components/overflow-menu";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -127,11 +128,11 @@ function AccountRow({ row, reconnect, onConflict, onDestination }: { row: Row; r
   const { conn, cal } = row;
   const feedName = useFeedName();
   const display = accountDisplay(feedName, conn);
-  const subtitle =
-    display.via === "signIn" ? t("viaSignIn", { label: display.subtitle })
-    : display.via === "caldav" ? t("viaCaldav", { label: display.subtitle })
-    : display.via === "organization" ? t("viaOrganization", { label: display.subtitle })
-    : display.subtitle;
+  // The account's address and how it was connected, as parts: the address is never broken inside.
+  const subtitle = [
+    display.subtitle,
+    display.via === "signIn" ? t("viaSignIn") : display.via === "caldav" ? t("viaCaldav") : display.via === "organization" ? t("viaOrganization") : "",
+  ];
   const isFeed = conn.provider === "ics_feed";
   const calName = cal && calendarName(feedName, cal.name);
   return (
@@ -140,12 +141,15 @@ function AccountRow({ row, reconnect, onConflict, onDestination }: { row: Row; r
         <ColorDot color={cal?.color ?? null} />
         <span className="flex min-w-0 flex-col">
           <span className={cn("flex min-w-0 items-center gap-2", cal?.readOnly && "text-muted-foreground")}>
-            <span className="min-w-0 break-words">{calName ?? display.title}</span>
+            {/* A calendar may be named by its account's address (the one that comes with sign-in). */}
+            <NameParts parts={[calName ?? display.title]} />
             {cal?.readOnly && !isFeed && <Badge variant="chip">{t("readOnly")}</Badge>}
           </span>
-          <span className={cn("text-xs break-words", conn.invalid || conn.unreadable ? "text-attention" : "text-muted-foreground")}>
-            {conn.invalid ? t("needsAttention") : conn.unreadable ? t("cannotBeRead") : subtitle}
-          </span>
+          {conn.invalid || conn.unreadable ? (
+            <span className="text-xs break-words text-attention">{conn.invalid ? t("needsAttention") : t("cannotBeRead")}</span>
+          ) : (
+            <NameParts parts={subtitle} className="text-xs text-muted-foreground" />
+          )}
         </span>
       </span>
       <span>
