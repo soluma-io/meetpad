@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hostedState } from "@/features/hosted/state";
-import { type BillingAccount, billableSeats, billingView, quote } from "./plan";
+import { type BillingAccount, billableSeats, billingView, quote, seatNote, seatPrice } from "./plan";
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2030, 2, 10, 12);
@@ -86,5 +86,39 @@ describe("billingView", () => {
   it("billing off: no buttons, and the plan never ends", () => {
     expect(view({ trialEndsAt: new Date(NOW - DAY) }, { stripe: false })).toMatchObject({ state: { kind: "free" }, canAdd: false, canManage: false });
     expect(view({}, { stripe: false })).toMatchObject({ state: { kind: "trial" }, canAdd: false });
+  });
+});
+
+describe("seatNote: whether one more account raises the bill", () => {
+  const paying = { subscriptionStatus: "active", cancelAtPeriodEnd: false, currentPeriodEnd: new Date(NOW + 20 * DAY) };
+  const on = { billing: true, minSeats: 3 };
+
+  it("says so once the accounts in use fill the seats the plan starts at", () => {
+    expect(seatNote(paying, { ...on, used: 2 })).toBeNull();
+    expect(seatNote(paying, { ...on, used: 3 })).toEqual({ kind: "paying" });
+    expect(seatNote(paying, { ...on, used: 9 })).toEqual({ kind: "paying" });
+    expect(seatNote({ ...paying, subscriptionStatus: "past_due" }, { ...on, used: 3 })).toEqual({ kind: "paying" });
+  });
+
+  it("names the trial's end when billing was added during the trial", () => {
+    expect(seatNote({ ...paying, subscriptionStatus: "trialing" }, { ...on, used: 3 })).toEqual({ kind: "trial", trialEnds: NOW + 20 * DAY });
+  });
+
+  it("says nothing where the bill doesn't move", () => {
+    const used = 5;
+    expect(seatNote(null, { ...on, used }), "an organization that did not sign itself up").toBeNull();
+    expect(seatNote(paying, { ...on, billing: false, used }), "billing off on this server").toBeNull();
+    expect(seatNote({ ...paying, subscriptionStatus: null }, { ...on, used }), "a trial without billing").toBeNull();
+    for (const status of ["canceled", "unpaid", "paused", "incomplete"]) {
+      expect(seatNote({ ...paying, subscriptionStatus: status }, { ...on, used }), status).toBeNull();
+    }
+    expect(seatNote({ ...paying, cancelAtPeriodEnd: true }, { ...on, used }), "set to end").toBeNull();
+  });
+});
+
+describe("seatPrice", () => {
+  it("is the price the organization pays a seat, per its period", () => {
+    expect(seatPrice(PRICES, "monthly")).toEqual({ perSeat: 1000, per: "month", currency: "USD" });
+    expect(seatPrice(PRICES, "yearly")).toEqual({ perSeat: 9600, per: "year", currency: "USD" });
   });
 });

@@ -933,5 +933,15 @@
     "file": "features/signup/server/service.ts",
     "text": "SELECT pg_advisory_xact_lock(hashtext({0}))",
     "why": "SQL fragment"
+  },
+  {
+    "file": "features/billing/server/seat-note.ts",
+    "text": "It took a seat: the bill goes up by {0} once the seats follow (within a quarter of an hour), and the rest of the current billing period is charged pro rata on the next invoice.",
+    "why": "CLI output for the server operator (cli add-member): the CLI speaks English"
+  },
+  {
+    "file": "features/billing/server/seat-note.ts",
+    "text": "It took a seat, which adds {0} to the bill from the end of the trial{1}.",
+    "why": "CLI output for the server operator (cli add-member): the CLI speaks English"
   }
 ]

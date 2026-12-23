@@ -260,6 +260,22 @@ configuration home. Its tabs go from eight to six:
 | Integrations | webhooks, apps, calendars connected for everyone |
 | Audit log | what was changed, by whom |
 
+**What one more account does to the bill.** Every screen that adds an account, or makes one count
+again, says what that does to the organization's bill, and says it only where it is true: billing
+is on, the organization signed itself up and its subscription pays or its trial leads to paying (not
+cancelled, not set to end), and one more account goes past the seats billed now (the seats in use,
+at least the plan's minimum; `seatNote` in `features/billing/plan.ts`). The screens: Settings >
+Users > Invite, the welcome steps' Invite, a team's Members > Invite (by email, link or file), and
+Enable on a disabled account's page; the operator's `cli add-member` prints the same in English. A
+person without an account takes the seat when they accept and their account is made, so the line
+says "when they accept", not now; inviting someone who already has an account adds no seat, and the
+line says "someone without an account". The amounts come from the server's billing settings at the
+subscription's interval, never from the text: paying, the bill goes up from then and the rest of the
+period is prorated on the next invoice (Stripe's default; the seats follow within a quarter of an
+hour); in a trial, the price applies from the trial's end. Only administrators invite and only they
+see billing today, so the line always carries amounts; the version without amounts is there for a
+viewer who may not open billing (`addedSeatBill`).
+
 ## 6. Off, with its reason
 
 A control that a person can see but not use is drawn switched off, and one line under it says why

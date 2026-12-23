@@ -7,6 +7,7 @@ import { PrimaryAction } from "@/components/shell/primary-action";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/db/client";
 import { InviteUsersSheet } from "@/features/admin-users/components/invite-users-sheet";
+import { addedSeatBill } from "@/features/billing/server/seat-note";
 import { PendingInvitations } from "@/features/admin-users/components/pending-invitations";
 import { UserFilters } from "@/features/admin-users/components/user-filters";
 import { listInstanceInvitations } from "@/features/admin-users/server/invitations";
@@ -151,7 +152,14 @@ export default async function UsersAdminPage({ searchParams }: PageProps<"/setti
     <SettingsFrame
       kind="list"
       actions={<PrimaryAction href={inviteHref} label={t("inviteShort")} />}
-      sheet={one(params.sheet) === "invite" && <InviteUsersSheet closeHref={here} />}
+      sheet={
+        one(params.sheet) === "invite" && (
+          <InviteUsersSheet
+            closeHref={here}
+            bill={await addedSeatBill(db, { mayOpenBilling: true, locale: await getLocale(), timeZone: admin.timeZone ?? "UTC" })}
+          />
+        )
+      }
     >
       {list}
       <PendingInvitations invitations={pending} />

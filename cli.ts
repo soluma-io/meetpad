@@ -41,6 +41,7 @@ import { appRoleGrants } from "@/lib/tenant/app-role";
 import { challengeName, resolverTxtLookup } from "@/lib/tenant/dns";
 import { baseDomainFor, chooseOffer } from "@/lib/tenant/offers";
 import { setPrimaryDomain, verifyCustomDomain } from "@/features/domains/server/service";
+import { billAfterAdding } from "@/features/billing/server/seat-note";
 
 /**
  * Every command connects as the owner (DATABASE_OWNER_URL, else DATABASE_URL): they do work across
@@ -403,6 +404,9 @@ const COMMANDS: Record<string, { help: string; run: () => Promise<void> }> = {
           }
           const mail = result.invited ? "The invitation email is queued." : "No email was sent.";
           process.stdout.write(`${email} is now a member of ${organizationId}, as ${as(result.role)}, active with a verified address. ${mail}\n`);
+          // The account is in use at once: say what that did to the organization's bill, where it did anything.
+          const bill = await billAfterAdding(db, organizationId, env);
+          if (bill) process.stdout.write(`${bill}\n`);
         },
         { tenant: true },
       ),

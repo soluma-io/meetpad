@@ -13,6 +13,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type ActionState, idle } from "@/lib/actions";
 import { useServerText } from "@/lib/i18n/server-text-client";
 import { submitWithoutReset } from "@/lib/submit-without-reset";
+import { SeatBillNote } from "@/features/billing/components/seat-bill-note";
+import type { SeatBill } from "@/features/billing/server/seat-note";
 import { type CsvAction, CsvInviteForm } from "./csv-invite";
 import { LinkInviteForm } from "./invite-links";
 
@@ -38,12 +40,15 @@ export function InviteSheet({
   wayHref,
   closeHref,
   actions,
+  bill = null,
 }: {
   how: InviteWay;
   /** The sheet's address without its way; the way's name follows it. */
   wayHref: string;
   closeHref: string;
   actions: { email: Action; link: Action; csv: CsvAction };
+  /** What one more account does to the bill (`addedSeatBill`): someone without an account takes a seat. */
+  bill?: SeatBill | null;
 }) {
   const t = useTranslations("teamMembers.invite");
   const router = useRouter();
@@ -84,6 +89,7 @@ export function InviteSheet({
         {how === "link" && <LinkInviteForm formId={FORM_IDS.link} create={actions.link} />}
         {how === "csv" && <CsvInviteForm formId={FORM_IDS.csv} upload={actions.csv} />}
         <p className="text-xs text-muted-foreground">{t("asMember")}</p>
+        <SeatBillNote bill={bill} way="invite" />
       </div>
     </ShellSheet>
   );

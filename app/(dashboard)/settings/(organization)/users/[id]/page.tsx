@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { UserPage } from "@/features/admin-users/components/user-page";
+import { addedSeatBill } from "@/features/billing/server/seat-note";
 import { getAdminUser, listUserTeams } from "@/features/admin-users/server/service";
 import { requireAdmin } from "@/lib/auth/session";
 
@@ -24,6 +25,8 @@ export default async function UserAdminPage({ params }: PageProps<"/settings/use
   return (
     <UserPage
       self={user.id === admin.id}
+      // Enabling a disabled account takes a seat again: what that does to the bill.
+      bill={user.disabledAt ? await addedSeatBill(db, { mayOpenBilling: true, locale: await getLocale(), timeZone: admin.timeZone ?? "UTC" }) : null}
       teams={teams}
       user={{
         id: user.id,

@@ -69,5 +69,15 @@
     "off": "Billing isn't set up here.",
     "subscribed": "Your organization already has a plan. Use Manage billing to change it.",
     "unavailable": "Stripe can't be reached right now. Nothing was charged. Please try again."
+  },
+  "seatNote": {
+    "invitePaying": "Someone without an account takes a seat when they accept: within a quarter of an hour your bill goes up by {price} a {per, select, year {year} other {month}}, and the rest of the current billing period is charged pro rata on your next invoice.",
+    "inviteTrial": "Someone without an account takes a seat when they accept, which adds {price} a {per, select, year {year} other {month}} to your bill from the end of your trial on {date}.",
+    "inviteTrialUndated": "Someone without an account takes a seat when they accept, which adds {price} a {per, select, year {year} other {month}} to your bill from the end of your trial.",
+    "inviteNoAmount": "Someone without an account takes a seat when they accept, and your organization’s bill goes up.",
+    "enablePaying": "Enabling the account takes a seat: within a quarter of an hour your bill goes up by {price} a {per, select, year {year} other {month}}, and the rest of the current billing period is charged pro rata on your next invoice.",
+    "enableTrial": "Enabling the account takes a seat, which adds {price} a {per, select, year {year} other {month}} to your bill from the end of your trial on {date}.",
+    "enableTrialUndated": "Enabling the account takes a seat, which adds {price} a {per, select, year {year} other {month}} to your bill from the end of your trial.",
+    "enableNoAmount": "Enabling the account takes a seat, and your organization’s bill goes up."
   }
 }

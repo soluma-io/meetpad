@@ -69,5 +69,15 @@
     "off": "Die Abrechnung ist hier nicht eingerichtet.",
     "subscribed": "Ihre Organisation hat bereits einen Tarif. Ändern Sie ihn unter „Abrechnung verwalten“.",
     "unavailable": "Stripe ist gerade nicht erreichbar. Es wurde nichts berechnet. Bitte versuchen Sie es erneut."
+  },
+  "seatNote": {
+    "invitePaying": "Wer noch kein Konto hat, belegt mit der Annahme einen Platz: Innerhalb einer Viertelstunde steigt Ihre Rechnung um {price} pro {per, select, year {Jahr} other {Monat}}, und der Rest des laufenden Abrechnungszeitraums wird anteilig mit Ihrer nächsten Rechnung berechnet.",
+    "inviteTrial": "Wer noch kein Konto hat, belegt mit der Annahme einen Platz. Das erhöht Ihre Rechnung ab dem Ende Ihrer Testphase am {date} um {price} pro {per, select, year {Jahr} other {Monat}}.",
+    "inviteTrialUndated": "Wer noch kein Konto hat, belegt mit der Annahme einen Platz. Das erhöht Ihre Rechnung ab dem Ende Ihrer Testphase um {price} pro {per, select, year {Jahr} other {Monat}}.",
+    "inviteNoAmount": "Wer noch kein Konto hat, belegt mit der Annahme einen Platz, und die Rechnung Ihrer Organisation steigt.",
+    "enablePaying": "Das Aktivieren des Kontos belegt einen Platz: Innerhalb einer Viertelstunde steigt Ihre Rechnung um {price} pro {per, select, year {Jahr} other {Monat}}, und der Rest des laufenden Abrechnungszeitraums wird anteilig mit Ihrer nächsten Rechnung berechnet.",
+    "enableTrial": "Das Aktivieren des Kontos belegt einen Platz. Das erhöht Ihre Rechnung ab dem Ende Ihrer Testphase am {date} um {price} pro {per, select, year {Jahr} other {Monat}}.",
+    "enableTrialUndated": "Das Aktivieren des Kontos belegt einen Platz. Das erhöht Ihre Rechnung ab dem Ende Ihrer Testphase um {price} pro {per, select, year {Jahr} other {Monat}}.",
+    "enableNoAmount": "Das Aktivieren des Kontos belegt einen Platz, und die Rechnung Ihrer Organisation steigt."
   }
 }

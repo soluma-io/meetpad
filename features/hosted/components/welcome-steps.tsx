@@ -20,6 +20,8 @@ import { useServerText } from "@/lib/i18n/server-text-client";
 import { submitWithoutReset } from "@/lib/submit-without-reset";
 import { TEMPLATES, WELCOME_STEPS, welcomeHref, type WelcomeStep } from "../onboarding";
 import { chooseTemplateAction, inviteTeammatesAction } from "../server/onboarding-actions";
+import { SeatBillNote } from "@/features/billing/components/seat-bill-note";
+import type { SeatBill } from "@/features/billing/server/seat-note";
 
 const afterStep = (step: WelcomeStep): string => {
   const next = WELCOME_STEPS[WELCOME_STEPS.indexOf(step) + 1];
@@ -159,7 +161,8 @@ export function EventStep({ username, host }: { username: string | null; host: s
   );
 }
 
-export function InviteStep() {
+/** `bill`: what one more account does to the bill (`addedSeatBill`). */
+export function InviteStep({ bill = null }: { bill?: SeatBill | null }) {
   const t = useTranslations("welcome.invite");
   const st = useServerText();
   const [state, action, pending] = useActionState<ActionState, FormData>(inviteTeammatesAction, idle);
@@ -180,6 +183,7 @@ export function InviteStep() {
             aria-describedby={error ? "emails-error" : undefined}
           />
         </FormField>
+        <SeatBillNote bill={bill} way="invite" />
         <Problem state={state} />
         <Button type="submit" disabled={pending} className="w-full">
           {pending && <Spinner />}
