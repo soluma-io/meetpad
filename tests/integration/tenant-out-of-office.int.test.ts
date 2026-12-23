@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/db/client";
 import { holidaySetting, organization, outOfOffice, user } from "@/db/schema";
 import { createTenantDatabase, runAsTenant } from "@/db/tenant";
@@ -53,7 +53,12 @@ afterAll(async () => {
   await app.close();
   await owner.close();
 });
+afterEach(() => {
+  vi.useRealTimers();
+});
 beforeEach(async () => {
+  // Days already over are refused: the clock reads the morning of the 1st.
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
   await resetDatabase(owner.db);
   await removeOtherOrganizations(owner.db);
   for (const org of [A, B]) {

@@ -140,6 +140,32 @@ describe("out of office (API-009)", () => {
     expect((await oooList.POST(req(key, "POST", "/api/v1/ooo", entry({ startDate: "2026-11-09", endDate: "2026-11-05" })))).status).toBe(400);
   });
 
+  it("refuses an entry that ends before today, takes one that began earlier, and keeps a begun entry's first day", async () => {
+    // The clock reads Thursday 1 October 2026; ada's profile is in UTC.
+    const key = await apiAuth(db, "ada", ["schedules:read", "schedules:write"]);
+    const refusedAt = async (res: Response, path: string) => {
+      expect(res.status, path).toBe(400);
+      const { error } = await json(res);
+      expect(error?.code, path).toBe("validation_failed");
+      expect(error?.details?.map((d) => d.path), path).toEqual([path]);
+    };
+    await refusedAt(await oooList.POST(req(key, "POST", "/api/v1/ooo", entry({ startDate: "2026-09-28", endDate: "2026-09-30" }))), "endDate");
+    expect(await db.select().from(outOfOffice)).toHaveLength(0);
+
+    // Recorded late: began on Monday, ends tomorrow.
+    const made = await oooList.POST(req(key, "POST", "/api/v1/ooo", entry({ startDate: "2026-09-28", endDate: "2026-10-02" })));
+    expect(made.status).toBe(201);
+    const { data } = await json(made);
+    expect(data).toMatchObject({ startDate: "2026-09-28", endDate: "2026-10-02" });
+
+    const patch = (body: Record<string, unknown>) => oooOne.PATCH(req(key, "PATCH", `/api/v1/ooo/${data.id}`, body), idCtx(data.id));
+    expect((await json(await patch({ notes: "Sent late" }))).data).toMatchObject({ startDate: "2026-09-28", notes: "Sent late" });
+    await refusedAt(await patch({ startDate: "2026-09-29" }), "startDate");
+    await refusedAt(await patch({ endDate: "2026-09-30" }), "endDate");
+    expect((await json(await patch({ startDate: "2026-10-01" }))).data).toMatchObject({ startDate: "2026-10-01", endDate: "2026-10-02", notes: "Sent late" });
+    expect(await db.select().from(outOfOffice)).toHaveLength(1);
+  });
+
   it("patches and deletes an entry, keeping the keys not sent", async () => {
     const key = await apiAuth(db, "ada", ["schedules:read", "schedules:write"]);
     const { data } = await json(await oooList.POST(req(key, "POST", "/api/v1/ooo", entry({ notes: "Hi" }))));

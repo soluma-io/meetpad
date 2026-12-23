@@ -26,7 +26,7 @@ import {
 } from "@/features/webhooks/server/service";
 import { createCipher } from "@/lib/crypto/encryption";
 import { testDatabase } from "./helpers";
-import { adminActor, code, manager, world } from "./team-fixtures";
+import { adminActor, code, manager, NOW, world } from "./team-fixtures";
 
 /** Webhooks in the organization model: admin-only, four scopes (API-001). */
 
@@ -130,10 +130,10 @@ describe("which bookings each scope covers", () => {
     const org = await hookFor({ kind: "organization" }, ["OOO_CREATED"]);
     const cy = await hookFor({ kind: "person", userId: "cy" }, ["OOO_CREATED"]);
     await hookFor({ kind: "person", userId: "ada" }, ["OOO_CREATED"]);
-    await createOoo(db, "cy", "cy", oooFormSchema.parse({ startDate: "2026-10-05", endDate: "2026-10-06" }), { enqueueDelivery: async () => {} });
+    await createOoo(db, "cy", "cy", oooFormSchema.parse({ startDate: "2026-10-05", endDate: "2026-10-06" }), { now: NOW }, { enqueueDelivery: async () => {} });
     expect((await db.select().from(webhookDelivery)).map((r) => r.webhookId).sort()).toEqual(sorted(org.id, cy.id));
     await db.delete(webhookDelivery);
-    await createOoo(db, "eve", "eve", oooFormSchema.parse({ startDate: "2026-10-05", endDate: "2026-10-06" }), { enqueueDelivery: async () => {} });
+    await createOoo(db, "eve", "eve", oooFormSchema.parse({ startDate: "2026-10-05", endDate: "2026-10-06" }), { now: NOW }, { enqueueDelivery: async () => {} });
     expect((await db.select().from(webhookDelivery)).map((r) => r.webhookId)).toEqual([org.id]);
   });
 });

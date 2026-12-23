@@ -189,6 +189,7 @@
     "fixFields": "Bitte korrigieren Sie die markierten Felder.",
     "oooOverlaps": "Dies überschneidet sich mit einem anderen Abwesenheitseintrag",
     "badForward": "Wählen Sie ein Teammitglied aus einem Ihrer Teams",
+    "oooInPast": "Wählen Sie heute oder einen späteren Tag",
     "oooSaved": "Abwesenheit gespeichert.",
     "oooUpdated": "Abwesenheit aktualisiert.",
     "oooRemoved": "Abwesenheit entfernt.",

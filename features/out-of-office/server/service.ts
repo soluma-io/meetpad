@@ -9,8 +9,9 @@ import { emitOooCreated } from "@/features/webhooks/server/emit-ooo";
 import { newId } from "@/lib/ids";
 import { enqueue } from "@/lib/jobs/enqueue";
 import { errorSummary, logger } from "@/lib/logger";
-import { addDays, parseDate, wallToUtc } from "@/lib/availability/tz";
+import { addDays, formatDate, localDateOf, parseDate, wallToUtc } from "@/lib/availability/tz";
 import type { Interval } from "@/lib/availability/types";
+import { entryDays } from "../days";
 import type { OooForm } from "../schemas";
 
 /**
@@ -19,14 +20,25 @@ import type { OooForm } from "../schemas";
  * engine's `ooo` intervals, so personal, collective and round-robin targets all honour them.
  */
 
-export type OooErrorCode = "NOT_FOUND" | "FORBIDDEN" | "OVERLAPS" | "BAD_FORWARD";
+export type OooErrorCode = "NOT_FOUND" | "FORBIDDEN" | "OVERLAPS" | "BAD_FORWARD" | "IN_PAST";
 
 export class OooError extends Error {
-  constructor(public readonly code: OooErrorCode) {
+  constructor(
+    public readonly code: OooErrorCode,
+    /** IN_PAST: the date that is already over. */
+    public readonly field?: "startDate" | "endDate",
+  ) {
     super(code);
     this.name = "OooError";
   }
 }
+
+/** When a create is made: the time now, and whether its first day may be one already over. */
+export type OooCreateClock = {
+  now: number;
+  /** The API's: an absence recorded late, or copied from another system, began before today. The pages start today or later. */
+  pastStart?: boolean;
+};
 
 export type OutOfOfficeView = OutOfOfficeRow & { forwardToName: string | null; createdByName: string | null };
 
@@ -65,6 +77,20 @@ function toInterval(input: OooForm, timeZone: string): Interval {
     start: wallToUtc(parseDate(input.startDate), 0, timeZone),
     end: wallToUtc(addDays(parseDate(input.endDate), 1), 0, timeZone),
   };
+}
+
+/** The subject's today, `YYYY-MM-DD` in their profile time zone. */
+const todayIn = (timeZone: string, now: number): string => formatDate(localDateOf(now, timeZone));
+
+/**
+ * Days already over, in the subject's own time zone: no entry may end before today (an ended entry is
+ * in no list and blocks nothing). Nor may one start before today, unless `pastStart` allows it (a
+ * create through the API) or it is the first day the entry already has (one that has begun keeps it
+ * through an edit, and may only move it to today or later).
+ */
+function requireNotPast(input: OooForm, today: string, allowed: { pastStart?: boolean; savedStart?: string }): void {
+  if (input.startDate < today && !allowed.pastStart && input.startDate !== allowed.savedStart) throw new OooError("IN_PAST", "startDate");
+  if (input.endDate < today) throw new OooError("IN_PAST", "endDate");
 }
 
 async function requireForwardTarget(db: DbOrTx, subjectId: string, targetId: string | null): Promise<void> {
@@ -136,13 +162,17 @@ export async function createOoo(
   actorId: string,
   subjectId: string,
   input: OooForm,
+  clock: OooCreateClock,
   deps: CreateOooDeps = {},
   source?: AuditSource,
 ): Promise<string> {
   await requireManage(db, actorId, subjectId);
-  const span = toInterval(input, await subjectZone(db, subjectId));
+  const zone = await subjectZone(db, subjectId);
+  requireNotPast(input, todayIn(zone, clock.now), { pastStart: clock.pastStart });
+  const span = toInterval(input, zone);
   await requireForwardTarget(db, subjectId, input.forwardToUserId);
   const id = newId();
+  // One transaction: the entry and its audit row are written together or not at all.
   await db.transaction(async (tx) => {
     await requireNoOverlap(tx, subjectId, span);
     await tx.insert(outOfOffice).values({
@@ -172,11 +202,17 @@ async function findEntry(db: DbOrTx, actorId: string, id: string): Promise<OutOf
   return row;
 }
 
-export async function updateOoo(db: Database, actorId: string, id: string, input: OooForm, source?: AuditSource): Promise<void> {
+/** Changes an entry; `now` is the time of the change. An entry that has begun keeps its first day (`requireNotPast`). */
+export async function updateOoo(db: Database, actorId: string, id: string, input: OooForm, now: number, source?: AuditSource): Promise<void> {
   const row = await findEntry(db, actorId, id);
-  const span = toInterval(input, await subjectZone(db, row.userId));
+  const zone = await subjectZone(db, row.userId);
+  const span = toInterval(input, zone);
   await requireForwardTarget(db, row.userId, input.forwardToUserId);
   await db.transaction(async (tx) => {
+    // Read again in the transaction: the first day to keep is the one stored now.
+    const [saved] = await tx.select({ startAt: outOfOffice.startAt, endAt: outOfOffice.endAt }).from(outOfOffice).where(eq(outOfOffice.id, id));
+    if (!saved) throw new OooError("NOT_FOUND");
+    requireNotPast(input, todayIn(zone, now), { savedStart: entryDays(saved, zone).startDate });
     await requireNoOverlap(tx, row.userId, span, id);
     await tx
       .update(outOfOffice)
