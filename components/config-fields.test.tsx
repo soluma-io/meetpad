@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Locale } from "@/lib/i18n/config";
 import { MESSAGES } from "@/lib/i18n/messages";
 import type { Autosave } from "@/lib/use-autosave";
-import { ConfigForm } from "./config-fields";
+import { ConfigForm, ReadOnlySetting } from "./config-fields";
 
 /**
  * What a screen reader hears after a save. The form has something to say only once a save has begun, so
@@ -30,6 +30,28 @@ function heard(locale: Locale, { still = false, errors = {} }: { still?: boolean
   );
   return /<p role="status"[^>]*>([^<]*)<\/p>/.exec(html)?.[1];
 }
+
+describe("ReadOnlySetting", () => {
+  const LONG = "Set in the server environment (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET)";
+
+  it("shows its whole value: a field as tall as its value, which wraps, never one line that scrolls", () => {
+    const out = renderToStaticMarkup(<ReadOnlySetting id="keys" label="Keys" value={LONG} hint="Change them there." />);
+    const field = out.match(/<textarea[^>]*>/)?.[0] ?? "";
+    expect(out).not.toContain("<input");
+    expect(field).toContain('id="keys"');
+    expect(field).toContain("readOnly");
+    expect(field).toContain('aria-describedby="keys-hint"');
+    expect(field).toMatch(/class="[^"]*field-sizing-content/);
+    expect(field).toMatch(/class="[^"]*wrap-anywhere/);
+    expect(out).toContain(`>${LONG}</textarea>`);
+    expect(out).toContain('<label for="keys"');
+  });
+
+  it("puts an action (Copy) beside the value, and sets code in its font", () => {
+    const out = renderToStaticMarkup(<ReadOnlySetting id="url" label="Endpoint URL" value="https://x.example/a" code action={<button type="button">Copy</button>} />);
+    expect(out).toMatch(/<textarea[^>]*class="[^"]*font-mono[^"]*"[^>]*>https:\/\/x\.example\/a<\/textarea><button type="button">Copy<\/button>/);
+  });
+});
 
 describe("ConfigForm", () => {
   it("says how a save goes in the page's language", () => {

@@ -88,19 +88,18 @@ export function PaymentsPage({
       </ConfigSection>
 
       <ConfigSection id="webhook-heading" title={t("webhook.title")} description={t("webhook.description")}>
-        <ConfigField name="stripe-webhook-url" label={t("webhook.endpoint")} hint={formerEndpoint ? t("webhook.formerEndpoint") : undefined}>
-          <div className="flex min-w-0 gap-2">
-            <Input
-              id="stripe-webhook-url"
-              value={webhookUrl}
-              readOnly
-              className={cn(CONFIG_FIELD_CLASS, "bg-muted/60 font-mono text-xs text-muted-foreground focus-visible:ring-0")}
-            />
+        <ReadOnlySetting
+          id="stripe-webhook-url"
+          label={t("webhook.endpoint")}
+          value={webhookUrl}
+          code
+          hint={formerEndpoint ? t("webhook.formerEndpoint") : undefined}
+          action={
             <CopyButton value={webhookUrl} variant="outline" className="h-8 shrink-0 max-medium:h-10" copiedMessage={t("webhook.copied")}>
               {t("webhook.copy")}
             </CopyButton>
-          </div>
-        </ConfigField>
+          }
+        />
         <div className="flex flex-col gap-1.5">
           <span id="stripe-events-label" className="text-xs text-muted-foreground">{t("webhook.events")}</span>
           <ul aria-labelledby="stripe-events-label" className="flex flex-col gap-1 rounded-md border border-border p-3">

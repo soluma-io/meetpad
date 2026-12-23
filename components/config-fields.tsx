@@ -2,7 +2,7 @@
 
 import { RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { FIELD_LABEL_CLASS } from "@/components/form-field";
 import { LockedReason } from "@/components/locked-reason";
 import { Button } from "@/components/ui/button";
@@ -105,28 +105,50 @@ export function TextSetting<V extends Values>({ form, name, label, hint, multili
 }
 
 /**
- * A value shown, not edited (rule 14's Email): the small label above and the value in a quiet
- * read-only field the column's width, which can still be selected and copied.
+ * A read-only value in a field: the column's width and as tall as the value, which wraps (anywhere, for an address or
+ * a key) so it is read whole, never one line that scrolls inside its field. One line is the height of a text field,
+ * 32 (40 on a phone). It can still be selected and copied. `code`: an address, a key, a secret, in the code font.
  */
-export function ReadOnlySetting({ id, label, value, hint, hideLabel }: {
+export function ReadOnlyValue({ code, className, ...props }: Omit<ComponentProps<"textarea">, "readOnly" | "rows"> & { code?: boolean }) {
+  return (
+    <Textarea
+      readOnly
+      rows={1}
+      className={cn(
+        // The padding centres one line in the field's height: 24 px text on a phone, 20 px from 768 px; code is 16 px.
+        "min-h-8 resize-none wrap-anywhere max-medium:min-h-10",
+        code ? "py-[7px] font-mono text-xs md:text-xs max-medium:py-[11px]" : "py-[3px] md:py-[5px] max-medium:py-[7px]",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/**
+ * A value shown, not edited (rule 14's Email): the small label above and the value in a quiet read-only field the
+ * column's width, whole (`ReadOnlyValue`). `action`: a button beside it (Copy).
+ */
+export function ReadOnlySetting({ id, label, value, hint, hideLabel, code, action }: {
   id: string; label: string; value: string; hint?: ReactNode;
   /** The section's heading already names it (Email): the field keeps its name for screen readers only. */
   hideLabel?: boolean;
+  code?: boolean;
+  action?: ReactNode;
 }) {
-  if (hideLabel) {
-    return (
-      <Input id={id} value={value} readOnly aria-label={label} className={cn(CONFIG_FIELD_CLASS, "bg-muted/60 text-muted-foreground focus-visible:ring-0")} />
-    );
-  }
+  const quiet = "bg-muted/60 text-muted-foreground focus-visible:ring-0";
+  if (hideLabel) return <ReadOnlyValue id={id} value={value} code={code} aria-label={label} className={quiet} />;
+  const field = <ReadOnlyValue id={id} value={value} code={code} aria-describedby={hint ? `${id}-hint` : undefined} className={quiet} />;
   return (
     <ConfigField name={id} label={label} hint={hint}>
-      <Input
-        id={id}
-        value={value}
-        readOnly
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className={cn(CONFIG_FIELD_CLASS, "bg-muted/60 text-muted-foreground focus-visible:ring-0")}
-      />
+      {action ? (
+        <div className="flex min-w-0 items-start gap-2">
+          {field}
+          {action}
+        </div>
+      ) : (
+        field
+      )}
     </ConfigField>
   );
 }
