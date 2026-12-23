@@ -4,8 +4,8 @@ import type { ConnectionView } from "../server/connections";
 export type CalendarsSummary = {
   /** Calendars whose busy times block slots (on working connections). */
   checked: number;
-  /** "Work · iCloud", or null when no destination calendar is set. */
-  destination: string | null;
+  /** The destination calendar and its account ("Work", "iCloud"), or null when none is set. */
+  destination: { calendar: string; account: string } | null;
   connections: number;
   needsAttention: number;
 };
@@ -71,12 +71,12 @@ export function accountDisplay(
 }
 
 export function calendarsSummary(feedName: FeedName, connections: readonly ConnectionView[]): CalendarsSummary {
-  let destination: string | null = null;
+  let destination: CalendarsSummary["destination"] = null;
   let checked = 0;
   for (const conn of connections) {
     for (const cal of conn.calendars) {
       if (cal.checkConflicts && !conn.invalid) checked += 1;
-      if (cal.isDestination) destination = `${calendarName(feedName, cal.name)} · ${accountDisplay(feedName, conn).title}`;
+      if (cal.isDestination) destination = { calendar: calendarName(feedName, cal.name), account: accountDisplay(feedName, conn).title };
     }
   }
   return { checked, destination, connections: connections.length, needsAttention: connections.filter((c) => c.invalid || c.unreadable).length };

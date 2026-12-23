@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/shell/empty-state";
 import { PrimaryAction } from "@/components/shell/primary-action";
 import { PageFrame } from "@/components/shell/page-frame";
-import { StatTile } from "@/components/stat-tile";
+import { StatName, StatTile } from "@/components/stat-tile";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { getDb } from "@/db/client";
@@ -140,11 +140,13 @@ export default async function CalendarsPage({ searchParams }: PageProps<"/availa
           </EmptyState>
         ) : (
           <>
-            <section aria-label={t("summary.aria")} className="grid grid-cols-3 gap-3">
+            {/* On a phone the two counts share a line and where bookings go takes its own, under them. */}
+            <section aria-label={t("summary.aria")} className="grid grid-cols-2 gap-3 medium:grid-cols-3">
               <StatTile label={t("summary.checked")} value={t("summary.calendarCount", { count: summary.checked })} />
               <StatTile
                 label={t("summary.destination")}
-                value={summary.destination ? <span className="block break-words">{summary.destination}</span> : <span className="text-muted-foreground">{t("summary.notSet")}</span>}
+                className="order-last col-span-2 medium:order-none medium:col-span-1"
+                value={summary.destination ? <StatName parts={[summary.destination.calendar, summary.destination.account]} /> : <span className="text-muted-foreground">{t("summary.notSet")}</span>}
               />
               <StatTile label={t("summary.connections")} value={summary.connections}>
                 {summary.needsAttention > 0 && t("summary.needsAttention", { count: summary.needsAttention })}
