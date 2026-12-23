@@ -113,10 +113,12 @@ describe("Server Actions while an admin views as a member (ADM-016)", () => {
       for (const [key, value] of Object.entries(values)) data.set(key, value);
       return data;
     };
+    const monthAhead = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
     const writes = [
       { path: "/availability/time-off", save: () => saveHolidaysAction({ status: "idle" }, fields({ countryCode: "DE" })) },
       { path: "/availability/limits", save: () => saveLimitsAction({ bookingLimits: { day: 3 }, durationLimits: {} }) },
-      { path: "/availability/time-off", save: () => createOooAction({ status: "idle" }, fields({ startDate: "2027-01-04", endDate: "2027-01-05" })) },
+      // Days away start today or later: a month from now, whenever the suite runs.
+      { path: "/availability/time-off", save: () => createOooAction({ status: "idle" }, fields({ startDate: monthAhead, endDate: monthAhead })) },
     ];
     const stored = async () => ({
       holidays: (await getHolidaySetting(db, member.id)).countryCode,

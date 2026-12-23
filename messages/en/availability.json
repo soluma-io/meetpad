@@ -189,6 +189,7 @@
     "fixFields": "Please fix the highlighted fields.",
     "oooOverlaps": "This overlaps another out-of-office entry",
     "badForward": "Pick a teammate from one of your teams",
+    "oooInPast": "Pick today or a later day",
     "oooSaved": "Out of office saved.",
     "oooUpdated": "Out of office updated.",
     "oooRemoved": "Out of office removed.",

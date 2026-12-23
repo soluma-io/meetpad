@@ -70,7 +70,7 @@ vi.mock("../server/team-schedules", () => ({ listTeamSchedules: list }));
 vi.mock("../server/service", () => ({ getTeamScheduleView: view }));
 vi.mock("../server/team-actions", () => ({ createTeamScheduleAction: created }));
 
-const { teamEditorPlace, teamSchedulesSection, TeamSchedulesList } = await import("./team-schedules-tab");
+const { newTeamScheduleHref, teamAvailabilityHref, teamEditorPlace, teamSchedulesSection, TeamSchedulesList } = await import("./team-schedules-tab");
 const { ScheduleEditor } = await import("./schedule-editor");
 
 const WEEKDAYS = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, start: "09:00", end: "17:00" }));
@@ -184,6 +184,16 @@ describe("TeamSchedulesList", () => {
   it("opens the New schedule sheet without moving the members' grid off the day it shows", () => {
     const html = render(<TeamSchedulesList teamId="t1" rows={[]} grid={{ view: "day", date: "2026-12-24" }} />);
     expect(html).toContain('href="/teams/t1?tab=availability&amp;view=day&amp;date=2026-12-24&amp;schedule=new"');
+  });
+
+  it("pages the members' grid with the New schedule sheet still open, and closes it on the day the grid shows", () => {
+    // The grid's Previous, Next, Day and Week while the sheet is open.
+    expect(teamAvailabilityHref("t1", { view: "week", date: "2026-12-28", schedule: "new" })).toBe("/teams/t1?tab=availability&view=week&date=2026-12-28&schedule=new");
+    expect(teamAvailabilityHref("t1", { view: "day", date: "2026-12-23", schedule: "new" })).toBe("/teams/t1?tab=availability&view=day&date=2026-12-23&schedule=new");
+    // With it closed they open nothing.
+    expect(teamAvailabilityHref("t1", { view: "day", date: "2026-12-23" })).toBe("/teams/t1?tab=availability&view=day&date=2026-12-23");
+    expect(teamAvailabilityHref("t1", {})).toBe("/teams/t1?tab=availability");
+    expect(newTeamScheduleHref("t1", { view: "day", date: "2026-12-23" })).toBe(teamAvailabilityHref("t1", { view: "day", date: "2026-12-23", schedule: "new" }));
   });
 
   it("cuts each cell with its full text as a tooltip and keeps only the name on a phone", () => {

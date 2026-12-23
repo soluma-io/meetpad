@@ -37,14 +37,20 @@ export const oooResponse = z.object({
 });
 
 export const createOooBody = z.object({
-  startDate: date,
-  endDate: date,
+  startDate: date.describe("YYYY-MM-DD, in the subject's profile time zone; may be a day already over (an absence recorded late)"),
+  endDate: date.describe("YYYY-MM-DD, in the subject's profile time zone; today or later, else validation_failed"),
   reason: z.enum(OOO_REASONS).optional(),
   notes: z.string().max(280).nullable().optional(),
   forwardToUserId: z.string().nullable().optional().describe("Someone who shares a team with the subject"),
   subjectId: z.string().optional().describe("Create the entry for this person; needs to manage a team you share. Defaults to you"),
 });
-export const patchOooBody = createOooBody.omit({ subjectId: true }).partial();
+export const patchOooBody = createOooBody
+  .omit({ subjectId: true })
+  .partial()
+  .extend({
+    startDate: date.describe("YYYY-MM-DD, in the subject's profile time zone; may be a day already over (a late-recorded start corrected)").optional(),
+    endDate: date.describe("YYYY-MM-DD, in the subject's profile time zone; today or later, or the entry's own last day unchanged, else validation_failed").optional(),
+  });
 export const oooQuery = z.object({
   subjectId: z.string().optional().describe("List this person's entries; needs to manage a team you share"),
   from: date.optional().describe("Keep entries that end on or after this date"),

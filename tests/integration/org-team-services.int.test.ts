@@ -275,10 +275,10 @@ describe("out of office for someone else", () => {
   const ooo = oooFormSchema.parse({ startDate: "2026-10-05", endDate: "2026-10-05" });
 
   it("is set by a manager of their team, not by an admin who does not manage it", async () => {
-    expect(await code(createOoo(db, "bob", "cy", ooo))).toBe("OK");
-    expect(await code(createOoo(db, "fay", "cy", ooo))).toBe("FORBIDDEN");
-    expect(await code(createOoo(db, "ada", "cy", ooo))).toBe("NOT_FOUND");
-    expect(await code(createOoo(db, "dee", "cy", ooo))).toBe("FORBIDDEN");
+    expect(await code(createOoo(db, "bob", "cy", ooo, { now: NOW }))).toBe("OK");
+    expect(await code(createOoo(db, "fay", "cy", ooo, { now: NOW }))).toBe("FORBIDDEN");
+    expect(await code(createOoo(db, "ada", "cy", ooo, { now: NOW }))).toBe("NOT_FOUND");
+    expect(await code(createOoo(db, "dee", "cy", ooo, { now: NOW }))).toBe("FORBIDDEN");
   });
 });
 

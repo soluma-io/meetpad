@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { outOfOffice, user } from "@/db/schema";
 import { createBooking } from "@/features/bookings/server/service";
 import { reassignBooking } from "@/features/bookings/server/reassign";
@@ -41,22 +41,27 @@ let teamId: string;
 beforeEach(async () => {
   teamId = await managedWorld(db);
   session.userId = "cy";
+  // The actions refuse days already over: the clock reads the Thursday before the days these suites take off.
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("forwardFor (AVL-009)", () => {
   it("is null when there is no active entry", async () => {
     expect(await forwardFor(db, "cy", "own", during)).toBeNull();
-    await createOoo(db, "cy", "cy", ooo({ startDate: "2026-10-06", endDate: "2026-10-06" }));
+    await createOoo(db, "cy", "cy", ooo({ startDate: "2026-10-06", endDate: "2026-10-06" }), { now: NOW });
     expect(await forwardFor(db, "cy", "own", during)).toBeNull();
   });
 
   it("gives the notice without a link when nobody is named", async () => {
-    await createOoo(db, "cy", "cy", ooo({ notes: "Back soon" }));
+    await createOoo(db, "cy", "cy", ooo({ notes: "Back soon" }), { now: NOW });
     expect(await forwardFor(db, "cy", "own", during)).toEqual({ until: Date.parse("2026-10-06T00:00:00Z"), notes: "Back soon", to: null });
   });
 
   it("links to the same slug when the target has it, else to the profile", async () => {
-    await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee" }));
+    await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee" }), { now: NOW });
     expect((await forwardFor(db, "cy", "own", during))?.to).toEqual({ name: "Dee", href: "/dee" });
     await createEventType(db, "dee", form({ slug: "own" }));
     expect((await forwardFor(db, "cy", "own", during))?.to).toEqual({ name: "Dee", href: "/dee/own" });
@@ -64,13 +69,13 @@ describe("forwardFor (AVL-009)", () => {
   });
 
   it("ignores a hidden event type on the target", async () => {
-    await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee" }));
+    await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee" }), { now: NOW });
     await createEventType(db, "dee", form({ slug: "own", hidden: true }));
     expect((await forwardFor(db, "cy", "own", during))?.to?.href).toBe("/dee");
   });
 
   it("drops the target when she is disabled", async () => {
-    await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee" }));
+    await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee" }), { now: NOW });
     await db.update(user).set({ disabledAt: new Date(NOW) }).where(eq(user.id, "dee"));
     expect(await forwardFor(db, "cy", "own", during)).toMatchObject({ to: null });
   });
@@ -117,7 +122,7 @@ describe("out-of-office actions", () => {
     }
 
     // The member's own still work, on an entry a manager made through the API too.
-    const made = await createOoo(db, "bob", "cy", ooo({ startDate: "2026-10-20", endDate: "2026-10-20" }));
+    const made = await createOoo(db, "bob", "cy", ooo({ startDate: "2026-10-20", endDate: "2026-10-20" }), { now: NOW });
     session.userId = "cy";
     expect(await updateOooAction(idle, fd({ id: made, startDate: "2026-10-21", endDate: "2026-10-21" }))).toMatchObject({ status: "success" });
     expect(await deleteOooAction(idle, fd({ id: made }))).toMatchObject({ status: "success" });
@@ -143,14 +148,14 @@ describe("reassignment honours out of office", () => {
 
   it("never picks a host who is away", async () => {
     const { b, away, free } = await bookedPool();
-    await createOoo(db, away, away, ooo());
+    await createOoo(db, away, away, ooo(), { now: NOW });
     const out = await reassignBooking(db, { actorId: who("bob"), bookingId: b.id, now: NOW }, hooks);
     expect(out.toUserId).toBe(free);
   });
 
   it("naming an away host gives HOST_BUSY", async () => {
     const { b, away } = await bookedPool();
-    await createOoo(db, away, away, ooo());
+    await createOoo(db, away, away, ooo(), { now: NOW });
     await expect(
       reassignBooking(db, { actorId: who("bob"), bookingId: b.id, toUserId: away, now: NOW }, hooks),
     ).rejects.toMatchObject({ code: "HOST_BUSY" });

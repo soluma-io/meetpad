@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { booking, eventType, membership, outOfOffice, webhookDelivery } from "@/db/schema";
+import { booking, eventType, membership, outOfOffice, user, webhookDelivery } from "@/db/schema";
 import { createBooking } from "@/features/bookings/server/service";
 import { resolveBookingTarget } from "@/features/bookings/server/targets";
 import { createEventType } from "@/features/event-types/server/service";
@@ -43,7 +43,7 @@ const req = (key: ApiAuth, method: string, path: string, body?: unknown) =>
   });
 const idCtx = (id: string) => ({ params: Promise.resolve({ id }) }) as never;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test helper over an untyped envelope
-const json = async (res: Response) => (await res.json()) as { data: any; error: { code: string; details?: { path: string }[] } | null };
+const json = async (res: Response) => (await res.json()) as { data: any; error: { code: string; message: string; details?: { path: string }[] } | null };
 
 const week = (weekday: number, start = "09:00", end = "17:00") => ({ weekday, start, end });
 
@@ -138,6 +138,60 @@ describe("out of office (API-009)", () => {
     expect((await oooList.POST(req(key, "POST", "/api/v1/ooo", entry({ startDate: "2026-10-06", endDate: "2026-10-08" })))).status).toBe(409);
     expect((await oooList.POST(req(key, "POST", "/api/v1/ooo", entry({ startDate: "2026-11-05", endDate: "2026-11-05", forwardToUserId: "eve" })))).status).toBe(409);
     expect((await oooList.POST(req(key, "POST", "/api/v1/ooo", entry({ startDate: "2026-11-09", endDate: "2026-11-05" })))).status).toBe(400);
+  });
+
+  it("refuses an entry that ends before today, and takes one that began earlier or a first day moved to another day already over", async () => {
+    // The clock reads Thursday 1 October 2026; ada's profile is in UTC.
+    const key = await apiAuth(db, "ada", ["schedules:read", "schedules:write"]);
+    const refusedAt = async (res: Response, path: string) => {
+      expect(res.status, path).toBe(400);
+      const { error } = await json(res);
+      expect(error?.code, path).toBe("validation_failed");
+      expect(error?.message, path).toBe("Invalid body.");
+      expect(error?.details?.map((d) => d.path), path).toEqual([path]);
+    };
+    await refusedAt(await oooList.POST(req(key, "POST", "/api/v1/ooo", entry({ startDate: "2026-09-28", endDate: "2026-09-30" }))), "endDate");
+    expect(await db.select().from(outOfOffice)).toHaveLength(0);
+
+    // Recorded late: began on Monday, ends tomorrow.
+    const made = await oooList.POST(req(key, "POST", "/api/v1/ooo", entry({ startDate: "2026-09-28", endDate: "2026-10-02" })));
+    expect(made.status).toBe(201);
+    const { data } = await json(made);
+    expect(data).toMatchObject({ startDate: "2026-09-28", endDate: "2026-10-02" });
+
+    const patch = (body: Record<string, unknown>) => oooOne.PATCH(req(key, "PATCH", `/api/v1/ooo/${data.id}`, body), idCtx(data.id));
+    expect((await json(await patch({ notes: "Sent late" }))).data).toMatchObject({ startDate: "2026-09-28", notes: "Sent late" });
+    // A late-recorded start corrected by the system it came from: an earlier day, already over too.
+    expect((await json(await patch({ startDate: "2026-09-25" }))).data).toMatchObject({ startDate: "2026-09-25", endDate: "2026-10-02" });
+    await refusedAt(await patch({ endDate: "2026-09-30" }), "endDate");
+    expect((await json(await patch({ startDate: "2026-10-01" }))).data).toMatchObject({ startDate: "2026-10-01", endDate: "2026-10-02", notes: "Sent late" });
+    expect(await db.select().from(outOfOffice)).toHaveLength(1);
+  });
+
+  it("changes an entry that has ended while its days stay as they are; its end can't move to another day already over", async () => {
+    const key = await apiAuth(db, "ada", ["schedules:read", "schedules:write"]);
+    // The 21st through the 25th of September, over before Thursday the 1st.
+    await db.insert(outOfOffice).values({ id: "ended", userId: "ada", startAt: new Date("2026-09-21T00:00:00Z"), endAt: new Date("2026-09-26T00:00:00Z"), reason: "vacation" });
+    const patch = (body: Record<string, unknown>) => oooOne.PATCH(req(key, "PATCH", "/api/v1/ooo/ended", body), idCtx("ended"));
+    const noted = await patch({ notes: "Synced" });
+    expect(noted.status).toBe(200);
+    expect((await json(noted)).data).toMatchObject({ startDate: "2026-09-21", endDate: "2026-09-25", notes: "Synced" });
+    const moved = await patch({ endDate: "2026-09-24" });
+    expect(moved.status).toBe(400);
+    expect((await json(moved)).error?.details?.map((d) => d.path)).toEqual(["endDate"]);
+    expect((await db.select().from(outOfOffice))[0]).toMatchObject({ endAt: new Date("2026-09-26T00:00:00Z"), notes: "Synced" });
+  });
+
+  it("keeps an entry's stored instants when its days stay as they are, after the person moves to another time zone", async () => {
+    const key = await apiAuth(db, "ada", ["schedules:read", "schedules:write"]);
+    // Saved in UTC: the 5th and 6th of October from midnight UTC.
+    const { data } = await json(await oooList.POST(req(key, "POST", "/api/v1/ooo", entry())));
+    const [before] = await db.select().from(outOfOffice);
+    expect(before).toMatchObject({ startAt: new Date("2026-10-05T00:00:00Z"), endAt: new Date("2026-10-07T00:00:00Z") });
+    await db.update(user).set({ timeZone: "Pacific/Honolulu" }).where(eq(user.id, "ada"));
+    const res = await oooOne.PATCH(req(key, "PATCH", `/api/v1/ooo/${data.id}`, { notes: "Moved" }), idCtx(data.id));
+    expect(res.status).toBe(200);
+    expect((await db.select().from(outOfOffice))[0]).toMatchObject({ startAt: before.startAt, endAt: before.endAt, notes: "Moved" });
   });
 
   it("patches and deletes an entry, keeping the keys not sent", async () => {

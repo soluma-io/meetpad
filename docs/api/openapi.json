@@ -33977,11 +33977,11 @@
                 "properties": {
                   "startDate": {
                     "type": "string",
-                    "description": "YYYY-MM-DD, in the subject's profile time zone"
+                    "description": "YYYY-MM-DD, in the subject's profile time zone; may be a day already over (an absence recorded late)"
                   },
                   "endDate": {
                     "type": "string",
-                    "description": "YYYY-MM-DD, in the subject's profile time zone"
+                    "description": "YYYY-MM-DD, in the subject's profile time zone; today or later, else validation_failed"
                   },
                   "reason": {
                     "type": "string",
@@ -34587,11 +34587,11 @@
                 "properties": {
                   "startDate": {
                     "type": "string",
-                    "description": "YYYY-MM-DD, in the subject's profile time zone"
+                    "description": "YYYY-MM-DD, in the subject's profile time zone; may be a day already over (a late-recorded start corrected)"
                   },
                   "endDate": {
                     "type": "string",
-                    "description": "YYYY-MM-DD, in the subject's profile time zone"
+                    "description": "YYYY-MM-DD, in the subject's profile time zone; today or later, or the entry's own last day unchanged, else validation_failed"
                   },
                   "reason": {
                     "type": "string",

@@ -180,7 +180,7 @@ describe("OOO_CREATED", () => {
     await sub("bob", ["OOO_CREATED"]);
     const team = await teamSub(["OOO_CREATED"]);
     const queued: string[] = [];
-    const id = await createOoo(db, "cy", "cy", oooFormSchema.parse({ startDate: "2026-10-05", endDate: "2026-10-06", reason: "vacation" }), {
+    const id = await createOoo(db, "cy", "cy", oooFormSchema.parse({ startDate: "2026-10-05", endDate: "2026-10-06", reason: "vacation" }), { now: NOW }, {
       enqueueDelivery: async (d) => void queued.push(d),
     });
     const rows = await deliveries();
@@ -194,7 +194,7 @@ describe("OOO_CREATED", () => {
   it("names the creator when a manager creates it for a member", async () => {
     await manager(db, acme, "bob");
     await sub("cy", ["OOO_CREATED"]);
-    await createOoo(db, "bob", "cy", oooFormSchema.parse({ startDate: "2026-10-05", endDate: "2026-10-05" }), { enqueueDelivery: async () => {} });
+    await createOoo(db, "bob", "cy", oooFormSchema.parse({ startDate: "2026-10-05", endDate: "2026-10-05" }), { now: NOW }, { enqueueDelivery: async () => {} });
     expect((await deliveries())[0].payload).toMatchObject({ payload: { ooo: { createdBy: { name: "Bob" } } } });
   });
 });
