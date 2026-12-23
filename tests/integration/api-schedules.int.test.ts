@@ -166,6 +166,20 @@ describe("out of office (API-009)", () => {
     expect(await db.select().from(outOfOffice)).toHaveLength(1);
   });
 
+  it("changes an entry that has ended while its days stay as they are; its end can't move to another day already over", async () => {
+    const key = await apiAuth(db, "ada", ["schedules:read", "schedules:write"]);
+    // The 21st through the 25th of September, over before Thursday the 1st.
+    await db.insert(outOfOffice).values({ id: "ended", userId: "ada", startAt: new Date("2026-09-21T00:00:00Z"), endAt: new Date("2026-09-26T00:00:00Z"), reason: "vacation" });
+    const patch = (body: Record<string, unknown>) => oooOne.PATCH(req(key, "PATCH", "/api/v1/ooo/ended", body), idCtx("ended"));
+    const noted = await patch({ notes: "Synced" });
+    expect(noted.status).toBe(200);
+    expect((await json(noted)).data).toMatchObject({ startDate: "2026-09-21", endDate: "2026-09-25", notes: "Synced" });
+    const moved = await patch({ endDate: "2026-09-24" });
+    expect(moved.status).toBe(400);
+    expect((await json(moved)).error?.details?.map((d) => d.path)).toEqual(["endDate"]);
+    expect((await db.select().from(outOfOffice))[0]).toMatchObject({ endAt: new Date("2026-09-26T00:00:00Z"), notes: "Synced" });
+  });
+
   it("patches and deletes an entry, keeping the keys not sent", async () => {
     const key = await apiAuth(db, "ada", ["schedules:read", "schedules:write"]);
     const { data } = await json(await oooList.POST(req(key, "POST", "/api/v1/ooo", entry({ notes: "Hi" }))));

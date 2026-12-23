@@ -100,7 +100,7 @@ export async function createApiOoo(db: Database, actorId: string, subjectId: str
   }
 }
 
-/** The stored entry's dates, reason, notes and forwarding merged with the keys sent. An entry that has begun keeps its first day. */
+/** The stored entry's dates, reason, notes and forwarding merged with the keys sent. An entry may keep days already over that it has: a begun one its first day, an ended one its last. */
 export async function patchApiOoo(db: Database, actorId: string, id: string, body: unknown, now = Date.now()): Promise<ApiResult<OooView>> {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return bad("validation_failed", "Send a JSON object.");
   if (!id || id.length > 64) return bad("not_found", NO_ENTRY);

@@ -84,13 +84,14 @@ const todayIn = (timeZone: string, now: number): string => formatDate(localDateO
 
 /**
  * Days already over, in the subject's own time zone: no entry may end before today (an ended entry is
- * in no list and blocks nothing). Nor may one start before today, unless `pastStart` allows it (a
- * create through the API) or it is the first day the entry already has (one that has begun keeps it
- * through an edit, and may only move it to today or later).
+ * in no list and blocks nothing), nor start before today unless `pastStart` allows it (a create
+ * through the API). An edit may send back the days the entry already has: one that has begun keeps its
+ * first day, one that has ended its last (a change to its note alone still saves), and either may only
+ * move to today or later.
  */
-function requireNotPast(input: OooForm, today: string, allowed: { pastStart?: boolean; savedStart?: string }): void {
-  if (input.startDate < today && !allowed.pastStart && input.startDate !== allowed.savedStart) throw new OooError("IN_PAST", "startDate");
-  if (input.endDate < today) throw new OooError("IN_PAST", "endDate");
+function requireNotPast(input: OooForm, today: string, allowed: { pastStart?: boolean; saved?: { startDate: string; endDate: string } }): void {
+  if (input.startDate < today && !allowed.pastStart && input.startDate !== allowed.saved?.startDate) throw new OooError("IN_PAST", "startDate");
+  if (input.endDate < today && input.endDate !== allowed.saved?.endDate) throw new OooError("IN_PAST", "endDate");
 }
 
 /**
@@ -217,7 +218,7 @@ async function findEntry(db: DbOrTx, actorId: string, id: string): Promise<OutOf
   return row;
 }
 
-/** Changes an entry; `now` is the time of the change. An entry that has begun keeps its first day (`requireNotPast`). */
+/** Changes an entry; `now` is the time of the change. An entry may keep days already over that it has (`requireNotPast`). */
 export async function updateOoo(db: Database, actorId: string, id: string, input: OooForm, now: number, source?: AuditSource): Promise<void> {
   const row = await findEntry(db, actorId, id);
   const zone = await subjectZone(db, row.userId);
@@ -225,10 +226,10 @@ export async function updateOoo(db: Database, actorId: string, id: string, input
   await requireForwardTarget(db, row.userId, input.forwardToUserId);
   await db.transaction(async (tx) => {
     await lockTimeOff(tx, row.userId);
-    // Read again under the lock: the first day to keep is the one stored now, not before another save.
+    // Read again under the lock: the days to keep are the ones stored now, not before another save.
     const [saved] = await tx.select({ startAt: outOfOffice.startAt, endAt: outOfOffice.endAt }).from(outOfOffice).where(eq(outOfOffice.id, id));
     if (!saved) throw new OooError("NOT_FOUND");
-    requireNotPast(input, todayIn(zone, now), { savedStart: entryDays(saved, zone).startDate });
+    requireNotPast(input, todayIn(zone, now), { saved: entryDays(saved, zone) });
     await requireNoOverlap(tx, row.userId, span, id);
     await tx
       .update(outOfOffice)

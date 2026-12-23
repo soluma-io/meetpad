@@ -34591,7 +34591,7 @@
                   },
                   "endDate": {
                     "type": "string",
-                    "description": "YYYY-MM-DD, in the subject's profile time zone; today or later, else validation_failed"
+                    "description": "YYYY-MM-DD, in the subject's profile time zone; today or later, or the entry's own last day unchanged, else validation_failed"
                   },
                   "reason": {
                     "type": "string",
