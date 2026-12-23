@@ -43,8 +43,11 @@ function lockProps(name: string, { locked, lockedBy }: Lockable, hint?: ReactNod
   };
 }
 
+/** Off with its reason, every kind of field looks the same: its frame stays and its value fades (no grey fill). */
+const LOCKED_FIELD_CLASS = "data-[locked]:disabled:bg-background dark:data-[locked]:disabled:bg-background";
+
 /** 32 high (40 on a phone) and the column's width. */
-export const CONFIG_FIELD_CLASS = "h-8 w-full max-medium:h-10";
+export const CONFIG_FIELD_CLASS = `h-8 w-full max-medium:h-10 ${LOCKED_FIELD_CLASS}`;
 
 const describedBy = (name: string, error?: string, hint?: ReactNode) =>
   error ? `${name}-error` : hint ? `${name}-hint` : undefined;
@@ -87,7 +90,7 @@ export function TextSetting<V extends Values>({ form, name, label, hint, multili
   return (
     <ConfigField name={name} label={label} hint={hint} error={error} locked={locked}>
       {multiline ? (
-        <Textarea rows={3} {...common} />
+        <Textarea rows={3} {...common} className={LOCKED_FIELD_CLASS} />
       ) : prefix ? (
         // One prefixed-field look across the app: the input group, its prefix an addon.
         // Off, only the field itself fades: the prefix is text to read.

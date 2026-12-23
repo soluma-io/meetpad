@@ -143,10 +143,11 @@ const IA_SCREENS: Screen[] = [
 ];
 
 /** Signs the admin in as the member (who allowed changes), so the screen shows the banner. */
-async function signInAsMember(page: Page) {
+async function signInAsMember(page: Page, changes = false) {
   await barMenu(page);
   await page.getByRole("menuitem", { name: /^Sign in as / }).click();
   const dialog = page.getByRole("dialog");
+  if (changes) await dialog.getByRole("radio", { name: "Allow changes" }).check();
   await dialog.getByLabel("Reason").fill("Checking a booking");
   await dialog.getByRole("button", { name: /^Sign in as / }).click();
   await expect(page.getByText(/You’re signed in as/)).toBeVisible();
@@ -163,7 +164,7 @@ const ADMIN_SCREENS: Screen[] = [
   { name: "admin-access", as: "admin", path: () => "/settings/access" },
   { name: "admin-access-sso-new", as: "admin", path: () => "/settings/access?sheet=sso-new" },
   { name: "admin-user-menu", as: "admin", path: (w) => `/settings/users/${w.ids.member}`, open: barMenu },
-  { name: "admin-impersonating", as: "admin", path: (w) => `/settings/users/${w.ids.member}`, open: signInAsMember, widths: [390, 1440] },
+  { name: "admin-impersonating", as: "admin", path: (w) => `/settings/users/${w.ids.member}`, open: (page) => signInAsMember(page), widths: [390, 1440] },
   { name: "member-security", as: "member", path: () => "/settings/security" },
   { name: "admin-delegation", as: "admin", path: () => "/settings/integrations?tab=calendars" },
 ];
@@ -178,7 +179,7 @@ async function commandMenu(page: Page) {
 const asMember = (consent: "read" | "write", to: string) => async (page: Page, w: World) => {
   await sql(`UPDATE "user" SET impersonation_consent = $2 WHERE id = $1`, [w.ids.member, consent]);
   await page.reload();
-  await signInAsMember(page);
+  await signInAsMember(page, consent === "write");
   await page.goto(to);
   await page.waitForLoadState("networkidle");
 };

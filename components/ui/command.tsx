@@ -77,11 +77,12 @@ function CommandInput({
 }: React.ComponentProps<typeof CommandPrimitive.Input>) {
   return (
     <div data-slot="command-input-wrapper" className="p-1 pb-0">
-      <InputGroup className="h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2!">
+      {/* In the command menu the field's frame shows the focus, like every field of the app. */}
+      <InputGroup className="h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2! in-data-[slot=dialog-content]:has-[[data-slot=command-input]:focus-visible]:border-foreground">
         <CommandPrimitive.Input
           data-slot="command-input"
           className={cn(
-            "w-full text-sm disabled:cursor-not-allowed disabled:opacity-50",
+            "w-full text-sm disabled:cursor-not-allowed disabled:opacity-50 in-data-[slot=dialog-content]:focus-visible:outline-none",
             className
           )}
           {...props}
