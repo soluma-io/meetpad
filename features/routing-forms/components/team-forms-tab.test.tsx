@@ -113,6 +113,18 @@ describe("the team page's Routing forms tab", () => {
     expect(html).not.toContain('href="/routing-forms/t1-a');
   });
 
+  it("names a form's response count on a phone, where the columns' headings are hidden", async () => {
+    const table = await FormsTable({ forms: [{ ...form("t1-a", "t1"), fallback: { kind: "message", message: "Thanks" } } as FormListItem], titles: {}, trend: { "t1-a": [0, 2, 1] }, appUrl: "https://cal.test", label: "Forms" });
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={{ routingForms: enForms }}>
+        {table}
+      </NextIntlClientProvider>,
+    );
+    const count = html.match(/<div data-count="true"[^>]*>(.*?)<div role="img"/)?.[1] ?? "";
+    expect(count).toMatch(/<span[^>]*class="[^"]*medium:hidden[^"]*"[^>]*>Responses · 30 days<\/span>/);
+    expect(count).toContain(">3</span>");
+  });
+
   it("says so when the team has no forms", async () => {
     overview.load.mockResolvedValue({ ...ALL, forms: [form("mine", null)] });
     const { db } = fakeDb([{ isManager: true }]);

@@ -51,11 +51,15 @@ function FormRow({ form, titles, trend, appUrl, t, say }: { form: FormListItem; 
           </span>
         ))}
       </div>
-      <div className="flex items-center gap-3 max-medium:col-span-2">
-        <span aria-hidden className="w-8 text-sm font-medium tabular-nums">
-          {total}
+      {/* On a phone the columns' headings are hidden: the count says what it counts, like Accepting's line below. */}
+      <div data-count className="flex items-center justify-between gap-3 max-medium:col-span-2 medium:justify-start">
+        <span aria-hidden className="text-sm text-muted-foreground medium:hidden">{t("table.colResponses")}</span>
+        <span className="flex items-center gap-3">
+          <span aria-hidden className="w-8 text-sm font-medium tabular-nums max-medium:w-auto">
+            {total}
+          </span>
+          <Sparkline values={trend} label={t("table.trend", { count: total, steps: trend.join(", ") })} />
         </span>
-        <Sparkline values={trend} label={t("table.trend", { count: total, steps: trend.join(", ") })} />
       </div>
       <div className="flex items-center justify-between gap-3 max-medium:col-span-2 medium:block">
         <span className="text-sm text-muted-foreground medium:hidden">{t("table.acceptingMobile")}</span>
@@ -98,7 +102,7 @@ export async function FormsTable({
   const [t, say] = await Promise.all([getTranslations("routingForms"), getTranslations("routingForms.text")]);
   return (
     <section aria-label={label}>
-      <div aria-hidden className={cn("hidden h-8 border-b border-border px-2 text-xs font-medium text-muted-foreground", COLS)}>
+      <div aria-hidden data-list-head className={cn("hidden h-8 border-b border-border px-2 text-xs font-medium text-muted-foreground", COLS)}>
         <span>{t("table.colForm", { count: forms.length })}</span>
         <span>{t("table.colRoutes")}</span>
         <span>{t("table.colResponses")}</span>
