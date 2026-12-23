@@ -15,7 +15,7 @@ You now hear about a calendar MeetPad can't read, instead of quietly showing as 
 - On a team's Availability tab, time blocked by a member's calendar that can't be read is striped and labelled Calendar can't be read, instead of looking like a plain busy day.
 
 ### Fixed
-- A calendar whose sign-in the provider no longer accepts now asks you to reconnect it, and stops blocking your times, instead of leaving you unbookable without a word.
+- A calendar whose sign-in the provider no longer accepts now asks you to reconnect it at once, by email and on Calendars, instead of leaving you unbookable without a word. Until you reconnect it, it isn't checked for conflicts.
 - A settings fault on the server's side, such as a wrong client secret, no longer tells every person to reconnect their calendar.
 
 ## [0.42.0] - 2026-12-23
