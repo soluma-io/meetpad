@@ -105,6 +105,15 @@ test.describe("a server with several organizations", () => {
     expect(await hook.json()).toEqual({ error: "Payments are not configured" });
   });
 
+  test("names the organization, not the server, on its administrator's Teams", async ({ browser }) => {
+    const email = uniqueEmail("tara");
+    const page = await signUpAt(browser, ACME.host, "Tara Acme", email, PASSWORD);
+    await sql(`UPDATE "user" SET role = 'admin' WHERE email = $1 AND organization_id = $2`, [email, ACME.id]);
+    await page.goto(at(ACME.host, "/teams"));
+    await expect(page.getByText("Every team in Acme.", { exact: false })).toBeVisible();
+    await expect(page.getByText("on this server", { exact: false })).toHaveCount(0);
+  });
+
   test("ignores an organization header sent by the client", async ({ request }) => {
     const username = `ines${Date.now().toString(36)}`;
     await seedHost(BETA.id, "Ines at Beta", username);

@@ -10,6 +10,7 @@ import { TeamsList } from "@/features/admin-teams/components/teams-list";
 import { listTeams, parseTeamFilter } from "@/features/admin-teams/server/list";
 import { listMyTeams } from "@/features/teams/server/service";
 import { requireUser } from "@/lib/auth/session";
+import { hostedOrganizationName } from "@/lib/tenant/status";
 import { organizationAppUrl } from "@/lib/tenant/origin";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,7 +22,8 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 /**
  * Teams (a sidebar place): an admin sees every team, searches them and makes one ("+ Team" opens the
  * side panel, `?sheet=new`); a manager sees the teams they manage. A row opens the team. Anyone who
- * manages no team gets the 404 page, as on a team's own page.
+ * manages no team gets the 404 page, as on a team's own page. A hosted organization is named in the
+ * list's line.
  */
 export default async function TeamsPage({ searchParams }: PageProps<"/teams">) {
   const user = await requireUser();
@@ -39,7 +41,7 @@ export default async function TeamsPage({ searchParams }: PageProps<"/teams">) {
     );
   }
   const filter = parseTeamFilter(params);
-  const rows = await listTeams(db, filter);
+  const [rows, organization] = await Promise.all([listTeams(db, filter), hostedOrganizationName(db)]);
   const list = filter.query ? `/teams?${new URLSearchParams({ q: filter.query })}` : "/teams";
   const sheetHref = `${list}${filter.query ? "&" : "?"}sheet=new`;
   return (
@@ -48,7 +50,7 @@ export default async function TeamsPage({ searchParams }: PageProps<"/teams">) {
       header={<PageHeader actions={<PrimaryAction href={sheetHref} label={t("newTeamShort")} />} />}
       sheet={one(params.sheet) === "new" && <NewTeamSheet appUrl={await organizationAppUrl()} closeHref={list} />}
     >
-      <TeamsList rows={rows} query={filter.query} />
+      <TeamsList rows={rows} query={filter.query} organization={organization} />
     </PageFrame>
   );
 }

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { DbOrTx } from "@/db/client";
-import { organization } from "@/db/schema";
+import { DEFAULT_ORGANIZATION_ID, organization } from "@/db/schema";
 import { currentOrganization } from "@/db/tenant";
 import { TtlCache } from "@/lib/ttl-cache";
 import { SERVING_STATUS } from "./domains";
@@ -20,6 +20,19 @@ export async function organizationServes(db: DbOrTx, organizationId?: string): P
   if (!id) return true;
   const [row] = await db.select({ status: organization.status }).from(organization).where(eq(organization.id, id));
   return row?.status === SERVING_STATUS;
+}
+
+/**
+ * The name of a hosted organization (one of a server's several, ADR-0023) for a page to name it where a server with
+ * one organization says "this server". Null on a server with one organization, and for a server's own organization
+ * (`default`), which is the server.
+ */
+export async function hostedOrganizationName(db: DbOrTx): Promise<string | null> {
+  if (!isMultiTenant()) return null;
+  const id = await currentOrganization();
+  if (!id || id === DEFAULT_ORGANIZATION_ID) return null;
+  const [row] = await db.select({ name: organization.name }).from(organization).where(eq(organization.id, id));
+  return row?.name ?? null;
 }
 
 /** The status cache of the job worker: one read per organization every few seconds, not per job. */
