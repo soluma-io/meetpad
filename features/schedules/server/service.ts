@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Database, DbOrTx } from "@/db/client";
+import { allQueries } from "@/db/all-queries";
 import { dateOverride, eventType, schedule, scheduleRule } from "@/db/schema";
 import type { ScheduleInput, Weekday } from "@/lib/availability/types";
 import { newId } from "@/lib/ids";
@@ -28,9 +29,9 @@ export async function listSchedules(db: Database, userId: string): Promise<Sched
 /** Rules and date overrides of a schedule row, as the editor and the engine read them. */
 async function toView(db: DbOrTx, row: typeof schedule.$inferSelect): Promise<ScheduleView> {
   const id = row.id;
-  const [rules, overrides] = await Promise.all([
-    db.select().from(scheduleRule).where(eq(scheduleRule.scheduleId, id)).orderBy(asc(scheduleRule.weekday), asc(scheduleRule.startTime)),
-    db.select().from(dateOverride).where(eq(dateOverride.scheduleId, id)).orderBy(asc(dateOverride.date), asc(dateOverride.startTime)),
+  const [rules, overrides] = await allQueries(db, [
+    () => db.select().from(scheduleRule).where(eq(scheduleRule.scheduleId, id)).orderBy(asc(scheduleRule.weekday), asc(scheduleRule.startTime)),
+    () => db.select().from(dateOverride).where(eq(dateOverride.scheduleId, id)).orderBy(asc(dateOverride.date), asc(dateOverride.startTime)),
   ]);
   const byDate = new Map<string, { start: string; end: string }[]>();
   for (const o of overrides) {

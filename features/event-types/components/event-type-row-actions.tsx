@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useOptimistic, useState, useTransition } from "react";
+import { LockedReason } from "@/components/locked-reason";
 import { RowMenu, TopBarMenu } from "@/components/overflow-menu";
 import {
   AlertDialog,
@@ -93,6 +94,30 @@ export function BookingPageMenu({ pageUrl, previewHref, embedHref }: { pageUrl: 
   );
 }
 
+/**
+ * Duplicate and Delete of a team's managed copy, for its owner who doesn't run the team: drawn off,
+ * then one line that says why and who can (the server refuses both as well).
+ */
+export function ManagedCopyItems({ id, team }: { id: string; team: string }) {
+  const t = useTranslations("eventTypes.rowActions");
+  const why = `managed-copy-${id}`;
+  return (
+    <>
+      <DropdownMenuItem disabled data-locked="" aria-describedby={why}>
+        <CopyPlus aria-hidden />
+        {t("duplicate")}
+      </DropdownMenuItem>
+      <DropdownMenuItem disabled data-locked="" aria-describedby={why}>
+        <Trash2 aria-hidden />
+        {t("delete")}
+      </DropdownMenuItem>
+      <LockedReason id={why} role="none" className="max-w-56 px-2 pb-1.5">
+        {t("managedCopy", { team })}
+      </LockedReason>
+    </>
+  );
+}
+
 /** The row's ⋮: copy link, edit, embed, duplicate, reorder, delete (with confirmation). */
 export function EventTypeRowMenu({
   id,
@@ -101,6 +126,7 @@ export function EventTypeRowMenu({
   canEmbed,
   first,
   last,
+  lockedBy,
 }: {
   id: string;
   title: string;
@@ -109,6 +135,8 @@ export function EventTypeRowMenu({
   canEmbed: boolean;
   first: boolean;
   last: boolean;
+  /** A team's managed copy this person may not delete or duplicate: the team's name. */
+  lockedBy: string | null;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -151,10 +179,12 @@ export function EventTypeRowMenu({
             </Link>
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem disabled={pending} onSelect={() => run(() => duplicateEventTypeAction(id))}>
-          <CopyPlus aria-hidden />
-          {t("duplicate")}
-        </DropdownMenuItem>
+        {lockedBy == null && (
+          <DropdownMenuItem disabled={pending} onSelect={() => run(() => duplicateEventTypeAction(id))}>
+            <CopyPlus aria-hidden />
+            {t("duplicate")}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem disabled={first || pending} onSelect={() => run(() => moveEventTypeAction(id, "up"))}>
           <ArrowUp aria-hidden />
           {t("moveUp")}
@@ -164,10 +194,14 @@ export function EventTypeRowMenu({
           {t("moveDown")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>
-          <Trash2 aria-hidden />
-          {t("delete")}
-        </DropdownMenuItem>
+        {lockedBy != null ? (
+          <ManagedCopyItems id={id} team={lockedBy} />
+        ) : (
+          <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>
+            <Trash2 aria-hidden />
+            {t("delete")}
+          </DropdownMenuItem>
+        )}
       </RowMenu>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>

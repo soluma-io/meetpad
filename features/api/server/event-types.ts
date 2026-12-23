@@ -16,6 +16,7 @@ import {
   setEventTypeEnabled,
   updateEventType,
 } from "@/features/event-types/server/service";
+import type { TeamActor } from "@/features/teams/server/access";
 import { type ApiErrorCode, fail, issues, ok } from "@/lib/api/respond";
 import type { Cipher } from "@/lib/crypto/encryption";
 
@@ -152,6 +153,7 @@ function eventTypeFailure(error: unknown): ApiResult<never> {
   if (error.code === "NOT_FOUND") return bad("not_found", "No such event type of yours.");
   if (error.code === "SLUG_TAKEN") return bad("conflict", "You already have an event type with that slug.");
   if (error.code === "HAS_UPCOMING_BOOKINGS") return bad("conflict", "This event type has upcoming bookings. Cancel them or turn it off instead.");
+  if (error.code === "MANAGED_COPY") return bad("forbidden", "Your team manages this event type: only the team's managers can delete it. You can turn it off.");
   return bad("validation_failed", "Invalid body.", [{ path: "scheduleId", issue: "No such schedule of yours" }]);
 }
 
@@ -193,10 +195,10 @@ export async function patchApiEventType(db: Database, userId: string, id: string
 }
 
 /** Ownership first, so another person's event type is `not_found` whether or not it has bookings. */
-export async function deleteApiEventType(db: Database, userId: string, id: string, now: number) {
-  if (!id || id.length > 64 || !(await getEventType(db, userId, id))) return bad("not_found", "No such event type of yours.");
+export async function deleteApiEventType(db: Database, actor: TeamActor, id: string, now: number) {
+  if (!id || id.length > 64 || !(await getEventType(db, actor.id, id))) return bad("not_found", "No such event type of yours.");
   try {
-    await deleteEventType(db, userId, id, now);
+    await deleteEventType(db, actor, id, now);
     return good(null);
   } catch (error) {
     return eventTypeFailure(error);

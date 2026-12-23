@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { Database, DbOrTx } from "@/db/client";
+import { allQueries } from "@/db/all-queries";
 import { instanceAsset, organizationSettings } from "@/db/schema";
 import { recordAudit } from "@/features/audit/server/record";
 import { type AuditSource, sourceFields } from "@/features/audit/server/source";
@@ -34,12 +35,13 @@ export type SettingsPatch = Partial<BrandingInput & ThemeInput & EmailInput & Pl
  * The owner, which row-level security does not limit (`cli`), passes the organization.
  */
 export async function loadInstanceSettings(db: DbOrTx, organizationId?: string): Promise<ResolvedSettings> {
-  const [[row], assets] = await Promise.all([
-    db.select().from(organizationSettings).where(organizationId === undefined ? undefined : eq(organizationSettings.organizationId, organizationId)),
-    db
-      .select({ kind: instanceAsset.kind, sha256: instanceAsset.sha256, mimeType: instanceAsset.mimeType })
-      .from(instanceAsset)
-      .where(organizationId === undefined ? undefined : eq(instanceAsset.organizationId, organizationId)),
+  const [[row], assets] = await allQueries(db, [
+    () => db.select().from(organizationSettings).where(organizationId === undefined ? undefined : eq(organizationSettings.organizationId, organizationId)),
+    () =>
+      db
+        .select({ kind: instanceAsset.kind, sha256: instanceAsset.sha256, mimeType: instanceAsset.mimeType })
+        .from(instanceAsset)
+        .where(organizationId === undefined ? undefined : eq(instanceAsset.organizationId, organizationId)),
   ]);
   const d = DEFAULT_SETTINGS;
   return {

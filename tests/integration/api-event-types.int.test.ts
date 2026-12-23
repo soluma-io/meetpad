@@ -94,15 +94,15 @@ describe("personal event types (API-009)", () => {
 
     expect(await getApiEventType(db, "bob", created.id, { appUrl: ctx.appUrl, username: "bob" })).toBeNull();
     expect(failure(await patchApiEventType(db, "bob", created.id, { title: "x" }, ctx)).code).toBe("not_found");
-    expect(failure(await deleteApiEventType(db, "bob", created.id, NOW)).code).toBe("not_found");
+    expect(failure(await deleteApiEventType(db, { id: "bob", role: "user", viaApp: true }, created.id, NOW)).code).toBe("not_found");
     // The owner is told about the bookings, as in the dashboard.
-    expect(failure(await deleteApiEventType(db, "ada", created.id, NOW)).code).toBe("conflict");
+    expect(failure(await deleteApiEventType(db, { id: "ada", role: "user", viaApp: true }, created.id, NOW)).code).toBe("conflict");
     expect(await getApiEventType(db, "ada", created.id, ctx)).not.toBeNull();
   });
 
   it("deletes an event type with no bookings", async () => {
     const created = data(await createApiEventType(db, "ada", body(), ctx));
-    expect(data(await deleteApiEventType(db, "ada", created.id, NOW))).toBeNull();
+    expect(data(await deleteApiEventType(db, { id: "ada", role: "user", viaApp: true }, created.id, NOW))).toBeNull();
     expect(await getApiEventType(db, "ada", created.id, ctx)).toBeNull();
   });
 

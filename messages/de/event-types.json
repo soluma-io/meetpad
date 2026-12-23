@@ -69,7 +69,8 @@
     "deleteBody": "Der Buchungslink funktioniert dann nicht mehr, und das lässt sich nicht rückgängig machen. Eine Terminart mit anstehenden Buchungen kann nicht gelöscht werden: Schalten Sie sie stattdessen aus.",
     "cancel": "Abbrechen",
     "deleteConfirm": "Terminart löschen",
-    "deleteFailed": "Löschen nicht möglich."
+    "deleteFailed": "Löschen nicht möglich.",
+    "managedCopy": "Von {team} für Sie eingerichtet. Nur die Manager des Teams können sie löschen oder duplizieren; ausschalten können Sie sie."
   },
   "privateLinks": {
     "sheetTitle": "Neuer Einmal-Link",
@@ -340,6 +341,7 @@
     "scheduleNotFound": "Zeitplan nicht gefunden",
     "gone": "Diese Terminart gibt es nicht mehr.",
     "upcomingBookings": "Diese Terminart hat anstehende Buchungen. Schalten Sie sie stattdessen aus oder sagen Sie die Buchungen zuerst ab.",
+    "managedCopy": "Ihr Team hat diese Terminart für Sie eingerichtet. Löschen oder duplizieren können sie daher nur die Manager des Teams. Ausschalten können Sie sie.",
     "calendarWritable": "Wählen Sie einen beschreibbaren Kalender, den Sie besitzen",
     "saved": "Terminart gespeichert.",
     "pickExpiry": "Wählen Sie ein gültiges Ablaufdatum.",

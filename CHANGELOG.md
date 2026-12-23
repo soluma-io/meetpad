@@ -6,6 +6,19 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.45.0] - 2026-12-23
+
+Your copy of a team's managed event type stays the team's, and two fixes to 0.44.0.
+
+### Improved
+- Your copy of a team's managed event type can still be turned off and on, but only the team's managers can delete or duplicate it; in its ⋮ menu, Duplicate and Delete are off and say why.
+- Once you leave a team or are removed from it, your copies of its managed event types are yours to delete or duplicate again.
+- A meeting server that makes the call rooms is now told which organization each room is for, on every new or moved booking, so it can limit how many people one organization has in calls at once.
+
+### Fixed
+- When a team's only manager opens Leave team, the confirmation shows only why they can't leave and Stay, without the text about leaving.
+- Booking through the API no longer makes the server log a database deprecation warning.
+
 ## [0.44.0] - 2026-12-23
 
 Everyone in a team now has Teams: the team's page to read, and a way to leave it.

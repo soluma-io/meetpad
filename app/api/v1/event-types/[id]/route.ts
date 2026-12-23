@@ -1,6 +1,6 @@
 import { getDb } from "@/db/client";
 import { deleteApiEventType, getApiEventType, patchApiEventType, respond } from "@/features/api/server/event-types";
-import { apiContext, fail, ok, withCaller } from "@/features/api/server/route-kit";
+import { actorOf, apiContext, fail, ok, withCaller } from "@/features/api/server/route-kit";
 import { readJson } from "@/lib/api/respond";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +24,11 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/v1/event-t
   });
 }
 
-/** DELETE /api/v1/event-types/{id} (event_types:write): refused while it has upcoming bookings. */
+/**
+ * DELETE /api/v1/event-types/{id} (event_types:write): refused while it has upcoming bookings, and
+ * (403) for a team's managed copy unless the caller manages that team.
+ */
 export async function DELETE(request: Request, ctx: RouteContext<"/api/v1/event-types/[id]">) {
   const { id } = await ctx.params;
-  return withCaller(request, "event_types:write", async (caller) => respond(request, await deleteApiEventType(getDb(), caller.user.id, id, (await apiContext(caller)).now)));
+  return withCaller(request, "event_types:write", async (caller) => respond(request, await deleteApiEventType(getDb(), actorOf(caller), id, (await apiContext(caller)).now)));
 }

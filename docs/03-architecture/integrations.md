@@ -324,9 +324,13 @@ the next provisioning.
   cancellations `DELETE` it (404 counts as gone). References have `provider = "meeting_server"`
   and no credential.
 - Contract, all with `Authorization: Bearer <secret>` and ISO 8601 UTC times:
-  `POST /rooms {bookingUid, title, startTime, endTime}` → `201/200 {id, url}` (idempotent per
-  `bookingUid`); `PATCH /rooms/{id} {title, startTime, endTime}` → `200`; `DELETE /rooms/{id}` → `204`.
+  `POST /rooms {bookingUid, title, startTime, endTime, owner}` → `201/200 {id, url}` (idempotent per
+  `bookingUid`); `PATCH /rooms/{id} {title, startTime, endTime, owner}` → `200`; `DELETE /rooms/{id}` → `204`.
   Only an http(s) `url` is accepted. 5xx and timeouts are retried; 401/403 are configuration errors.
+- `owner` is the id of the organization the room is for (never its name), so the meeting server can
+  limit the people in one organization's calls. It goes with every change too, so a room made
+  before owners gets one when its booking moves. It is left out where the id is not 1 to 128
+  letters, digits and `. _ : @ -`; a meeting server that predates owners ignores it.
 - The URL is the operator's (often a private Docker network), so it uses the plain provider fetch,
   not the SSRF-safe one meant for user-supplied URLs.
 

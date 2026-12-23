@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { runAsTenant } from "@/db/tenant";
 import { IntegrationError } from "./errors";
 import { createMeetingRoom, deleteMeetingRoom, updateMeetingRoom } from "./meeting-server";
 import type { FetchLike } from "./types";
@@ -60,5 +61,43 @@ describe("meeting server (INT-016)", () => {
     const { fetch, calls } = fake(204);
     await deleteMeetingRoom(fetch, server, "a/b");
     expect(calls[0]?.url).toBe("http://meet:3000/call/api/rooms/a%2Fb");
+  });
+
+  describe("the room's owner: the organization it is for, so the call app can limit people per organization", () => {
+    afterEach(() => vi.unstubAllEnvs());
+    const room = { id: "r1", url: "https://meet.example.com/call/r1" };
+
+    it("is sent on creation and on every change, for each organization its own", async () => {
+      vi.stubEnv("MULTI_TENANT", "true");
+      for (const org of ["acme", "org_2b9X.beta"]) {
+        const create = fake(201, room);
+        await runAsTenant(org, () => createMeetingRoom(create.fetch, server, meeting));
+        expect(create.calls[0].body).toMatchObject({ bookingUid: "bk_123", owner: org });
+        // A change sends it too, so a room made before owners existed gets its own.
+        const patch = fake(200, room);
+        await runAsTenant(org, () => updateMeetingRoom(patch.fetch, server, "r1", meeting));
+        expect(patch.calls[0].body).toMatchObject({ title: "Intro call", owner: org });
+      }
+    });
+
+    it("is the single organization on a server with one", async () => {
+      vi.stubEnv("MULTI_TENANT", "false");
+      const create = fake(201, room);
+      await createMeetingRoom(create.fetch, server, meeting);
+      expect(create.calls[0].body).toMatchObject({ owner: "default" });
+    });
+
+    it("is left out when there is no organization, or its id is not one the call app takes", async () => {
+      vi.stubEnv("MULTI_TENANT", "true");
+      const none = fake(201, room);
+      await createMeetingRoom(none.fetch, server, meeting);
+      expect(none.calls[0].body).not.toHaveProperty("owner");
+      const odd = fake(200, room);
+      await runAsTenant("an id with spaces", () => updateMeetingRoom(odd.fetch, server, "r1", meeting));
+      expect(odd.calls[0].body).not.toHaveProperty("owner");
+      const long = fake(200, room);
+      await runAsTenant("x".repeat(129), () => updateMeetingRoom(long.fetch, server, "r1", meeting));
+      expect(long.calls[0].body).not.toHaveProperty("owner");
+    });
   });
 });

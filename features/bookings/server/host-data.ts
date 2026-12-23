@@ -2,6 +2,7 @@ import { and, eq, gt, gte, inArray, lt, sql } from "drizzle-orm";
 import { forgetOrganizationEntries, organizationCacheKey } from "@/db/tenant";
 import { TtlCache } from "@/lib/ttl-cache";
 import type { DbOrTx } from "@/db/client";
+import { allQueries } from "@/db/all-queries";
 import { booking, bookingHost, slotReservation } from "@/db/schema";
 import { holidayIntervalsFor } from "@/features/out-of-office/server/holidays";
 import { oooIntervals } from "@/features/out-of-office/server/service";
@@ -102,9 +103,9 @@ async function loadLimitScopes(db: DbOrTx, hostId: string, window: Interval, sco
   const team = scopes?.team;
   const userSpan = scopeSpanDays(user);
   const teamSpan = scopeSpanDays(team);
-  const [userBookings, teamBookings] = await Promise.all([
-    userSpan > 0 ? loadUserScope(db, hostId, window, userSpan) : undefined,
-    team && teamSpan > 0 ? loadTeamScope(db, team.id, window, teamSpan) : undefined,
+  const [userBookings, teamBookings] = await allQueries(db, [
+    () => (userSpan > 0 ? loadUserScope(db, hostId, window, userSpan) : undefined),
+    () => (team && teamSpan > 0 ? loadTeamScope(db, team.id, window, teamSpan) : undefined),
   ]);
   const out: LimitScope[] = [];
   if (user && userBookings) out.push({ scope: "user", limits: { bookings: user.bookings, minutes: user.minutes }, bookings: userBookings });
@@ -130,35 +131,35 @@ async function loadHostData(db: DbOrTx, input: Omit<HostDataInput, "ownHoldHash"
   const from = new Date(input.window.start - DAY);
   const to = new Date(input.window.end + DAY);
   const span = input.eventType ? sameTypeSpanDays(input.eventType) : null;
-  const [bookings, holds, sameType, ooo, holidays, limitScopes] = await Promise.all([
-    db
-      .select({
-        uid: booking.uid,
-        start: booking.startAt,
-        end: booking.endAt,
-        bufferBefore: booking.bufferBeforeMinutes,
-        bufferAfter: booking.bufferAfterMinutes,
-      })
-      .from(bookingHost)
-      .innerJoin(booking, eq(booking.id, bookingHost.bookingId))
-      .where(
-        and(
-          eq(bookingHost.userId, input.hostId),
-          eq(bookingHost.active, true),
-          sql`${bookingHost.blockedStart} < ${to} AND ${bookingHost.blockedEnd} > ${from}`,
+  const [bookings, holds, sameType, ooo, holidays, limitScopes] = await allQueries(db, [
+    () =>
+      db
+        .select({
+          uid: booking.uid,
+          start: booking.startAt,
+          end: booking.endAt,
+          bufferBefore: booking.bufferBeforeMinutes,
+          bufferAfter: booking.bufferAfterMinutes,
+        })
+        .from(bookingHost)
+        .innerJoin(booking, eq(booking.id, bookingHost.bookingId))
+        .where(
+          and(
+            eq(bookingHost.userId, input.hostId),
+            eq(bookingHost.active, true),
+            sql`${bookingHost.blockedStart} < ${to} AND ${bookingHost.blockedEnd} > ${from}`,
+          ),
         ),
-      ),
-    db
-      .select({ start: slotReservation.startAt, end: slotReservation.endAt, hash: slotReservation.sessionTokenHash })
-      .from(slotReservation)
-      .where(and(eq(slotReservation.userId, input.hostId), gt(slotReservation.expiresAt, new Date(input.now)))),
-    span !== null && input.eventType
-      ? loadSameType(db, input.eventType.id, input.window, span)
-      : Promise.resolve(undefined),
-    oooIntervals(db, input.hostId, { start: from.getTime(), end: to.getTime() }),
+    () =>
+      db
+        .select({ start: slotReservation.startAt, end: slotReservation.endAt, hash: slotReservation.sessionTokenHash })
+        .from(slotReservation)
+        .where(and(eq(slotReservation.userId, input.hostId), gt(slotReservation.expiresAt, new Date(input.now)))),
+    () => (span !== null && input.eventType ? loadSameType(db, input.eventType.id, input.window, span) : undefined),
+    () => oooIntervals(db, input.hostId, { start: from.getTime(), end: to.getTime() }),
     // Whole days in the host's own time zone, whatever schedule the event uses (AVL-010).
-    holidayIntervalsFor(db, input.hostId, { start: from.getTime(), end: to.getTime() }),
-    loadLimitScopes(db, input.hostId, input.window, input.scopes),
+    () => holidayIntervalsFor(db, input.hostId, { start: from.getTime(), end: to.getTime() }),
+    () => loadLimitScopes(db, input.hostId, input.window, input.scopes),
   ]);
   return {
     base: {

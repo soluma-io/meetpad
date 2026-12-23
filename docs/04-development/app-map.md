@@ -158,6 +158,18 @@ In the editor, **a setting that a managed copy takes from the team is drawn off,
 team's template"**. Until now the field could be edited, said "Saved", and was put back by the
 server.
 
+**A member's copy of a team's managed event type is the team's to remove.** Its owner may turn it
+on or off and change what the template leaves open, but Duplicate and Delete (the row's ⋮ and the
+editor's ⋮) are drawn off with "Set up for you by <team>. Only its managers can delete or duplicate
+it". The server refuses both for pages and the API alike (`MANAGED_COPY`; the API answers 403
+`forbidden`), so a stale page or a script gets the same answer. The team's managers and the server's
+administrators keep both on their own copies, and everything they do with the template is unchanged;
+an app acting for an administrator counts as a member, as for every team check (`lockedCopies` in
+`features/teams/server/copy-locks.ts`). A copy that has left its template (its owner left or was
+removed from the team, it was unassigned while it had bookings, or the team was deleted:
+`detachCopies`) is the owner's own again, with both controls back. There is no bulk action on event
+types and the command menu only offers "New event type", so neither needs a check.
+
 ### Routing forms (`/routing-forms`), daily work
 
 A person's own forms. A team's forms are a tab of the team's page.
@@ -264,6 +276,7 @@ not drawn.
 | Access | "Sign in through the provider only", when the operator has fixed it | set for this server by its operator |
 | General > Domains | Verify now on a domain not yet verified, when the plan has no own domains | not part of the organization's plan |
 | Event type editor | a managed copy's locked settings | set by the team's template |
+| Event types, editor | Duplicate and Delete of a member's managed copy | set up for you by the team; only its managers can |
 | Bookings | Ask to reschedule, while the organization is paused | bookings are paused |
 | Availability > Calendars | a calendar the organization connected has no Disconnect; its line says why | connected by your organization |
 

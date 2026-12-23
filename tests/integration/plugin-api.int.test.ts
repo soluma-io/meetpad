@@ -217,12 +217,13 @@ describe("meeting rooms (INT-018)", () => {
     expect(room).toMatchObject({ id: "room1", url: "https://meet.test/call/room1", title: "Quick call", kind: "meeting_server", label: "Soluma Meet" });
     expect(calls[0]).toMatchObject({ method: "POST", url: "http://app:3000/call/api/rooms" });
     expect((calls[0].body as { bookingUid: string }).bookingUid).toMatch(/^api_/);
+    expect(calls[0].body).toMatchObject({ owner: "default" });
     expect(await getApiMeeting(db, "other", "room1")).toBeNull();
     expect((await listApiMeetings(db, "host1", NOW)).map((m) => m.id)).toEqual(["room1"]);
 
     const moved = await updateApiMeeting(deps, "host1", "room1", { start: NOW + 60 * 60_000, end: NOW + 90 * 60_000 });
     expect(moved?.start).toBe(new Date(NOW + 60 * 60_000).toISOString());
-    expect(calls.at(-1)).toMatchObject({ method: "PATCH", url: "http://app:3000/call/api/rooms/room1" });
+    expect(calls.at(-1)).toMatchObject({ method: "PATCH", url: "http://app:3000/call/api/rooms/room1", body: { owner: "default" } });
     expect(await updateApiMeeting(deps, "other", "room1", { title: "Mine" })).toBeNull();
 
     expect(await cancelApiMeeting(deps, "other", "room1")).toBe(false);

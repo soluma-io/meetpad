@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Database, DbOrTx, Tx } from "@/db/client";
+import { allQueries } from "@/db/all-queries";
 import { eventType, eventTypeHost, eventTypeHostGroup, membership, profileSettings, routingFormResponse, team, user } from "@/db/schema";
 import { isSlotAvailable, isTeamSlotOffered, selectRoundRobinHost, type TeamHostInput, withinMaxLead } from "@/lib/availability";
 import type { HostInput, SameTypeBooking } from "@/lib/availability/types";
@@ -23,17 +24,18 @@ const hasLimits = (l: { bookings?: object; minutes?: object }) => Object.keys(l.
  * out, so the loader skips their queries.
  */
 export async function limitScopesFor(db: DbOrTx, hostId: string, et: { teamId: string | null; parentId?: string | null }): Promise<HostScopes | undefined> {
-  const [[mine], [owner]] = await Promise.all([
-    db.select({ bookings: profileSettings.bookingLimits, minutes: profileSettings.durationLimits }).from(profileSettings).where(eq(profileSettings.userId, hostId)),
-    et.teamId
-      ? db.select({ id: team.id, bookings: team.bookingLimits, minutes: team.durationLimits }).from(team).where(eq(team.id, et.teamId))
-      : et.parentId
-        ? db
-            .select({ id: team.id, bookings: team.bookingLimits, minutes: team.durationLimits })
-            .from(eventType)
-            .innerJoin(team, eq(team.id, eventType.teamId))
-            .where(eq(eventType.id, et.parentId))
-        : Promise.resolve([] as { id: string; bookings: object; minutes: object }[]),
+  const [[mine], [owner]] = await allQueries(db, [
+    () => db.select({ bookings: profileSettings.bookingLimits, minutes: profileSettings.durationLimits }).from(profileSettings).where(eq(profileSettings.userId, hostId)),
+    () =>
+      et.teamId
+        ? db.select({ id: team.id, bookings: team.bookingLimits, minutes: team.durationLimits }).from(team).where(eq(team.id, et.teamId))
+        : et.parentId
+          ? db
+              .select({ id: team.id, bookings: team.bookingLimits, minutes: team.durationLimits })
+              .from(eventType)
+              .innerJoin(team, eq(team.id, eventType.teamId))
+              .where(eq(eventType.id, et.parentId))
+          : ([] as { id: string; bookings: object; minutes: object }[]),
   ]);
   const scopes: HostScopes = {};
   if (mine && hasLimits(mine)) scopes.user = mine;

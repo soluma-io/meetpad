@@ -43,7 +43,8 @@ Recurring or Workflows. Older links to the editor (`?section=…`) still open th
 Your copy of a team's managed event type opens in the same editor. What the team's template sets is
 shown but off, with one line at the top of the section: "Set by the team's template. Sales's managers can
 change it." Everything else is yours to change and save, and a section with nothing locked says so. The
-**URL** always follows the template. See [Managed](./teams.md#managed).
+**URL** always follows the template. You can turn your copy off, but only the team's managers can
+delete or duplicate it. See [Managed](./teams.md#managed).
 
 Beside the settings, a **live preview** shows what bookers see as you type: the booking page, the
 filled-in form under **Booking form**, and the confirmation page under **Confirmation** and
