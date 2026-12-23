@@ -56,14 +56,15 @@ export function RoutingFormBuilder({ initial, owners, ownerKey: initialOwner, ev
   // What was last saved (or loaded): while the form differs, leaving the page asks first. The page's
   // footer is drawn by the server, so the form holds the page itself. Questions and Rules are this one
   // form (it stays mounted between them), so moving between those tabs keeps what is typed.
-  const [saved, setSaved] = useState(() => JSON.stringify(clean(initial)));
+  // A new form's owner is part of what is typed.
+  const [saved, setSaved] = useState(() => JSON.stringify([clean(initial), initialOwner]));
   const sent = useRef(saved);
   const [state, formAction, pending] = useActionState(async (prev: ActionState, formData: FormData) => {
     const result = await action(prev, formData);
     if (result.status === "success") setSaved(sent.current);
     return result;
   }, idle);
-  const snapshot = JSON.stringify(clean(form));
+  const snapshot = JSON.stringify([clean(form), ownerKey]);
   useLeaveGuard(snapshot !== saved, view === "all" ? undefined : sameBuilder);
   const eventTypes = useMemo(() => eventTypesByOwner[ownerKey] ?? [], [eventTypesByOwner, ownerKey]);
   // Server errors come back nested under `form.` on create.
