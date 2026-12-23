@@ -155,6 +155,10 @@ Below 600 px every row of a kind is drawn the same way, whatever the length of i
   background under a chevron (`ScrollMore`, built into `ViewRow` and `ConfigTabs`; `ScrollRow` for a
   row of tabs elsewhere, such as a sheet's). The chevron is for the eye and the hand: the keyboard
   reaches every tab in order and a screen reader reads every tab.
+- **A grid wider than a phone scrolls in a box of its own, the page does not.** The members'
+  availability is the one such grid: its box is marked `data-scroll-box` and scrolls sideways, and the
+  grid inside is wide enough that no day or name is cut. The layout rules measure the box instead of
+  the grid only while the box really scrolls.
 - **An address or a username stays whole.** An email, a username or a path never breaks inside: it
   is cut with "…" (`truncate`) and its full text is its `title`; two of them on one line (an email
   and a username) wrap between them.

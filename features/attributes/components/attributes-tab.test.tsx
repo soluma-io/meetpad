@@ -143,7 +143,7 @@ describe("the Member attributes section of the Settings tab", () => {
     expect(content).not.toContain('role="row" class="relative');
   });
 
-  it("has \"+ Attribute\" and its own ⋮, with Import CSV and Export CSV, on its heading's line", async () => {
+  it("has \"+ Attribute\" and its own ⋮ on its heading's line (the menu's items are checked in the browser)", async () => {
     const { content } = await sectionHtml();
     const head = content.slice(content.indexOf("data-section-head"), content.indexOf("What sets your team"));
     expect(head).toContain("Member attributes</h2>");

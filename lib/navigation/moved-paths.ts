@@ -1,6 +1,8 @@
 /**
  * Old addresses (nothing that was bookmarked breaks); next.config.ts serves them as temporary
  * redirects, query string carried over. The first match wins.
+ * A tab that moved inside a team's page is not here: the page answers it itself, after its access
+ * check (`MOVED_TABS` in features/teams/components/team-tabs.tsx).
  *
  * 0.15 moved Administration into Settings' Organization group (Users, Access, Branding,
  * Integrations), split Settings' tabs into pages (Profile, Preferences, Security, Integrations) and

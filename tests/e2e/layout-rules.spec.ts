@@ -166,7 +166,13 @@ async function checkOverflow(page: Page, route: AppRoute) {
     (els, edge) =>
       els
         .filter((el) => (el as HTMLElement).offsetParent !== null)
-        .map((el) => ({ el, end: (el.closest("[data-scroll-box]") ?? el).getBoundingClientRect().right }))
+        .map((el) => {
+          // The box stands in for what it holds only when it really scrolls sideways; a box that clips or lets its
+          // content show past it is measured like any other element.
+          const box = el.closest("[data-scroll-box]");
+          const scrolls = box !== null && ["auto", "scroll"].includes(getComputedStyle(box).overflowX);
+          return { el, end: (scrolls ? box : el).getBoundingClientRect().right };
+        })
         .filter(({ end }) => end > edge + 1)
         .map(({ el, end }) => `${el.getAttribute("aria-label") ?? el.tagName} ends at ${Math.round(end)}`),
     right,
@@ -305,13 +311,14 @@ async function checkContent(page: Page, route: AppRoute) {
       const rows = [...table.querySelectorAll(":scope [role=row]")];
       const heads = [...(rows[0]?.querySelectorAll("[role=columnheader]") ?? [])].map((h) => (h.textContent ?? "").trim());
       // A column of actions (Open, Retry…) is left empty on a row with none; only columns of values need the mark.
-      const body = rows.slice(1).map((row) => [...row.querySelectorAll(":scope > [role=cell]")] as HTMLElement[]);
+      // A row's own heading (the member in a grid of days) has a column heading too: cells and headings stay aligned.
+      const body = rows.slice(1).map((row) => [...row.querySelectorAll(":scope > [role=rowheader], :scope > [role=cell]")] as HTMLElement[]);
       const actions = new Set(heads.map((_, i) => i).filter((i) => body.some((cells) => cells[i]?.querySelector("button, a, [role=switch]"))));
       return body.flatMap((cells) =>
         cells
           .map((cell, i) => ({ cell, head: actions.has(i) ? "" : heads[i] }))
           .filter(({ cell, head }) => head && cell.offsetParent !== null && cell.getBoundingClientRect().width > 0)
-          .filter(({ cell }) => !(cell.innerText ?? "").trim() && !cell.querySelector("img, svg, [role=img][aria-label], [role=switch], button, input"))
+          .filter(({ cell }) => !(cell.innerText ?? "").trim() && !cell.querySelector('img, svg, [role=img][aria-label]:not([aria-label=""]):not([aria-hidden=true]), [role=switch], button, input'))
           .map(({ head }) => `${table.getAttribute("aria-label")}: ${head}`),
       );
     }),

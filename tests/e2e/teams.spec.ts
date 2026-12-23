@@ -271,6 +271,8 @@ test.describe("a team's schedules on Availability and its attributes in Settings
     await expect(heading).toBeInViewport();
     const row = (await manager.locator("[data-shell=view-row]").boundingBox())!;
     await expect.poll(async () => (await heading.boundingBox())!.y).toBeGreaterThanOrEqual(row.y + row.height);
+    // The heading itself keeps clear of the bars, however much room there is to scroll below it.
+    expect(await heading.evaluate((el) => parseFloat(getComputedStyle(el).scrollMarginTop))).toBeGreaterThanOrEqual(row.y + row.height);
 
     for (const tab of ["schedules", "availability", "attributes", "settings"]) {
       expect((await member.goto(`${path}?tab=${tab}`))?.status(), tab).toBe(404);

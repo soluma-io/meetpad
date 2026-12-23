@@ -181,6 +181,11 @@ describe("the Schedules section of the Availability tab", () => {
 });
 
 describe("TeamSchedulesList", () => {
+  it("opens the New schedule sheet without moving the members' grid off the day it shows", () => {
+    const html = render(<TeamSchedulesList teamId="t1" rows={[]} grid={{ view: "day", date: "2026-12-24" }} />);
+    expect(html).toContain('href="/teams/t1?tab=availability&amp;view=day&amp;date=2026-12-24&amp;schedule=new"');
+  });
+
   it("cuts each cell with its full text as a tooltip and keeps only the name on a phone", () => {
     const html = render(<TeamSchedulesList teamId="t1" rows={[{ id: "s1", name: "Support hours", timeZone: "Asia/Ho_Chi_Minh", hours: "Mon – Fri · 09:00 – 17:00" }]} />);
     expect(html).toContain('title="Support hours"');
