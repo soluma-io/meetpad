@@ -20,7 +20,7 @@ function BookingRow({ b, prefs, now }: { b: OverviewBooking; prefs: FormatPrefs;
         className="flex min-h-11 items-center gap-3 border-b border-border px-2 py-2 text-sm hover:bg-accent/60"
       >
         <span className="w-[4.75rem] shrink-0 tabular-nums text-muted-foreground">{formatTime(b.startAt, prefs)}</span>
-        <span className="min-w-0 flex-1 truncate">
+        <span className="min-w-0 flex-1 break-words">
           <span className="font-medium">{b.eventTitle}</span>
           {b.attendeeName && <span className="text-muted-foreground"> · {b.attendeeName}</span>}
         </span>

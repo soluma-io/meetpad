@@ -83,7 +83,7 @@ export function EditorNav({ label, back, groups, help, text }: {
               }
               if (e.key === "Escape") setQuery("");
             }}
-            className="h-8 w-full rounded-[7px] border border-sidebar-border bg-white/70 pr-2 pl-8 text-[13px] outline-none placeholder:text-muted-foreground focus:border-ring focus:bg-white pointer-coarse:h-11 pointer-coarse:text-base dark:bg-white/5"
+            className="h-8 w-full rounded-[7px] border border-sidebar-border bg-white/70 pr-2 pl-8 text-[13px] outline-none placeholder:text-muted-foreground focus:border-ring focus:bg-white pointer-coarse:h-11 pointer-coarse:text-base dark:bg-white/5 dark:focus:bg-white/10"
           />
         </div>
       </div>

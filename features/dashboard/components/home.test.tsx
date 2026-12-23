@@ -68,6 +68,8 @@ describe("ComingUp", () => {
     expect(out).toContain('href="/bookings?booking=uid1"');
     expect(out).toContain('href="/bookings"');
     expect(words).toContain("Sales");
+    // A long title or name wraps on a phone: it is never cut.
+    expect(out).not.toMatch(/class="[^"]*truncate[^"]*"><span class="font-medium">/);
   });
 
   it("marks a booking that still awaits payment", () => {

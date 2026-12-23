@@ -51,6 +51,11 @@ describe("a locked setting", () => {
       expect(out).not.toContain("Refused.");
     });
   }
+  it("a field with a prefix keeps one frame: the group's, with nothing painted over it", () => {
+    const control = tag(html(controls({ locked: WHY })[1][1]), "field");
+    expect(control).toContain("data-[locked]:disabled:bg-transparent");
+    expect(control).not.toContain("data-[locked]:disabled:bg-background");
+  });
   it("a colour has nothing left to press", () => {
     const out = html(controls({ locked: WHY }).at(-1)![1]);
     expect(out).not.toContain("<button");
