@@ -166,7 +166,8 @@ test("a new webhook asks once something is typed: a Settings link, the command m
   await expect(page).toHaveURL(/\/settings\/integrations\/webhooks\/(?!new$)[\w-]+$/);
   await expect(guard(page)).toHaveCount(0);
   await waitForHydration(page);
-  await url.fill("https://1.1.1.1/hooks/guard-2");
+  // The server writes the address its own way (no :443, a trailing slash): saved is still saved.
+  await url.fill("https://1.1.1.1:443");
   await footer(page).getByRole("button", { name: /^Save/ }).click();
   await expect(page.locator("main").getByRole("status").filter({ hasText: /^Saved\.$/ })).toBeVisible();
   await expect(footer(page).getByRole("button", { name: /^Save/ })).toBeDisabled();

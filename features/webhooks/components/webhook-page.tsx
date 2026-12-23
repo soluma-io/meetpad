@@ -37,6 +37,7 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
 import { useServerText } from "@/lib/i18n/server-text-client";
 import { ShownOnceSecret } from "@/features/apps/components/shown-once-secret";
+import { isSavedEndpoint } from "../endpoint";
 import type { SubscribableTrigger } from "../payload";
 import {
   deleteWebhookAction,
@@ -431,7 +432,7 @@ export function WebhookPage({
   const token = scope ? scopeToken(scope) : "";
   // Changed from what the page opened with (a new webhook: from its empty fields), which leaving drops.
   const changed = hook
-    ? url.trim() !== hook.url ||
+    ? !isSavedEndpoint(url, hook.url) ||
       token !== scopeToken(targetFromFields(hook.scope.kind, scopeId(hook.scope))!) ||
       triggers.join() !== triggersFromRows(rowsFromTriggers(hook.triggers)).join() ||
       active !== hook.active
