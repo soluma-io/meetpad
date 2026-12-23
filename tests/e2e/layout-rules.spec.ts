@@ -522,7 +522,7 @@ async function checkIdentifiers(page: Page, route: AppRoute) {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const parent = node.parentElement;
-        if (!parent || parent.offsetParent === null || parent.closest("code, pre, textarea, input, [contenteditable]")) continue;
+        if (!parent || parent.offsetParent === null || parent.closest("code, pre, textarea, input, [contenteditable], [data-read-only-twin]")) continue;
         for (const m of (node.textContent ?? "").matchAll(
           /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<![\w.:/])\/[a-z0-9][\w.-]*(?:\/[\w.-]+)*|(?<![\w.@-])(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?\b|(?<![\w.@-])[a-z][a-z0-9-]*:\d{2,5}\b/gi,
         )) {

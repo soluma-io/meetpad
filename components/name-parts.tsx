@@ -10,8 +10,12 @@ export function NameParts({ parts, className }: { parts: string[]; className?: s
   return (
     <span className={cn("flex min-w-0 flex-wrap gap-x-1.5", className)}>
       {shown.map((part, i) => (
-        <span key={i} title={part} className="max-w-full min-w-0 truncate">
-          {i < shown.length - 1 ? `${part} ·` : part}
+        // The separator stays when its part is cut: it is outside the part's own box.
+        <span key={i} className="flex max-w-full min-w-0">
+          <span title={part} className="min-w-0 truncate">
+            {part}
+          </span>
+          {i < shown.length - 1 && <span className="shrink-0 whitespace-pre"> ·</span>}
         </span>
       ))}
     </span>

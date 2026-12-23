@@ -20,7 +20,10 @@ sudo pkill -x apt-get || true
 sudo pkill -x dpkg || true
 sleep 2
 sudo dpkg --configure -a || true
-for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
-  [ -f "$f" ] && sudo sed -i -E 's#https?://[a-z0-9.-]*\.archive\.ubuntu\.com/ubuntu#http://archive.ubuntu.com/ubuntu#g' "$f"
+# GitHub's runners name their mirror in apt-mirrors.txt (a "mirror+file:" source), others in the source files.
+for f in /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+  [ -f "$f" ] || continue
+  sudo sed -i -E -e 's#mirror\+file:/etc/apt/apt-mirrors\.txt#http://archive.ubuntu.com/ubuntu/#g' \
+    -e 's#https?://[a-z0-9.-]*\.archive\.ubuntu\.com/ubuntu#http://archive.ubuntu.com/ubuntu#g' "$f"
 done
 attempt "$@"
