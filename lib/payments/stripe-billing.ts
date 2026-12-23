@@ -119,6 +119,8 @@ export type SubscriptionCheckoutInput = {
   attempt: number;
   customerId: string;
   productName: string;
+  /** The server's own product (BILLING_STRIPE_PRODUCT), whose statement text cards show; unset, one is made inline with `productName`. */
+  productId?: string;
   currency: string;
   seats: number;
   interval: BillingInterval;
@@ -152,7 +154,9 @@ export async function createSubscriptionCheckout(ctx: PaymentContext, input: Sub
         "line_items[0][price_data][currency]": input.currency.toLowerCase(),
         "line_items[0][price_data][unit_amount]": yearly ? input.yearlyPrice * 12 : input.monthlyPrice,
         "line_items[0][price_data][recurring][interval]": yearly ? "year" : "month",
-        "line_items[0][price_data][product_data][name]": input.productName,
+        ...(input.productId
+          ? { "line_items[0][price_data][product]": input.productId }
+          : { "line_items[0][price_data][product_data][name]": input.productName }),
         "metadata[organizationId]": input.organizationId,
         "metadata[attempt]": input.attempt,
         "subscription_data[metadata][organizationId]": input.organizationId,

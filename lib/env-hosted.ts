@@ -61,6 +61,15 @@ export const hostedFields = {
   ),
   /** Takes a live key: without it one is refused at startup, so nobody is charged by accident. */
   BILLING_STRIPE_LIVE: flag,
+  /**
+   * A product in that account that subscriptions are charged against, e.g. for its statement text (the
+   * name on a card statement). Unset, each Checkout makes its product inline, which has no statement
+   * text, so the account's own shows.
+   */
+  BILLING_STRIPE_PRODUCT: z.preprocess(
+    blankAsUnset,
+    z.string().trim().regex(/^prod_[A-Za-z0-9]+$/, "must be a Stripe product id (prod_…)").optional(),
+  ),
 };
 
 type HostedEnv = z.infer<z.ZodObject<typeof hostedFields>> & {
@@ -93,7 +102,7 @@ export type Billing = {
   yearlyPrice: number;
   minSeats: number;
   /** Null: billing is off, and no trial ever pauses. */
-  stripe: { secretKey: string; webhookSecret: string; apiBase?: string } | null;
+  stripe: { secretKey: string; webhookSecret: string; apiBase?: string; /** Subscriptions are charged against it; unset, inline. */ productId?: string } | null;
 };
 
 const PRICES = ["BILLING_MONTHLY_PRICE", "BILLING_YEARLY_PRICE"] as const;
@@ -113,6 +122,7 @@ export function checkHosted(env: HostedEnv, refuse: (name: string, message: stri
   }
   const key = env.BILLING_STRIPE_SECRET_KEY;
   if (key && !env.SELF_SERVE_URL) refuse("BILLING_STRIPE_SECRET_KEY", "needs SELF_SERVE_URL");
+  if (env.BILLING_STRIPE_PRODUCT && !key) refuse("BILLING_STRIPE_PRODUCT", "needs BILLING_STRIPE_SECRET_KEY");
   if (key && /^(sk|rk)_live_/.test(key) && !env.BILLING_STRIPE_LIVE) {
     refuse("BILLING_STRIPE_SECRET_KEY", "is a live key, which charges real cards: use a test key, or set BILLING_STRIPE_LIVE=true");
   }
@@ -148,7 +158,7 @@ export function hostedConfig(env: HostedEnv, platform: PlatformOffers): { selfSe
       monthlyPrice: toMinorUnits(env.BILLING_MONTHLY_PRICE, env.BILLING_CURRENCY)!,
       yearlyPrice: toMinorUnits(env.BILLING_YEARLY_PRICE, env.BILLING_CURRENCY)!,
       minSeats: env.BILLING_MIN_SEATS,
-      stripe: key && webhookSecret ? { secretKey: key, webhookSecret, apiBase: env.STRIPE_API_BASE } : null,
+      stripe: key && webhookSecret ? { secretKey: key, webhookSecret, apiBase: env.STRIPE_API_BASE, productId: env.BILLING_STRIPE_PRODUCT } : null,
     },
   };
 }

@@ -106,6 +106,14 @@ describe("the subscription Checkout", () => {
     ]);
   });
 
+  it("charges against the server's own Stripe product when one is set, so the card shows that product's statement text", async () => {
+    const { ctx, sent } = server({ id: "cs_1", url: "https://checkout.stripe.com/cs_1", status: "open" });
+    await createSubscriptionCheckout(ctx, checkout({ productId: "prod_meetpad" }));
+    expect(sent[0].form).toMatchObject({ "line_items[0][price_data][product]": "prod_meetpad", "line_items[0][price_data][unit_amount]": "1000" });
+    // An inline product has no statement text of its own: the account's would show.
+    expect(Object.keys(sent[0].form).filter((name) => name.includes("product_data"))).toEqual([]);
+  });
+
   it("charges a year at once: twelve months of the yearly price", async () => {
     const { ctx, sent } = server({ id: "cs_1", url: "https://checkout.stripe.com/cs_1", status: "open" });
     await createSubscriptionCheckout(ctx, checkout({ interval: "yearly" }));

@@ -82,6 +82,13 @@ describe("self-serve configuration", () => {
     expect(() => parseEnv(source)).toThrow(message);
   });
 
+  it("charges against a Stripe product of the operator's when one is named, and makes one inline otherwise", () => {
+    expect(parseEnv({ ...on, ...stripe }).billing.stripe?.productId).toBeUndefined();
+    expect(parseEnv({ ...on, ...stripe, BILLING_STRIPE_PRODUCT: " prod_Abc123 " }).billing.stripe?.productId).toBe("prod_Abc123");
+    expect(() => parseEnv({ ...on, ...stripe, BILLING_STRIPE_PRODUCT: "price_Abc123" })).toThrow(/BILLING_STRIPE_PRODUCT must be a Stripe product id/);
+    expect(() => parseEnv({ ...on, BILLING_STRIPE_PRODUCT: "prod_Abc123" })).toThrow(/BILLING_STRIPE_PRODUCT needs BILLING_STRIPE_SECRET_KEY/);
+  });
+
   it("takes a live key only when told to", () => {
     const env = parseEnv({ ...on, ...stripe, BILLING_STRIPE_SECRET_KEY: "sk_live_abc", BILLING_STRIPE_LIVE: "true" });
     expect(env.billing.stripe?.secretKey).toBe("sk_live_abc");

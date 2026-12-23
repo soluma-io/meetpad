@@ -843,6 +843,88 @@ test("the hour labels of a team's availability never touch", async ({ browser })
 });
 
 /**
+ * The text of a row's cell, as drawn: each text's box, cut where an ancestor up to the cell clips it (a cut name
+ * ends at its "…"), against the next cell on the same line. A text wider than its column draws over the next one.
+ */
+async function checkColumnsApart(page: Page, label: string) {
+  const touching = await page.locator("[data-shell=main] li > a, [data-shell=main] [role=row]").evaluateAll((rows) => {
+    const drawn = (cell: Element) => {
+      let left = Infinity;
+      let right = -Infinity;
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        let { left: l, right: r } = range.getBoundingClientRect();
+        for (let el = node.parentElement; el; el = el.parentElement) {
+          if (getComputedStyle(el).overflowX !== "visible") {
+            const clip = el.getBoundingClientRect();
+            l = Math.max(l, clip.left);
+            r = Math.min(r, clip.right);
+          }
+          if (el === cell) break;
+        }
+        if (r > l) [left, right] = [Math.min(left, l), Math.max(right, r)];
+      }
+      return { left, right };
+    };
+    return rows
+      .filter((row) => (row as HTMLElement).offsetParent !== null && getComputedStyle(row).display === "grid")
+      .flatMap((row) => {
+        const cells = [...row.children]
+          .filter((c) => getComputedStyle(c).display !== "none" && c.getBoundingClientRect().width > 0)
+          .map((c) => ({ box: c.getBoundingClientRect(), text: drawn(c), name: (c.textContent ?? "").trim().slice(0, 30) }));
+        return cells.flatMap((cell) => {
+          // The cell that starts next to its right on the same line.
+          const next = cells
+            .filter((o) => o !== cell && o.box.left >= cell.box.right - 1 && o.box.top < cell.box.bottom && o.box.bottom > cell.box.top && o.text.left < Infinity)
+            .sort((a, b) => a.box.left - b.box.left)[0];
+          if (!next || cell.text.right === -Infinity) return [];
+          const gap = next.text.left - cell.text.right;
+          return gap < 4 ? [`"${cell.name}" ${gap.toFixed(1)} px from "${next.name}"`] : [];
+        });
+      });
+  });
+  check([...new Set(touching)], `${label}: a cell's text keeps 4 px from the next column`).toEqual([]);
+}
+
+/**
+ * A booking's time keeps its column in the list (the widest is a 12-hour time with two-digit hours, "10:00 AM to
+ * 10:15 AM"), in English and German, with the booking's details open beside the list and closed, from a tablet to
+ * a wide screen.
+ */
+test("a booking row's time never runs into its title", async ({ browser }) => {
+  const route = SIGNED_IN.find((r) => r.name === "manager-bookings")!;
+  const [booking] = await sql<{ uid: string }>(
+    `SELECT b.uid FROM booking b JOIN booking_host h ON h.booking_id = b.id WHERE h.user_id = $1 AND b.start_at > now() AND b.status = 'accepted' ORDER BY b.start_at LIMIT 1`,
+    [world.ids.manager],
+  );
+  const [before] = await sql<{ locale: string; time_format: number }>(`SELECT locale, time_format FROM "user" WHERE id = $1`, [world.ids.manager]);
+  try {
+    for (const locale of ["en", "de"]) {
+      await sql(`UPDATE "user" SET locale = $2, time_format = 12 WHERE id = $1`, [world.ids.manager, locale]);
+      for (const width of [768, 1024, 1440]) {
+        for (const pane of [false, true]) {
+          const name = `${locale} at ${width}, details ${pane ? "open" : "closed"}`;
+          await test.step(name, async () => {
+            const { context, page } = await open(browser, { ...route, path: () => (pane ? `/bookings?booking=${booking.uid}` : "/bookings") }, width);
+            try {
+              await expect(page.locator("[data-shell=main] li > a").first()).toBeVisible();
+              await checkColumnsApart(page, name);
+            } finally {
+              await context.close();
+            }
+          });
+        }
+      }
+    }
+  } finally {
+    await sql(`UPDATE "user" SET locale = $2, time_format = $3 WHERE id = $1`, [world.ids.manager, before.locale, before.time_format]);
+  }
+});
+
+/**
  * Signed-out pages (no shell): one card on the muted ground, centred across from 600 px and starting at the top
  * like the signed-in page's content (never centred down the page); on a phone the card is the page,
  * full width, square and down to the footer. A booking page keeps its way back to the host or team at every width.

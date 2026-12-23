@@ -154,6 +154,16 @@ describe("starting Checkout", () => {
     expect({ checkoutSessionId, subscriptionStatus }).toEqual({ checkoutSessionId: session.id, subscriptionStatus: null });
   });
 
+  it("charges against the server's own product when BILLING_STRIPE_PRODUCT names one", async () => {
+    let sent: URLSearchParams | undefined;
+    before = (method, path, form) => {
+      if (method === "POST" && path === "/v1/checkout/sessions") sent = form;
+    };
+    await start("monthly", { billing: { ...BILLING, stripe: { ...BILLING.stripe, productId: "prod_meetpad" } } });
+    expect(sent?.get("line_items[0][price_data][product]")).toBe("prod_meetpad");
+    expect(sent?.has("line_items[0][price_data][product_data][name]")).toBe(false);
+  });
+
   it("bills every account in use, by the year, after the trial", async () => {
     await addUsers(4);
     await owner.db.update(user).set({ disabledAt: new Date() }).where(eq(user.id, "acme_extra0"));

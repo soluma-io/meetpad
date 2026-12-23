@@ -6,6 +6,16 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.43.3] - 2026-12-23
+
+Bookings keep their times clear of the title, and a server that bills organizations can choose the name on their card statements.
+
+### New
+- A server that bills organizations for MeetPad can choose the name their card statements show for the subscription, at the trial's end and on every renewal (see the self-hosting guide, Billing).
+
+### Fixed
+- In the bookings list, a long time such as "10:00 AM to 10:15 AM" no longer runs into the booking's title, with a booking's details open beside the list or closed; the times of every day line up in one column.
+
 ## [0.43.2] - 2026-12-23
 
 Email addresses stay whole on a phone, and long read-only values show in full in every browser.
