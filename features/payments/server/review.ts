@@ -110,6 +110,54 @@ export type PaymentToReview = {
   booking: { uid: string; title: string; startAt: Date; hostName: string } | null;
 };
 
+/** Charged at another amount than the price, and nobody marked it as checked. */
+const toReview = and(isNotNull(payment.expectedAmount), isNull(payment.reviewedAt));
+
+/** One of a host's own payments to check, as Home lists it. `bookerName`: null once the booker's data is gone. */
+export type HostPaymentToReview = {
+  id: string;
+  amount: number;
+  currency: string;
+  expectedAmount: number;
+  expectedCurrency: string;
+  bookingUid: string;
+  bookerName: string | null;
+};
+export type HostPaymentsToReview = { items: HostPaymentToReview[]; total: number };
+
+/**
+ * Home's payments to check: those of the bookings `userId` hosts, newest first, at most `limit`, with
+ * how many there are in all. Nobody else's, whoever asks: an administrator's way to the rest is
+ * Settings > Payments.
+ */
+export async function hostPaymentsToReview(db: Database, userId: string, limit = 5): Promise<HostPaymentsToReview> {
+  const rows = await db
+    .select({
+      id: payment.id,
+      amount: payment.amount,
+      currency: payment.currency,
+      expectedAmount: payment.expectedAmount,
+      expectedCurrency: payment.expectedCurrency,
+      bookingUid: booking.uid,
+      bookerName: sql<string | null>`(SELECT a.name FROM attendee a WHERE a.booking_id = ${booking.id} AND NOT a.is_guest ORDER BY a.created_at, a.id LIMIT 1)`,
+      total: sql<number>`count(*) OVER ()`.mapWith(Number),
+    })
+    .from(payment)
+    .innerJoin(booking, eq(booking.id, payment.bookingId))
+    .where(and(isHostOf(userId), toReview))
+    .orderBy(desc(payment.createdAt), desc(payment.id))
+    .limit(limit);
+  return {
+    total: rows[0]?.total ?? 0,
+    items: rows.map(({ total: _total, ...r }) => ({ ...r, expectedAmount: r.expectedAmount!, expectedCurrency: r.expectedCurrency ?? r.currency })),
+  };
+}
+
+/** How many payments the organization has to check, for its administrators. */
+export async function countPaymentsToReview(db: Database): Promise<number> {
+  return db.$count(payment, toReview);
+}
+
 /** Settings > Payments' "To review": mismatched payments nobody marked as checked, newest first. */
 export async function paymentsToReview(db: Database, limit = 100): Promise<PaymentToReview[]> {
   const rows = await db
@@ -130,7 +178,7 @@ export async function paymentsToReview(db: Database, limit = 100): Promise<Payme
     .from(payment)
     .leftJoin(booking, eq(booking.id, payment.bookingId))
     .leftJoin(user, eq(user.id, booking.organizerId))
-    .where(and(isNotNull(payment.expectedAmount), isNull(payment.reviewedAt)))
+    .where(toReview)
     .orderBy(desc(payment.createdAt))
     .limit(limit);
   return rows.map((r) => ({

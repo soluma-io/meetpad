@@ -105,6 +105,9 @@ Open a booking in the **Upcoming** tab and use the ⋮ menu of its sheet:
 - **Cancel booking** — Enter a **Reason for cancelling** (sent to the attendee) and click **Cancel booking**. The booking is cancelled and the attendee is notified by email (not for a booking still awaiting payment: see [Paid bookings](#paid-bookings)).
 - **Reschedule** — Asks the attendee to choose a new date and time. A dialog explains that the attendee will get an email with a link to pick a new time; optionally add a message, then click **Send email** to confirm (or **Don't send**). The booking is **not cancelled**: it keeps its time and shows **New time requested** until the attendee picks a new one, then it moves and everyone gets the updated invitation. If they don't respond, the meeting stays as booked — cancel it yourself if you can't attend. Not available for recurring series, seated events, or event types with online rescheduling turned off.
 
+While your organization's booking pages are paused (its trial or plan is over), **Reschedule** is off, because
+the attendee could not pick a new time; an administrator sees **Add billing** under it. Cancelling still works.
+
 ## Approve or decline pending bookings
 
 If you turned on **Requires confirmation** on an event type, new booking requests appear in the **Unconfirmed** tab, marked **Needs confirmation**. You also get an email with **Accept** and **Decline** links.
@@ -187,7 +190,9 @@ money arrived, and its payment shows what was actually charged, which is also wh
 based on. The booking's row gets a **Check payment** badge, and the sheet says, for example,
 **Charged €45.00, the price was €50.00. Check the payment in Stripe.** Look the payment up in the
 Stripe Dashboard, sort it out with the booker if needed, then click **Mark as checked**: the badge
-goes away. Administrators see the same payments under **Settings > Payments** and can mark them too.
+goes away. Until then **Home** lists the payment under **Needs you** for the booking's hosts, and **Open
+booking** there opens the sheet. Administrators see every such payment under **Settings > Payments** and
+can mark them too; their **Home** says how many there are on bookings other people host.
 
 **Refunds.** Refunds are sent automatically:
 

@@ -8,6 +8,7 @@ import { BookingPageLine } from "./booking-page-line";
 import { ComingUp } from "./coming-up";
 import { NeedsRow } from "./needs-row";
 import { NeedsYou } from "./needs-you";
+import { PaymentsToCheck, paymentRowCount } from "./payments-to-check";
 import { openSteps, SetupSteps, type SetupStep } from "./setup-steps";
 
 vi.mock("@/features/teams/server/actions", () => ({ respondToInvitationAction: vi.fn() }));
@@ -114,6 +115,63 @@ describe("NeedsYou", () => {
   it("only counts invitations to an unverified address", () => {
     const words = text(html(<NeedsYou rows={null} count={0} invitations={[]} unverified={2} />));
     expect(words).toContain("2 team invitations are waiting for your email address.");
+  });
+});
+
+describe("PaymentsToCheck", () => {
+  const item = (id: string, extra = {}) => ({ id, amount: 4500, currency: "EUR", expectedAmount: 5000, expectedCurrency: "EUR", bookingUid: `uid-${id}`, bookerName: "Bob Booker", ...extra });
+  const rows = (mine: { items: ReturnType<typeof item>[]; total: number }, others: number) => paymentRowCount(mine, others);
+  const list = (mine: { items: ReturnType<typeof item>[]; total: number }, others = 0, locale: "en" | "de" = "en") =>
+    html(
+      <ul>
+        <PaymentsToCheck mine={mine} others={others} />
+      </ul>,
+      locale,
+    );
+
+  it("draws no row when there is nothing to check", () => {
+    expect(list({ items: [], total: 0 })).not.toContain("<li");
+    expect(rows({ items: [], total: 0 }, 0)).toBe(0);
+  });
+
+  it("gives a host one row per payment: the booker, the amounts, and the way to the booking", () => {
+    const mine = { items: [item("p1")], total: 1 };
+    const out = list(mine);
+    expect(out.match(/<li/g)).toHaveLength(1);
+    expect(rows(mine, 0)).toBe(1);
+    expect(text(out)).toContain("Check the payment from Bob Booker");
+    expect(text(out)).toContain("Charged €45.00, the price was €50.00.");
+    expect(out).toContain('href="/bookings?booking=uid-p1"');
+    expect(out).toContain('aria-label="Open booking with Bob Booker"');
+    const de = text(list(mine, 0, "de"));
+    expect(de).toContain("Zahlung von Bob Booker prüfen");
+    expect(de).toContain("Belastet: 45,00 €, der Preis war 50,00 €.");
+  });
+
+  it("names the price only when the charge reported could not be recorded, and nobody when the booker is gone", () => {
+    const words = text(list({ items: [item("p1", { amount: 5000, bookerName: null })], total: 1 }));
+    expect(words).toContain("Check a payment");
+    expect(words).toContain("doesn’t match the price of €50.00");
+  });
+
+  it("ends a longer list with how many more there are, leading to Bookings", () => {
+    const mine = { items: ["p1", "p2", "p3", "p4", "p5"].map((id) => item(id)), total: 7 };
+    const out = list(mine);
+    expect(out.match(/<li/g)).toHaveLength(6);
+    expect(rows(mine, 0)).toBe(6);
+    expect(text(out)).toContain("and 2 more payments to check");
+    expect(out).toContain('href="/bookings"');
+    expect(text(list({ ...mine, total: 6 }, 0, "de"))).toContain("und 1 weitere Zahlung zu prüfen");
+  });
+
+  it("gives an administrator one row for everyone else's, leading to Settings > Payments", () => {
+    const out = list({ items: [], total: 0 }, 3);
+    expect(out.match(/<li/g)).toHaveLength(1);
+    expect(rows({ items: [], total: 0 }, 3)).toBe(1);
+    expect(text(out)).toContain("3 payments to check");
+    expect(out).toContain('href="/settings/payments"');
+    expect(text(list({ items: [], total: 0 }, 1, "de"))).toContain("1 Zahlung zu prüfen");
+    expect(rows({ items: [item("p1")], total: 1 }, 3)).toBe(2);
   });
 });
 

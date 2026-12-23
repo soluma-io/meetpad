@@ -12,6 +12,7 @@ import { BookingPageLine } from "@/features/dashboard/components/booking-page-li
 import { ComingUp } from "@/features/dashboard/components/coming-up";
 import { NeedsRow, ROW_ACTION_CLASS } from "@/features/dashboard/components/needs-row";
 import { NeedsYou } from "@/features/dashboard/components/needs-you";
+import { PaymentsToCheck, paymentRowCount } from "@/features/dashboard/components/payments-to-check";
 import { openSteps, SetupSteps, type SetupStep } from "@/features/dashboard/components/setup-steps";
 import { weekNumbers } from "@/features/dashboard/components/week-numbers";
 import { greeting, type HomeMessage, todaySummary } from "@/features/dashboard/overview";
@@ -20,6 +21,7 @@ import { listEventTypes } from "@/features/event-types/server/service";
 import { openOrganizationSteps, OrganizationSteps } from "@/features/hosted/components/organization-steps";
 import { loadHostedAccount } from "@/features/hosted/server/account";
 import { organizationSteps } from "@/features/hosted/server/onboarding";
+import { countPaymentsToReview, hostPaymentsToReview } from "@/features/payments/server/review";
 import { getProfile } from "@/features/settings/server/service";
 import { listMyInvitations } from "@/features/teams/server/service";
 import { requireUser } from "@/lib/auth/session";
@@ -36,8 +38,8 @@ type GreetingKey = Extract<HomeMessage["key"], `greeting.${string}`>;
 type SummaryKey = Extract<HomeMessage["key"], `summary.${string}`>;
 
 /**
- * Home (ADM-005): what needs the person (requests to confirm, calendars to connect again, team
- * invitations, set-up steps still open) beside the next seven days of bookings, under a greeting
+ * Home (ADM-005): what needs the person (requests to confirm, payments to check, calendars to
+ * connect again, team invitations, set-up steps still open) beside the next seven days of bookings, under a greeting
  * and one line of this week's numbers. Two columns from 1024 px, one below.
  */
 export default async function DashboardPage() {
@@ -50,12 +52,16 @@ export default async function DashboardPage() {
   const [t, locale] = await Promise.all([getTranslations("shell.home"), getLocale()]);
   const prefs = { locale, timeZone, hour12: profile?.timeFormat === 12 };
 
-  const [eventTypes, data, connections, invitations] = await Promise.all([
+  const [eventTypes, data, connections, invitations, payments, allPayments] = await Promise.all([
     listEventTypes(db, user.id),
     loadDashboard(db, user.id, { now, timeZone, weekStart }),
     listConnections(db, user.id),
     listMyInvitations(db, { id: user.id, email: user.email, emailVerified: user.emailVerified }, now),
+    hostPaymentsToReview(db, user.id),
+    // Settings > Payments lists them all, for administrators only.
+    user.role === "admin" ? countPaymentsToReview(db) : 0,
   ]);
+  const otherPayments = Math.max(0, allPayments - payments.total);
   // Setting up the organization itself is for its administrators, and only where it signed itself up.
   const hosted = user.role === "admin" ? await loadHostedAccount(db) : null;
   const organizationOpen = hosted ? openOrganizationSteps(await organizationSteps(db, user.id, hosted)) : [];
@@ -76,7 +82,7 @@ export default async function DashboardPage() {
   const broken = connections.filter((c) => c.invalid);
   const bookingPage = username ? `${appUrl}/${username}` : null;
   const organizationRows = organizationOpen.filter((step) => step !== "share" || bookingPage);
-  const needsCount = (data.pendingCount > 0 ? 1 : 0) + broken.length + openSteps(steps).length + organizationRows.length;
+  const needsCount = (data.pendingCount > 0 ? 1 : 0) + paymentRowCount(payments, otherPayments) + broken.length + openSteps(steps).length + organizationRows.length;
 
   const hello = greeting(now, timeZone);
   const summary = todaySummary(data.today, now, locale);
@@ -112,6 +118,7 @@ export default async function DashboardPage() {
                     }
                   />
                 )}
+                <PaymentsToCheck mine={payments} others={otherPayments} />
                 {broken.map((c) => (
                   <NeedsRow
                     key={c.id}

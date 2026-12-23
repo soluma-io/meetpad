@@ -497,10 +497,13 @@ async function checkLabels(page: Page, route: AppRoute) {
 
 /**
  * A control drawn off says why (ui-shell.md §8): it is disabled, and one of the lines that describe it is a visible
- * reason with text in it.
+ * reason with text in it. The editor keeps its other sections in the page, hidden with their reasons: only what shows
+ * is checked. The team's template locks settings on both sections of the managed copy, so those pages have some.
  */
 async function checkLocked(page: Page, route: AppRoute) {
-  const silent = await page.locator("[data-locked]").evaluateAll((controls) =>
+  const locked = page.locator("[data-locked]:visible");
+  if (route.name.startsWith("manager-managed-copy")) check(await locked.count(), `${route.name}: the template's locked settings are off`).toBeGreaterThan(0);
+  const silent = await locked.evaluateAll((controls) =>
     controls
       .filter((c) => {
         const reasons = (c.getAttribute("aria-describedby") ?? "").split(/\s+/).map((id) => (id ? document.getElementById(id) : null));

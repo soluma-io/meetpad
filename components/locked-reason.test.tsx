@@ -92,3 +92,10 @@ describe("a setting that is not locked", () => {
     });
   }
 });
+
+describe("a reason inside a menu", () => {
+  it("has no role of its own, as a menu may hold items only", () => {
+    expect(tag(html(<LockedReason id="why" role="none">{WHY}</LockedReason>), "why")).toContain('role="none"');
+    expect(tag(html(<LockedReason id="why">{WHY}</LockedReason>), "why")).not.toContain("role=");
+  });
+});

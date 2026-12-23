@@ -87,6 +87,15 @@ describe("sheetActions", () => {
     expect(sheetActions(booking({ status: "awaiting_payment", endAt: earlier }), { ...host, tab: "past" })).toEqual({ ...none, cancel: null });
   });
 
+  it("draws asking for a new time off for a host while the organization takes no bookings, and nothing else", () => {
+    const paused = { ...host, paused: true };
+    expect(sheetActions(booking(), paused)).toEqual({ ...sheetActions(booking(), host), reschedule: "paused" });
+    expect(sheetActions(booking(), { ...paused, paused: false })).toEqual(sheetActions(booking(), host));
+    // Not where it was never offered: someone else's booking, or one that can't be moved.
+    expect(sheetActions(booking(), { ...manager, paused: true })).toEqual(sheetActions(booking(), manager));
+    expect(sheetActions(booking({ canRequestReschedule: false }), paused).reschedule).toBe(false);
+  });
+
   it("offers nothing to someone who neither hosts the booking nor runs the team", () => {
     const outsider = { ...host, isHost: false };
     expect(Object.values(sheetActions(booking(), outsider)).every((v) => v === false || v === null)).toBe(true);

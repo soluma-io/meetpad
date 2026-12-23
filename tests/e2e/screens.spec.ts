@@ -186,9 +186,36 @@ const asMember = (consent: "read" | "write", to: string) => async (page: Page, w
   await page.waitForLoadState("networkidle");
 };
 
+/** Gives the member a copy of the team's managed event type (once), whose durations the template locks, and opens its Basics. */
+async function lockedCopy(page: Page, w: World) {
+  await sql(
+    `INSERT INTO event_type (id, owner_user_id, parent_id, title, slug, duration_minutes, description)
+     VALUES ('screens-' || $1, $1, $2, 'Product demo', 'product-demo', 30, 'A walk through the product.') ON CONFLICT DO NOTHING`,
+    [w.ids.member, w.managedType],
+  );
+  await page.goto(`/event-types/screens-${w.ids.member}/basics`);
+  await expect(page.locator("[data-shell=main] [data-locked-reason]:visible")).toHaveCount(1);
+  await page.waitForLoadState("networkidle");
+}
+
+/** Has a booking the member hosts paid at another amount than the price (once), and opens Home. */
+async function paymentToCheck(page: Page, w: World) {
+  await sql(
+    `INSERT INTO payment (id, booking_id, provider, external_id, amount, currency, status, hold_until, paid_at, expected_amount, expected_currency)
+     SELECT 'screens-' || $1, b.id, 'stripe', 'cs_screens_' || $1, 4500, 'EUR', 'paid', now(), now(), 5000, 'EUR'
+     FROM booking b JOIN booking_host bh ON bh.booking_id = b.id WHERE bh.user_id = $1 AND b.status = 'accepted' ORDER BY b.start_at DESC LIMIT 1
+     ON CONFLICT DO NOTHING`,
+    [w.ids.member],
+  );
+  await page.goto("/home");
+  await expect(page.locator("[data-needs=payment]")).toHaveCount(1);
+  await page.waitForLoadState("networkidle");
+}
+
 /**
  * The app map's own pieces (COMPARE_SET=map; docs/04-development/app-map.md): the command menu and
- * the Settings nav for each role, and a member's settings while an admin is signed in as them.
+ * the Settings nav for each role, a member's settings while an admin is signed in as them, a copy of
+ * a managed event type with settings that are off, and Home with a payment to check.
  */
 const MAP_SCREENS: Screen[] = [
   ...(["member", "manager", "admin"] as const).flatMap((as): Screen[] => [
@@ -198,6 +225,8 @@ const MAP_SCREENS: Screen[] = [
   { name: "admin-as-member-look-profile", as: "admin", path: (w) => `/settings/users/${w.ids.member}`, open: asMember("read", "/settings"), widths: [390, 1440] },
   { name: "admin-as-member-look-preferences", as: "admin", path: (w) => `/settings/users/${w.ids.member}`, open: asMember("read", "/settings/preferences"), widths: [390, 1440] },
   { name: "admin-as-member-change-security", as: "admin", path: (w) => `/settings/users/${w.ids.member}`, open: asMember("write", "/settings/security"), widths: [390, 1440] },
+  { name: "member-managed-copy-locked", as: "member", path: () => "/event-types", open: lockedCopy, widths: [390, 1440] },
+  { name: "member-home-payment-to-check", as: "member", path: () => "/home", open: paymentToCheck, widths: [390, 1440] },
 ];
 
 async function shoot(browser: Browser, screen: Screen) {

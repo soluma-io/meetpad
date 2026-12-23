@@ -187,7 +187,7 @@ A template that is copied to each assigned member. The team's managers and admin
 2. Saving it opens its editor on **Assignment**: under **Assignment and locked fields**, tick the **Assigned members**.
 3. Under **Locked fields**, tick what always follows the template: Title, description and event name; Durations; Locations; Booking questions; Buffers, notice and booking window; Limits and guests; Requires confirmation; Cancellation and redirect policies.
 4. Click **Save** at the foot of the settings.
-5. Each assigned member gets their own copy among their personal event types, at their own URL with the template's slug. Members can change the unlocked settings; changes to locked settings are ignored.
+5. Each assigned member gets their own copy among their personal event types, at their own URL with the template's slug. Members can change the unlocked settings; the locked ones and the URL are shown in their editor but are off, with a line saying that the team's managers can change them.
 
 When you update the template, the locked fields are pushed to all copies.
 

@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { EventTypeFormInput } from "../../schemas";
-import { type NoticeUnit, useEditorState } from "../state";
+import type { LockProps } from "../managed";
+import { type NoticeUnit, useEditorState, useLock } from "../state";
 import { SettingSwitch, NumberInput, OptionalNumberInput } from "./controls";
 
 type Limits = NonNullable<EventTypeFormInput["bookingLimits"]>;
@@ -20,12 +21,13 @@ const PERIODS = [
   ["year", "perYear"],
 ] as const;
 
-function LimitsFields({ idPrefix, legend, unit, value, onChange }: {
+function LimitsFields({ idPrefix, legend, unit, value, onChange, lock }: {
   idPrefix: string;
   legend: string;
   unit: string;
   value: Limits;
   onChange: (v: Limits) => void;
+  lock: LockProps;
 }) {
   const t = useTranslations("eventTypes.limits");
   return (
@@ -42,6 +44,7 @@ function LimitsFields({ idPrefix, legend, unit, value, onChange }: {
                 const { [period]: _drop, ...rest } = value;
                 onChange(e.target.value === "" ? rest : { ...rest, [period]: Number(e.target.value) });
               }}
+              {...lock}
             />
           </FormField>
         ))}
@@ -53,24 +56,25 @@ function LimitsFields({ idPrefix, legend, unit, value, onChange }: {
 /** Limits & buffers: the time around a booking, how soon and how far ahead, and how often (EVT-005/010). */
 export function LimitsSectionFields() {
   const { form, set, errors, notice, setNotice } = useEditorState();
+  const lock = useLock();
   const t = useTranslations("eventTypes");
   return (
     <>
       <FieldRow label={t("limits.buffers")} hint={t("limits.buffersHint")}>
         <div className="grid grid-cols-2 gap-3">
           <FormField label={t("limits.bufferBefore")} htmlFor="bufferBefore" error={errors.bufferBeforeMinutes}>
-            <NumberInput id="bufferBefore" min={0} max={240} step={5} className="w-full" value={form.bufferBeforeMinutes} onChange={(v) => set({ bufferBeforeMinutes: v })} invalid={Boolean(errors.bufferBeforeMinutes)} />
+            <NumberInput id="bufferBefore" min={0} max={240} step={5} className="w-full" value={form.bufferBeforeMinutes} onChange={(v) => set({ bufferBeforeMinutes: v })} invalid={Boolean(errors.bufferBeforeMinutes)} lock={lock("bufferBeforeMinutes")} />
           </FormField>
           <FormField label={t("limits.bufferAfter")} htmlFor="bufferAfter" error={errors.bufferAfterMinutes}>
-            <NumberInput id="bufferAfter" min={0} max={240} step={5} className="w-full" value={form.bufferAfterMinutes} onChange={(v) => set({ bufferAfterMinutes: v })} invalid={Boolean(errors.bufferAfterMinutes)} />
+            <NumberInput id="bufferAfter" min={0} max={240} step={5} className="w-full" value={form.bufferAfterMinutes} onChange={(v) => set({ bufferAfterMinutes: v })} invalid={Boolean(errors.bufferAfterMinutes)} lock={lock("bufferAfterMinutes")} />
           </FormField>
         </div>
       </FieldRow>
       <FieldRow label={t("limits.notice")} htmlFor="notice" error={errors.minNoticeMinutes}>
         <div className="flex gap-2">
-          <NumberInput id="notice" min={0} value={notice.value} onChange={(v) => setNotice({ ...notice, value: v })} invalid={Boolean(errors.minNoticeMinutes)} />
+          <NumberInput id="notice" min={0} value={notice.value} onChange={(v) => setNotice({ ...notice, value: v })} invalid={Boolean(errors.minNoticeMinutes)} lock={lock("minNoticeMinutes")} />
           <Select value={notice.unit} onValueChange={(unit) => setNotice({ ...notice, unit: unit as NoticeUnit })}>
-            <SelectTrigger aria-label={t("limits.noticeUnit")} className="w-28 shrink-0">
+            <SelectTrigger aria-label={t("limits.noticeUnit")} className="w-28 shrink-0" {...lock("minNoticeMinutes")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -82,14 +86,14 @@ export function LimitsSectionFields() {
         </div>
       </FieldRow>
       <FieldRow label={t("duration.interval")} htmlFor="interval" error={errors.slotIntervalMinutes} hint={t("duration.intervalHint")}>
-        <OptionalNumberInput id="interval" min={5} max={720} step={5} value={form.slotIntervalMinutes} onChange={(v) => set({ slotIntervalMinutes: v })} invalid={Boolean(errors.slotIntervalMinutes)} />
+        <OptionalNumberInput id="interval" min={5} max={720} step={5} value={form.slotIntervalMinutes} onChange={(v) => set({ slotIntervalMinutes: v })} invalid={Boolean(errors.slotIntervalMinutes)} lock={lock("slotIntervalMinutes", "interval-hint")} />
       </FieldRow>
       <FieldRow label={t("limits.bookable")} htmlFor="horizonType" error={errors.horizonType}>
         <Select
           value={form.horizonType}
           onValueChange={(value) => set({ horizonType: value as EventTypeFormInput["horizonType"], horizonDays: form.horizonDays ?? 60 })}
         >
-          <SelectTrigger id="horizonType" className="w-full">
+          <SelectTrigger id="horizonType" className="w-full" {...lock("horizonType")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -101,7 +105,7 @@ export function LimitsSectionFields() {
         </Select>
         {(form.horizonType === "rolling_days" || form.horizonType === "rolling_business_days") && (
           <FormField label={t("limits.days")} htmlFor="horizonDays" error={errors.horizonDays}>
-            <OptionalNumberInput id="horizonDays" min={1} max={730} value={form.horizonDays} onChange={(v) => set({ horizonDays: v })} invalid={Boolean(errors.horizonDays)} />
+            <OptionalNumberInput id="horizonDays" min={1} max={730} value={form.horizonDays} onChange={(v) => set({ horizonDays: v })} invalid={Boolean(errors.horizonDays)} lock={lock("horizonDays")} />
           </FormField>
         )}
         {form.horizonType === "date_range" && (
@@ -113,6 +117,7 @@ export function LimitsSectionFields() {
                 onValueChange={(value) => set({ rangeStart: value || null })}
                 max={form.rangeEnd ?? undefined}
                 aria-invalid={errors.rangeStart ? true : undefined}
+                {...lock("rangeStart")}
               />
             </FormField>
             <FormField label={t("limits.to")} htmlFor="rangeEnd" error={errors.rangeEnd}>
@@ -122,13 +127,14 @@ export function LimitsSectionFields() {
                 onValueChange={(value) => set({ rangeEnd: value || null })}
                 min={form.rangeStart ?? undefined}
                 aria-invalid={errors.rangeEnd ? true : undefined}
+                {...lock("rangeEnd")}
               />
             </FormField>
           </div>
         )}
       </FieldRow>
-      <LimitsFields idPrefix="limit-bookings" legend={t("limits.frequency")} unit={t("limits.unitBookings")} value={form.bookingLimits ?? {}} onChange={(v) => set({ bookingLimits: v })} />
-      <LimitsFields idPrefix="limit-minutes" legend={t("limits.totalTime")} unit={t("limits.unitMinutesTitle")} value={form.durationLimits ?? {}} onChange={(v) => set({ durationLimits: v })} />
+      <LimitsFields idPrefix="limit-bookings" legend={t("limits.frequency")} unit={t("limits.unitBookings")} value={form.bookingLimits ?? {}} onChange={(v) => set({ bookingLimits: v })} lock={lock("bookingLimits")} />
+      <LimitsFields idPrefix="limit-minutes" legend={t("limits.totalTime")} unit={t("limits.unitMinutesTitle")} value={form.durationLimits ?? {}} onChange={(v) => set({ durationLimits: v })} lock={lock("durationLimits")} />
       <FieldRow label={t("limits.perBooker")} htmlFor="maxActiveBookingsPerBooker" hint={t("limits.perBookerHint")} error={errors.maxActiveBookingsPerBooker}>
         <OptionalNumberInput
           id="maxActiveBookingsPerBooker"
@@ -140,7 +146,7 @@ export function LimitsSectionFields() {
         />
       </FieldRow>
       <FieldRow label={t("limits.firstSlot")}>
-        <SettingSwitch id="onlyFirstSlot" label={t("limits.firstSlotOnly")} hint={t("limits.firstSlotHint")} checked={Boolean(form.onlyFirstSlot)} onChange={(v) => set({ onlyFirstSlot: v })} />
+        <SettingSwitch id="onlyFirstSlot" label={t("limits.firstSlotOnly")} hint={t("limits.firstSlotHint")} checked={Boolean(form.onlyFirstSlot)} onChange={(v) => set({ onlyFirstSlot: v })} lock={lock("onlyFirstSlot")} />
       </FieldRow>
     </>
   );
@@ -159,15 +165,16 @@ const REASON_MODES = [
 /** Reschedule & cancel: whether bookers may change a booking themselves, until when (EVT-016), and who must say why they cancel. */
 export function RescheduleFields() {
   const { form, set, errors } = useEditorState();
+  const lock = useLock();
   const t = useTranslations("eventTypes.policies");
   return (
     <>
       <FieldRow label={t("cancelling")}>
-        <SettingSwitch id="disableCancelling" label={t("noCancel")} checked={Boolean(form.disableCancelling)} onChange={(v) => set({ disableCancelling: v })} />
-        <SettingSwitch id="disableRescheduling" label={t("noReschedule")} checked={Boolean(form.disableRescheduling)} onChange={(v) => set({ disableRescheduling: v })} />
+        <SettingSwitch id="disableCancelling" label={t("noCancel")} checked={Boolean(form.disableCancelling)} onChange={(v) => set({ disableCancelling: v })} lock={lock("disableCancelling")} />
+        <SettingSwitch id="disableRescheduling" label={t("noReschedule")} checked={Boolean(form.disableRescheduling)} onChange={(v) => set({ disableRescheduling: v })} lock={lock("disableRescheduling")} />
       </FieldRow>
       <FieldRow label={t("cutoff")} htmlFor="cancelCutoff" hint={t("cutoffHint")} error={errors.cancelCutoffMinutes}>
-        <OptionalNumberInput id="cancelCutoff" min={1} value={hours(form.cancelCutoffMinutes)} onChange={(v) => set({ cancelCutoffMinutes: minutesOf(v) })} invalid={Boolean(errors.cancelCutoffMinutes)} />
+        <OptionalNumberInput id="cancelCutoff" min={1} value={hours(form.cancelCutoffMinutes)} onChange={(v) => set({ cancelCutoffMinutes: minutesOf(v) })} invalid={Boolean(errors.cancelCutoffMinutes)} lock={lock("cancelCutoffMinutes", "cancelCutoff-hint")} />
       </FieldRow>
       <FieldRow label={t("rescheduleCutoff")} htmlFor="rescheduleCutoff" hint={t("rescheduleCutoffHint")} error={errors.rescheduleCutoffMinutes}>
         <OptionalNumberInput
@@ -178,6 +185,7 @@ export function RescheduleFields() {
           value={hours(form.rescheduleCutoffMinutes)}
           onChange={(v) => set({ rescheduleCutoffMinutes: minutesOf(v) })}
           invalid={Boolean(errors.rescheduleCutoffMinutes)}
+          lock={lock("rescheduleCutoffMinutes", "rescheduleCutoff-hint")}
         />
       </FieldRow>
       <FieldRow label={t("reasonLabel")} htmlFor="cancellationReasonRequired" error={errors.cancellationReasonRequired}>
@@ -185,7 +193,7 @@ export function RescheduleFields() {
           value={form.cancellationReasonRequired ?? "none"}
           onValueChange={(value) => set({ cancellationReasonRequired: value as (typeof REASON_MODES)[number][0] })}
         >
-          <SelectTrigger id="cancellationReasonRequired" className="w-full">
+          <SelectTrigger id="cancellationReasonRequired" className="w-full" {...lock("cancellationReasonRequired")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -207,6 +215,7 @@ const ANY = "__any";
 /** Who may book by their email's domain (EVT-022): anyone, only these, or anyone but these. */
 function EmailDomains() {
   const { form, set, errors } = useEditorState();
+  const lock = useLock();
   const t = useTranslations("eventTypes.privacy");
   const rule = form.emailDomainRule ?? null;
   const [text, setText] = useState(rule?.domains.join("\n") ?? "");
@@ -227,7 +236,7 @@ function EmailDomains() {
             apply(next, text);
           }}
         >
-          <SelectTrigger id="emailDomainMode" className="w-full">
+          <SelectTrigger id="emailDomainMode" className="w-full" {...lock("emailDomainRule")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -247,6 +256,7 @@ function EmailDomains() {
               setText(e.target.value);
               apply(mode, e.target.value);
             }}
+            {...lock("emailDomainRule", "emailDomains-hint")}
           />
         </FieldRow>
       )}
@@ -261,6 +271,7 @@ function EmailDomains() {
  */
 export function PrivacyFields() {
   const { form, set, errors, config } = useEditorState();
+  const lock = useLock();
   const t = useTranslations("eventTypes");
   return (
     <>
@@ -271,6 +282,7 @@ export function PrivacyFields() {
           hint={t("advanced.requiresHint")}
           checked={Boolean(form.requiresConfirmation)}
           onChange={(v) => set({ requiresConfirmation: v })}
+          lock={lock("requiresConfirmation")}
         />
       </FieldRow>
       {/* Only when confirming is on: a row of its own, its hint under its label like every row's. */}
@@ -282,6 +294,7 @@ export function PrivacyFields() {
             value={hours(form.confirmationThresholdMinutes)}
             onChange={(v) => set({ confirmationThresholdMinutes: minutesOf(v) })}
             invalid={Boolean(errors.confirmationThresholdMinutes)}
+            lock={lock("confirmationThresholdMinutes", "confirmationThreshold-hint")}
           />
         </FieldRow>
       )}
@@ -293,6 +306,7 @@ export function PrivacyFields() {
           hint={t("privacy.verifyEmailHint")}
           checked={Boolean(form.requiresBookerEmailVerification)}
           onChange={(v) => set({ requiresBookerEmailVerification: v })}
+          lock={lock("requiresBookerEmailVerification")}
         />
       </FieldRow>
       <FieldRow label={t("privacy.organizer")}>
@@ -302,6 +316,7 @@ export function PrivacyFields() {
           hint={t("privacy.hideOrganizerEmailHint")}
           checked={Boolean(form.hideOrganizerEmail)}
           onChange={(v) => set({ hideOrganizerEmail: v })}
+          lock={lock("hideOrganizerEmail")}
         />
       </FieldRow>
       <FieldRow label={t("privacy.calendarEvent")}>
@@ -311,6 +326,7 @@ export function PrivacyFields() {
           hint={t("privacy.hideCalendarNotesHint")}
           checked={Boolean(form.hideCalendarNotes)}
           onChange={(v) => set({ hideCalendarNotes: v })}
+          lock={lock("hideCalendarNotes")}
         />
       </FieldRow>
       {!config.team && (

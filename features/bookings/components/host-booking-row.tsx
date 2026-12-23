@@ -46,9 +46,10 @@ const isOneOf = <T extends string>(list: readonly T[], value: string): value is 
 
 /**
  * The booking sheet's body: when, who, where, the answers and the notes. `reviewAction`: the
- * "Mark as checked" shown under a payment charged at another amount than the price.
+ * "Mark as checked" shown under a payment charged at another amount than the price. `isHost`: the
+ * viewer hosts the booking, so a failed calendar sync is about their calendars.
  */
-export function HostBookingDetails({ b, prefs, hosts, reviewAction }: { b: HostBooking; prefs: FormatPrefs; hosts?: string[]; reviewAction?: ReactNode }) {
+export function HostBookingDetails({ b, prefs, isHost, hosts, reviewAction }: { b: HostBooking; prefs: FormatPrefs; isHost: boolean; hosts?: string[]; reviewAction?: ReactNode }) {
   const t = useTranslations("bookings.details");
   const locationText = useLocationText();
   const locale = useLocale();
@@ -131,7 +132,8 @@ export function HostBookingDetails({ b, prefs, hosts, reviewAction }: { b: HostB
           <p className="rounded-lg bg-muted px-3 py-2.5 leading-relaxed">{`“${b.notes}”`}</p>
         </section>
       )}
-      {b.syncFailed && (
+      {b.syncFailed && !isHost && <p className="text-destructive">{t("syncFailedOther")}</p>}
+      {b.syncFailed && isHost && (
         <p className="text-destructive">
           {t.rich("syncFailed", {
             link: (chunks) => (

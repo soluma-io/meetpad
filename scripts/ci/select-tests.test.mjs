@@ -64,6 +64,16 @@ describe("select-tests", () => {
     expect(select("features/schedules/components/availability-views.tsx").e2e).toContain("tests/e2e/calendars.spec.ts");
   });
 
+  it("runs the specs that see a feature from another page", () => {
+    // Settings a template locks are checked by the layout rules too.
+    expect(select("features/event-types/editor/managed.ts").e2e).toContain("tests/e2e/layout-rules.spec.ts");
+    // A paused organization's booking sheet.
+    expect(select("features/bookings/team-view.ts").e2e).toContain("tests/e2e/self-serve.spec.ts");
+    // Home's payments to check.
+    expect(select("app/(dashboard)/home/page.tsx").e2e).toContain("tests/e2e/payments-review.spec.ts");
+    expect(select("features/payments/server/review.ts").e2e).toContain("tests/e2e/home.spec.ts");
+  });
+
   it("runs a changed spec and the specs that import a changed helper", () => {
     expect(select("tests/e2e/webhooks.spec.ts").e2e).toEqual(["tests/e2e/webhooks.spec.ts"]);
     expect(select("tests/e2e/i18n.ts").e2e).toEqual(["tests/e2e/german.spec.ts", "tests/e2e/i18n-auth.spec.ts"]);

@@ -12,6 +12,7 @@ import { durationsOf } from "@/features/event-types/server/service";
 import { eventTypeTarget } from "@/features/embed/targets";
 import { getDb } from "@/db/client";
 import { organizationEnv } from "@/features/instance/server/service";
+import { lockedKeys } from "@/features/teams/managed";
 import { getEnv } from "@/lib/env";
 
 /**
@@ -46,6 +47,7 @@ export default async function EventTypeEditorLayout({ params, children }: Layout
         weekStart: editor.weekStart,
         bookingTarget: user.username ? { username: user.username } : null,
         captcha: env.CAPTCHA === "altcha",
+        locks: parent ? { team: parent.teamName, keys: [...lockedKeys(parent.lockedFields)] } : undefined,
       }}
     >
       <EditorFrame
@@ -64,7 +66,7 @@ export default async function EventTypeEditorLayout({ params, children }: Layout
         }
         form={
           <>
-            {parent && <ManagedNotice team={parent.teamName} lockedFields={parent.lockedFields} />}
+            <ManagedNotice />
             <EditorSections base={base} sections={editorSectionKeys({ kind: "personal" })} />
           </>
         }

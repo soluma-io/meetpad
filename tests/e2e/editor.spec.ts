@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "./fixtures";
-import { configureProfile, createEventType, pickOption, signUpVerified, waitForHydration } from "./helpers";
+import { configureProfile, createEventType, execSql, pickOption, signUpVerified, waitForHydration } from "./helpers";
 
 /**
  * The event type editor (docs/04-development/ui-shell.md, kind `editor`): its own sidebar of grouped
@@ -168,6 +169,70 @@ test("the editor: its sidebar, sections at their own addresses, top bar, Save ba
   await page.locator("[data-shell=back-to-app]").click();
   await expect(page).toHaveURL(/\/event-types$/);
   await expect(page.locator("[data-shell=nav][data-nav=app]")).toBeVisible();
+});
+
+test("a member's copy of a team's managed event type: what the template locks is off with its reason, the rest saves", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const email = await signUpVerified(page, "Mona Member", "managedcopy");
+  await configureProfile(page, `mona${Date.now().toString(36)}`, "Europe/Berlin");
+  // The team's template locks its durations; assigning the member made this copy.
+  const [team, template, copy] = [randomUUID(), randomUUID(), randomUUID()];
+  const owner = `(SELECT id FROM "user" WHERE email = $1)`;
+  await execSql(`INSERT INTO team (id, name, slug) VALUES ($1, 'Field Crew', $2)`, [team, `field-${team.slice(0, 8)}`]);
+  await execSql(`INSERT INTO membership (team_id, user_id, is_manager) VALUES ($2, ${owner}, false)`, [email, team]);
+  await execSql(
+    `INSERT INTO event_type (id, owner_user_id, team_id, scheduling_type, title, slug, duration_minutes, locked_fields)
+     VALUES ($2, ${owner}, $3, 'managed', 'Site visit', 'site-visit', 45, '["durations"]')`,
+    [email, template, team],
+  );
+  await execSql(
+    `INSERT INTO event_type (id, owner_user_id, parent_id, title, slug, duration_minutes) VALUES ($2, ${owner}, $3, 'Site visit', 'site-visit', 45)`,
+    [email, copy, template],
+  );
+
+  await page.goto(`/event-types/${copy}/basics`);
+  await waitForHydration(page);
+  const column = page.locator("[data-shell=main]");
+  const reason = column.locator("[data-locked-reason]:visible");
+  const duration = page.getByLabel("Default duration (minutes)");
+  await expect(duration).toBeDisabled();
+  await expect(duration).toHaveValue("45");
+  await expect(duration).toHaveAccessibleDescription(/Set by the team’s template\. Field Crew’s managers can change it\./);
+  await expect(page.getByLabel("Allow multiple durations")).toBeDisabled();
+  await expect(page.locator("#slug")).toBeDisabled();
+  // Said once for the section, with no second notice saying the same.
+  await expect(reason).toHaveCount(1);
+  await expect(column.getByText("Managed by Field Crew")).toHaveCount(0);
+  await expect(page.getByText("Unsaved changes")).toHaveCount(0);
+
+  // The member's own field beside it saves.
+  await expect(page.getByLabel("Title")).toBeEnabled();
+  await page.getByLabel("Title").fill("Site visit with Mona");
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+  await page.locator("[data-shell=save-footer]").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Unsaved changes")).toHaveCount(0);
+  await page.reload();
+  await waitForHydration(page);
+  await expect(page.getByLabel("Title")).toHaveValue("Site visit with Mona");
+  await expect(duration).toHaveValue("45");
+
+  // Limits & buffers holds one of the locked settings (the interval); a section with none says it is the member's own.
+  await page.goto(`/event-types/${copy}/limits`);
+  await waitForHydration(page);
+  await expect(page.locator("#interval")).toBeDisabled();
+  await expect(page.getByLabel("Buffer before (minutes)")).toBeEnabled();
+  await expect(reason).toHaveCount(1);
+  await page.goto(`/event-types/${copy}/reschedule`);
+  await expect(column.getByText("Managed by Field Crew")).toBeVisible();
+  await expect(reason).toHaveCount(0);
+  await expect(page.locator("[data-locked]:visible")).toHaveCount(0);
+
+  // The template itself is never locked: its team's managers change it there.
+  await execSql(`UPDATE membership SET is_manager = true WHERE team_id = $1`, [team]);
+  await page.goto(`/teams/${team}/event-types/${template}/basics`);
+  await waitForHydration(page);
+  await expect(duration).toBeEnabled();
+  await expect(page.locator("[data-locked]")).toHaveCount(0);
 });
 
 test("on a phone the preview is a tab, the sections are in the drawer and nothing scrolls sideways", async ({ page }) => {
