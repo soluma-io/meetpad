@@ -11,7 +11,7 @@ import { EditorNavProvider } from "@/features/event-types/editor/nav-state";
 import { ThemeSync } from "@/features/dashboard/components/theme-sync";
 import { buildNav, settingsNode } from "@/features/dashboard/nav";
 import { loadHostedAccount } from "@/features/hosted/server/account";
-import { settingsGroups } from "@/features/settings/sections";
+import { SETTINGS_FOOT, settingsGroups } from "@/features/settings/sections";
 import { countInvalidCredentials } from "@/features/calendars/server/connections";
 import { ImpersonationBannerSlot } from "@/features/impersonation/components/impersonation-banner-slot";
 import { TrialBannerSlot } from "@/features/hosted/components/trial-banner-slot";
@@ -44,7 +44,7 @@ export default async function DashboardLayout({ children, nav }: { children: Rea
     { needs: { toConfirm: counts.unconfirmed, calendarsToReconnect }, managesTeam: teams.some((team) => team.isManager), isAdmin },
     navText,
   );
-  // Inside Settings the sidebar is the Settings nav: the sections this person can open, by group.
+  // Inside Settings the sidebar is the Settings nav: the sections this person can open, by group, and Help at its foot.
   const settingsNav = {
     label: settingsText("label"),
     groups: settingsGroups(isAdmin, { billing: hosted !== null }).map((group) => ({
@@ -52,6 +52,7 @@ export default async function DashboardLayout({ children, nav }: { children: Rea
       label: settingsText(`groups.${group.id}`),
       nodes: group.sections.map((s) => ({ href: s.href, label: settingsText(`sections.${s.id}`), icon: s.id })),
     })),
+    foot: { href: SETTINGS_FOOT.href, label: settingsText(`sections.${SETTINGS_FOOT.id}`), icon: SETTINGS_FOOT.id },
   };
   const panelProps = {
     nodes, settingsNode: settingsNode(navText), settingsNav, editorNav: nav, settings, account: { name: user.name, image: user.image ?? null },

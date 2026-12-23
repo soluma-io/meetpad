@@ -23,12 +23,14 @@ test("full width: sidebar 256 with a 48 px head and the picture, flat 28 px plac
   await expect(panel.getByRole("link", { name: "Event types" })).toHaveAttribute("aria-current", "page");
   await page.goto("/bookings");
   await expect(panel.getByRole("link", { name: /^Bookings/ })).toHaveAttribute("aria-current", "page");
-  // Inside Settings the sidebar becomes the Settings nav, with the way back at its top and no foot.
+  // Inside Settings the sidebar becomes the Settings nav, with the way back at its top and Help at its foot.
   await page.goto("/settings/preferences");
   await expect(panel.locator("[data-shell=nav]")).toHaveAttribute("data-nav", "settings");
   await expect(panel.getByRole("link", { name: "Back to MeetPad" })).toHaveAttribute("href", "/home");
   await expect(panel.getByRole("link", { name: "Preferences" })).toHaveAttribute("aria-current", "page");
-  await expect(panel.locator("[data-shell=panel-foot]")).toHaveCount(0);
+  const foot = panel.locator("[data-shell=panel-foot]");
+  await expect(foot.locator("[data-shell=nav-item]")).toHaveText(["Help"]);
+  await expect(foot.getByRole("link", { name: "Help" })).not.toHaveAttribute("aria-current", "page");
   expect(await page.evaluate(() => getComputedStyle(document.body).fontSize)).toBe("13px");
   await expect(page.getByRole("button", { name: "Open menu" })).toBeHidden();
   await expectAccessible(page);

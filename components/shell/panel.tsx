@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { PanelBody, type SettingsNavGroup } from "@/features/dashboard/components/app-nav";
+import { PanelBody, type SettingsNav } from "@/features/dashboard/components/app-nav";
 import type { NavNode } from "@/features/dashboard/nav";
 import type { ResolvedSettings } from "@/features/instance/defaults";
 import { cn } from "@/lib/cn";
@@ -14,7 +14,7 @@ import { type PanelAccount, PanelHead } from "./panel-head";
  * is always full.
  */
 export async function Panel({ nodes, settingsNode, settingsNav, editorNav, account, settings, rail = false }: {
-  nodes: NavNode[]; settingsNode: NavNode; settingsNav: { label: string; groups: SettingsNavGroup[] };
+  nodes: NavNode[]; settingsNode: NavNode; settingsNav: SettingsNav;
   /** The event type editor's nav (the dashboard layout's `@nav` slot). */
   editorNav?: ReactNode;
   account: PanelAccount; settings: ResolvedSettings; rail?: boolean;

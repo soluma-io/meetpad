@@ -131,7 +131,7 @@ async function checkHeader(page: Page, route: AppRoute) {
  * the editor's sections: it lights up the section, and the title stays the place the editor belongs to.
  */
 async function checkPlace(page: Page, route: AppRoute) {
-  const rows = page.locator("[data-shell=nav] [aria-current=page]").locator("visible=true");
+  const rows = page.locator("[data-shell=nav] [aria-current=page], [data-shell=panel-foot] [aria-current=page]").locator("visible=true");
   await check(rows, `${route.name}: the sidebar lights up one row`).toHaveCount(1);
   if ((await rows.count()) !== 1) return;
   const label = (await rows.getAttribute("title")) ?? "";

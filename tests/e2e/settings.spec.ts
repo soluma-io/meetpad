@@ -41,8 +41,12 @@ test("settings: sections are pages beside a section nav; the frame follows the s
   await page.keyboard.press("Escape");
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 
-  await sections.getByRole("link", { name: "Help" }).click();
+  // Help is pinned at the foot of the nav; its row is lit on its page.
+  const help = page.locator("[data-shell=panel-foot]").getByRole("link", { name: "Help" });
+  await expect(sections.getByRole("link")).toHaveText(["Profile", "Preferences", "Security", "Integrations"]);
+  await help.click();
   await expect(page.getByRole("link", { name: "User guide" })).toBeVisible();
+  await expect(help).toHaveAttribute("aria-current", "page");
 });
 
 test("settings save as they change: text after a pause, switches and selects at once", async ({ page }) => {

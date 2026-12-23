@@ -37,7 +37,7 @@ test("an English host picks Deutsch in Settings and finds settings, calendars an
   await page.keyboard.press("Escape");
 
   // The other sections, then the account's deletion on Profile.
-  const sections = page.getByRole("navigation", { name: de("settings", "nav.label") });
+  const sections = page.locator("[data-shell=panel]").first();
   for (const section of ["help", "profile"] as const) {
     await sections.getByRole("link", { name: de("settings", `nav.sections.${section}`), exact: true }).click();
     await expect(bar.getByRole("heading", { level: 1 })).toHaveText(de("settings", `nav.sections.${section}`));

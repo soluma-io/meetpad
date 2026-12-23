@@ -39,7 +39,9 @@ test("member: old addresses land on the new ones; Organization, Teams and admin 
   await expect(page.locator("[data-shell=top-bar] h1")).toHaveText("Integrations");
   const sections = page.getByRole("navigation", { name: "Settings" });
   await expect(sections.getByRole("link", { name: "Integrations" })).toHaveAttribute("aria-current", "page");
-  await expect(sections.getByRole("link")).toHaveText(["Profile", "Preferences", "Security", "Integrations", "Help"]);
+  await expect(sections.getByRole("link")).toHaveText(["Profile", "Preferences", "Security", "Integrations"]);
+  // Help is pinned at the foot of the Settings nav, under its groups.
+  await expect(page.locator("[data-shell=panel-foot]").getByRole("link")).toHaveText(["Help"]);
   await expect(page.locator("[data-settings-nav]").getByText("Organization")).toHaveCount(0);
 
   // The editor's path leads back to the list it came from.
@@ -90,7 +92,9 @@ test("admin: Administration's old addresses open Settings > Organization and Tea
   }
   await page.goto("/settings");
   const sections = page.getByRole("navigation", { name: "Settings" });
-  await expect(sections.getByRole("link")).toHaveText(["Profile", "Preferences", "Security", "Help", "Integrations", "General", "Users", "Access", "Branding", "Payments", "Audit log"]);
+  await expect(sections.getByRole("link")).toHaveText(["Profile", "Preferences", "Security", "General", "Users", "Access", "Branding", "Payments", "Integrations", "Audit log"]);
+  // Help is pinned at the foot of the Settings nav, under its groups.
+  await expect(page.locator("[data-shell=panel-foot]").getByRole("link")).toHaveText(["Help"]);
   await sections.getByRole("link", { name: "Users" }).click();
   await expect(page).toHaveURL(/\/settings\/users$/);
   await expect(page.locator("[data-shell=top-bar] h1")).toHaveText("Users");
