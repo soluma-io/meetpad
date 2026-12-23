@@ -8,7 +8,7 @@
   "configList": { "open": "Öffnen", "none": "Keine Angabe" },
   "configTabs": { "more": "+{count} weitere" },
   "viewRow": { "more": "+{count} weitere", "clear": "{name} zurücksetzen", "reset": "Zurücksetzen" },
-  "configFields": { "colorPicker": "{label}: Farbwähler", "reset": "Zurücksetzen", "dangerZone": "Gefahrenbereich" },
+  "configFields": { "colorPicker": "{label}: Farbwähler", "reset": "Zurücksetzen", "dangerZone": "Gefahrenbereich", "saving": "Wird gespeichert …", "notSaved": "Nicht gespeichert.", "saved": "Gespeichert." },
   "sectionLayout": { "hasErrors": "(enthält Fehler)" },
   "sourceFooter": { "poweredBy": "Bereitgestellt von MeetPad", "sourceCode": "Quellcode (AGPL-3.0)", "about": "Über" },
   "copyButton": { "copiedToClipboard": "In die Zwischenablage kopiert" },

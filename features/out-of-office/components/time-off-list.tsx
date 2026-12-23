@@ -21,6 +21,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { idle } from "@/lib/actions";
 import { useServerText } from "@/lib/i18n/server-text-client";
+import { TIME_OFF_PATH } from "../days";
 import type { OooForm } from "../schemas";
 import { deleteOooAction } from "../server/actions";
 
@@ -37,8 +38,6 @@ export type TimeOffEntry = {
   forwardToUserId: string | null;
   forwardToName: string | null;
 };
-
-export const TIME_OFF_PATH = "/availability/time-off";
 
 /** An entry's Delete: asks first; a refusal stays in the dialog. */
 function DeleteDialog({ entry, open, onOpenChange }: { entry: TimeOffEntry; open: boolean; onOpenChange: (open: boolean) => void }) {

@@ -405,7 +405,7 @@ test("limits: one booking a day closes a day that has one, an emptied field open
 
   // More than the most: the error at the field, what was typed stays, and the saved limit still holds.
   await perDay.fill("10001");
-  await expect(page.getByText("Enter a whole number from 1 to 10,000, or leave it empty.")).toBeVisible();
+  await expect(page.getByText("Enter a whole number from 1 to 10000, or leave it empty.")).toBeVisible();
   await expect(perDay).toHaveValue("10001");
   await expect(perDay).toHaveAttribute("aria-invalid", "true");
   await expectDay(guest, url, tuesday, "closed");

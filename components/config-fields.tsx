@@ -336,7 +336,8 @@ export function ConfigForm<V extends Values>({ form, id, children, className }: 
   const [touched, setTouched] = useState(false);
   const footer = "submit" in form;
   if (form.saving && !touched && !footer) setTouched(true);
-  const status = !touched ? "" : form.saving ? "Saving…" : Object.keys(form.errors).length ? "Not saved." : form.dirty ? "" : "Saved.";
+  const t = useTranslations("ui.configFields");
+  const status = !touched ? "" : form.saving ? t("saving") : Object.keys(form.errors).length ? t("notSaved") : form.dirty ? "" : t("saved");
   return (
     <form
       id={id}

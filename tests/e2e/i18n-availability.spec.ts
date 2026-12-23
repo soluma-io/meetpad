@@ -180,7 +180,7 @@ test("a German host sees Time off in German: the list, the sheet with the server
   await waitForHydration(page);
   await expect(page.getByText(de("availability", "limits.description"))).toBeVisible();
   await page.locator('[name="bookingLimits.day"]').fill("0");
-  await expect(page.getByText(/^Geben Sie eine ganze Zahl von 1 bis 10\.000 ein/)).toBeVisible();
+  await expect(page.getByText(/^Geben Sie eine ganze Zahl von 1 bis 10000 ein/)).toBeVisible();
   await expectNoEnglish(page, [...namespaces], fixtures);
 });
 

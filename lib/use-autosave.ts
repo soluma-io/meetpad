@@ -24,7 +24,10 @@ export function useAutosave<V extends Record<string, unknown>>(
     return () => window.removeEventListener("beforeunload", warn);
   }, [state.dirty]);
 
-  return { ...state, set: engine.set, flush: engine.flush };
+  /** The values now, not as last drawn: for a change built on the value before it (a list with one more). */
+  const current = () => engine.getState().values;
+  return { ...state, current, set: engine.set, flush: engine.flush };
 }
 
-export type Autosave<V extends Record<string, unknown>> = ReturnType<typeof useAutosave<V>>;
+/** What the fields need; a form saved from its footer (useSaveForm) offers the same. */
+export type Autosave<V extends Record<string, unknown>> = Omit<ReturnType<typeof useAutosave<V>>, "current">;

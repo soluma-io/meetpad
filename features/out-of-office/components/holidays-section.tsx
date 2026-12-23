@@ -47,8 +47,12 @@ export function HolidaysSection({ setting, countries, holidays, listedFor, timeZ
   );
   const { countryCode, disabledDates } = form.values.setting;
   const error = form.errors.setting;
-  const flip = (date: string, off: boolean) =>
-    form.set("setting", { countryCode, disabledDates: off ? disabledDates.filter((d) => d !== date) : [...disabledDates, date] });
+  // On top of the setting as it is now: a second flip may come before the first one is drawn.
+  const flip = (date: string, off: boolean) => {
+    const now = form.current().setting;
+    const others = now.disabledDates.filter((d) => d !== date);
+    form.set("setting", { ...now, disabledDates: off ? others : [...others, date] });
+  };
 
   return (
     <ConfigForm form={form}>

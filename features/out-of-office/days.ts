@@ -1,6 +1,9 @@
 import { addDays, formatDate, localDateOf, parseDate, wallToUtc } from "@/lib/availability/tz";
 import type { HolidayDate } from "./server/holidays";
 
+/** Here, not in a client component: the page renders on the server and needs the string itself. */
+export const TIME_OFF_PATH = "/availability/time-off";
+
 /** Whole days away as the Time off page shows them: `YYYY-MM-DD`, both ends included. */
 
 /** The first and the last day of an entry, whose stored end is the midnight after its last day. */

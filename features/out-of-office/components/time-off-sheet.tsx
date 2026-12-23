@@ -15,9 +15,10 @@ import { type ActionState, idle } from "@/lib/actions";
 import { cn } from "@/lib/cn";
 import { useServerText } from "@/lib/i18n/server-text-client";
 import { submitWithoutReset } from "@/lib/submit-without-reset";
+import { TIME_OFF_PATH } from "../days";
 import { OOO_REASONS, type OooForm } from "../schemas";
 import { createOooAction, updateOooAction } from "../server/actions";
-import { TIME_OFF_PATH, type TimeOffEntry } from "./time-off-list";
+import type { TimeOffEntry } from "./time-off-list";
 
 const FORM_ID = "time-off-form";
 const MAX_NOTE = 280;
