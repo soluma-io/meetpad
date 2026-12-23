@@ -30,8 +30,10 @@ There is exactly one nav column on screen at any width. No page draws a second o
 
 Inside `/settings` the sidebar *becomes* the Settings nav (`PanelBody` in
 `features/dashboard/components/app-nav.tsx`): its first row is **Back to MeetPad** (to Home), then
-the Settings sections in their groups (Personal; Organization for an admin). The app nav and its
-Settings foot are not drawn. Leaving Settings brings the app nav back. On a phone the drawer shows
+**Go to…** (section 9), then the Settings sections in their groups (Your account; Organization for an
+admin), and **Help** pinned at the foot. The groups, their order and the foot come from
+`features/settings/sections.ts` (`settingsGroups`, `SETTINGS_FOOT`). The app nav and its Settings foot
+are not drawn. Leaving Settings brings the app nav back. On a phone the drawer shows
 the same Settings nav. Nothing in the page itself lists the Settings sections.
 
 Which nav is shown follows the address (`inSettings`), so a link into Settings from anywhere swaps
@@ -230,6 +232,23 @@ refuses the same change, and a control is drawn off only where it does.
 - The reason names a person or a role that can change it ("Only an administrator can…"), or says what
   has to happen first. It is in both languages.
 
+## 9. The command menu
+
+**⌘K** (**Ctrl K** off Apple devices) opens a dialog with every place the person can go and everything
+they can make: the places, the "+" actions, the teams they run, their Settings sections and Help.
+**Go to…** opens it too: the first row of the app's nav and of the Settings nav (the event type
+editor's nav has its own search instead).
+
+- The list is built on the server by `buildCommands` (`features/dashboard/commands.ts`) from what the
+  sidebar already got for this person, so a new place or section is in it without more work, and the
+  menu itself (`components/shell/command-menu.tsx`) knows nothing about roles. A new "+" action goes into
+  its `CREATE` list, with the address its button uses.
+- The key works while typing in a field and beside an open side panel, and does nothing over another open
+  dialog or menu. The same key, or Esc, closes only the menu, and focus goes back to where it was.
+- **Go to…** is a button (`data-shell="command-button"`), not a place: it is never lit. In the 64 px rail
+  only its glyph shows. From the drawer it closes the drawer first.
+- On a phone the menu is as wide as the screen, less 8 px on each side, and its rows are 44 px.
+
 ## Writing a page
 
 ```tsx
@@ -266,12 +285,16 @@ to `form`).
   about leaving it empty, that short code stays on one line, that every picture loads, that a count
   without its column's heading says what it counts, that a section's add button is on its heading's
   line, that a focused field draws no outline beside its border and that a sheet's footer has Cancel
-  the height of its action. Every signed-out page is checked for its one card (centred across, at
+  the height of its action, and that a control that is off (`data-locked`) is disabled and described by a
+  visible reason. Every signed-out page is checked for its one card (centred across, at
   the top and rounded from 600 px, the whole width and square on a phone) and booking pages for the
   way back to the host.
   A new page goes into `routes.ts` with its kind. Mark new parts with the hooks the checks read:
   `data-row-text`/`data-row-action`, `data-meta-line`, `data-row-menu`, `data-filter-row`, `data-public-card`,
-  `data-public-back`, `data-pick-list`, `data-chip`.
+  `data-public-back`, `data-pick-list`, `data-chip`, `data-locked`.
+- `tests/e2e/access-map.spec.ts` walks the places and Settings sections as a member, a team manager, an
+  administrator and signed out: what a role has opens and has its row, and what it does not have has no
+  row, no command and an address that ends elsewhere. It reads the same lists the sidebar is built from.
 - **Before every release**, take the contact sheets and look at every screen side by side:
 
   ```sh

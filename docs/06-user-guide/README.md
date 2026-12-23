@@ -31,7 +31,7 @@ Start here if you're new to MeetPad: [Getting started](./getting-started.md) cov
 - Settings pages (your **Settings**, a team's **Settings** tab, the **Organization** sections)
   save each change as you make it and say **Saved.** Editors (event types, schedules, routing
   forms, webhooks) have their **Save** button at the foot of the page.
-- Keys: **N** makes something new (the top bar's dark button), **Esc** closes a panel or menu, and
+- Keys: **⌘K** (Ctrl K) opens a search over the pages and what you can make, **N** makes something new (the top bar's dark button), **Esc** closes a panel or menu, and
   **⌘↵** (Ctrl+Enter) saves an editor or a panel. **Settings > Help** lists them.
 
 ## Settings
@@ -43,14 +43,14 @@ In **Settings** the sidebar lists the Settings sections instead of the app's pag
 | **Profile** | everyone | Name, booking page address, group bookings, email, sign out, delete account |
 | **Preferences** | everyone | Language, time zone, first day of the week, clock, theme |
 | **Security** | everyone | Two-factor sign-in, whether admins may sign in as you to help |
-| **Integrations** | everyone | Members: the apps that may act for you and the webhooks that get your bookings, read only. Administrators: set up webhooks, apps and calendars connected for a whole domain |
-| **Help** | everyone | This guide, reporting a problem, keys, the version |
 | **General** | administrators | The server's default language, time zone, week start and clock |
 | **Users** | administrators | Every account, invitations |
 | **Access** | administrators | Who can sign up, sign-in options, required two-factor, single sign-on, the blocklist |
 | **Branding** | administrators | Name, logo, colors, emails, landing page |
 | **Payments** | administrators | The Stripe account for paid event types |
+| **Integrations** | everyone | Members: the apps that may act for you and the webhooks that get your bookings, read only. Administrators: set up webhooks, apps and calendars connected for a whole domain |
 | **Audit log** | administrators | Sign-ins and administrative changes |
+| **Help** (at the foot) | everyone | This guide, reporting a problem, keys, the version |
 
 See [Administration](./administration.md) for the sections only administrators see.
 
@@ -66,7 +66,8 @@ See [Administration](./administration.md) for the sections only administrators s
 | Set up webhooks and apps | no | no | yes |
 | Users, invitations, Access, General, Branding, Payments, Audit log | no | no | yes |
 
-A page or control a person can't use is not shown to them; its address opens Home or "not found".
+A page a person can't use is not shown to them; its address opens Home or "not found". A setting they
+can see but not change is switched off, with a line that says why.
 
 ## Key concepts
 
