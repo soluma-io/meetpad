@@ -511,8 +511,8 @@ async function checkTabRows(page: Page, route: AppRoute) {
 }
 
 /**
- * An address or a username (an email, a /path) is one word: it wraps whole onto its own line, or is cut with "…" and
- * its full text in a title, never broken inside, letters on two lines.
+ * An address or a username (an email, a /path, a host such as calendars.example.org:5232) is one word: it wraps whole
+ * onto its own line, or is cut with "…" and its full text in a title, never broken inside, letters on two lines.
  */
 async function checkIdentifiers(page: Page, route: AppRoute) {
   const broken = await page.locator("[data-shell=main]").evaluate((main) => {
@@ -521,7 +521,9 @@ async function checkIdentifiers(page: Page, route: AppRoute) {
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const parent = node.parentElement;
       if (!parent || parent.offsetParent === null || parent.closest("code, pre, textarea, input, [contenteditable]")) continue;
-      for (const m of (node.textContent ?? "").matchAll(/[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<![\w.:/])\/[a-z0-9][\w.-]*(?:\/[\w.-]+)*/gi)) {
+      for (const m of (node.textContent ?? "").matchAll(
+        /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<![\w.:/])\/[a-z0-9][\w.-]*(?:\/[\w.-]+)*|(?<![\w.@-])(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?\b|(?<![\w.@-])[a-z][a-z0-9-]*:\d{2,5}\b/gi,
+      )) {
         const range = document.createRange();
         range.setStart(node, m.index);
         range.setEnd(node, m.index + m[0].length);
@@ -688,9 +690,10 @@ test("every sheet keeps the sheet's rules at 390", async ({ browser }) => {
 
 /**
  * A long address or username stays whole on a phone (ui-shell.md §5): the seeded world's are short, so this gives two
- * people and a team names too long for a 390 px line, then walks the pages that show them, and puts the names back.
+ * people and a team names too long for a 390 px line, and the member a calendar on a long host where new bookings go,
+ * then walks the pages that show them, and puts the names back.
  */
-test("a long address or username stays whole at 390", async ({ browser }) => {
+test("a long address or username stays whole at 390 (and a long host on Calendars at 1440)", async ({ browser }) => {
   const LONG = "maximiliana-fernandez-castellanos";
   const [manager] = await sql<{ email: string; username: string }>(`SELECT email, username FROM "user" WHERE id = $1`, [world.ids.manager]);
   const [member] = await sql<{ email: string; username: string }>(`SELECT email, username FROM "user" WHERE id = $1`, [world.ids.member]);
@@ -700,11 +703,24 @@ test("a long address or username stays whole at 390", async ({ browser }) => {
   await rename(world.ids.manager, `${LONG}-${Date.now().toString(36)}`);
   await rename(world.ids.member, `${LONG}-ruiz-${Date.now().toString(36)}`);
   await sql(`UPDATE team SET slug = $2 WHERE id = $1`, [world.team, `${LONG}-success-team-${Date.now().toString(36)}`]);
+  // Never read: the calendar checks no conflicts, and the walk books nothing.
+  const credential = `layout-long-host-${Date.now().toString(36)}`;
+  await sql(`INSERT INTO credential (id, user_id, provider, label, encrypted_payload) VALUES ($1, $2, 'caldav', $3, 'x')`, [
+    credential,
+    world.ids.member,
+    `hana@calendars.${LONG}.example:5232`,
+  ]);
+  await sql(`INSERT INTO connected_calendar (id, credential_id, user_id, external_id, name) VALUES ($1, $1, $2, 'https://dav.example/work/', 'Work')`, [credential, world.ids.member]);
+  const [destination] = await sql<{ id: string }>(`SELECT connected_calendar_id AS id FROM destination_calendar WHERE user_id = $1`, [world.ids.member]);
+  await sql(
+    `INSERT INTO destination_calendar (user_id, connected_calendar_id) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET connected_calendar_id = $2`,
+    [world.ids.member, credential],
+  );
   try {
-    for (const name of ["admin-users", "admin-user", "admin-teams", "member-settings"]) {
+    for (const [name, width] of [["admin-users", 390], ["admin-user", 390], ["admin-teams", 390], ["member-settings", 390], ["member-calendars", 390], ["member-calendars", 1440]] as const) {
       const route = SIGNED_IN.find((r) => r.name === name)!;
-      await test.step(name, async () => {
-        const { context, page } = await open(browser, route, 390);
+      await test.step(`${name} at ${width}`, async () => {
+        const { context, page } = await open(browser, route, width);
         try {
           await expect(page.getByText(new RegExp(LONG)).first()).toBeVisible();
           await checkIdentifiers(page, route);
@@ -718,6 +734,43 @@ test("a long address or username stays whole at 390", async ({ browser }) => {
     await sql(`UPDATE "user" SET email = $2, username = $3 WHERE id = $1`, [world.ids.manager, manager.email, manager.username]);
     await sql(`UPDATE "user" SET email = $2, username = $3 WHERE id = $1`, [world.ids.member, member.email, member.username]);
     await sql(`UPDATE team SET slug = $2 WHERE id = $1`, [world.team, team.slug]);
+    if (destination) await sql(`UPDATE destination_calendar SET connected_calendar_id = $2 WHERE user_id = $1`, [world.ids.member, destination.id]);
+    await sql(`DELETE FROM credential WHERE id = $1`, [credential]);
+  }
+});
+
+/**
+ * The hour labels over a team's availability bars keep apart (a week on a phone has room for fewer), in the day and
+ * the week view, from a phone to a wide screen: two that touch read as one number ("0006").
+ */
+test("the hour labels of a team's availability never touch", async ({ browser }) => {
+  const route = SIGNED_IN.find((r) => r.name === "manager-team-availability")!;
+  for (const width of [390, 768, 1024, 1440]) {
+    for (const view of ["day", "week"]) {
+      await test.step(`${view} at ${width}`, async () => {
+        const { context, page } = await open(browser, { ...route, path: (w) => `${route.path(w)}&view=${view}` }, width);
+        try {
+          const days = await page.getByRole("table", { name: "Team availability" }).getByRole("columnheader").evaluateAll((headers) =>
+            headers.flatMap((header) => {
+              const shown = [...header.querySelectorAll<HTMLElement>("[data-hour]")]
+                .filter((label) => label.offsetParent !== null && getComputedStyle(label).display !== "none")
+                .map((label) => ({ hour: label.textContent ?? "", box: label.getBoundingClientRect() }));
+              return shown.length ? [shown.map((label, i) => ({ hour: label.hour, gap: i ? label.box.left - shown[i - 1].box.right : null }))] : [];
+            }),
+          );
+          expect(days.length, "a day column with hour labels").toBeGreaterThan(0);
+          for (const day of days) {
+            check(day[0]?.hour, `${view} at ${width}: a day starts with 00`).toBe("00");
+            check(
+              day.filter((label) => label.gap !== null && label.gap < 4).map((label) => `${label.hour} ${label.gap!.toFixed(1)} px after the one before`),
+              `${view} at ${width}: hour labels at least 4 px apart`,
+            ).toEqual([]);
+          }
+        } finally {
+          await context.close();
+        }
+      });
+    }
   }
 });
 

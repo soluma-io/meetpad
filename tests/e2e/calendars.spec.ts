@@ -224,14 +224,19 @@ test("a calendar that waits to be connected again: the team's Availability says 
       await expect(row.getByText("Calendar not checked", { exact: true })).toBeVisible();
       await expect(grid.locator("[data-unreadable]")).toHaveCount(0);
       await expect(grid).not.toContainText(/Work|dav\.example|refused/);
-      // Each hour label sits over its hour on the first day's bar.
+      // Each hour label shown sits over its hour on the first day's bar; a week on a phone has room for 00 and 12 only.
       const bar = (await row.getByRole("img").first().boundingBox())!;
+      const shown = (hour: string) => grid.getByRole("columnheader").nth(1).locator(`[data-hour="${Number(hour)}"]`);
       for (const [hour, share] of [
         ["06", 0.25],
         ["12", 0.5],
         ["18", 0.75],
       ] as const) {
-        const label = (await grid.getByRole("columnheader").nth(1).locator(`[data-hour="${Number(hour)}"]`).boundingBox())!;
+        if (hour !== "12" && width === 390 && view === "week") {
+          await expect(shown(hour), `${hour} at ${width}, ${view}`).toBeHidden();
+          continue;
+        }
+        const label = (await shown(hour).boundingBox())!;
         expect(Math.abs(label.x + label.width / 2 - (bar.x + bar.width * share)), `${hour} at ${width}, ${view}`).toBeLessThan(2);
       }
     }
