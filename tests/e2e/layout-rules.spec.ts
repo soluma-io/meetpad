@@ -16,8 +16,9 @@ import { closeWorldPool, seed, sql, TZ, type World } from "./world";
  *    and the ⋮ last;
  *  - content: no blank table cell (the empty mark), hints that fit their fields, code that stays
  *    whole, pictures that load, counts that say what they count, add buttons on their heading's
- *    line, one focus ring on a field, Cancel in a sheet's footer, one look for a field's label, addresses and
- *    usernames never broken inside;
+ *    line and off its description, one focus ring on a field, Cancel in a sheet's footer and its buttons off
+ *    the bar's edges, one look for a field's label, addresses and usernames never broken inside, a table row's
+ *    cells on its one line, a read-only value shown whole;
  *  - on a phone: a row of tabs that scrolls shows that it hides more, a top bar switch shows its name.
  * Each width is one test that walks every page with soft checks, so one run names every page that
  * breaks a rule, not just the first.
@@ -207,12 +208,49 @@ async function checkBarsReach(page: Page, route: AppRoute) {
   if (cancel && save) check(Math.abs(cancel.height - save.height), `${route.name}: Cancel is a button the height of Save`).toBeLessThanOrEqual(NEAR);
 }
 
-/** A number or a time in a table is never cut. */
+/**
+ * A number or a time in a table is never cut, nor is a cell that wraps its value (`data-wrap`: an app's scopes), nor
+ * anything in it.
+ */
 async function checkNumbers(page: Page, route: AppRoute) {
-  const cut = await page.locator("[role=cell].tabular-nums, td.tabular-nums").evaluateAll((cells) =>
-    cells.filter((c) => (c as HTMLElement).offsetParent !== null && c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent ?? ""),
+  const cut = await page.locator("[role=cell].tabular-nums, td.tabular-nums, [role=cell][data-wrap]").evaluateAll((cells) =>
+    cells
+      .filter((c) => (c as HTMLElement).offsetParent !== null)
+      .filter((c) => [c, ...c.querySelectorAll("*")].some((el) => el.scrollWidth > el.clientWidth + 1))
+      .map((c) => c.textContent ?? ""),
   );
-  check(cut, `${route.name}: no number or time is cut`).toEqual([]);
+  check(cut, `${route.name}: no number, time or wrapped value is cut`).toEqual([]);
+}
+
+/**
+ * A table row is one line of cells: it has no more cells shown than its grid has columns, so no cell (the chevron's,
+ * on a row without one) drops to a blank second line.
+ */
+async function checkRowLines(page: Page, route: AppRoute) {
+  const spilled = await page.locator("[data-shell=main] [role=table] [role=row]").evaluateAll((rows) =>
+    rows
+      .filter((r) => (r as HTMLElement).offsetParent !== null && getComputedStyle(r).display === "grid")
+      .filter((r) => {
+        const columns = getComputedStyle(r).gridTemplateColumns.split(" ").length;
+        const cells = [...r.children].filter((c) => getComputedStyle(c).display !== "none" && getComputedStyle(c).position !== "absolute");
+        return cells.length > columns;
+      })
+      .map((r) => `${r.closest("[role=table]")?.getAttribute("aria-label")}: ${(r.textContent ?? "").trim().slice(0, 40)}`),
+  );
+  check([...new Set(spilled)], `${route.name}: a table row's cells stay on its one line`).toEqual([]);
+}
+
+/** A read-only value (an endpoint, where the keys are set) is shown whole: it wraps, never scrolls inside its field. */
+async function checkReadOnly(page: Page, route: AppRoute) {
+  const cut = await page.locator("[data-shell=main], [data-shell=sheet]").evaluateAll((roots) =>
+    roots.flatMap((root) =>
+      [...root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input[readonly]:not([disabled]):not([type=hidden]), textarea[readonly]:not([disabled])")]
+        .filter((f) => f.offsetParent !== null)
+        .filter((f) => f.scrollWidth > f.clientWidth + 1 || f.scrollHeight > f.clientHeight + 1)
+        .map((f) => f.id || f.getAttribute("aria-label") || f.value.slice(0, 30)),
+    ),
+  );
+  check(cut, `${route.name}: a read-only value shows whole`).toEqual([]);
 }
 
 /**
@@ -336,8 +374,9 @@ async function checkContent(page: Page, route: AppRoute) {
       .map((c) => c.textContent),
   );
   check(broken, `${route.name}: short code stays on one line`).toEqual([]);
-  // Without its column's heading (a narrow list), a count says what it counts: "3 this week", never "3".
-  const bare = await page.locator("[data-week]").evaluateAll((figures) =>
+  // Without its column's heading (a narrow list), a count says what it counts: "3 this week", never "3"
+  // (`data-count`: a routing form's responses, "Responses · 30 days 0").
+  const bare = await page.locator("[data-week], [data-count]").evaluateAll((figures) =>
     figures.filter((f) => {
       const head = f.closest("section")?.querySelector<HTMLElement>("[data-list-head]");
       return (f as HTMLElement).offsetParent !== null && !head?.offsetParent && /^\s*\d+\s*$/.test((f as HTMLElement).innerText);
@@ -352,6 +391,18 @@ async function checkContent(page: Page, route: AppRoute) {
   // A section's add button sits at the end of its heading's line.
   const loose = await page.locator("[data-shell=main] [data-section-add]").evaluateAll((adds) => adds.filter((a) => !a.closest("[data-section-head]")).length);
   check(loose, `${route.name}: a section's add button is on its heading's line`).toBe(0);
+  // ...and keeps off the line under it (the section's description): the heading's line is as tall as the button.
+  const covering = await page.locator("[data-shell=main] [data-section-head] [data-section-add]").evaluateAll((adds) =>
+    adds
+      .filter((a) => (a as HTMLElement).offsetParent !== null)
+      .flatMap((a) => {
+        const next = a.closest("[data-section-head]")?.nextElementSibling as HTMLElement | null | undefined;
+        if (!next || next.offsetParent === null) return [];
+        const over = a.getBoundingClientRect().bottom - next.getBoundingClientRect().top;
+        return over > 1 ? [`${(a.textContent ?? "").trim()} covers ${Math.round(over)} px`] : [];
+      }),
+  );
+  check(covering, `${route.name}: a section's add button keeps off its description`).toEqual([]);
 }
 
 /**
@@ -374,7 +425,11 @@ async function checkFocus(page: Page, route: AppRoute) {
   await input.blur();
 }
 
-/** A sheet's footer: its way back to the page under it (Cancel, or Close on a sheet that edits nothing) beside its action, the same height. */
+/**
+ * A sheet's footer: its way back to the page under it (Cancel, or Close on a sheet that edits nothing) beside its
+ * action, the same height; its buttons keep off the bar's edges (and so off the screen's foot on a phone).
+ */
+const SHEET_FOOT_GAP = 6;
 async function checkSheet(page: Page, route: AppRoute) {
   const foot = page.locator("[data-shell=sheet-foot]").locator("visible=true");
   if ((await foot.count()) === 0 || (await foot.locator("[data-sheet-action]").count()) === 0) return;
@@ -382,6 +437,18 @@ async function checkSheet(page: Page, route: AppRoute) {
   const cancel = await foot.locator("[data-sheet-cancel]").first().boundingBox().catch(() => null);
   const action = await foot.locator("[data-sheet-action]").first().boundingBox().catch(() => null);
   if (cancel && action) check(Math.abs(cancel.height - action.height), `${route.name}: the sheet's Cancel or Close is the height of its action`).toBeLessThanOrEqual(NEAR);
+  const flush = await foot.first().evaluate((bar, gap) => {
+    const b = bar.getBoundingClientRect();
+    const top = b.top + parseFloat(getComputedStyle(bar).borderTopWidth);
+    return [...bar.querySelectorAll<HTMLElement>("a, button")]
+      .filter((el) => el.offsetParent !== null)
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        return { name: (el.textContent ?? "").trim() || el.getAttribute("aria-label"), gap: Math.round(Math.min(r.top - top, b.bottom - r.bottom, r.left - b.left, b.right - r.right)) };
+      })
+      .filter((g) => g.gap < gap);
+  }, SHEET_FOOT_GAP);
+  check(flush, `${route.name}: the sheet's footer buttons keep ${SHEET_FOOT_GAP} px off the bar's edges`).toEqual([]);
 }
 
 /**
@@ -546,6 +613,8 @@ test("every page keeps the shell's rules at 1440", async ({ browser }) => {
         await checkOverflow(page, route);
         await checkBarsReach(page, route);
         await checkNumbers(page, route);
+        await checkRowLines(page, route);
+        await checkReadOnly(page, route);
         await checkFields(page, route);
         await checkContent(page, route);
         await checkSheet(page, route);
@@ -575,6 +644,8 @@ test("every page keeps the shell's rules at 390", async ({ browser }) => {
         await checkOverflow(page, route);
         await checkBarsReach(page, route);
         await checkNumbers(page, route);
+        await checkRowLines(page, route);
+        await checkReadOnly(page, route);
         await checkFields(page, route);
         await checkContent(page, route);
         await checkPhone(page, route);
@@ -589,6 +660,24 @@ test("every page keeps the shell's rules at 390", async ({ browser }) => {
         await checkPlace(page, route);
       } catch (error) {
         // A page that cannot be measured at all is a failure of its own; the walk goes on.
+        check(String(error), `${route.name} could be checked`).toBe("");
+      } finally {
+        await context.close();
+      }
+    });
+  }
+});
+
+/** A sheet covers the page on a phone, so the walk above skips it: here only the sheet is measured. */
+test("every sheet keeps the sheet's rules at 390", async ({ browser }) => {
+  for (const route of SIGNED_IN.filter((r) => r.sheet)) {
+    await test.step(route.name, async () => {
+      const { context, page } = await open(browser, route, 390);
+      try {
+        await expect(page.locator("[data-shell=sheet]").locator("visible=true")).toHaveCount(1);
+        await checkSheet(page, route);
+        await checkReadOnly(page, route);
+      } catch (error) {
         check(String(error), `${route.name} could be checked`).toBe("");
       } finally {
         await context.close();
