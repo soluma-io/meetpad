@@ -7,6 +7,8 @@ import { getAdminUser, listUserTeams } from "@/features/admin-users/server/servi
 import { requireAdmin } from "@/lib/auth/session";
 
 export async function generateMetadata({ params }: PageProps<"/settings/users/[id]">): Promise<Metadata> {
+  // The title names the account, so the guard comes first here too: a member gets no name.
+  await requireAdmin();
   const [user, t] = await Promise.all([getAdminUser(getDb(), (await params).id), getTranslations("admin.meta")]);
   return { title: user?.name ?? t("user") };
 }

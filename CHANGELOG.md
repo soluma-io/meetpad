@@ -6,6 +6,18 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.40.1] - 2026-12-23
+
+An organization always keeps an administrator, and two smaller fixes.
+
+### Security
+- Fixed a security issue in Settings; update recommended.
+- Takes the published security fixes for a library that writes the text version of emails.
+
+### Fixed
+- The only administrator of an organization can no longer delete their own account and leave it with nobody in charge. Profile says so and points to Users, where you make someone else an administrator first.
+- When an event type can't be deleted, the reason now shows in your language.
+
 ## [0.40.0] - 2026-12-20
 
 Paying for a plan on a hosted MeetPad now gives your business a proper invoice, in the price you were shown.

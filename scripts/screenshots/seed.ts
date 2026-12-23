@@ -35,6 +35,8 @@ async function reset(email: string, username: string): Promise<void> {
   // Demo data takes no real payments: nothing to refund or close.
   // A demo account's bookings: nobody to tell, so the emails go nowhere.
   const nowhere = { appUrl: "http://localhost", cipher: createCipher({ current: randomBytes(32).toString("base64") }), enqueue: async () => {} };
+  // The demo account may be the database's only administrator, who can't delete their own account.
+  if (previous) await db.update(user).set({ role: "user" }).where(eq(user.id, previous.id));
   if (previous) await deleteAccount(db, previous.id, Date.now(), { payments: { enqueue: async () => {}, closeCheckout: null }, emails: nowhere });
 }
 

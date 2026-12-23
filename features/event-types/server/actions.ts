@@ -10,6 +10,7 @@ import { z } from "zod";
 import { ConnectionError, setEventTypeCalendars } from "@/features/calendars/server/connections";
 import { forgetCachedBusy } from "@/features/calendars/server/runtime";
 import { eventTypeFormSchema } from "../schemas";
+import { deleteErrorCode } from "../delete-errors";
 import {
   createEventType,
   deleteEventType,
@@ -111,10 +112,17 @@ export async function duplicateEventTypeAction(id: string): Promise<void> {
 
 export async function deleteEventTypeAction(id: string): Promise<void> {
   const user = await requireUser();
-  const failed = await run(() => deleteEventType(getDb(), user.id, id));
+  let refused: EventTypeError["code"] | null = null;
+  try {
+    await deleteEventType(getDb(), user.id, id);
+  } catch (error) {
+    if (!(error instanceof EventTypeError)) throw error;
+    refused = error.code;
+  }
   invalidatePublicContext();
   revalidatePath("/event-types");
-  redirect(failed?.message ? `/event-types?error=${encodeURIComponent(failed.message)}` : "/event-types");
+  // A code, never text: the list shows only the messages it knows (delete-errors.ts).
+  redirect(refused ? `/event-types?error=${deleteErrorCode(refused)}` : "/event-types");
 }
 
 export async function moveEventTypeAction(id: string, direction: "up" | "down"): Promise<void> {

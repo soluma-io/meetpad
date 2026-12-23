@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { expectAccessible, expectTopBar, guardBrowserErrors, pickOption, saveFromFooter, signUpAs, waitForHydration } from "./helpers";
+import { expectAccessible, expectTopBar, guardBrowserErrors, pickOption, queryValue, saveFromFooter, signUpAs, waitForHydration } from "./helpers";
 
 /**
  * Settings > Audit log (ADM-010): an admin finds their own sign-in and filters the log by action,
@@ -44,7 +44,7 @@ test("an admin sees their own sign-in in the audit log and filters it by action"
   await expect(page).toHaveURL(/\/settings\/audit-log$/);
 });
 
-test("an admin renames an app and changes its scopes on its page, and the log shows the change", async ({ page }) => {
+test("an admin renames an app and changes its scopes on its page, and the log shows the change", async ({ page, browser }) => {
   await signUpAs(page, "admin", "Apps Ada", "audit-apps");
   const stamp = Date.now().toString(36);
   const before = `Relay ${stamp}`;
@@ -85,6 +85,18 @@ test("an admin renames an app and changes its scopes on its page, and the log sh
   const rows = page.getByRole("table", { name: "Audit log" }).getByRole("row").filter({ hasText: after });
   // The rename and the two scope changes; the refused untick is not one.
   await expect(rows.filter({ hasText: "App changed" })).toHaveCount(3);
+
+  // The app's page names it in its title for the admin, and tells a member nothing, not even there.
+  const appPath = `/settings/integrations/apps/${await queryValue<string>(`SELECT id FROM "app" WHERE name = $1`, [after])}`;
+  await page.goto(appPath);
+  await expect(page).toHaveTitle(new RegExp(after));
+  const context = await browser.newContext();
+  const member = await context.newPage();
+  await signUpAs(member, "user", "Member Mona", "audit-app-member");
+  const answer = await member.request.get(appPath, { maxRedirects: 0 });
+  expect(answer.status()).toBeLessThan(400);
+  expect(await answer.text()).not.toContain(after);
+  await context.close();
 });
 
 test("members can't open Settings > Audit log", async ({ page }) => {
