@@ -15,16 +15,10 @@ const hostOf = (url: string) => {
   }
 };
 
-/**
- * Account, Status, then the row's chevron cell (`ConfigTableRow` always draws it), 0 wide: these rows open nothing.
- * Without its column the cell drops to a blank second line.
- */
-const APP_GRID = "grid-cols-[minmax(0,1fr)_110px_0px]";
-/**
- * Address host, Where it was made, Status, the empty chevron cell. A phone keeps Host and Status, where it was made
- * folded under the host.
- */
-const HOOK_GRID = "grid-cols-[minmax(0,1fr)_110px_0px] medium:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_110px_0px]";
+/** Account, Status. The rows open nothing, so they have no chevron and no column for one. */
+const APP_GRID = "grid-cols-[minmax(0,1fr)_110px]";
+/** Address host, Where it was made, Status. A phone keeps Host and Status, where it was made folded under the host. */
+const HOOK_GRID = "grid-cols-[minmax(0,1fr)_110px] medium:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_110px]";
 const WIDE = "max-medium:hidden";
 
 /**
@@ -42,7 +36,7 @@ export async function AppsSection({ connections, team }: { connections: Connecti
         <ConfigTable
           label={t("table")}
           grid={APP_GRID}
-          columns={[{ label: t("columns.account") }, { label: t("columns.status") }, { label: "" }]}
+          columns={[{ label: t("columns.account") }, { label: t("columns.status") }]}
           empty={connections.length ? undefined : t("empty")}
         >
           {connections.map((c) => (
@@ -77,7 +71,7 @@ export async function WebhooksSection({ hooks, manageHref }: { hooks: CoveringWe
       <ConfigTable
         label={t("table")}
         grid={HOOK_GRID}
-        columns={[{ label: t("columns.host") }, { label: t("columns.scope"), className: WIDE }, { label: t("columns.status") }, { label: "" }]}
+        columns={[{ label: t("columns.host") }, { label: t("columns.scope"), className: WIDE }, { label: t("columns.status") }]}
         empty={hooks.length ? undefined : t("empty")}
       >
         {hooks.map((h) => (

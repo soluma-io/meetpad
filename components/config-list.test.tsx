@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import deUi from "@/messages/de/ui.json";
 import enUi from "@/messages/en/ui.json";
-import { ConfigCell } from "./config-list";
+import { ConfigCell, ConfigTableRow } from "./config-list";
 
 const render = (node: ReactNode, locale: "en" | "de" = "en") =>
   renderToStaticMarkup(
@@ -12,6 +12,31 @@ const render = (node: ReactNode, locale: "en" | "de" = "en") =>
       {node}
     </NextIntlClientProvider>,
   );
+
+describe("ConfigTableRow", () => {
+  const cells = (html: string) => html.match(/role="cell"/g)?.length ?? 0;
+
+  it("ends a row that opens its item with the chevron's cell", () => {
+    const html = render(
+      <ConfigTableRow grid="grid-cols-[1fr_16px]" href="/item" label="Open item">
+        <ConfigCell>Item</ConfigCell>
+      </ConfigTableRow>,
+    );
+    expect(cells(html)).toBe(2);
+    expect(html).toContain('aria-label="Open item"');
+  });
+
+  it("draws no end cell on a plain row, so its grid needs no column for one", () => {
+    const html = render(
+      <ConfigTableRow grid="grid-cols-[1fr_96px]">
+        <ConfigCell>Item</ConfigCell>
+        <ConfigCell>Active</ConfigCell>
+      </ConfigTableRow>,
+    );
+    expect(cells(html)).toBe(2);
+    expect(html).not.toContain("<a");
+  });
+});
 
 describe("ConfigCell", () => {
   it("shows the empty mark, read out as None, for a value that is not there", () => {

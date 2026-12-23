@@ -84,7 +84,8 @@ export function ConfigTable({ label, columns, grid, empty, children }: {
 
 /**
  * One row, 32 high (44 for a finger). With `href` the whole row opens the item's page: a link named
- * `label` covers it, and a chevron ends it. Without, it is plain and has no chevron.
+ * `label` covers it, and a chevron ends it in a cell of its own (the grid ends in a column for it, its
+ * header `{ label: "" }`). Without, it is plain and has no chevron, nor a cell for one.
  */
 export function ConfigTableRow({ href, label, grid, children, ...rest }: {
   href?: string; label?: string; grid: string; children: ReactNode; "data-testid"?: string;
@@ -100,13 +101,13 @@ export function ConfigTableRow({ href, label, grid, children, ...rest }: {
       {...rest}
     >
       {children}
-      <span role="cell" className="flex justify-end text-muted-foreground">
-        {href && (
+      {href && (
+        <span role="cell" className="flex justify-end text-muted-foreground">
           <Link href={href} aria-label={label} className="absolute inset-0 rounded-sm outline-offset-[-2px]">
             <ChevronRight className="absolute top-1/2 right-2 size-3.5 -translate-y-1/2" strokeWidth={2} aria-hidden />
           </Link>
-        )}
-      </span>
+        </span>
+      )}
     </div>
   );
 }
