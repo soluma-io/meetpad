@@ -163,7 +163,8 @@ test("a manager sees Teams with only their team, and runs how it works but not w
   await waitForHydration(manager);
   await manager.getByLabel("Title").fill("Manager intro");
   await manager.locator("[data-shell=save-footer]").getByRole("button", { name: "Save" }).click();
-  await expect(manager).toHaveURL(new RegExp(`/teams/${runId}/event-types/[^/?]+`));
+  // Saved: its editor, not still the "new" page, whose save the next address would cut off.
+  await expect(manager).toHaveURL(new RegExp(`/teams/${runId}/event-types/(?!new\\b)[^/?]+`));
   await manager.goto(`/teams/${runId}`);
   await expect(manager.getByRole("link", { name: "Manager intro", exact: true })).toBeVisible();
 
