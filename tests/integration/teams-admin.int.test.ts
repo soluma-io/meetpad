@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { booking, eventType, eventTypeHost, eventTypeHostGroup, membership, routingForm, user, workflow } from "@/db/schema";
+import { booking, connectedCalendar, credential, eventType, eventTypeHost, eventTypeHostGroup, membership, routingForm, user, workflow } from "@/db/schema";
 import { deleteAccount } from "@/features/account/server/service";
 import { createBooking } from "@/features/bookings/server/service";
 import { resolveBookingTarget } from "@/features/bookings/server/targets";
@@ -420,6 +420,23 @@ describe("team availability view (TEAM-010)", () => {
     expect(cy.unreadable).toEqual([{ start: day.start, end: day.end }]);
     expect(Object.keys(cy.unreadable[0])).toEqual(["start", "end"]);
     expect(view.find((m) => m.userId === "dee")!.unreadable).toEqual([]);
+  });
+
+  it("says when a member's calendar is not checked because it waits to be connected again, and nothing more about it", async () => {
+    const day = { start: MON("00:00"), end: MON("00:00") + 86_400_000 };
+    const connect = async (userId: string, id: string, checkConflicts: boolean, invalid: boolean) => {
+      await db.insert(credential).values({ id, userId, provider: "caldav", label: `${id}@dav.example`, encryptedPayload: "x", invalidAt: invalid ? new Date() : null, lastError: invalid ? "secret reason" : null });
+      await db.insert(connectedCalendar).values({ id: `${id}-cal`, credentialId: id, userId, externalId: "/work/", name: "Secret calendar", checkConflicts });
+    };
+    await connect("cy", "cy-lost", true, true); // waits for a reconnect, and was checked: bookings may now overlap it
+    await connect("dee", "dee-lost", false, true); // waits for a reconnect, but nothing checked it
+    await connect("bob", "bob-ok", true, false);
+    const view = await teamAvailability(db, who("bob"), teamId, day);
+    const by = (id: string) => view.find((m) => m.userId === id)!;
+    expect(by("cy").unchecked).toBe(true);
+    expect([by("dee").unchecked, by("bob").unchecked]).toEqual([false, false]);
+    // Nothing else about it: no calendar, account, provider or reason.
+    expect(JSON.stringify(by("cy"))).not.toMatch(/Secret|dav\.example|caldav|secret reason|cy-lost/);
   });
 });
 

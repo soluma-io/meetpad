@@ -1,5 +1,5 @@
 import { personalOf } from "@/features/event-types/server/service";
-import { and, asc, eq, inArray, isNull, notInArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import { connectedCalendar, credential, destinationCalendar, eventType, eventTypeConflictCalendar, profileSettings } from "@/db/schema";
 import type { Env } from "@/lib/env";
@@ -303,6 +303,18 @@ export async function setEventTypeCalendars(db: Database, userId: string, eventT
  * The person's connections with a calendar that is checked for conflicts, by default or by an event
  * type: only those are read for busy times, so only those can block, and be said to be unreadable.
  */
+/**
+ * Whether a calendar this person checks for conflicts waits to be connected again: bookings can
+ * overlap it until then (INT-012). Only the fact, for a team's managers; nothing about which or why.
+ */
+export async function hasUncheckedCalendar(db: Database, userId: string): Promise<boolean> {
+  const [lost, checked] = await Promise.all([
+    db.select({ id: credential.id }).from(credential).where(and(eq(credential.userId, userId), isNotNull(credential.invalidAt))),
+    checkedCredentials(db, userId),
+  ]);
+  return lost.some((c) => checked.has(c.id));
+}
+
 async function checkedCredentials(db: Database, userId: string): Promise<Set<string>> {
   const [byDefault, byEventType] = await Promise.all([
     db.select({ id: connectedCalendar.credentialId }).from(connectedCalendar).where(and(eq(connectedCalendar.userId, userId), eq(connectedCalendar.checkConflicts, true))),

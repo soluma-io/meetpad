@@ -6,7 +6,8 @@ import type { MemberAvailability } from "../server/availability";
 /**
  * Team availability (TEAM-010): one bare row per member, one bar per day, in the viewer's time
  * zone. Tinted = working hours, dark = busy, striped = a calendar that cannot be read (its time
- * counts as busy). Server-rendered; a CSS grid with table roles.
+ * counts as busy). A member whose calendar waits to be connected again is marked "Calendar not checked":
+ * their time looks free though bookings may overlap that calendar. Server-rendered; a CSS grid with table roles.
  */
 
 const HOURS = [0, 6, 12, 18];
@@ -20,6 +21,13 @@ function segments(intervals: Interval[], dayStart: number, dayEnd: number) {
     .map((i) => ({ start: Math.max(i.start, dayStart), end: Math.min(i.end, dayEnd) }))
     .filter((i) => i.end > i.start)
     .map((i) => ({ left: ((i.start - dayStart) / length) * 100, width: ((i.end - i.start) / length) * 100 }));
+}
+
+/** The hour labels of one day, each at its share of that day's length, as the bars are drawn. */
+function hourMarks(day: LocalDate, timeZone: string) {
+  const dayStart = wallToUtc(day, 0, timeZone);
+  const length = wallToUtc(addDays(day, 1), 0, timeZone) - dayStart;
+  return HOURS.map((hour) => ({ hour, left: Math.round(((wallToUtc(day, hour * 60, timeZone) - dayStart) / length) * 1e6) / 1e4 }));
 }
 
 function timeLabel(ms: number, timeZone: string, locale: string) {
@@ -68,9 +76,12 @@ export function AvailabilityGrid({
                   Date.UTC(d.year, d.month - 1, d.day),
                 )}
               </span>
-              <span className="flex justify-between font-normal" aria-hidden>
-                {HOURS.map((h) => (
-                  <span key={h}>{String(h).padStart(2, "0")}</span>
+              {/* Each label sits where its hour sits on the bars below (a day the clocks change is 23 or 25 hours long). */}
+              <span className="relative block h-4 font-normal" aria-hidden>
+                {hourMarks(d, timeZone).map(({ hour, left }) => (
+                  <span key={hour} data-hour={hour} className={`absolute ${hour === 0 ? "" : "-translate-x-1/2"}`} style={{ left: `${left}%` }}>
+                    {String(hour).padStart(2, "0")}
+                  </span>
                 ))}
               </span>
             </span>
@@ -81,6 +92,7 @@ export function AvailabilityGrid({
             <span role="rowheader" className="min-w-0 py-1 text-sm break-words">
               {m.name}
               {!m.timeZone && <span className="block text-xs text-muted-foreground">{t("noSchedule")}</span>}
+              {m.unchecked && <span className="block text-xs text-attention">{t("unchecked")}</span>}
             </span>
             {dayList.map((d) => {
               const dayStart = wallToUtc(d, 0, timeZone);

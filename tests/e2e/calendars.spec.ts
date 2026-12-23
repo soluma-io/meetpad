@@ -197,6 +197,47 @@ test("a calendar that can't be read: the team's Availability says so at once, it
   expect(mail.text).toContain("uma@dav.example");
 });
 
+test("a calendar that waits to be connected again: the team's Availability says it is not checked; the hour labels sit on their hours", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const email = await signUpVerified(page, "Nico Notchecked", "calnotchecked");
+  const team = crypto.randomUUID();
+  const credential = crypto.randomUUID();
+  await execSql(`INSERT INTO team (id, name, slug) VALUES ($1, 'Unchecked crew', $2)`, [team, `unchecked-${team.slice(0, 8)}`]);
+  await execSql(`INSERT INTO membership (team_id, user_id, is_manager) SELECT $1, id, true FROM "user" WHERE email = $2`, [team, email]);
+  // A connection the provider refused: it is skipped, so the time it held looks free.
+  await execSql(
+    `INSERT INTO credential (id, user_id, provider, label, encrypted_payload, invalid_at, last_error) SELECT $1, id, 'caldav', 'nico@dav.example', 'x', now(), 'Sign-in refused' FROM "user" WHERE email = $2`,
+    [credential, email],
+  );
+  await execSql(
+    `INSERT INTO connected_calendar (id, credential_id, user_id, external_id, name, check_conflicts) SELECT gen_random_uuid()::text, $1, id, 'https://dav.example/nico/work/', 'Work', true FROM "user" WHERE email = $2`,
+    [credential, email],
+  );
+
+  const grid = page.getByRole("table", { name: "Team availability" });
+  const row = grid.getByRole("row").filter({ hasText: "Nico Notchecked" });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const view of ["week", "day"]) {
+      await page.goto(`/teams/${team}?tab=availability&view=${view}`);
+      // Said on the member's row, apart from time that can't be read, and nothing about which calendar or why.
+      await expect(row.getByText("Calendar not checked", { exact: true })).toBeVisible();
+      await expect(grid.locator("[data-unreadable]")).toHaveCount(0);
+      await expect(grid).not.toContainText(/Work|dav\.example|refused/);
+      // Each hour label sits over its hour on the first day's bar.
+      const bar = (await row.getByRole("img").first().boundingBox())!;
+      for (const [hour, share] of [
+        ["06", 0.25],
+        ["12", 0.5],
+        ["18", 0.75],
+      ] as const) {
+        const label = (await grid.getByRole("columnheader").nth(1).locator(`[data-hour="${Number(hour)}"]`).boundingBox())!;
+        expect(Math.abs(label.x + label.width / 2 - (bar.x + bar.width * share)), `${hour} at ${width}, ${view}`).toBeLessThan(2);
+      }
+    }
+  }
+});
+
 test("a provider's way back and a link in an old email end on Calendars with what they said", async ({ page }) => {
   await signUpVerified(page, "Bea Back", "calback");
   // The three ways an address of before still arrives: both old addresses, and the provider's callback.
