@@ -21,6 +21,8 @@ export type AutosaveState<V extends Values> = {
   dirty: boolean;
 };
 
+export type RefusedValue = "keep" | "putBack";
+
 export const SAVE_DELAY_MS = 500;
 const OFFLINE = "Couldn't save. Check your connection and try again.";
 
@@ -28,9 +30,15 @@ export function createAutosave<V extends Values>({
   saved: initial,
   save: initialSave,
   delay = SAVE_DELAY_MS,
+  refused = "keep",
   onChange,
 }: {
   saved: V;
+  /**
+   * What a refused value does: "keep" leaves it in its field to be corrected (text); "putBack" shows
+   * the stored value again beside the reason (a switch, which has nothing to correct).
+   */
+  refused?: RefusedValue;
   /** Gets the saved values with the changed field on top, and that field's name (to send it alone). */
   save: (values: V, field: keyof V & string) => Promise<SaveOutcome>;
   delay?: number;
@@ -65,7 +73,8 @@ export function createAutosave<V extends Values>({
       if (Object.is(values[field], saved[field])) {
         // Already saved (it rode along with an earlier save), or put back as it was.
         queued -= 1;
-        delete errors[field];
+        // A value that was put back keeps its reason on the page until the next save goes through.
+        if (refused === "keep") delete errors[field];
         emit();
         return;
       }
@@ -87,6 +96,7 @@ export function createAutosave<V extends Values>({
         if (!named.some(([k]) => k === field)) {
           errors[field] = named.length ? "Not saved: fix the highlighted field first." : (outcome.message ?? OFFLINE);
         }
+        if (refused === "putBack") values = { ...values, [field]: saved[field] };
       }
       emit();
     });

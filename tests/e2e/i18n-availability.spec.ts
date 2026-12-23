@@ -125,6 +125,57 @@ test("a German host sees the list, a schedule, the new schedule sheet and the tr
   await expectNoEnglish(page, [...namespaces], fixtures);
 });
 
+test("a German host sees Time off in German: the list, the sheet with the server's refusal, the delete dialog, the holidays", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const email = await signUpVerified(page, "Urs Urlaub", "i18ntoff");
+  await execSql(`UPDATE "user" SET time_zone = 'Europe/Berlin' WHERE email = $1`, [email]);
+  await makeGerman(email);
+  const fixtures = ["Urs Urlaub", email, "Europe/Berlin", "localhost"];
+  const namespaces = ["availability", "shell", "ui", "common"] as const;
+  const t = (key: string) => de("availability", `timeOff.${key}`);
+
+  await page.goto("/availability/time-off");
+  await expect(page).toHaveTitle(new RegExp(t("title")));
+  await expect(page.getByRole("navigation", { name: de("availability", "views.label") }).locator("[aria-current=page]")).toHaveText(t("title"));
+  await expect(page.getByText(t("emptyBody"))).toBeVisible();
+  await expectNoEnglish(page, [...namespaces], fixtures);
+
+  await page.locator("[data-shell=top-bar]").getByRole("link", { name: t("title"), exact: true }).click();
+  const sheet = page.locator("[data-shell=sheet]");
+  await expect(sheet.getByRole("heading", { name: t("newTitle") })).toBeVisible();
+  const save = sheet.getByRole("button", { name: t("save") });
+  await waitForHydration(page);
+  await save.click();
+  await expect(sheet.getByText(t("pickDay"))).toHaveCount(2);
+  await expectNoEnglish(page, [...namespaces], fixtures);
+
+  // The same day twice: the server's refusal, in German at the field.
+  await execSql(
+    `INSERT INTO out_of_office (id, user_id, start_at, end_at, reason) SELECT gen_random_uuid()::text, id, now() - interval '1 day', now() + interval '300 days', 'vacation' FROM "user" WHERE email = $1`,
+    [email],
+  );
+  await sheet.getByRole("button", { name: t("from") }).click();
+  await page.locator('[data-slot="popover-content"] td[data-day] button:not([disabled])').first().click();
+  await save.click();
+  await expect(sheet.getByText(de("availability", "server.oooOverlaps"))).toBeVisible();
+  await expectNoEnglish(page, [...namespaces], fixtures);
+
+  await page.goto("/availability/time-off");
+  const row = page.getByTestId("time-off-row");
+  await expect(row).toContainText(t("reasons.vacation"));
+  await row.getByRole("button").click();
+  await page.getByRole("menuitem", { name: t("delete") }).click();
+  await expect(page.getByRole("alertdialog").getByText(t("remove.body"))).toBeVisible();
+  await expectNoEnglish(page, [...namespaces], fixtures);
+  await page.getByRole("alertdialog").getByRole("button", { name: t("remove.cancel") }).click();
+
+  await page.getByRole("combobox", { name: t("holidays.country") }).click();
+  await page.getByPlaceholder(t("holidays.searchCountries")).fill("Deutschland");
+  await page.getByRole("option", { name: "Deutschland" }).click();
+  await expect(page.getByTestId("holiday-row").filter({ hasText: "Tag der Deutschen Einheit" })).toContainText(t("holidays.off"));
+  await expectNoEnglish(page, [...namespaces], fixtures);
+});
+
 test("?lang=en shows the availability page in English for a German account", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const email = await signUpVerified(page, "Greta Gast", "i18navlang");

@@ -42,6 +42,6 @@ export async function saveHolidaysAction(_prev: HolidayActionState, formData: Fo
   });
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message ?? "Invalid holiday settings." };
   await saveHolidaySetting(getDb(), user.id, parsed.data);
-  revalidatePath("/availability/out-of-office");
+  revalidatePath("/availability/time-off");
   return { status: "success", message: "Holidays saved." };
 }

@@ -11,6 +11,51 @@
     "timeOff": "Abwesenheit",
     "limits": "Limits"
   },
+  "timeOff": {
+    "title": "Abwesenheit",
+    "daysTitle": "Abwesende Tage",
+    "daysDescription": "Ganze Tage in Ihrer Zeitzone, {zone}. An diesen Tagen kann Sie niemand buchen; bestehende Buchungen bleiben unverändert.",
+    "emptyTitle": "Keine Abwesenheit eingetragen",
+    "emptyBody": "Tragen Sie Urlaub, eine Reise oder Krankheit ein. An diesen Tagen kann Sie niemand buchen.",
+    "newTitle": "Neue Abwesenheit",
+    "editTitle": "Abwesenheit bearbeiten",
+    "sheetIntro": "Ganze Tage, vom ersten bis einschließlich zum letzten.",
+    "from": "Von",
+    "to": "Bis",
+    "pickDay": "Wählen Sie einen Tag",
+    "reason": "Grund",
+    "reasons": {
+      "unspecified": "Keine Angabe",
+      "vacation": "Urlaub",
+      "travel": "Reise",
+      "sick": "Krank",
+      "public_holiday": "Feiertag"
+    },
+    "note": "Notiz",
+    "noteHint": "Schreiben Sie nichts Privates: Wer eines Ihrer Teams verwaltet, kann sie lesen.",
+    "forwardedTo": "Für diese Tage genannt: {name}",
+    "save": "Speichern",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "remove": {
+      "title": "Abwesenheit löschen: {dates}?",
+      "body": "An diesen Tagen kann man Sie dann wieder buchen.",
+      "cancel": "Abbrechen",
+      "confirm": "Abwesenheit löschen"
+    },
+    "holidays": {
+      "title": "Feiertage",
+      "description": "Die Feiertage Ihres Landes in den nächsten 12 Monaten sind frei: ganze Tage in Ihrer Zeitzone, {zone}. Schalten Sie einen Tag aus, wenn Sie an ihm arbeiten.",
+      "country": "Land",
+      "none": "Keines",
+      "searchCountries": "Länder suchen…",
+      "loading": "Feiertage werden geladen…",
+      "noneListed": "Für dieses Land sind in den nächsten 12 Monaten keine Feiertage bekannt.",
+      "off": "Frei",
+      "working": "Arbeitstag",
+      "switch": "Frei am {day}: {name}"
+    }
+  },
   "list": {
     "newShort": "Zeitplan",
     "troubleshooter": "Fehlersuche",

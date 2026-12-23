@@ -11,6 +11,51 @@
     "timeOff": "Time off",
     "limits": "Limits"
   },
+  "timeOff": {
+    "title": "Time off",
+    "daysTitle": "Days away",
+    "daysDescription": "Whole days in your time zone, {zone}. Nobody can book you on them; bookings you already have stay as they are.",
+    "emptyTitle": "No days away",
+    "emptyBody": "Add a vacation, a trip or a sick day. Nobody can book you on these days.",
+    "newTitle": "New time off",
+    "editTitle": "Edit time off",
+    "sheetIntro": "Whole days, from the first through the last.",
+    "from": "From",
+    "to": "To",
+    "pickDay": "Pick a day",
+    "reason": "Reason",
+    "reasons": {
+      "unspecified": "Not said",
+      "vacation": "Vacation",
+      "travel": "Travel",
+      "sick": "Sick",
+      "public_holiday": "Public holiday"
+    },
+    "note": "Note",
+    "noteHint": "Leave out anything private: the managers of your teams can read it.",
+    "forwardedTo": "Teammate named for these days: {name}",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "remove": {
+      "title": "Delete the time off on {dates}?",
+      "body": "People can book you on these days again.",
+      "cancel": "Cancel",
+      "confirm": "Delete time off"
+    },
+    "holidays": {
+      "title": "Public holidays",
+      "description": "The holidays of your country in the next 12 months are days off: whole days in your time zone, {zone}. Switch one off to work on it.",
+      "country": "Country",
+      "none": "None",
+      "searchCountries": "Search countries…",
+      "loading": "Loading the holidays…",
+      "noneListed": "No public holidays are known for this country in the next 12 months.",
+      "off": "Off",
+      "working": "Working",
+      "switch": "Off on {name}, {day}"
+    }
+  },
   "list": {
     "newShort": "Schedule",
     "troubleshooter": "Troubleshooter",

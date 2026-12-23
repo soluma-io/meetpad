@@ -1,5 +1,17 @@
-import { expect, type Page, test } from "./fixtures";
-import { configureProfile, createEventType, expectAccessible, expectTopBar, guardBrowserErrors, signUpVerified, waitForHydration } from "./helpers";
+import { type Browser, expect, type Page, test } from "./fixtures";
+import {
+  configureProfile,
+  createEventType,
+  execSql,
+  expectAccessible,
+  expectSaved,
+  expectTopBar,
+  guardBrowserErrors,
+  pickDate,
+  pickOption,
+  signUpVerified,
+  waitForHydration,
+} from "./helpers";
 
 guardBrowserErrors();
 
@@ -182,4 +194,182 @@ test("the troubleshooter: under Availability, inputs in a filter row, a table of
   await expect(page.locator("[data-troubleshoot-slot] td span.block").first()).toBeVisible();
   const widths = await row.locator("[data-chip]").evaluateAll((chips) => chips.map((c) => Math.round(c.getBoundingClientRect().width)));
   expect(new Set(widths).size, `chips: ${widths}`).toBe(1);
+});
+
+const HOST_TZ = "Europe/Istanbul";
+const DAY_MS = 86_400_000;
+const isoOf = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: HOST_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
+
+/** Tuesday and Wednesday of next week, at least 7 days ahead, as yyyy-MM-dd. */
+function tuesdayAndWednesday() {
+  let at = Date.now() + 7 * DAY_MS;
+  while (new Date(`${isoOf(at)}T12:00:00Z`).getUTCDay() !== 2) at += DAY_MS;
+  return [isoOf(at), isoOf(at + DAY_MS)] as const;
+}
+
+/** A host with a public event type that can be booked at any time ahead, and a guest's page on it. */
+async function bookableHost(page: Page, browser: Browser, name: string, prefix: string) {
+  const email = await signUpVerified(page, name, prefix);
+  const username = `${prefix}${Date.now().toString(36)}`;
+  await configureProfile(page, username, HOST_TZ);
+  await createEventType(page, "Intro call", { minNotice: "0" });
+  await execSql(`UPDATE event_type SET horizon_type = 'unlimited' WHERE owner_user_id = (SELECT id FROM "user" WHERE email = $1)`, [email]);
+  const context = await browser.newContext({ timezoneId: HOST_TZ, locale: "en-US" });
+  const guest = await context.newPage();
+  return { guest, url: `/${username}/intro-call` };
+}
+
+/** Whether the public page offers times on `iso`. */
+async function expectDay(guest: Page, url: string, iso: string, state: "open" | "closed") {
+  await guest.goto(`${url}?date=${iso}`);
+  const calendar = guest.locator('section[aria-label="Choose a date"]');
+  await expect(calendar).toHaveAttribute("aria-busy", "false", { timeout: 15_000 });
+  const label = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", year: "numeric", month: "long", day: "numeric" }).format(Date.parse(`${iso}T12:00:00Z`));
+  await expect(calendar.getByRole("button", { name: state === "open" ? label : `${label}, no times available`, exact: true })).toBeEnabled({ enabled: state === "open" });
+}
+
+test("time off: a day away closes on the booking page, the day after stays open; a wrong range and an overlap save nothing", async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { guest, url } = await bookableHost(page, browser, "Tia Timeoff", "avtoff");
+  const [tuesday, wednesday] = tuesdayAndWednesday();
+  await expectDay(guest, url, tuesday, "open");
+
+  await page.goto("/availability/time-off");
+  await waitForHydration(page);
+  const main = page.locator("[data-shell=main]");
+  const rows = page.getByTestId("time-off-row");
+  await expect(page.locator("[data-shell=view-row] [aria-current=page]")).toHaveText("Time off");
+  await expect(main.getByText("Nobody can book you on these days")).toBeVisible();
+  await expectAccessible(page);
+
+  const add = page.locator("[data-shell=top-bar]").getByRole("link", { name: "Time off", exact: true });
+  const sheet = page.locator("[data-shell=sheet]");
+  const save = sheet.getByRole("button", { name: "Save" });
+  await add.click();
+  await expect(sheet.getByRole("heading", { name: "New time off" })).toBeVisible();
+  // No day picked: asked for at both fields.
+  await save.click();
+  await expect(sheet.getByText("Pick a day", { exact: true })).toHaveCount(2);
+  // The end before the start: the server's words at the field.
+  await pickDate(page, sheet.getByLabel("To"), tuesday);
+  await pickDate(page, sheet.getByLabel("From"), wednesday);
+  await save.click();
+  await expect(sheet.locator("#time-off-end-error")).toHaveText("End must be on or after start");
+  await expectAccessible(page);
+  await expect(rows).toHaveCount(0);
+  await pickDate(page, sheet.getByLabel("From"), tuesday);
+  await pickOption(page, sheet.getByLabel("Reason"), "Vacation");
+  await sheet.getByLabel("Note").fill("At the sea");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveURL(/\/availability\/time-off$/);
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Vacation · At the sea");
+  await expectDay(guest, url, tuesday, "closed");
+  await expectDay(guest, url, wednesday, "open");
+
+  // The same day again: refused at the field, and still one entry.
+  await add.click();
+  await pickDate(page, sheet.getByLabel("From"), tuesday);
+  await save.click();
+  await expect(sheet.locator("#time-off-start-error")).toHaveText("This overlaps another out-of-office entry");
+  await page.reload();
+  await expect(rows).toHaveCount(1);
+  await page.goto("/availability/time-off");
+
+  // Edit: through Wednesday too.
+  await rows.getByRole("button", { name: /^More actions for/ }).click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await expect(sheet.getByRole("heading", { name: "Edit time off" })).toBeVisible();
+  await expect(sheet.getByLabel("Note")).toHaveValue("At the sea");
+  await pickDate(page, sheet.getByLabel("To"), wednesday);
+  await save.click();
+  await expect(sheet).toHaveCount(0);
+  await expectDay(guest, url, wednesday, "closed");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expectAccessible(page);
+
+  // On a phone the row is whole and the sheet covers the page.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(rows.locator("span").first()).toBeVisible();
+  const cut = await rows.locator("span").evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline").length);
+  expect(cut).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await add.click();
+  await expect(sheet).toBeVisible();
+  expect(await sheet.boundingBox()).toMatchObject({ x: 0, y: 0, width: 390 });
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  // Delete asks first; then both days open again.
+  await rows.getByRole("button", { name: /^More actions for/ }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(rows).toHaveCount(1);
+  await rows.getByRole("button", { name: /^More actions for/ }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete time off" }).click();
+  await expect(rows).toHaveCount(0);
+  await expectDay(guest, url, tuesday, "open");
+  await expectDay(guest, url, wednesday, "open");
+  await guest.context().close();
+});
+
+test("public holidays: a country's next holiday closes, its switch opens it; quick flips all hold; a failed save puts the switch back", async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { guest, url } = await bookableHost(page, browser, "Holly Holiday", "avholi");
+  await page.goto("/availability/time-off");
+  await waitForHydration(page);
+  const rows = page.getByTestId("holiday-row");
+  await expect(rows).toHaveCount(0);
+  await page.getByLabel("Country").click();
+  await page.getByPlaceholder("Search countries…").fill("Germany");
+  await page.getByRole("option", { name: "Germany" }).click();
+  await expect(rows.first()).toBeVisible();
+  await expect(rows.getByRole("switch", { checked: false })).toHaveCount(0);
+  await expectSaved(page);
+
+  // The next one on a weekday after today (the default schedule has no weekends).
+  const listed = await rows.evaluateAll((els) => els.map((el) => /(\w{3}), (\w{3} \d+, \d{4})/.exec(el.textContent ?? "")!.slice(1, 3)));
+  const next = listed.findIndex(([weekday, day]) => !["Sat", "Sun"].includes(weekday) && Date.parse(`${day} UTC`) > Date.now() + DAY_MS);
+  const iso = new Date(Date.parse(`${listed[next][1]} UTC`)).toISOString().slice(0, 10);
+  await expectDay(guest, url, iso, "closed");
+  await rows.nth(next).getByRole("switch").click();
+  await expect(rows.nth(next)).toContainText("Working");
+  await expectSaved(page);
+  await expectDay(guest, url, iso, "open");
+  await expectAccessible(page);
+
+  // Two more at once: both are kept.
+  const others = [0, 1, 2].filter((i) => i !== next).slice(0, 2);
+  await page.evaluate(
+    (at) => {
+      const switches = document.querySelectorAll<HTMLElement>("[data-testid=holiday-row] [role=switch]");
+      for (const i of at) switches[i].click();
+    },
+    others,
+  );
+  await expectSaved(page);
+  await page.reload();
+  await waitForHydration(page);
+  await expect(rows.getByRole("switch", { checked: false })).toHaveCount(3);
+
+  // No connection: said at the section, and the switch is back.
+  await page.route("**/availability/time-off", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await rows.nth(3).getByRole("switch").click();
+  await expect(page.locator("#holiday-country-error")).toHaveText("Couldn't save. Check your connection and try again.");
+  await expect(rows.nth(3).getByRole("switch")).toBeChecked();
+  await page.unroute("**/availability/time-off");
+
+  // None: no holidays, and nothing closed.
+  await page.getByLabel("Country").click();
+  await page.getByRole("option", { name: "None", exact: true }).click();
+  await expect(rows).toHaveCount(0);
+  await expectSaved(page);
+  await page.reload();
+  await expect(page.getByLabel("Country")).toHaveText("None");
+  await guest.context().close();
 });

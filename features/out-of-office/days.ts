@@ -1,0 +1,28 @@
+import { addDays, formatDate, localDateOf, parseDate, wallToUtc } from "@/lib/availability/tz";
+import type { HolidayDate } from "./server/holidays";
+
+/** Whole days away as the Time off page shows them: `YYYY-MM-DD`, both ends included. */
+
+/** The first and the last day of an entry, whose stored end is the midnight after its last day. */
+export function entryDays({ startAt, endAt }: { startAt: Date; endAt: Date }, timeZone: string): { startDate: string; endDate: string } {
+  return {
+    startDate: formatDate(localDateOf(startAt.getTime(), timeZone)),
+    endDate: formatDate(localDateOf(endAt.getTime() - 1, timeZone)),
+  };
+}
+
+/** "Mon, Jan 4, 2027", or a range with what its two ends share written once; order and words follow the locale. */
+export function formatDays(startDate: string, endDate: string, locale: string): string {
+  const format = new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const noon = (date: string) => wallToUtc(parseDate(date), 12 * 60, "UTC");
+  return startDate === endDate ? format.format(noon(startDate)) : format.formatRange(noon(startDate), noon(endDate));
+}
+
+/** The holidays from `today` through the next 12 months. */
+export function comingHolidays(holidays: readonly HolidayDate[], today: string): HolidayDate[] {
+  const { year, month, day } = parseDate(today);
+  // The same day next year; 29 February ends on the 28th.
+  const last = month === 2 && day === 29 ? { year: year + 1, month, day: 28 } : { year: year + 1, month, day };
+  const until = formatDate(addDays(last, 0));
+  return holidays.filter(({ date }) => date >= today && date <= until);
+}

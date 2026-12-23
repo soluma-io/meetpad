@@ -37,7 +37,7 @@ async function run(fn: () => Promise<void>, success: string): Promise<ActionStat
     if (error instanceof OooError) return MESSAGES[error.code];
     throw error;
   }
-  revalidatePath("/availability/out-of-office");
+  revalidatePath("/availability/time-off");
   return { status: "success", message: success };
 }
 

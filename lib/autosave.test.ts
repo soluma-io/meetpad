@@ -71,6 +71,51 @@ describe("createAutosave", () => {
     expect(last().dirty).toBe(false);
   });
 
+  describe("a value put back when refused (a switch on a list saved whole)", () => {
+    type L = { off: string[] };
+    const list = (save: (v: L) => Promise<Awaited<ReturnType<typeof fromActionState>>>) => createAutosave<L>({ saved: { off: [] }, save, refused: "putBack" });
+
+    it("goes back to what is stored and says why", async () => {
+      const engine = list(async () => ({ ok: false, message: "Unknown country" }));
+      engine.set("off", ["2027-01-01"]);
+      expect(engine.getState().values.off).toEqual(["2027-01-01"]);
+      await vi.runAllTimersAsync();
+      expect(engine.getState().values.off).toEqual([]);
+      expect(engine.getState().errors.off).toBe("Unknown country");
+      expect(engine.getState().dirty).toBe(false);
+    });
+
+    it("two quick flips end with both, whatever the first save's speed", async () => {
+      const calls: string[][] = [];
+      const engine = list(async ({ off }) => {
+        calls.push(off);
+        await new Promise((r) => setTimeout(r, calls.length === 1 ? 300 : 0));
+        return { ok: true };
+      });
+      engine.set("off", ["a"]);
+      await vi.advanceTimersByTimeAsync(10);
+      engine.set("off", [...engine.getState().values.off, "b"]);
+      await vi.runAllTimersAsync();
+      expect(calls).toEqual([["a"], ["a", "b"]]);
+      expect(engine.getState().values.off).toEqual(["a", "b"]);
+    });
+
+    it("keeps the reason on the page when the flips behind a refused one are put back with it", async () => {
+      const save = vi.fn(async () => {
+        await new Promise((r) => setTimeout(r, 300));
+        return { ok: false as const, message: "Unknown country" };
+      });
+      const engine = list(save);
+      engine.set("off", ["a"]);
+      await vi.advanceTimersByTimeAsync(10);
+      engine.set("off", ["a", "b"]);
+      await vi.runAllTimersAsync();
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(engine.getState().values.off).toEqual([]);
+      expect(engine.getState().errors.off).toBe("Unknown country");
+    });
+  });
+
   it("marks the changed field when the refusal names another field", async () => {
     const save = vi.fn(async () => ({ ok: false as const, message: "Please fix the highlighted fields.", fieldErrors: { name: "Too close" } }));
     const { engine, last } = setup(save);
