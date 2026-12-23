@@ -12,7 +12,7 @@ import { impersonationLocks } from "@/features/impersonation/server/locks";
 import { HolidaysSection } from "@/features/out-of-office/components/holidays-section";
 import { type TimeOffEntry, TimeOffList } from "@/features/out-of-office/components/time-off-list";
 import { TimeOffSheet } from "@/features/out-of-office/components/time-off-sheet";
-import { comingHolidays, entryDays, formatDays, TIME_OFF_PATH } from "@/features/out-of-office/days";
+import { comingHolidays, entryDays, firstPickable, formatDays, TIME_OFF_PATH } from "@/features/out-of-office/days";
 import type { OooForm } from "@/features/out-of-office/schemas";
 import { getHolidaySetting, holidayCountries, holidayDates } from "@/features/out-of-office/server/holidays";
 import { listOoo } from "@/features/out-of-office/server/service";
@@ -92,8 +92,8 @@ export default async function TimeOffPage({ searchParams }: PageProps<"/availabi
           <TimeOffSheet
             key={editing?.id ?? "new"}
             entry={editing}
-            // An entry that has begun keeps its first day.
-            min={editing && editing.startDate < today ? editing.startDate : today}
+            // An entry that has begun keeps its first day; its last is today or later.
+            min={firstPickable(today, editing)}
             weekStart={user.weekStart ?? 1}
           />
         )
