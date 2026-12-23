@@ -33,10 +33,14 @@ export class OooError extends Error {
   }
 }
 
-/** When a create is made: the time now, and whether its first day may be one already over. */
-export type OooCreateClock = {
+/** When a save is made: the time now, and whether the entry's first day may be one already over. */
+export type OooClock = {
   now: number;
-  /** The API's: an absence recorded late, or copied from another system, began before today. The pages start today or later. */
+  /**
+   * The API's: an absence recorded late, or copied from another system, began before today, and its
+   * first day may be corrected to another past day. The pages start today or later, and keep a begun
+   * entry's first day only as it is.
+   */
   pastStart?: boolean;
 };
 
@@ -84,10 +88,10 @@ const todayIn = (timeZone: string, now: number): string => formatDate(localDateO
 
 /**
  * Days already over, in the subject's own time zone: no entry may end before today (an ended entry is
- * in no list and blocks nothing), nor start before today unless `pastStart` allows it (a create
- * through the API). An edit may send back the days the entry already has: one that has begun keeps its
- * first day, one that has ended its last (a change to its note alone still saves), and either may only
- * move to today or later.
+ * in no list and blocks nothing), nor start before today unless `pastStart` allows it (the API). An
+ * edit may send back the days the entry already has: one that has begun keeps its first day, one that
+ * has ended its last (a change to its note alone still saves), and either may otherwise only move to
+ * today or later (the first day, without `pastStart`).
  */
 function requireNotPast(input: OooForm, today: string, allowed: { pastStart?: boolean; saved?: { startDate: string; endDate: string } }): void {
   if (input.startDate < today && !allowed.pastStart && input.startDate !== allowed.saved?.startDate) throw new OooError("IN_PAST", "startDate");
@@ -177,7 +181,7 @@ export async function createOoo(
   actorId: string,
   subjectId: string,
   input: OooForm,
-  clock: OooCreateClock,
+  clock: OooClock,
   deps: CreateOooDeps = {},
   source?: AuditSource,
 ): Promise<string> {
@@ -218,18 +222,25 @@ async function findEntry(db: DbOrTx, actorId: string, id: string): Promise<OutOf
   return row;
 }
 
-/** Changes an entry; `now` is the time of the change. An entry may keep days already over that it has (`requireNotPast`). */
-export async function updateOoo(db: Database, actorId: string, id: string, input: OooForm, now: number, source?: AuditSource): Promise<void> {
+/** Changes an entry. It may keep days already over that it has (`requireNotPast`). */
+export async function updateOoo(db: Database, actorId: string, id: string, input: OooForm, clock: OooClock, source?: AuditSource): Promise<void> {
   const row = await findEntry(db, actorId, id);
   const zone = await subjectZone(db, row.userId);
-  const span = toInterval(input, zone);
   await requireForwardTarget(db, row.userId, input.forwardToUserId);
   await db.transaction(async (tx) => {
     await lockTimeOff(tx, row.userId);
     // Read again under the lock: the days to keep are the ones stored now, not before another save.
     const [saved] = await tx.select({ startAt: outOfOffice.startAt, endAt: outOfOffice.endAt }).from(outOfOffice).where(eq(outOfOffice.id, id));
     if (!saved) throw new OooError("NOT_FOUND");
-    requireNotPast(input, todayIn(zone, now), { saved: entryDays(saved, zone) });
+    const days = entryDays(saved, zone);
+    requireNotPast(input, todayIn(zone, clock.now), { pastStart: clock.pastStart, saved: days });
+    // A day sent back as it is keeps its stored instant: after the person moves to another time zone, a
+    // change to the note alone neither shifts the entry nor brings an ended one back.
+    const fresh = toInterval(input, zone);
+    const span = {
+      start: input.startDate === days.startDate ? saved.startAt.getTime() : fresh.start,
+      end: input.endDate === days.endDate ? saved.endAt.getTime() : fresh.end,
+    };
     await requireNoOverlap(tx, row.userId, span, id);
     await tx
       .update(outOfOffice)

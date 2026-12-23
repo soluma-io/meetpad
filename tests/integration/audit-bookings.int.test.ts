@@ -113,7 +113,7 @@ describe("out of office for someone else (ADM-010)", () => {
   it("records a manager's entries for a team member, without the notes", async () => {
     // "bob" manages the team "acme", which "cy" is in.
     const id = await createOoo(db, "bob", "cy", ooo(), { now: NOW }, {}, source);
-    await updateOoo(db, "bob", id, ooo({ endDate: "2026-10-06" }), NOW, source);
+    await updateOoo(db, "bob", id, ooo({ endDate: "2026-10-06" }), { now: NOW }, source);
     await deleteOoo(db, "bob", id, source);
     const rows = await events();
     expect(rows.map((e) => e.action).sort()).toEqual(["ooo.created_by_admin", "ooo.deleted_by_admin", "ooo.updated_by_admin"]);
@@ -127,7 +127,7 @@ describe("out of office for someone else (ADM-010)", () => {
 
   it("records nothing for a person's own entries, or for a refused one", async () => {
     const id = await createOoo(db, "cy", "cy", ooo(), { now: NOW });
-    await updateOoo(db, "cy", id, ooo({ endDate: "2026-10-06" }), NOW);
+    await updateOoo(db, "cy", id, ooo({ endDate: "2026-10-06" }), { now: NOW });
     await deleteOoo(db, "cy", id);
     expect(await code(createOoo(db, "dee", "cy", ooo(), { now: NOW }))).toBe("FORBIDDEN");
     expect(await code(createOoo(db, "eve", "cy", ooo(), { now: NOW }))).toBe("NOT_FOUND");

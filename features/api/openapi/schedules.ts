@@ -48,7 +48,7 @@ export const patchOooBody = createOooBody
   .omit({ subjectId: true })
   .partial()
   .extend({
-    startDate: date.describe("YYYY-MM-DD, in the subject's profile time zone; today or later, or the entry's own first day unchanged, else validation_failed").optional(),
+    startDate: date.describe("YYYY-MM-DD, in the subject's profile time zone; may be a day already over (a late-recorded start corrected)").optional(),
     endDate: date.describe("YYYY-MM-DD, in the subject's profile time zone; today or later, or the entry's own last day unchanged, else validation_failed").optional(),
   });
 export const oooQuery = z.object({

@@ -137,8 +137,8 @@ describe("out of office authorization and validation", () => {
     expect(await code(createOoo(db, "eve", "cy", ooo({ startDate: "2026-10-12", endDate: "2026-10-12" }), { now: NOW }))).toBe("NOT_FOUND");
     expect(await code(listOoo(db, "eve", "cy", NOW))).toBe("NOT_FOUND");
     expect(await code(listOoo(db, "dee", "cy", NOW))).toBe("FORBIDDEN");
-    expect(await code(updateOoo(db, "dee", id, ooo(), NOW))).toBe("FORBIDDEN");
-    expect(await code(updateOoo(db, "eve", id, ooo(), NOW))).toBe("NOT_FOUND");
+    expect(await code(updateOoo(db, "dee", id, ooo(), { now: NOW }))).toBe("FORBIDDEN");
+    expect(await code(updateOoo(db, "eve", id, ooo(), { now: NOW }))).toBe("NOT_FOUND");
     expect(await code(deleteOoo(db, "dee", id))).toBe("FORBIDDEN");
     expect(await code(deleteOoo(db, "eve", id))).toBe("NOT_FOUND");
     expect(await code(deleteOoo(db, "bob", "missing"))).toBe("NOT_FOUND");
@@ -167,8 +167,8 @@ describe("out of office authorization and validation", () => {
     expect(await code(createOoo(db, "cy", "cy", ooo({ startDate: "2026-10-09", endDate: "2026-10-12" }), { now: NOW }))).toBe("OVERLAPS");
     expect(await code(createOoo(db, "cy", "dee", ooo({ startDate: "2026-10-09", endDate: "2026-10-12" }), { now: NOW }))).toBe("FORBIDDEN");
     expect(await code(createOoo(db, "cy", "cy", ooo({ startDate: "2026-10-10", endDate: "2026-10-12" }), { now: NOW }))).toBe("OK");
-    expect(await code(updateOoo(db, "cy", id, ooo({ startDate: "2026-10-05", endDate: "2026-10-08", reason: "vacation" }), NOW))).toBe("OK");
-    expect(await code(updateOoo(db, "cy", id, ooo({ startDate: "2026-10-05", endDate: "2026-10-10" }), NOW))).toBe("OVERLAPS");
+    expect(await code(updateOoo(db, "cy", id, ooo({ startDate: "2026-10-05", endDate: "2026-10-08", reason: "vacation" }), { now: NOW }))).toBe("OK");
+    expect(await code(updateOoo(db, "cy", id, ooo({ startDate: "2026-10-05", endDate: "2026-10-10" }), { now: NOW }))).toBe("OVERLAPS");
     expect((await db.select().from(outOfOffice).where(eq(outOfOffice.id, id)))[0].reason).toBe("vacation");
   });
 

@@ -236,7 +236,7 @@
   },
   {
     "file": "features/api/server/ooo.ts",
-    "text": "Those days are already over.",
+    "text": "Invalid body.",
     "why": "REST API body or error text: the API speaks English by contract (docs/04-development/i18n.md, Do not translate)"
   },
   {

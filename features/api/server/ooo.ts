@@ -52,7 +52,7 @@ function oooFailure(error: unknown): ApiResult<never> {
     case "BAD_FORWARD":
       return bad("conflict", "Forward to someone who shares a team with you.");
     case "IN_PAST":
-      return bad("validation_failed", "Those days are already over.", [
+      return bad("validation_failed", "Invalid body.", [
         error.field === "startDate"
           ? { path: "startDate", issue: "Use today or later in the person's time zone, or the entry's own first day" }
           : { path: "endDate", issue: "Use today or later in the person's time zone" },
@@ -100,7 +100,7 @@ export async function createApiOoo(db: Database, actorId: string, subjectId: str
   }
 }
 
-/** The stored entry's dates, reason, notes and forwarding merged with the keys sent. An entry may keep days already over that it has: a begun one its first day, an ended one its last. */
+/** The stored entry's dates, reason, notes and forwarding merged with the keys sent. Its first day may be any day, as on create; an ended entry keeps its last day only as it is. */
 export async function patchApiOoo(db: Database, actorId: string, id: string, body: unknown, now = Date.now()): Promise<ApiResult<OooView>> {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return bad("validation_failed", "Send a JSON object.");
   if (!id || id.length > 64) return bad("not_found", NO_ENTRY);
@@ -110,7 +110,7 @@ export async function patchApiOoo(db: Database, actorId: string, id: string, bod
     const { startDate, endDate, reason, notes, forwardToUserId } = current;
     const parsed = oooFormSchema.safeParse({ startDate, endDate, reason, notes, forwardToUserId, ...body });
     if (!parsed.success) return invalid(parsed.error);
-    await updateOoo(db, actorId, id, parsed.data, now, viaApp(actorId));
+    await updateOoo(db, actorId, id, parsed.data, { now, pastStart: true }, viaApp(actorId));
     return good(await viewOf(db, actorId, current.userId, id));
   } catch (error) {
     return oooFailure(error);

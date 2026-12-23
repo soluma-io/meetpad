@@ -75,7 +75,7 @@ export async function updateOooAction(_prev: ActionState, formData: FormData): P
   if (!parsed.success) return { status: "error", message: "Please fix the highlighted fields.", fieldErrors: fieldErrors(parsed.error) };
   if (!(await isOwn(actor.id, id))) return MESSAGES.NOT_FOUND;
   const source = await requestAuditSource(actor);
-  return run(() => updateOoo(getDb(), actor.id, id, parsed.data, Date.now(), source), "Out of office updated.");
+  return run(() => updateOoo(getDb(), actor.id, id, parsed.data, { now: Date.now() }, source), "Out of office updated.");
 }
 
 export async function deleteOooAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
