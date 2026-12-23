@@ -36,6 +36,12 @@ describe("select-tests", () => {
     expect(select("app/(dashboard)/settings/(organization)/general/page.tsx").e2e).toContain("tests/e2e/domains.spec.ts");
   });
 
+  it("walks the access map for the shell, Settings, the Organization sections and teams", () => {
+    for (const file of ["components/shell/panel.tsx", "features/settings/sections.ts", "app/(dashboard)/settings/(organization)/users/page.tsx", "features/teams/server/service.ts"]) {
+      expect(select(file).e2e, file).toContain("tests/e2e/access-map.spec.ts");
+    }
+  });
+
   it("runs a changed spec and the specs that import a changed helper", () => {
     expect(select("tests/e2e/webhooks.spec.ts").e2e).toEqual(["tests/e2e/webhooks.spec.ts"]);
     expect(select("tests/e2e/i18n.ts").e2e).toEqual(["tests/e2e/german.spec.ts", "tests/e2e/i18n-auth.spec.ts"]);
