@@ -17,9 +17,16 @@ export const attendeePrefs = (a: { locale: string; timeZone: string }): FormatPr
 const NO_OWNER: FormatPrefs = { locale: "en", timeZone: "UTC", hour12: false };
 
 /** A form's owner (for a team form, its creator), with how they read times; null once the account is gone. */
-export async function formOwner(db: Database, subject: Extract<StepSubject, { kind: "form" }>): Promise<{ email: string; prefs: FormatPrefs } | null> {
-  const [owner] = await db.select({ email: user.email, locale: user.locale, timeZone: user.timeZone, timeFormat: user.timeFormat }).from(user).where(eq(user.id, subject.form.ownerUserId)).limit(1);
-  return owner ? { email: owner.email, prefs: accountPrefs(owner) } : null;
+export async function formOwner(
+  db: Database,
+  subject: Extract<StepSubject, { kind: "form" }>,
+): Promise<{ id: string; email: string; role: "admin" | "user"; disabled: boolean; prefs: FormatPrefs } | null> {
+  const [owner] = await db
+    .select({ id: user.id, email: user.email, role: user.role, disabledAt: user.disabledAt, locale: user.locale, timeZone: user.timeZone, timeFormat: user.timeFormat })
+    .from(user)
+    .where(eq(user.id, subject.form.ownerUserId))
+    .limit(1);
+  return owner ? { id: owner.id, email: owner.email, role: owner.role, disabled: Boolean(owner.disabledAt), prefs: accountPrefs(owner) } : null;
 }
 
 /**

@@ -3,6 +3,8 @@ import { hostBookingUrl } from "@/features/bookings/booking-link";
 import { bookingPagePath } from "@/features/bookings/server/booking-path";
 import { answerList, bookingIcs, mailSettings, manageUrl, replyToFor } from "@/features/bookings/server/notifications";
 import type { AttendeeRow, BookingDetails } from "@/features/bookings/server/service";
+import { formHref } from "@/features/routing-forms/paths";
+import { getManagedForm, RoutingError } from "@/features/routing-forms/server/service";
 import { stableJobId } from "@/lib/jobs/job-id";
 import type { EmailRequest } from "@/lib/jobs/queues";
 import { errorSummary, logger } from "@/lib/logger";
@@ -45,8 +47,11 @@ async function linksFor(deps: StepDeps, details: BookingDetails): Promise<Links>
   };
 }
 
-/** `replyTo` (Soluma): the other party of the booking (see replyToFor). */
-type Recipient = { to: string; locale: string; timeZone: string; hour12: boolean; ctx: Partial<TemplateContext>; replyTo?: string; viewer?: AttendeeRow };
+/**
+ * `replyTo` (Soluma): the other party of the booking (see replyToFor). `responsesUrl`: the button of a
+ * form owner's mail, to the form's responses.
+ */
+type Recipient = { to: string; locale: string; timeZone: string; hour12: boolean; ctx: Partial<TemplateContext>; replyTo?: string; viewer?: AttendeeRow; responsesUrl?: string };
 
 /**
  * Recipients with their own view of the booking: attendees see their own name and answers only
@@ -88,15 +93,34 @@ function recipientsFor(config: EmailConfig, details: BookingDetails, links: Link
 }
 
 /**
+ * The form's Responses tab, for an owner who can open it: an account that is on, passing the page's
+ * own rule (their own form, or a team's they still manage). Otherwise none: no button rather than
+ * one to a page that would turn them away.
+ */
+async function responsesUrlFor(deps: StepDeps, form: Extract<StepSubject, { kind: "form" }>["form"], owner: { id: string; role: "admin" | "user"; disabled: boolean }): Promise<string | undefined> {
+  if (owner.disabled) return undefined;
+  try {
+    const managed = await getManagedForm(deps.db, { id: owner.id, role: owner.role }, form.id);
+    return `${deps.appUrl}${formHref(managed, "responses")}`;
+  } catch (error) {
+    if (error instanceof RoutingError) return undefined;
+    throw error;
+  }
+}
+
+/**
  * A form submission has no booking: the submitter is the first email answer, the host is the form's
  * owner. The submitter reads times in the zone and language they submitted from; a fixed address
- * as the owner does.
+ * as the owner does. Only the owner's mail has a page to open (the form's responses); the others
+ * have none, so no button.
  */
 async function formRecipients(config: EmailConfig, subject: Extract<StepSubject, { kind: "form" }>, deps: StepDeps): Promise<Recipient[]> {
   const none = { bookingUrl: "", cancelUrl: "", rescheduleUrl: "" };
   if (config.recipient === "host") {
     const owner = await formOwner(deps.db, subject);
-    return owner ? [{ to: owner.email, ...owner.prefs, ctx: none }] : [];
+    if (!owner) return [];
+    const responsesUrl = await responsesUrlFor(deps, subject.form, owner);
+    return [{ to: owner.email, ...owner.prefs, ctx: none, ...(responsesUrl && { responsesUrl }) }];
   }
   if (config.recipient === "address") return config.address ? [{ to: config.address, ...(await ownerPrefs(deps.db, subject)), ctx: none }] : [];
   const to = formEmail(subject);
@@ -110,6 +134,7 @@ export const runEmailStep: StepRunner = async (step, subject, run, deps) => {
   for (const r of recipients) {
     const prefs = { locale: r.locale, timeZone: r.timeZone, hour12: r.hour12 };
     const mine = { ...ctx, ...r.ctx };
+    const page = mine.bookingUrl || ctx.bookingUrl;
     const ics =
       config.attachIcs && subject.kind === "booking" && subject.details.booking.status !== "cancelled"
         ? { method: "REQUEST" as const, content: bookingIcs(subject.details, "REQUEST", deps.appUrl, (deps.now ?? Date.now)(), { viewer: r.viewer, anonymous: Boolean(r.viewer && subject.details.eventType.hideOrganizerEmail) }) }
@@ -119,7 +144,13 @@ export const runEmailStep: StepRunner = async (step, subject, run, deps) => {
       ...(config.senderName && { fromName: config.senderName }),
       ...(r.replyTo && { replyTo: r.replyTo }),
       template: "workflow",
-      props: { subject: renderSubject(config.subject, mine, prefs), body: renderTemplate(config.body, mine, prefs), bookingUrl: mine.bookingUrl || ctx.bookingUrl || deps.appUrl, ...(ics && { ics }) },
+      props: {
+        subject: renderSubject(config.subject, mine, prefs),
+        body: renderTemplate(config.body, mine, prefs),
+        // The mail's own page, or no button: never the app's home, which is no one's page here.
+        ...(page ? { bookingUrl: page } : r.responsesUrl && { responsesUrl: r.responsesUrl }),
+        ...(ics && { ics }),
+      },
     };
     await deps.enqueueEmail(email, stableJobId(`workflow-email:${run.jobId}:${r.to}`));
   }

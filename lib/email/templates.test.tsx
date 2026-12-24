@@ -313,6 +313,36 @@ describe("renderEmail", () => {
     });
   });
 
+  describe("a workflow mail's button opens the mail's own page, or there is none", () => {
+    const base = { subject: "Response to Intake", body: "Hello,\n\nThese answers to Intake were sent." };
+    const links = (html: string) => [...html.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>/g)].map((m) => m[1]);
+
+    it("a mail with no page of its own (a form submitter, a fixed address) has no button, in HTML or text", async () => {
+      const email = await renderEmail({ template: "workflow", props: base });
+      expect(links(email.html)).toEqual([]);
+      expect(email.html).not.toContain("View booking");
+      expect(email.text).not.toContain("View booking");
+      expect(email.text).not.toMatch(/https?:\/\//);
+      expect(email.text).toContain("These answers to Intake were sent.");
+    });
+
+    it("a mail about a booking keeps its button to the booking", async () => {
+      const email = await renderEmail({ template: "workflow", props: { ...base, bookingUrl: "https://cal.example.com/booking/u1" } });
+      expect(links(email.html)).toEqual(["https://cal.example.com/booking/u1"]);
+      expect(email.text).toContain("View booking https://cal.example.com/booking/u1");
+    });
+
+    it("the form owner's mail opens the form's responses, under the app's own label for them", async () => {
+      const url = "https://cal.example.com/routing-forms/f1?tab=responses";
+      const en = await renderEmail({ template: "workflow", props: { ...base, responsesUrl: url } });
+      expect(links(en.html.replace(/&amp;/g, "&"))).toEqual([url]);
+      expect(en.text).toContain(`Responses ${url}`);
+      expect(en.text).not.toContain("View booking");
+      const de = await renderEmail({ template: "workflow", props: { ...base, responsesUrl: url } }, undefined, { locale: "de" });
+      expect(de.text).toContain(`Antworten ${url}`);
+    });
+  });
+
   describe("a link written out in full (it carries a token, so it is long)", () => {
     const url = `https://cal.example.com/api/auth/verify-email?token=${"a1B2".repeat(20)}&callbackURL=%2Fhome`;
     const html = (s: string) => s.replace(/&amp;/g, "&");

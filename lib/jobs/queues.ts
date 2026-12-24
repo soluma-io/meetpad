@@ -140,9 +140,13 @@ export const emailContent = z.discriminatedUnion("template", [
     }),
   }),
   z.object({
-    /** Email workflow step (NTF-005): already rendered plain text. */
+    /**
+     * Email workflow step (NTF-005): already rendered plain text. Its one button opens the booking
+     * (`bookingUrl`), else the form's responses (`responsesUrl`, for a form's owner); with neither, the
+     * mail has no page of its own and no button.
+     */
     template: z.literal("workflow"),
-    props: z.object({ subject: z.string().max(200), body: z.string().max(20_000), bookingUrl: url, ics: calendarPart.optional() }),
+    props: z.object({ subject: z.string().max(200), body: z.string().max(20_000), bookingUrl: url.optional(), responsesUrl: url.optional(), ics: calendarPart.optional() }),
   }),
   z.object({
     template: z.literal("integration-error"),
