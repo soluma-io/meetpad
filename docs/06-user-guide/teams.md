@@ -239,8 +239,12 @@ Now visitors can open `/alice+bob` to see the first person's event types and boo
 See at a glance when the team's members are available.
 
 1. Open the team, tab **Availability**, and go to **Members' availability**.
-2. View each member's working hours (from their default schedule) and busy blocks (from bookings and connected calendars), in your time zone.
+2. View each member's working hours (from their default schedule), time off and busy blocks (from bookings and connected calendars), in your time zone.
 3. Switch between **Day** and **Week**, and use **Previous** and **Next**.
+
+**Time off** (hatched) covers the days a member is away: their time off entries and, if they
+turned them on, their public holidays. Nothing can be booked with them then, so their working
+hours aren't shown on those days. The view says only **Time off**, never the reason or the note.
 
 This view shows busy time only, not meeting details. Two notes say when it can't be sure, again
 with nothing about the calendar itself:
@@ -279,7 +283,8 @@ line, under the chip **Team: <name>, all hosts**. From a booking's sheet they ca
 **Reassign** a round-robin booking to another host of its event type in the team. Members see only the team
 bookings they host. See [A team's bookings](bookings.md#a-teams-bookings).
 
-**Download a report** in the ⋮ menu of the team's page downloads the team's bookings as a CSV file: over time,
+**Download a report** in the ⋮ menu of the team's page (at the end of its top bar; the **Teams** list has no menu
+per team, so open the team first) downloads the team's bookings as a CSV file: over time,
 per event type, per member (all members, or one) and, for the team's routing forms, how answers were routed. See
 [Download a report](bookings.md#download-a-report).
 

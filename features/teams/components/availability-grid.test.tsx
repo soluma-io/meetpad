@@ -15,6 +15,7 @@ const member = (patch: Partial<MemberAvailability>): MemberAvailability => ({
   working: [],
   busy: [],
   unreadable: [],
+  timeOff: [],
   unchecked: false,
   ...patch,
 });
@@ -93,5 +94,24 @@ describe("the team availability grid", () => {
     // It reads apart from a calendar that can't be read, which blocks time; this one does not.
     expect(enTeams.availability.unchecked).not.toBe(enTeams.availability.unreadable);
     expect(render([member({ unchecked: true })], { locale: "de" })).toContain("Kalender nicht geprüft");
+  });
+
+  it("shows a member's time off as time off, never as a free day, and says nothing more about it", () => {
+    const start = Date.UTC(2027, 0, 4);
+    const day = { start, end: start + 24 * H };
+    const away = member({ userId: "u1", name: "Ada Lovelace", timeOff: [day] });
+    const html = render([away, member({ userId: "u2", name: "Bob Byte", working: [{ start: start + 9 * H, end: start + 17 * H }] })]);
+    // The legend names it, and Ada's day carries it in its own look.
+    expect(html).toMatch(/aria-hidden="true"><\/span> (<!-- -->)?Time off<\/span>/);
+    expect(html.match(/data-time-off/g)).toHaveLength(1);
+    // Read out as time off, not as a day with no busy time; Bob's day still reads as before.
+    expect(html).toContain('aria-label="Ada Lovelace, 2027-01-04: Time off all day"');
+    expect(html).toContain('aria-label="Bob Byte, 2027-01-04: No busy time"');
+    // Part of a day: the hours it covers, beside the rest of the day.
+    const morning = render([member({ timeOff: [{ start, end: start + 9 * H }], busy: [{ start: start + 10 * H, end: start + 11 * H }] })]);
+    expect(morning).toContain("Time off 00:00–09:00; Busy 10:00–11:00");
+    expect(render([away], { locale: "de" })).toContain("Ganztägig abwesend");
+    // Nobody away: no legend entry.
+    expect(render([member({})])).not.toContain("Time off");
   });
 });
