@@ -31,7 +31,8 @@
       "cancelled": "No cancelled bookings match these filters."
     },
     "select": "Select",
-    "selectDone": "Done"
+    "selectDone": "Done",
+    "newBooking": "Booking"
   },
   "filters": {
     "filter": "Filter",
@@ -226,7 +227,9 @@
     "blocked": "This email address can't be used to book here.",
     "blockedGuest": "A guest's email address can't be used to book here.",
     "reasonRequired": "Please give a reason for cancelling.",
-    "paused": "New bookings are paused until billing is added."
+    "paused": "New bookings are paused until billing is added.",
+    "phoneFormat": "Enter the number in international format, e.g. +14155550100",
+    "tooManyForEmail": "Too many bookings for this email address. Try again later."
   },
   "report": {
     "menu": "Download a report",
@@ -325,5 +328,40 @@
       "noShow": "Mark no-show"
     },
     "back": "Back"
+  },
+  "new": {
+    "title": "New booking",
+    "book": "Book",
+    "eventType": "Event type",
+    "ofTeam": "{title} · {team}",
+    "duration": "Duration",
+    "anyTime": "Any time",
+    "anyTimeHint": "Book outside your working hours, time off, notice and booking limits. Other bookings and busy calendar times still block.",
+    "anyTimeHintTeam": "Book outside the hosts' working hours, time off, notice and booking limits. Other bookings and busy calendar times still block.",
+    "timesIn": "Times in {zone}",
+    "day": "Day",
+    "time": "Time",
+    "pickTime": "Pick a time.",
+    "name": "Name",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "timeZone": "Their time zone",
+    "timeZoneHint": "Their emails show times in this zone.",
+    "location": "Location",
+    "phone": "Their phone number",
+    "phoneHint": "In international format, e.g. +14155550100.",
+    "guests": "Guests",
+    "guestsHint": "Up to {max} email addresses, separated by commas.",
+    "tooManyGuests": "At most {max} guests.",
+    "notes": "Notes",
+    "notesHint": "The attendee sees these in their confirmation.",
+    "whoGetsIt": "{name} gets the confirmation and a link to manage it{guests, plural, =0 {.} one {, and # guest gets the invitation.} other {, and # guests get the invitation.}}",
+    "theAttendee": "The attendee",
+    "failed": "The booking could not be made. Try again.",
+    "loadError": "The times could not be loaded. Try again.",
+    "none": "You have no event type you can book for someone. Create one in <link>Event types</link>.",
+    "nameRequired": "Enter their name.",
+    "emailRequired": "Enter their email address."
   }
 }

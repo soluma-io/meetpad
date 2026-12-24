@@ -1,9 +1,15 @@
+import { and, eq } from "drizzle-orm";
 import type { Database } from "@/db/client";
+import { booking, bookingHost, eventType } from "@/db/schema";
 import { apiBookingTarget } from "@/features/api/server/booking-create";
 import { externalBusyFor } from "@/features/calendars/server/runtime";
+import { slotsOfTarget } from "@/features/api/server/slots";
+import { bookingPaused } from "@/features/hosted/server/account";
 import { HOST_PAUSED } from "@/features/hosted/server/pause";
 import type { Cipher } from "@/lib/crypto/encryption";
 import { getEnv } from "@/lib/env";
+import { hashToken } from "@/lib/ids";
+import { overLimit } from "@/lib/security/public-limits";
 import type { enqueue } from "@/lib/jobs/enqueue";
 import { LocationChoiceError, resolveLocation } from "../location";
 import { answersSchema } from "../responses";
@@ -23,11 +29,17 @@ export type HostBookingInput = {
   phone?: string;
   responses: Record<string, unknown>;
   anyTime: boolean;
+  /** One per open "+ Booking" sheet: a second send of the same sheet answers with the booking it made. */
+  idempotencyKey?: string;
 };
 
-export type HostBookingResult = { ok: true; uid: string } | { ok: false; message: string; fieldErrors?: Record<string, string> };
+/** `href`: where the new booking opens, the person's own list or, for a team booking they don't host, the team's. */
+export type HostBookingResult = { ok: true; uid: string; href: string } | { ok: false; message: string; fieldErrors?: Record<string, string> };
 
 const NOT_FOUND = "No such event type of yours.";
+
+const RATE_EMAIL = "Too many bookings for this email address. Try again later.";
+const RATE_GUEST = "Too many bookings list this guest. Try again later.";
 
 const BLOCKED_GUEST = "A guest's email address can't be used to book here.";
 
@@ -56,6 +68,11 @@ export async function hostCreateBooking(
   input: HostBookingInput,
   deps: { cipher: Cipher; enqueue: typeof enqueue; now: number },
 ): Promise<HostBookingResult> {
+  // Limits first, as the booking page and the API do: the same counters, so a session is no way around them.
+  if (await overLimit("bookPerEmail", input.attendee.email)) return { ok: false, message: RATE_EMAIL };
+  for (const guest of new Set(input.guests)) {
+    if (await overLimit("bookAsGuest", guest)) return { ok: false, message: RATE_GUEST };
+  }
   const target = await apiBookingTarget(db, sessionActor(actor), input.eventTypeId);
   if (!target) return { ok: false, message: NOT_FOUND };
   const { eventType: et, host, hosts } = target;
@@ -70,6 +87,7 @@ export async function hostCreateBooking(
     if (!booker.firstName || !booker.lastName) return { ok: false, message: "Please check the form.", fieldErrors: { attendee: "First and last name are required" } };
     booker = { ...booker, name: `${booker.firstName} ${booker.lastName}` };
   }
+  const key = input.idempotencyKey ? hashToken(`${actor.id}:host:${input.idempotencyKey}`) : undefined;
   let location;
   try {
     location = resolveLocation(et.locations, { index: input.locationIndex, phone: input.phone }, { jitsiBaseUrl: getEnv().JITSI_BASE_URL, eventSlug: et.slug });
@@ -97,13 +115,55 @@ export async function hostCreateBooking(
       responses: answers.data,
       source: "web",
       actor: { userId: actor.id },
+      idempotencyKey: key,
       ...(input.anyTime && { anyTime: { actor: sessionActor(actor) } }),
       onCommit: (tx, result) => queueCreatedEffects(tx, result, { cipher: deps.cipher, enqueue: deps.enqueue }),
     });
-    return { ok: true, uid: created.booking.uid };
+    return { ok: true, uid: created.booking.uid, href: await openingHref(db, created.booking.uid, actor.id) };
   } catch (error) {
     if (!(error instanceof BookingFailure)) throw error;
+    if (error.code === "DUPLICATE" && key) {
+      // The same sheet sent twice: the booking its key made, never another booking that refused this one (a
+      // seated attendee already in the slot answers DUPLICATE too).
+      const [made] = await db.select({ uid: booking.uid }).from(booking).where(and(eq(booking.eventTypeId, et.id), eq(booking.idempotencyKey, key)));
+      if (made) return { ok: true, uid: made.uid, href: await openingHref(db, made.uid, actor.id) };
+    }
     const message = error.code === "BLOCKED" && error.detail === "guest" ? BLOCKED_GUEST : MESSAGES[error.code];
     return { ok: false, message: message ?? "This booking could not be created." };
+  }
+}
+
+/** The Bookings address that lists the booking for `viewerId`: theirs when they host it, else its team's view. */
+async function openingHref(db: Database, uid: string, viewerId: string): Promise<string> {
+  const [row] = await db
+    .select({ id: booking.id, organizerId: booking.organizerId, teamId: eventType.teamId })
+    .from(booking)
+    .innerJoin(eventType, eq(eventType.id, booking.eventTypeId))
+    .where(eq(booking.uid, uid));
+  const own = `/bookings?booking=${encodeURIComponent(uid)}`;
+  if (!row?.teamId || row.organizerId === viewerId) return own;
+  const [hosting] = await db
+    .select({ userId: bookingHost.userId })
+    .from(bookingHost)
+    .where(and(eq(bookingHost.bookingId, row.id), eq(bookingHost.userId, viewerId)));
+  return hosting ? own : `/bookings?team=${encodeURIComponent(row.teamId)}&booking=${encodeURIComponent(uid)}`;
+}
+
+/** The free times of a type the person may book for someone; see `hostSlotsAction`. */
+export async function hostSlots(
+  db: Database,
+  actor: { id: string; role?: string | null },
+  q: { eventTypeId: string; durationMin: number; start: number; end: number },
+  now: number,
+): Promise<{ ok: true; slots: { start: number; end: number; seats?: number }[] } | { ok: false; message: string }> {
+  const target = await apiBookingTarget(db, sessionActor(actor), q.eventTypeId);
+  if (!target) return { ok: false, message: NOT_FOUND };
+  if (await bookingPaused(db, now)) return { ok: false, message: HOST_PAUSED };
+  try {
+    const found = await slotsOfTarget(db, target, { durationMin: q.durationMin, start: q.start, end: q.end, now });
+    return { ok: true, slots: found.map((s) => ({ start: s.start, end: s.end, ...(s.seatsRemaining !== undefined && { seats: s.seatsRemaining }) })) };
+  } catch (error) {
+    if (!(error instanceof BookingFailure)) throw error;
+    return { ok: false, message: MESSAGES[error.code] ?? "This booking could not be created." };
   }
 }

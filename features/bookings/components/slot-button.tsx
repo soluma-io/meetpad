@@ -12,19 +12,23 @@ type Props = {
   seated: boolean;
   compact?: boolean;
   className?: string;
+  /** Where the picked time stays on screen: whether this is it. */
+  pressed?: boolean;
   onChoose: (slot: Slot) => void;
 };
 
 /** One bookable time, named by its start time (E2E and screen readers rely on the name). */
-export function SlotButton({ slot, prefs, seated, compact, className, onChoose }: Props) {
+export function SlotButton({ slot, prefs, seated, compact, className, pressed, onChoose }: Props) {
   const t = useTranslations("booking");
   const seats = seated && slot.seats !== undefined ? t("slot.seatsLeft", { count: slot.seats }) : null;
   return (
     <Button
       type="button"
-      variant="outline"
+      variant={pressed ? "default" : "outline"}
+      aria-pressed={pressed}
       className={cn(
-        "rounded-lg bg-background tabular-nums hover:bg-accent",
+        "rounded-lg tabular-nums",
+        !pressed && "bg-background hover:bg-accent",
         compact ? "h-auto min-h-10 flex-col gap-0 px-1 py-1" : "h-11 @2xl/booker:h-10",
         className,
       )}

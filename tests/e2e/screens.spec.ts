@@ -337,7 +337,23 @@ test("administration extras", async () => {
 /** Every page (COMPARE_SET=all), for the contact sheets: a drawer screen only where the drawer is the sidebar. */
 const ALL_SCREENS: Screen[] = APP_ROUTES.map(({ name, as, path, menu }) => ({ name, as, path, menu, ...(menu && { widths: [390, 768] }) }));
 
-const SETS: Record<string, Screen[]> = { ia: IA_SCREENS, admin: ADMIN_SCREENS, all: ALL_SCREENS, map: MAP_SCREENS, five: FIVE_SCREENS, changes: CHANGES_SCREENS };
+/** The host's "+ Booking" sheet (COMPARE_SET=more): free times, Any time, and a manager's list of types. */
+const MORE_SCREENS: Screen[] = [
+  { name: "new-booking-member", as: "member", path: () => "/bookings?sheet=new", widths: [390, 1440] },
+  {
+    name: "new-booking-any-time-member",
+    as: "member",
+    path: () => "/bookings?sheet=new",
+    open: async (page) => {
+      await page.locator("[data-shell=sheet]").getByRole("switch", { name: "Any time" }).click();
+      await expect(page.locator("[data-shell=sheet]").getByLabel("Day", { exact: true })).toBeVisible();
+    },
+    widths: [390, 1440],
+  },
+  { name: "new-booking-manager", as: "manager", path: () => "/bookings?sheet=new", widths: [390, 1440] },
+];
+
+const SETS: Record<string, Screen[]> = { ia: IA_SCREENS, admin: ADMIN_SCREENS, all: ALL_SCREENS, map: MAP_SCREENS, five: FIVE_SCREENS, changes: CHANGES_SCREENS, more: MORE_SCREENS };
 for (const screen of SETS[process.env.COMPARE_SET ?? ""] ?? SCREENS) {
   test(`screen ${screen.name}`, async ({ browser }) => {
     test.setTimeout(240_000); // a development server compiles each page on first use

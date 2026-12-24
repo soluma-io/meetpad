@@ -40,7 +40,7 @@ describe("buildCommands", () => {
   it("gives a member the places, their own things to make, their Settings and Help", () => {
     expect(commands(member).map((g) => [g.id, g.label])).toEqual([["places", "Go to"], ["create", "Create"], ["settings", "account"], ["help", "Help"]]);
     expect(inGroup(member, "places")).toEqual(["/home", "/bookings", "/event-types", "/routing-forms", "/availability", "/availability", "/availability/calendars", "/availability/time-off", "/availability/limits", "/availability/troubleshoot"]);
-    expect(inGroup(member, "create")).toEqual(["/event-types/new", "/availability?sheet=new", "/routing-forms/new", "/availability/calendars?sheet=connect"]);
+    expect(inGroup(member, "create")).toEqual(["/bookings?sheet=new", "/event-types/new", "/availability?sheet=new", "/routing-forms/new", "/availability/calendars?sheet=connect"]);
     expect(inGroup(member, "settings")).toEqual(["/settings", "/settings/preferences", "/settings/security", "/settings/integrations"]);
     expect(inGroup(member, "help")).toEqual(["/settings/help"]);
   });

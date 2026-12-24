@@ -4,6 +4,7 @@ import type { Database } from "@/db/client";
 import { slotReservation } from "@/db/schema";
 import { BookingFailure, HOLD_TTL_MS } from "@/features/bookings/server/core";
 import { explainDay } from "@/features/bookings/server/explain";
+import type { BookingTarget } from "@/features/bookings/server/targets";
 import { getAvailableSlots, getTeamSlots, holdSlot } from "@/features/bookings/server/service";
 import { cachedExternalBusyFor, externalBusyFor } from "@/features/calendars/server/runtime";
 import { bookingPaused } from "@/features/hosted/server/account";
@@ -20,7 +21,7 @@ import { actorOf } from "./route-kit";
 /** Slots and slot reservations through the REST API (API-009). */
 
 const DAY = 86_400_000;
-const MAX_WINDOW_DAYS = 45;
+export const MAX_WINDOW_DAYS = 45;
 
 export const slotsQuery = z
   .object({
@@ -55,6 +56,20 @@ function refusal(error: unknown): never {
   throw new ApiWriteError("conflict", "That time can't be reserved.");
 }
 
+export type TargetSlot = { start: number; end: number; seatsRemaining?: number };
+
+/**
+ * The free times of a booking target in a window: the API's slots and the Bookings sheet's "+ Booking" read
+ * them here, after their own access check. A team target asks every host; calendars are read from the cache.
+ */
+export async function slotsOfTarget(db: Database, target: BookingTarget, q: { durationMin: number; start: number; end: number; now: number }): Promise<TargetSlot[]> {
+  const { eventType, host, hosts } = target;
+  const request = { eventType, durationMin: q.durationMin, window: { start: q.start, end: q.end }, now: q.now };
+  return hosts
+    ? getTeamSlots(db, { ...request, hosts, externalBusyFor: (hostId) => cachedExternalBusyFor(hosts.find((h) => h.host.id === hostId)!.host, eventType.id) })
+    : getAvailableSlots(db, { ...request, host, externalBusy: cachedExternalBusyFor(host, eventType.id) });
+}
+
 /** Slots of an event type the caller may book; with `explain`, why each other time is not offered. */
 export async function listApiSlots(db: Database, caller: ApiCaller, query: SlotsQuery, now: number): Promise<ApiSlots> {
   const target = await apiBookingTarget(db, actorOf(caller), query.eventTypeId);
@@ -69,12 +84,9 @@ export async function listApiSlots(db: Database, caller: ApiCaller, query: Slots
   const start = Date.parse(query.start);
   const end = Date.parse(query.end);
   const durationMin = query.duration ?? eventType.durationMinutes;
-  const request = { eventType, durationMin, window: { start, end }, now };
-  let found: { start: number; end: number; seatsRemaining?: number }[];
+  let found: TargetSlot[];
   try {
-    found = hosts
-      ? await getTeamSlots(db, { ...request, hosts, externalBusyFor: (hostId) => cachedExternalBusyFor(hosts.find((h) => h.host.id === hostId)!.host, eventType.id) })
-      : await getAvailableSlots(db, { ...request, host, externalBusy: cachedExternalBusyFor(host, eventType.id) });
+    found = await slotsOfTarget(db, target, { durationMin, start, end, now });
   } catch (error) {
     refusal(error);
   }

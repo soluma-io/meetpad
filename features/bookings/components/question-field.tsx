@@ -16,13 +16,15 @@ type Props = {
   value: Answer | undefined;
   error?: string;
   onChange: (value: Answer | undefined) => void;
+  /** "app" inside the signed-in app (a host's "+ Booking"): the app's small grey label. */
+  tone?: "app" | "public";
 };
 
 /** Radix SelectItem values must be non-empty; this stands for "no answer". */
 const NONE = "__none";
 
 /** One booking question (EVT-009), rendered by type with an accessible label. */
-export function QuestionField({ question: q, value, error, onChange }: Props) {
+export function QuestionField({ question: q, value, error, onChange, tone = "public" }: Props) {
   const t = useTranslations("booking");
   const id = `q-${q.key}`;
   const label = q.required ? q.label : t("question.optional", { label: q.label });
@@ -100,7 +102,7 @@ export function QuestionField({ question: q, value, error, onChange }: Props) {
   const describedBy = error ? `${id}-error` : undefined;
 
   return (
-    <FormField tone="public" label={label} htmlFor={id} error={error}>
+    <FormField tone={tone} label={label} htmlFor={id} error={error}>
       {q.type === "long_text" ? (
         <Textarea
           id={id}
