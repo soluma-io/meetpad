@@ -65,7 +65,7 @@ async function mails(owner: string, team: string | null, before?: (formId: strin
 }
 
 describe("a routing form's workflow mail", () => {
-  it("the person who filled in the form and a fixed address get no button: no link to the app's home, in HTML props or text", async () => {
+  it("the person who filled in the form and a fixed address get no button: no link to the app's home in the mail's props or its text (the template test covers the HTML)", async () => {
     const { out } = await mails("bob", null);
     for (const to of ["lead@example.com", "desk@example.com"]) {
       expect(out[to]).toBeDefined();
