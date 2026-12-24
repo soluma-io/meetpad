@@ -225,6 +225,15 @@ export async function listSubscriptions(ctx: PaymentContext, customerId: string)
   return (await listAll<RawSubscription>(ctx, `/v1/subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=100`)).map(readSubscription);
 }
 
+/**
+ * Whether the customer has a discount of its own, which Stripe takes off every invoice of theirs and
+ * the subscription doesn't show: then no subscription's price says what is paid.
+ */
+export async function customerHasDiscount(ctx: PaymentContext, customerId: string): Promise<boolean> {
+  const customer = await call<{ discount?: unknown; discounts?: unknown[] | null }>(ctx, "GET", `/v1/customers/${encodeURIComponent(customerId)}`);
+  return (customer.discount !== undefined && customer.discount !== null) || (customer.discounts?.length ?? 0) > 0;
+}
+
 /** Sets how many seats are billed: a total, so sending it twice changes nothing. */
 export async function setSubscriptionSeats(ctx: PaymentContext, itemId: string, seats: number): Promise<void> {
   await call(ctx, "POST", `/v1/subscription_items/${encodeURIComponent(itemId)}`, { quantity: seats });

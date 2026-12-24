@@ -3,6 +3,7 @@ import {
   createCustomer,
   createPortalSession,
   createSubscriptionCheckout,
+  customerHasDiscount,
   getCheckoutSession,
   getSubscription,
   listOpenCheckouts,
@@ -222,6 +223,19 @@ describe("reading a subscription", () => {
     const { ctx, sent } = server({ data: [SUBSCRIPTION], has_more: true }, { data: [{ ...SUBSCRIPTION, id: "sub_2" }], has_more: false });
     expect((await listSubscriptions(ctx, "cus_1")).map((s) => s.id)).toEqual(["sub_1", "sub_2"]);
     expect(sent[1].path).toBe("/v1/subscriptions?customer=cus_1&status=all&limit=100&starting_after=sub_1");
+  });
+});
+
+describe("a customer's discount", () => {
+  it.each([
+    ["none", { id: "cus_1", discount: null, discounts: [] }, false],
+    ["no field for it at all", { id: "cus_1" }, false],
+    ["one, as older API versions have it", { id: "cus_1", discount: { id: "di_1", coupon: { percent_off: 20 } } }, true],
+    ["a list, as newer API versions have it", { id: "cus_1", discount: null, discounts: ["di_1"] }, true],
+  ])("is read from the customer: %s", async (_, customer, discounted) => {
+    const { ctx, sent } = server(customer);
+    expect(await customerHasDiscount(ctx, "cus_1")).toBe(discounted);
+    expect(sent).toEqual([{ method: "GET", path: "/v1/customers/cus_1", key: null, form: {} }]);
   });
 });
 

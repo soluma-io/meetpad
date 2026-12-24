@@ -32,7 +32,14 @@ export type FakeSession = {
   buys?: { quantity: number; unitAmount: number; currency: string; interval: "month" | "year"; trialEnd: number | null; metadata: Record<string, string> };
 };
 
-export type FakeCustomer = { id: string; name: string; email: string; metadata: Record<string, string> };
+export type FakeCustomer = {
+  id: string;
+  name: string;
+  email: string;
+  metadata: Record<string, string>;
+  /** A discount on every invoice of the customer's, as older API versions have it; set by a test. */
+  discount: { id: string; coupon: { percent_off: number } } | null;
+};
 
 export type FakeSubscription = {
   id: string;
@@ -91,7 +98,7 @@ export function createFakeStripe(options: { checkoutBase?: string; portalBase?: 
   function handleBilling(method: string, path: string, query: URLSearchParams, form: URLSearchParams, key: string | null): Response | null {
     if (method === "POST" && path === "/v1/customers") {
       return once(key, `${path} ${form}`, () => {
-        const customer: FakeCustomer = { id: `cus_${idPrefix}${++n}`, name: form.get("name") ?? "", email: form.get("email") ?? "", metadata: nested(form, "metadata") };
+        const customer: FakeCustomer = { id: `cus_${idPrefix}${++n}`, name: form.get("name") ?? "", email: form.get("email") ?? "", metadata: nested(form, "metadata"), discount: null };
         customers.set(customer.id, customer);
         return customer;
       });

@@ -294,7 +294,7 @@ says "when they accept", not now; inviting someone who already has an account ad
 line says "someone without an account". The amount is what the subscription itself pays a seat, as
 Stripe last said (`seat_amount`, `seat_currency` and `seat_interval` on `hosted_account`, stored on every
 sync; `paidSeatPrice`), never the server's billing settings, which may have changed since it was
-bought, nor the text. Where Stripe's price doesn't say what is paid (a discount, a tiered price, a
+bought, nor the text. Where Stripe's price doesn't say what is paid (a discount on the subscription or the customer, a tiered price, a
 period other than one month or year) the line goes without an amount. Paying, the bill goes up from then and the rest of the
 period is prorated on the next invoice (Stripe's default; the seats follow within a quarter of an
 hour); in a trial, the price applies from the trial's end. Only administrators invite and only they

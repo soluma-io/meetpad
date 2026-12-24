@@ -478,6 +478,33 @@ describe("the price a seat costs", () => {
     expect(await seatPrice()).toMatchObject({ seatAmount: null });
     expect(await line()).toBeNull();
   });
+
+  it("is not known, and no amount is said, with a discount on the customer", async () => {
+    const subscription = await subscribed();
+    await addUsers(2);
+    stripe.customers.get(subscription.customer)!.discount = { id: "di_1", coupon: { percent_off: 20 } };
+    await syncSubscription(owner.db, A, subscription.id, deps());
+    expect(await seatPrice()).toEqual({ seatAmount: null, seatCurrency: null, seatInterval: null });
+    expect(await line()).toBeNull();
+    stripe.customers.get(subscription.customer)!.discount = null;
+    await syncSubscription(owner.db, A, subscription.id, deps());
+    expect(await seatPrice()).toMatchObject({ seatAmount: 1000 });
+  });
+
+  it.each([
+    ["answers 500", broken],
+    ["times out", timedOut],
+  ])("is not known when reading the customer %s, and the rest of the sync is stored", async (_, fail) => {
+    const subscription = await subscribed();
+    await addUsers(2);
+    expect(await seatPrice()).toMatchObject({ seatAmount: 1000 });
+    before = (method, path) => (method === "GET" && path === `/v1/customers/${subscription.customer}` ? fail() : undefined);
+    subscription.status = "past_due";
+    subscription.items.data[0].quantity = 4;
+    const stored = await syncSubscription(owner.db, A, subscription.id, deps());
+    expect(stored).toMatchObject({ subscriptionStatus: "past_due", seats: 4, seatAmount: null, seatCurrency: null, seatInterval: null });
+    expect(await line()).toBeNull();
+  });
 });
 
 describe("hasLiveSubscription", () => {
