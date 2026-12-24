@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { type Request } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { execSql, expectAccessible, guardBrowserErrors, waitForHydration } from "./helpers";
 import { closeWorldPool, seed, TZ, type World } from "./world";
@@ -27,7 +26,7 @@ test("the editor of a team type with no hosts says to add one, and leaves no req
   for (const width of [1440, 390]) {
     const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: TZ, locale: "en-US", storageState: world.state.manager });
     const page = await context.newPage();
-    const open = new Set<Request>();
+    const open = new Set<unknown>();
     page.on("request", (r) => r.url().includes("/api/public/slots") && open.add(r));
     page.on("requestfinished", (r) => open.delete(r));
     page.on("requestfailed", (r) => open.delete(r));
