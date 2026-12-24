@@ -14,7 +14,7 @@ export const outOfOffice = tenantTable(
     startAt: timestamp("start_at", { withTimezone: true }).notNull(),
     endAt: timestamp("end_at", { withTimezone: true }).notNull(),
     reason: oooReason("reason").notNull().default("unspecified"),
-    /** Shown to bookers on the booking page; keep it short. */
+    /** Private to the person and whoever may manage their time off: never shown to bookers (nor is the reason). */
     notes: text("notes"),
     /** Forwarding: bookers are pointed to this person's page while the entry is active. */
     forwardToUserId: text("forward_to_user_id").references(() => user.id, { onDelete: "set null" }),
