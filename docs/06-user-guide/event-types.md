@@ -338,7 +338,7 @@ Automatically send emails when bookings change or before/after meetings (e.g., a
 
 Each workflow in the list has a switch to turn it on or off, and a ⋮ menu with **Edit** and **Delete**. Every new event type starts with a "24-hour reminder" workflow sent to attendees. Times in the emails are shown in each recipient's time zone. A fixed address or phone number, and a routing form's submitter, have no time zone of their own here: their emails and texts use the host's (for a form, its owner's) time zone, language and 12- or 24-hour clock, and `{timezone}` names that zone.
 
-**Note:** Workflows are email-only (no SMS). If you change a workflow, already-scheduled reminders aren't moved; they re-check the booking but keep their original send time.
+**Note:** If you change a workflow, already-scheduled reminders aren't moved; they re-check the booking but keep their original send time.
 
 ## Hidden event types
 
