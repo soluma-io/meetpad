@@ -3,6 +3,7 @@ import {
   createCustomer,
   createPortalSession,
   createSubscriptionCheckout,
+  customerHasDiscount,
   getCheckoutSession,
   getSubscription,
   listOpenCheckouts,
@@ -51,7 +52,7 @@ const SUBSCRIPTION = {
   cancel_at_period_end: false,
   cancel_at: null,
   ended_at: null,
-  items: { data: [{ id: "si_1", quantity: 4, current_period_end: 1_902_592_000, price: { recurring: { interval: "month" } } }] },
+  items: { data: [{ id: "si_1", quantity: 4, current_period_end: 1_902_592_000, price: { unit_amount: 1234, currency: "usd", recurring: { interval: "month", interval_count: 1 } } }] },
 };
 
 const checkout = (over: Partial<SubscriptionCheckoutInput> = {}): SubscriptionCheckoutInput => ({
@@ -179,6 +180,7 @@ describe("reading a subscription", () => {
         itemId: "si_1",
         seats: 4,
         interval: "monthly",
+        unitPrice: { amount: 1234, currency: "USD" },
         currentPeriodEnd: 1_902_592_000_000,
         cancelAtPeriodEnd: false,
         endedAt: null,
@@ -193,6 +195,25 @@ describe("reading a subscription", () => {
     expect(await getSubscription(ctx, "sub_1")).toMatchObject({ currentPeriodEnd: 1_901_000_000_000, interval: "yearly" });
   });
 
+  it("reads what a seat costs each period, in the item's currency", async () => {
+    const yearly = { ...SUBSCRIPTION.items.data[0], price: { unit_amount: 9600, currency: "eur", recurring: { interval: "year" } } };
+    const { ctx } = server({ ...SUBSCRIPTION, discount: null, discounts: [], items: { data: [yearly] } });
+    expect(await getSubscription(ctx, "sub_1")).toMatchObject({ interval: "yearly", unitPrice: { amount: 9600, currency: "EUR" } });
+  });
+
+  it.each([
+    ["a discount, as older API versions have it", { discount: { id: "di_1", coupon: { percent_off: 20 } } }],
+    ["discounts, as newer API versions have them", { discounts: ["di_1"] }],
+    ["a discount on the item", { items: { data: [{ ...SUBSCRIPTION.items.data[0], discounts: ["di_1"] }] } }],
+    ["a price without a whole unit amount (tiered, or in fractions of a cent)", { items: { data: [{ ...SUBSCRIPTION.items.data[0], price: { unit_amount: null, currency: "usd", recurring: { interval: "month" } } }] } }],
+    ["a price without a currency", { items: { data: [{ ...SUBSCRIPTION.items.data[0], price: { unit_amount: 1234, recurring: { interval: "month" } } }] } }],
+    ["a price for several months at a time", { items: { data: [{ ...SUBSCRIPTION.items.data[0], price: { unit_amount: 1234, currency: "usd", recurring: { interval: "month", interval_count: 3 } } }] } }],
+    ["a price for another period than a month or a year", { items: { data: [{ ...SUBSCRIPTION.items.data[0], price: { unit_amount: 1234, currency: "usd", recurring: { interval: "week" } } }] } }],
+  ])("knows no price a seat costs with %s", async (_, over) => {
+    const { ctx } = server({ ...SUBSCRIPTION, ...over });
+    expect((await getSubscription(ctx, "sub_1")).unitPrice).toBeNull();
+  });
+
   it("reads a cancellation at a set date as ending then", async () => {
     const { ctx } = server({ ...SUBSCRIPTION, cancel_at: 1_901_500_000 });
     expect(await getSubscription(ctx, "sub_1")).toMatchObject({ cancelAtPeriodEnd: true, currentPeriodEnd: 1_901_500_000_000 });
@@ -202,6 +223,19 @@ describe("reading a subscription", () => {
     const { ctx, sent } = server({ data: [SUBSCRIPTION], has_more: true }, { data: [{ ...SUBSCRIPTION, id: "sub_2" }], has_more: false });
     expect((await listSubscriptions(ctx, "cus_1")).map((s) => s.id)).toEqual(["sub_1", "sub_2"]);
     expect(sent[1].path).toBe("/v1/subscriptions?customer=cus_1&status=all&limit=100&starting_after=sub_1");
+  });
+});
+
+describe("a customer's discount", () => {
+  it.each([
+    ["none", { id: "cus_1", discount: null, discounts: [] }, false],
+    ["no field for it at all", { id: "cus_1" }, false],
+    ["one, as older API versions have it", { id: "cus_1", discount: { id: "di_1", coupon: { percent_off: 20 } } }, true],
+    ["a list, as newer API versions have it", { id: "cus_1", discount: null, discounts: ["di_1"] }, true],
+  ])("is read from the customer: %s", async (_, customer, discounted) => {
+    const { ctx, sent } = server(customer);
+    expect(await customerHasDiscount(ctx, "cus_1")).toBe(discounted);
+    expect(sent).toEqual([{ method: "GET", path: "/v1/customers/cus_1", key: null, form: {} }]);
   });
 });
 

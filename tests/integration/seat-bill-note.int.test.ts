@@ -8,12 +8,15 @@ import { removeOtherOrganizations } from "./tenant-helpers";
 
 /**
  * The line under every screen that adds an account (`addedSeatBill`) and the operator's command line
- * (`billAfterAdding`): said only where one more account raises the bill, with the price from the
- * server's billing settings, and without amounts for someone who may not open Settings > Billing.
+ * (`billAfterAdding`): said only where one more account raises the bill, with the price the
+ * organization's subscription pays as Stripe last said (never the server's billing settings, which may
+ * have changed since), and without amounts for someone who may not open Settings > Billing or where
+ * that price isn't known.
  */
 
 const ORG = "acme";
-const BILLING = { currency: "USD", monthlyPrice: 1234, yearlyPrice: 1111, minSeats: 3, stripe: { secretKey: "sk_test_seat", webhookSecret: "whsec_seat" } };
+// The settings' prices now, which differ from the price the subscription was bought at.
+const BILLING = { currency: "USD", monthlyPrice: 2000, yearlyPrice: 1500, minSeats: 3, stripe: { secretKey: "sk_test_seat", webhookSecret: "whsec_seat" } };
 const ENV = {
   selfServe: { url: "https://meetpad.test/start", host: "meetpad.test", offer: null, baseDomain: "meetpad.test", trialDays: 7, retentionDays: 30 },
   billing: BILLING,
@@ -58,19 +61,42 @@ beforeEach(async () => {
     trialEndsAt: new Date("2027-01-10T00:00:00Z"),
     subscriptionStatus: "active",
     currentPeriodEnd: new Date("2027-01-10T00:00:00Z"),
+    seatAmount: 1234,
+    seatCurrency: "USD",
+    seatInterval: "monthly",
   });
 });
 
 describe("the line on a screen that adds an account", () => {
-  it("is said once the seats in use reach the plan's minimum, with the monthly price from the settings", async () => {
+  it("is said once the seats in use reach the plan's minimum, with the monthly price the subscription pays", async () => {
     await people(3);
     expect(await bill()).toEqual({ kind: "paying", price: "$12.34", per: "month", trialEnds: null });
   });
 
   it("gives the yearly price for a yearly subscription", async () => {
     await people(4);
-    await account({ interval: "yearly" });
+    await account({ interval: "yearly", seatAmount: 13332, seatInterval: "yearly" });
     expect(await bill()).toMatchObject({ kind: "paying", price: "$133.32", per: "year" });
+  });
+
+  it("never gives the settings' price, which is not what the subscription pays", async () => {
+    await people(3);
+    state.env = { ...ENV, billing: { ...BILLING, monthlyPrice: 999, currency: "EUR" } };
+    expect(await bill()).toMatchObject({ price: "$12.34", per: "month" });
+  });
+
+  it("leaves out the amount where the subscription's price isn't known", async () => {
+    await people(3);
+    await account({ seatAmount: null });
+    expect(await bill(), "no amount (a discount, a tiered price)").toEqual({ kind: "paying", price: null, per: "month", trialEnds: null });
+    await account({ seatAmount: 1234, seatCurrency: null });
+    expect(await bill(), "no currency").toMatchObject({ price: null });
+    await account({ seatCurrency: "USD", seatInterval: null });
+    expect(await bill(), "no period").toMatchObject({ price: null });
+    await account({ seatInterval: "monthly", interval: "yearly" });
+    expect(await bill(), "a monthly price on a yearly plan").toMatchObject({ price: null, per: "year" });
+    await account({ seatAmount: null, interval: "monthly", subscriptionStatus: "trialing" });
+    expect(await bill(), "during a trial").toEqual({ kind: "trial", price: null, per: "month", trialEnds: "January 10, 2027" });
   });
 
   it("is not said while one more account stays within the minimum, and disabled accounts take no seat", async () => {
@@ -124,6 +150,18 @@ describe("the command line, after adding an account by hand", () => {
     );
     await account({ subscriptionStatus: "trialing" });
     expect(await billAfterAdding(owner.db, ORG, ENV)).toBe("It took a seat, which adds $12.34 a month to the bill from the end of the trial on 2027-01-10.");
+  });
+
+  it("says it without an amount where the subscription's price isn't known", async () => {
+    await people(4);
+    await account({ seatAmount: null });
+    expect(await billAfterAdding(owner.db, ORG, ENV)).toBe(
+      "It took a seat: the bill goes up by one seat once the seats follow (within a quarter of an hour), and the rest of the current billing period is charged pro rata on the next invoice.",
+    );
+    await account({ subscriptionStatus: "trialing" });
+    expect(await billAfterAdding(owner.db, ORG, ENV)).toBe("It took a seat, which adds one seat to the bill from the end of the trial on 2027-01-10.");
+    await account({ currentPeriodEnd: null });
+    expect(await billAfterAdding(owner.db, ORG, ENV)).toBe("It took a seat, which adds one seat to the bill from the end of the trial.");
   });
 
   it("says nothing when the new account stayed within the minimum", async () => {

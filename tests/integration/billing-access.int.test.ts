@@ -176,7 +176,7 @@ beforeEach(async () => {
   for (const id of [A, B]) {
     await owner.db.insert(hostedAccount).values({ id: `ha_${id}`, organizationId: id, plan: "organization", interval: "yearly", trialEndsAt: new Date(Date.now() + 5 * DAY_MS), customerId: id === A ? "cus_a" : null });
   }
-  stripe.customers.set("cus_a", { id: "cus_a", name: "acme", email: "", metadata: {} });
+  stripe.customers.set("cus_a", { id: "cus_a", name: "acme", email: "", metadata: {}, discount: null });
 });
 
 describe.each(Object.entries(POSTS))("%s", (_how, how) => {

@@ -358,6 +358,13 @@
       "when": 1798023682544,
       "tag": "0050_calendar_unreadable",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798097821625,
+      "tag": "0051_hosted_seat_price",
+      "breakpoints": true
     }
   ]
 }

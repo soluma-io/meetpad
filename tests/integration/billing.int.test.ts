@@ -4,6 +4,7 @@ import type { Database } from "@/db/client";
 import { auditEvent, funnelEvent, hostedAccount, type HostedAccountRow, organization, user } from "@/db/schema";
 import { createTenantDatabase, runAsTenant } from "@/db/tenant";
 import { createBillingSeatsHandler } from "@/jobs/billing-seats";
+import { addedSeatBill, billAfterAdding } from "@/features/billing/server/seat-note";
 import { type BillingDeps, BillingError, hasLiveSubscription, openPortal, startCheckout, syncSubscription } from "@/features/billing/server/service";
 import { bookingPaused, clearHostedCache } from "@/features/hosted/server/account";
 import { deleteHostedOrganization } from "@/features/hosted/server/delete";
@@ -422,6 +423,87 @@ describe("storing what Stripe says", () => {
     expect(await runAsTenant(A, () => bookingPaused(app.db))).toBe(true);
     await subscribed();
     expect(await runAsTenant(A, () => bookingPaused(app.db))).toBe(false);
+  });
+});
+
+describe("the price a seat costs", () => {
+  const seatPrice = async () => {
+    const { seatAmount, seatCurrency, seatInterval } = await row();
+    return { seatAmount, seatCurrency, seatInterval };
+  };
+  /** What Invite says one more account adds, for an administrator. */
+  const line = async () => (await runAsTenant(A, () => addedSeatBill(owner.db, { mayOpenBilling: true, locale: "en", timeZone: "UTC" })))?.price;
+  const raised = { ...BILLING, monthlyPrice: 1500, yearlyPrice: 1300 };
+  /** An account added by hand from the command line, past the seats billed. */
+  const addedByHand = () => owner.db.insert(user).values({ id: "acme_by_hand", organizationId: A, name: "P", email: "hand@acme.example", emailVerified: true });
+
+  it("is the subscription's own, kept after the settings' prices change", async () => {
+    await subscribed("yearly");
+    expect(await seatPrice()).toEqual({ seatAmount: 9600, seatCurrency: "USD", seatInterval: "yearly" });
+    await addUsers(2); // 3 accounts: the next takes a seat.
+    state.env = { ...ENV, billing: raised };
+    clearHostedCache();
+    expect(await line()).toBe("$96.00");
+    await addedByHand();
+    expect(await billAfterAdding(owner.db, A, { billing: raised })).toContain("which adds $96.00 a year to the bill");
+    // Stripe, read again with the new settings, still says what the subscription pays.
+    await syncSubscription(owner.db, A, (await row()).subscriptionId!, deps({ billing: raised }));
+    expect(await line()).toBe("$96.00");
+  });
+
+  it("is stored by the seats job for a subscription bought before it was kept, within its next run", async () => {
+    await subscribed();
+    await change({ seatAmount: null, seatCurrency: null, seatInterval: null });
+    await addUsers(2);
+    clearHostedCache();
+    expect(await line()).toBeNull();
+    await createBillingSeatsHandler({ db: owner.db, billing: deps() })();
+    expect(await seatPrice()).toEqual({ seatAmount: 1000, seatCurrency: "USD", seatInterval: "monthly" });
+    expect(await line()).toBe("$10.00");
+  });
+
+  it("is not known, and no amount is said, with a discount or a price without a whole unit amount", async () => {
+    const subscription = await subscribed();
+    await addUsers(2);
+    state.env = { ...ENV, billing: raised };
+    subscription.discounts = ["di_1"];
+    await syncSubscription(owner.db, A, subscription.id, deps());
+    expect(await seatPrice()).toEqual({ seatAmount: null, seatCurrency: null, seatInterval: null });
+    expect(await line()).toBeNull();
+    await addedByHand();
+    expect(await billAfterAdding(owner.db, A, { billing: raised })).toContain("which adds one seat to the bill");
+    subscription.discounts = [];
+    subscription.items.data[0].price.unit_amount = null;
+    await syncSubscription(owner.db, A, subscription.id, deps());
+    expect(await seatPrice()).toMatchObject({ seatAmount: null });
+    expect(await line()).toBeNull();
+  });
+
+  it("is not known, and no amount is said, with a discount on the customer", async () => {
+    const subscription = await subscribed();
+    await addUsers(2);
+    stripe.customers.get(subscription.customer)!.discount = { id: "di_1", coupon: { percent_off: 20 } };
+    await syncSubscription(owner.db, A, subscription.id, deps());
+    expect(await seatPrice()).toEqual({ seatAmount: null, seatCurrency: null, seatInterval: null });
+    expect(await line()).toBeNull();
+    stripe.customers.get(subscription.customer)!.discount = null;
+    await syncSubscription(owner.db, A, subscription.id, deps());
+    expect(await seatPrice()).toMatchObject({ seatAmount: 1000 });
+  });
+
+  it.each([
+    ["answers 500", broken],
+    ["times out", timedOut],
+  ])("is not known when reading the customer %s, and the rest of the sync is stored", async (_, fail) => {
+    const subscription = await subscribed();
+    await addUsers(2);
+    expect(await seatPrice()).toMatchObject({ seatAmount: 1000 });
+    before = (method, path) => (method === "GET" && path === `/v1/customers/${subscription.customer}` ? fail() : undefined);
+    subscription.status = "past_due";
+    subscription.items.data[0].quantity = 4;
+    const stored = await syncSubscription(owner.db, A, subscription.id, deps());
+    expect(stored).toMatchObject({ subscriptionStatus: "past_due", seats: 4, seatAmount: null, seatCurrency: null, seatInterval: null });
+    expect(await line()).toBeNull();
   });
 });
 
