@@ -20,7 +20,7 @@ describe("AppTile", () => {
     expect(html).not.toMatch(/lucide-calendar/);
     expect(html).toContain("bg-tile");
     expect(html).toContain('aria-hidden="true"');
-    for (const color of ["#F03D6E", "#FF6A45", "#FFA640", "#FFD873"]) expect(html).toContain(color);
+    for (const color of ["var(--sunrise-1)", "var(--sunrise-2)", "var(--sunrise-3)", "var(--sunrise-4)"]) expect(html).toContain(color);
     const [id] = gradientIds(html);
     expect(html).toContain(`stroke="url(#${id})"`);
   });

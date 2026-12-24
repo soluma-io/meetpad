@@ -229,7 +229,8 @@
     "reasonRequired": "Bitte geben Sie einen Grund für die Absage an.",
     "paused": "Neue Buchungen sind pausiert, bis Sie die Abrechnung einrichten.",
     "phoneFormat": "Geben Sie die Nummer im internationalen Format ein, z. B. +14155550100",
-    "tooManyForEmail": "Zu viele Buchungen für diese E-Mail-Adresse. Versuchen Sie es später erneut."
+    "tooManyForEmail": "Zu viele Buchungen für diese E-Mail-Adresse. Versuchen Sie es später erneut.",
+    "tooManyForTimes": "Zu viele Anfragen nach Zeiten. Versuchen Sie es in einer Minute erneut."
   },
   "report": {
     "menu": "Bericht herunterladen",

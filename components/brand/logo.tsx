@@ -15,10 +15,10 @@ const LOGO_FIT = "h-auto max-h-[30px] w-auto max-w-32 object-contain";
 
 /** The Sunrise, left to right across the 24 grid (MeetPad's design kit, `artwork/logo/mark.svg`). */
 const SUNRISE = [
-  ["0", "#F03D6E"],
-  ["0.36", "#FF6A45"],
-  ["0.7", "#FFA640"],
-  ["1", "#FFD873"],
+  ["0", "var(--sunrise-1)"],
+  ["0.36", "var(--sunrise-2)"],
+  ["0.7", "var(--sunrise-3)"],
+  ["1", "var(--sunrise-4)"],
 ] as const;
 
 /** MeetPad's linked rings on the 24 grid, stroke 2 (the same lines as the design kit's mark). */
@@ -43,7 +43,7 @@ export function AppTile({ className, size = 24 }: { className?: string; size?: k
         <defs>
           <linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0">
             {SUNRISE.map(([offset, color]) => (
-              <stop key={offset} offset={offset} stopColor={color} />
+              <stop key={offset} offset={offset} style={{ stopColor: color }} />
             ))}
           </linearGradient>
         </defs>

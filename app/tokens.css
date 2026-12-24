@@ -7,6 +7,11 @@
   /* The sidebar's current-place mark: a 3 px bar from warm yellow to coral (layout standard A2). */
   --nav-mark-from: #f8c05f;
   --nav-mark-to: #f04c67;
+  /* MeetPad's mark: the Sunrise across the linked rings (design kit artwork/logo/mark.svg), the same in both themes. */
+  --sunrise-1: #f03d6e;
+  --sunrise-2: #ff6a45;
+  --sunrise-3: #ffa640;
+  --sunrise-4: #ffd873;
   --background: #fefdf8;
   --foreground: #1c1b17;
   --card: #fefdf8;
