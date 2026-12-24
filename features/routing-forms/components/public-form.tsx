@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useEffect, useState } from "react";
 import { FormField } from "@/components/form-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -15,8 +15,9 @@ import type { RoutingField } from "@/db/schema/routing";
 import { idle } from "@/lib/actions";
 import { emitEmbed, watchDimensions } from "@/lib/embed/bridge";
 import { EMBED_PARAMS } from "@/lib/embed/protocol";
-import { LANG_PARAM } from "@/lib/i18n/config";
+import { LANG_PARAM, type Locale } from "@/lib/i18n/config";
 import { withLangParam } from "@/lib/i18n/links";
+import { bookerLocaleTag } from "@/lib/i18n/resolve";
 import { useServerText } from "@/lib/i18n/server-text-client";
 import { safeRedirectPath } from "@/lib/security/redirect";
 import type { SubmitState } from "../server/actions";
@@ -71,7 +72,10 @@ export function RoutingMessage({ message }: { message: string }) {
 export function PublicRoutingForm({ formId, name, description, fields, prefill, embed, submit }: Props) {
   const t = useTranslations("manage.form");
   const say = useServerText();
+  const pageLocale = useLocale() as Locale;
   const [answers, setAnswers] = useState<Answers>(prefill);
+  /** The submitter's zone and language, read from the browser as the booking page does (none before it loads). */
+  const [visitor, setVisitor] = useState<{ timeZone?: string; locale?: string }>({});
   const [state, action, pending] = useActionState(submit, idle as SubmitState);
   const errors = Object.fromEntries(Object.entries(state.fieldErrors ?? {}).map(([key, text]) => [key, say(text)]));
   const set = (key: string, value: string | string[]) => setAnswers((a) => ({ ...a, [key]: value }));
@@ -85,6 +89,11 @@ export function PublicRoutingForm({ formId, name, description, fields, prefill, 
   }, [embed]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from browser APIs
+    setVisitor({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined, locale: bookerLocaleTag(pageLocale, navigator.language) });
+  }, [pageLocale]);
+
+  useEffect(() => {
     if (target?.kind === "redirect") navigate(target.url, embed);
   }, [target, embed]);
 
@@ -93,7 +102,7 @@ export function PublicRoutingForm({ formId, name, description, fields, prefill, 
 
   return (
     <form action={action} className="flex flex-col gap-4" data-form-id={formId}>
-      <input type="hidden" name="payload" value={JSON.stringify({ answers })} />
+      <input type="hidden" name="payload" value={JSON.stringify({ answers, ...visitor })} />
       {!embed && <h1 data-type-exception className="text-xl font-semibold">{name}</h1>}
       {description && <p className="text-sm text-muted-foreground">{description}</p>}
       {state.status === "error" && state.message && !state.fieldErrors && (

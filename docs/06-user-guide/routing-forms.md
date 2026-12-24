@@ -79,6 +79,8 @@ Route visitors without showing the form. Answers are passed as URL parameters na
 
 Example: `/forms/{id}/route?company_size=Enterprise&budget=60000`.
 
+Two more parameters are optional: `timeZone` (an IANA time zone such as `America/New_York`) and `locale` (a language tag such as `de-DE`). They give the submitter's own time zone and language, which emails and texts sent to the submitter by a workflow use. Leave them out, or send one that isn't valid, and those messages use the form owner's, as they do for a form without them. A question whose identifier is `locale` keeps its parameter as its answer. The public form and the embed send both from the visitor's browser by themselves.
+
 If the answers aren't valid, the visitor sees the form with the answers filled in. For a message target, the form page shows the message.
 
 ## Prefill the booking form

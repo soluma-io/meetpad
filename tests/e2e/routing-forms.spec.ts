@@ -87,6 +87,19 @@ test("routing form: rule to a prefilled booking page, fallback message, headless
   await visitor.getByRole("button", { name: "Continue" }).click();
   await expect(visitor.getByText("Thanks! We will email you.")).toBeVisible();
 
+  // The page and its embed send the submitter's zone and language with the answers (RTE-005), for
+  // the texts a workflow sends them; nobody is asked for them.
+  const abroad = await (await browser.newContext({ timezoneId: "Asia/Tokyo", locale: "en-GB" })).newPage();
+  for (const [path, company] of [[`/forms/${formId}`, "Zone page"], [`/forms/${formId}?embed=1`, "Zone embed"]]) {
+    await abroad.goto(path);
+    await waitForHydration(abroad);
+    await abroad.getByLabel("Company").fill(company);
+    await abroad.getByRole("button", { name: "Continue" }).click();
+    await expect(abroad.getByText("Thanks! We will email you.")).toBeVisible();
+    expect(await queryValue<string>(`SELECT time_zone || ' ' || locale FROM routing_form_response WHERE answers->>'company' = $1`, [company])).toBe("Asia/Tokyo en-GB");
+  }
+  await abroad.context().close();
+
   // Headless routing (RTE-006)
   await visitor.goto(`/forms/${formId}/route?company=acme%20inc`);
   await expect(visitor).toHaveURL(new RegExp(`/${username}/sales-demo\\?`));

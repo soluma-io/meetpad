@@ -1,5 +1,5 @@
 import { getDb } from "@/db/client";
-import { rawAnswersFromParams } from "@/features/routing-forms/schemas";
+import { rawAnswersFromParams, submitterFromParams } from "@/features/routing-forms/schemas";
 import { getPublicForm, RoutingError, submitResponse } from "@/features/routing-forms/server/service";
 import { clientIp, overAddressLimit, overLimit } from "@/lib/security/public-limits";
 
@@ -13,6 +13,7 @@ const isPrefetch = (headers: Headers) => /prefetch|prerender/i.test(`${headers.g
 /**
  * Headless routing (RTE-006): answers come from URL parameters, the response is stored and the
  * visitor is redirected straight to the target. A relative Location keeps working behind proxies.
+ * Optional `timeZone` and `locale` give the submitter's own, for the texts a workflow sends them.
  * Invalid answers fall back to the interactive form with the parameters as prefill.
  */
 export async function GET(request: Request, ctx: RouteContext<"/forms/[id]/route">) {
@@ -31,7 +32,7 @@ export async function GET(request: Request, ctx: RouteContext<"/forms/[id]/route
   // A prefetch only gets the interactive form; the real navigation stores and routes.
   if (isPrefetch(request.headers)) return see(`/forms/${encodeURIComponent(id)}${query ? `?${query}` : ""}`);
   try {
-    const { responseId, target } = await submitResponse(db, id, rawAnswersFromParams(form.fields, params));
+    const { responseId, target } = await submitResponse(db, id, rawAnswersFromParams(form.fields, params), {}, submitterFromParams(form.fields, params));
     return see(target.kind === "redirect" ? target.url : `/forms/${encodeURIComponent(id)}?message=${encodeURIComponent(responseId)}`);
   } catch (error) {
     if (error instanceof RoutingError) {

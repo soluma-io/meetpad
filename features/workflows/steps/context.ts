@@ -23,13 +23,25 @@ export async function formOwner(db: Database, subject: Extract<StepSubject, { ki
 }
 
 /**
- * How a text to someone with no zone of their own here (a fixed address or number, a form's
- * submitter) writes times: the host's way for a booking, the form owner's for a submission. Email
- * and SMS both use it, so the same text reads the same in each.
+ * How a text to someone with no zone of their own here (a fixed address or number) writes times:
+ * the host's way for a booking, the form owner's for a submission. Email and SMS both use it, so
+ * the same text reads the same in each.
  */
 export async function ownerPrefs(db: Database, subject: StepSubject): Promise<FormatPrefs> {
   if (subject.kind === "booking") return accountPrefs(subject.details.host);
   return (await formOwner(db, subject))?.prefs ?? NO_OWNER;
+}
+
+/**
+ * How a form's submitter reads times: the zone and language their page sent at submit (attendee
+ * style: the clock of their language), each one they didn't send as the form owner reads it.
+ * Submissions stored before 0.54.0 have neither, so they read as the owner's.
+ */
+export async function submitterPrefs(db: Database, subject: Extract<StepSubject, { kind: "form" }>): Promise<FormatPrefs> {
+  const { timeZone, locale } = subject.response;
+  if (timeZone && locale) return attendeePrefs({ timeZone, locale });
+  const owner = await ownerPrefs(db, subject);
+  return locale ? attendeePrefs({ timeZone: owner.timeZone, locale }) : { ...owner, timeZone: timeZone ?? owner.timeZone };
 }
 
 /** The answers a filter step can test: booking answers or form answers, plus a few fixed facts. */

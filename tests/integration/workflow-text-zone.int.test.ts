@@ -121,7 +121,7 @@ describe("routing form workflow texts", () => {
       fallback: { kind: "message", message: "Thanks" },
     });
 
-  async function formTexts(trigger: (typeof FORM_TRIGGERS)[number]) {
+  async function formTexts(trigger: (typeof FORM_TRIGGERS)[number], submitter?: { timeZone?: unknown; locale?: unknown }) {
     const formId = await createForm(db, who("ada"), null, routingForm());
     const steps = [
       { kind: "email", recipient: "address", address: "desk@example.com", subject: "Lead", body: BODY },
@@ -131,14 +131,14 @@ describe("routing form workflow texts", () => {
     ];
     const saved = await saveWorkflowSteps(db, cipher, who("ada"), { kind: "routing_form", id: formId }, null, workflowInputSchema.parse({ name: trigger, trigger, offsetMinutes: 0, enabled: true, steps }));
     const deps = { enqueueWorkflow: (async () => {}) as never, enqueueJob: (async () => {}) as never, enqueueDelivery: async () => {}, now: () => NOW };
-    const { responseId } = await submitResponse(db, formId, { email: "lead@example.com", phone: "+1 415 555 0191" }, deps);
+    const { responseId } = await submitResponse(db, formId, { email: "lead@example.com", phone: "+1 415 555 0191" }, deps, submitter);
     await db.update(routingFormResponse).set({ createdAt: new Date(START) }).where(eq(routingFormResponse.id, responseId));
     const h = harness();
     for (const position of [0, 1, 2, 3]) await h.run({ workflowId: saved.id, position, responseId });
     return h.texts();
   }
 
-  it.each(FORM_TRIGGERS)("%s: every text is in the form owner's zone, language and clock", async (trigger) => {
+  it.each(FORM_TRIGGERS)("%s: with no zone or language of the submitter's, every text is in the form owner's", async (trigger) => {
     await setPrefs("ada", AUCKLAND);
     const line = "Intake: Monday, October 5, 2026 11:00 PM-11:00 PM Pacific/Auckland";
     expect(await formTexts(trigger)).toEqual({ "desk@example.com": line, "lead@example.com": line, "+14155550190": line, "+14155550191": line });
@@ -148,5 +148,39 @@ describe("routing form workflow texts", () => {
     await setPrefs("ada", BERLIN);
     const line = "Intake: Montag, 5. Oktober 2026 12:00-12:00 Europe/Berlin";
     expect(await formTexts("form_submitted")).toEqual({ "desk@example.com": line, "lead@example.com": line, "+14155550190": line, "+14155550191": line });
+  });
+
+  /** 10:00 UTC is 06:00 in New York (EDT). */
+  it.each(FORM_TRIGGERS)("%s: the submitter reads their own zone and language; a fixed address or number keeps the owner's", async (trigger) => {
+    await setPrefs("ada", AUCKLAND);
+    const owner = "Intake: Monday, October 5, 2026 11:00 PM-11:00 PM Pacific/Auckland";
+    const submitter = "Intake: Montag, 5. Oktober 2026 6:00-6:00 America/New_York";
+    expect(await formTexts(trigger, { timeZone: "America/New_York", locale: "de-DE" })).toEqual({
+      "desk@example.com": owner,
+      "+14155550190": owner,
+      "lead@example.com": submitter,
+      "+14155550191": submitter,
+    });
+  });
+
+  it("a submitter with a zone but no language gets their zone in the owner's language and clock", async () => {
+    await setPrefs("ada", BERLIN);
+    const texts = await formTexts("form_submitted", { timeZone: "America/New_York" });
+    expect(texts["lead@example.com"]).toBe("Intake: Montag, 5. Oktober 2026 6:00-6:00 America/New_York");
+    expect(texts["+14155550191"]).toBe(texts["lead@example.com"]);
+    expect(texts["desk@example.com"]).toBe("Intake: Montag, 5. Oktober 2026 12:00-12:00 Europe/Berlin");
+  });
+
+  it("a submitter with a language but no zone gets the owner's zone in their language and its clock", async () => {
+    await setPrefs("ada", BERLIN);
+    const texts = await formTexts("form_submitted", { locale: "en-US" });
+    expect(texts["lead@example.com"]).toBe("Intake: Monday, October 5, 2026 12:00 PM-12:00 PM Europe/Berlin");
+    expect(texts["desk@example.com"]).toBe("Intake: Montag, 5. Oktober 2026 12:00-12:00 Europe/Berlin");
+  });
+
+  it("an invalid zone or language the page sent falls back to the owner's", async () => {
+    await setPrefs("ada", AUCKLAND);
+    const line = "Intake: Monday, October 5, 2026 11:00 PM-11:00 PM Pacific/Auckland";
+    expect(await formTexts("form_submitted", { timeZone: "Mars/Olympus", locale: "not a tag!" })).toEqual({ "desk@example.com": line, "lead@example.com": line, "+14155550190": line, "+14155550191": line });
   });
 });

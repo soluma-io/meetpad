@@ -6,7 +6,7 @@ import { stableJobId } from "@/lib/jobs/job-id";
 import { logger } from "@/lib/logger";
 import { isOptedOut } from "../server/sms-opt-out";
 import { renderTemplate, type TemplateContext } from "../render";
-import { attendeePrefs, ownerPrefs, templateContext } from "./context";
+import { attendeePrefs, ownerPrefs, submitterPrefs, templateContext } from "./context";
 import type { StepDeps, StepRunner, StepSubject } from "./types";
 
 type SmsConfig = Extract<WorkflowStepConfig, { body: string; recipient: "attendees" | "number" }>;
@@ -16,8 +16,8 @@ const asText = (v: unknown): string | null => (typeof v === "string" || typeof v
 
 /**
  * Phones to text: each attendee's own, else their answer to the phone question; or the fixed number.
- * A fixed number and a form's submitter read times as the host or form owner does (ownerPrefs), like
- * the email step's fixed address and submitter; an attendee in their own zone and language.
+ * A fixed number reads times as the host or form owner does (ownerPrefs), like the email step's
+ * fixed address; an attendee and a form's submitter in their own zone and language, like their mail.
  */
 async function targetsFor(config: SmsConfig, subject: StepSubject, db: Database): Promise<Target[]> {
   if (config.recipient === "number") {
@@ -28,7 +28,7 @@ async function targetsFor(config: SmsConfig, subject: StepSubject, db: Database)
   if (subject.kind === "form") {
     const field = key ?? subject.form.fields.find((f) => f.type === "phone")?.key;
     const phone = field ? toE164(asText(subject.response.answers[field]) ?? "") : null;
-    return phone ? [{ phone, ctx: {}, prefs: await ownerPrefs(db, subject) }] : [];
+    return phone ? [{ phone, ctx: {}, prefs: await submitterPrefs(db, subject) }] : [];
   }
   const { details } = subject;
   const seated = details.eventType.seatsPerSlot !== null;

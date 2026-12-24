@@ -99,6 +99,8 @@ export async function listApiResponses(db: Database, actor: TeamActor, formId: s
         routedHosts: r.routedHosts,
         usedHostFallback: r.usedHostFallback,
         bookingUid: uidOf.get(r.id) ?? null,
+        timeZone: r.timeZone,
+        locale: r.locale,
       })),
       nextCursor: rows.length > query.limit && last ? encodeCursor(last.createdAt, last.id) : null,
     });

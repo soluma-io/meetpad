@@ -203,7 +203,7 @@ GiST `booking_host(user_id, during)`.
 | `profile_settings.calendar_from_sign_in` | bool, default true: OIDC sign-ins connect the provider's calendars; false once the person removed that connection (INT-017) |
 | `workflow.team_id` | FK null cascade; exactly one of event_type_id / team_id (a team workflow applies to all the team's event types and managed copies, NTF-007) |
 | `routing_form` | id, owner_user_id FK (creator), team_id FK null, name, description, fields jsonb, rules jsonb, fallback jsonb, disabled |
-| `routing_form_response` | id, form_id FK cascade, answers jsonb, trace jsonb (rule id + matched per evaluated rule), matched_rule_id (null = fallback), action jsonb, created_at |
+| `routing_form_response` | id, form_id FK cascade, answers jsonb, trace jsonb (rule id + matched per evaluated rule), matched_rule_id (null = fallback), action jsonb, time_zone text null, locale text null (the submitter's, checked at submit; null = the owner's), created_at |
 
 Deviations from the draft above:
 - **Routing rules are validated JSON, not child tables.** Fields, rules and the fallback are always
