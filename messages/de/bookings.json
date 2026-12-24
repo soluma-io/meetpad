@@ -221,5 +221,43 @@
     "blockedGuest": "Die E-Mail-Adresse eines Gastes kann hier nicht für Buchungen verwendet werden.",
     "reasonRequired": "Bitte geben Sie einen Grund für die Absage an.",
     "paused": "Neue Buchungen sind pausiert, bis Sie die Abrechnung einrichten."
+  },
+  "report": {
+    "menu": "Bericht herunterladen",
+    "title": "Bericht herunterladen",
+    "download": "Herunterladen",
+    "introOwn": "Eine CSV-Datei der Buchungen, die Sie ausrichten. Tage in {zone}.",
+    "introTeam": "Eine CSV-Datei der Buchungen von {team}, aller Gastgeber. Tage in {zone}.",
+    "kind": "Bericht",
+    "kinds": {
+      "over-time": "Buchungen im Zeitverlauf",
+      "event-types": "Buchungen je Terminart",
+      "members": "Buchungen je Mitglied",
+      "routing-forms": "Routing: je Formular",
+      "routing-routes": "Routing: je Route",
+      "routing-hosts": "Routing: je Gastgeber"
+    },
+    "hints": {
+      "over-time": "Eine Zeile je Tag, Woche oder Monat (nach Länge des Zeitraums): bestätigte und abgesagte Buchungen.",
+      "event-types": "Bestätigte Buchungen je Terminart, die 20 meistgebuchten zuerst.",
+      "members": "Bestätigte Buchungen und Nichterscheinen je Mitglied, mit ihrem Anteil.",
+      "routing-forms": "Je Formular: Antworten, wie viele zu einer Terminart führten und wie viele gebucht wurden.",
+      "routing-routes": "Dieselben Zahlen je Route eines Formulars.",
+      "routing-hosts": "Je Gastgeber: an ihn weitergeleitete Antworten und die daraus entstandenen Buchungen."
+    },
+    "from": "Von",
+    "to": "Bis",
+    "range": {
+      "missing": "Wählen Sie einen Tag.",
+      "order": "Wählen Sie einen Tag ab dem Von-Datum.",
+      "tooLong": "Wählen Sie höchstens zwei Jahre."
+    },
+    "eventType": "Terminart",
+    "allEventTypes": "Alle Terminarten",
+    "member": "Mitglied",
+    "everyone": "Alle",
+    "memberHint": "Nur die Buchungen, die dieses Mitglied ausrichtet.",
+    "form": "Routing-Formular",
+    "allForms": "Alle Formulare"
   }
 }

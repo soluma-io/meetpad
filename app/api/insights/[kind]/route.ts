@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { user as userTable } from "@/db/schema";
 import { bucketFor, dayCount, rangeOf } from "@/features/insights/range";
-import { INSIGHTS_KINDS, type InsightsKind, insightsFilterSchema } from "@/features/insights/schemas";
+import { INSIGHTS_COLUMNS, INSIGHTS_KINDS, type InsightsKind, insightsFilterSchema } from "@/features/insights/schemas";
 import { toCsv } from "@/features/insights/server/csv";
 import { bookingsOverTime, busiest, byEventType, byMember, cancellationReasons, kpis } from "@/features/insights/server/queries";
 import { routingByHost, routingByRoute, routingFunnel } from "@/features/insights/server/routing";
@@ -29,7 +29,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/insights/[ki
     const [row] = await db.select({ tz: userTable.timeZone }).from(userTable).where(eq(userTable.id, actor.id));
     const range = { ...rangeOf(filter.from, filter.to, row?.tz ?? "UTC"), now: Date.now() };
     const rows = await tableFor(kind as InsightsKind, db, scope, range, filter.eventTypeId, filter.formId, bucketFor(dayCount(filter.from, filter.to)));
-    return new Response(toCsv(rows), {
+    return new Response(toCsv(rows, INSIGHTS_COLUMNS[kind as InsightsKind]), {
       headers: {
         "content-type": "text/csv; charset=utf-8",
         "content-disposition": `attachment; filename="insights-${kind}-${filter.from}-${filter.to}.csv"`,

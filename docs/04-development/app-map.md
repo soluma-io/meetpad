@@ -143,6 +143,7 @@ filter's "all hosts" is the team's view: a manager for their teams, an administr
 | Reassign | the team's manager in the team's view |
 | Mark a payment as checked | a host, or an administrator |
 | Open a booking by its link | a host, the team's manager, or an administrator (read only) |
+| Download a report (⋮; CSV by time, event type, member, routing) | everyone, of their own bookings; in a team's view, its manager or an administrator, of the team's |
 
 While the organization is paused, **Ask to reschedule is drawn off with the reason** (it was offered
 and then refused). The link to the viewer's calendars is drawn only on a booking they host.
@@ -334,7 +335,6 @@ Things the server can do that have no screen, and where they go when they get on
 
 | What | Its home |
 | --- | --- |
-| Reports as CSV (bookings over time, by member, by event type, routing) | Bookings ⋮ > Download a report; a team's ⋮ for the team's |
 | Change a booking's location, add guests, act on several bookings at once | the booking's sheet; the Bookings list |
 | A host books for someone | Bookings "+ Booking" |
 | A teammate to send people to while away | Availability > Time off, with the notice on the booking page |

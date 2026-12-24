@@ -14,13 +14,18 @@ export type CsvResponse = {
 };
 
 /**
- * Cells starting with = + - @ (or tab/CR) are executed as formulas by spreadsheets, which lets a
- * public submitter attack whoever opens the export. A leading quote makes them plain text.
+ * Cells starting with = + - @ (or tab, CR, LF, or the full-width ＝ ＋ － ＠ that some spreadsheets read the
+ * same way) are executed as formulas by spreadsheets, which lets a public submitter attack whoever opens the
+ * export. A leading quote makes them plain text.
  */
+const FORMULA_START = /^[=+\-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20]/;
+
 export function csvCell(value: string | number): string {
   const raw = String(value);
-  const text = typeof value === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  const text = typeof value === "string" && FORMULA_START.test(raw) ? `'${raw}` : raw;
+  // A cell holding ; or a tab is quoted too: a spreadsheet set to split on them (Excel in German, say) would
+  // otherwise start a new cell there, and a formula with it.
+  return /[",;\t\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
 const answerCell = (value: RoutingAnswers[string] | undefined): string | number =>

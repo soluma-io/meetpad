@@ -1,13 +1,14 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { attendee, booking, bookingHost, bookingReassignment, eventType } from "@/db/schema";
-import { insightsFilterSchema } from "@/features/insights/schemas";
+import { attendee, booking, bookingHost, bookingReassignment, eventType, membership, user } from "@/db/schema";
+import { INSIGHTS_COLUMNS, INSIGHTS_KINDS, insightsFilterSchema } from "@/features/insights/schemas";
 import { bookingsOverTime, busiest, byEventType, byMember, cancellationReasons, kpis, kpisSql, type QueryRange } from "@/features/insights/server/queries";
 import { resolveScope } from "@/features/insights/server/scope";
 import { createEventType } from "@/features/event-types/server/service";
 import { createTeamEventType, setManaged } from "@/features/teams/server/event-types";
+import { createTeam } from "@/features/teams/server/service";
 import { testDatabase } from "./helpers";
-import { code, form, NOW, managedWorld } from "./team-fixtures";
+import { adminActor, code, form, manager, NOW, managedWorld, person } from "./team-fixtures";
 import type { TeamActor } from "@/features/teams/server/access";
 
 /** The person acting, as a signed-in session would carry them. */
@@ -18,7 +19,12 @@ afterAll(close);
 
 // The route reads the session and the shared database handle; both are replaced here.
 const session = vi.hoisted(() => ({ userId: "bob" }));
-vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ id: session.userId }) }));
+vi.mock("@/lib/auth/session", () => ({
+  requireUser: async () => {
+    const [row] = await db.select({ id: user.id, role: user.role }).from(user).where(eq(user.id, session.userId));
+    return row;
+  },
+}));
 vi.mock("@/db/client", async (orig) => ({ ...(await orig<typeof import("@/db/client")>()), getDb: () => db }));
 
 const d = (s: string) => Date.parse(`${s}Z`);
@@ -185,6 +191,19 @@ describe("queries", () => {
     expect(rows.map((r) => [r.userId, r.bookings, r.weight])).toEqual([["cy", 2, 200], ["dee", 2, 100], ["ada", 0, null], ["bob", 0, null]]);
   });
 
+  it("byMember gives no weight on an event type of another team", async () => {
+    // cy is also in Beta, with a weight on Beta's round robin; Acme's report must not say what it is.
+    await person(db, "hal", "Hal");
+    const beta = await createTeam(db, "hal", { name: "Beta", slug: "beta", logoUrl: null, brandColor: null });
+    await manager(db, beta, "hal");
+    await db.insert(membership).values({ teamId: beta, userId: "cy" });
+    const betaRr = await createTeamEventType(db, who("hal"), beta, "round_robin", form({ slug: "beta-rr", title: "Beta" }));
+    await db.execute(sql`INSERT INTO event_type_host (event_type_id, user_id, weight) VALUES (${betaRr}, 'cy', 7)`);
+    const rows = await byMember(db, team(), WEEK, betaRr);
+    expect(rows.find((r) => r.userId === "cy")?.weight).toBeNull();
+    expect((await byMember(db, { kind: "team", teamId: beta, memberId: null }, WEEK, betaRr)).find((r) => r.userId === "cy")?.weight).toBe(7);
+  });
+
   it("byMember in self scope is the user alone", async () => {
     expect(await byMember(db, self("cy"), WEEK, null)).toEqual([{ userId: "cy", name: "Cy", bookings: 4, weight: null, sharePct: 100, noShows: 0 }]);
   });
@@ -295,9 +314,11 @@ describe("GET /api/insights/{kind} (INS-004)", () => {
 
   it("serves every kind, self scope by default", async () => {
     session.userId = "cy";
-    for (const kind of ["kpis", "over-time", "members", "event-types", "busiest", "cancellations"]) {
+    for (const kind of INSIGHTS_KINDS) {
       const res = await get(kind);
       expect(res.status).toBe(200);
+      // The header an empty report gets is the one a full one has.
+      expect([kind, (await res.text()).split("\r\n")[0]]).toEqual([kind, INSIGHTS_COLUMNS[kind].join(",")]);
     }
     expect((await (await get("kpis")).text()).split("\r\n")[0]).toBe("created,completed,cancelled,rescheduled,noShowHost,noShowAttendee,reassigned");
   });
@@ -307,6 +328,35 @@ describe("GET /api/insights/{kind} (INS-004)", () => {
     expect((await get("kpis", { teamId })).status).toBe(403);
     session.userId = "eve";
     expect((await get("kpis", { teamId })).status).toBe(404);
+  });
+
+  it("answers each role as the screen offers it: own bookings for all, the team's for its managers and admins", async () => {
+    // hal manages another team (Beta), not this one; gus is a server admin who manages no team and is in none.
+    for (const [id, name] of [["hal", "Hal"], ["gus", "Gus"]] as const) await person(db, id, name);
+    const beta = await createTeam(db, "hal", { name: "Beta", slug: "beta", logoUrl: null, brandColor: null });
+    await manager(db, beta, "hal");
+    await adminActor(db, "gus");
+    const status = async (who: string, qs: Record<string, string> = {}) => {
+      session.userId = who;
+      return (await get("over-time", qs)).status;
+    };
+    const answers: Record<string, [number, number, number]> = {};
+    for (const who of ["cy", "bob", "hal", "gus"]) answers[who] = [await status(who), await status(who, { teamId }), await status(who, { teamId, memberId: "cy" })];
+    expect(answers).toEqual({
+      cy: [200, 403, 403], // a member: their own only
+      bob: [200, 200, 200], // the team's manager
+      hal: [200, 404, 404], // a manager of another team
+      gus: [200, 200, 200], // an admin who manages no team: every team's bookings, as in the Bookings list
+    });
+    // A member of another team is no member of this one.
+    session.userId = "bob";
+    expect((await get("members", { teamId, memberId: "hal" })).status).toBe(404);
+  });
+
+  it("writes the header of an empty report", async () => {
+    session.userId = "eve";
+    expect((await (await get("over-time")).text())).toBe("bucket,accepted,cancelled\r\n");
+    expect((await (await get("routing-hosts")).text())).toBe("userId,name,routed,booked\r\n");
   });
 
   it("rejects bad input", async () => {

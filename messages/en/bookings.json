@@ -221,5 +221,43 @@
     "blockedGuest": "A guest's email address can't be used to book here.",
     "reasonRequired": "Please give a reason for cancelling.",
     "paused": "New bookings are paused until billing is added."
+  },
+  "report": {
+    "menu": "Download a report",
+    "title": "Download a report",
+    "download": "Download",
+    "introOwn": "A CSV file of the bookings you host. Days are in {zone}.",
+    "introTeam": "A CSV file of {team}'s bookings, every host's. Days are in {zone}.",
+    "kind": "Report",
+    "kinds": {
+      "over-time": "Bookings over time",
+      "event-types": "Bookings per event type",
+      "members": "Bookings per member",
+      "routing-forms": "Routing: per form",
+      "routing-routes": "Routing: per route",
+      "routing-hosts": "Routing: per host"
+    },
+    "hints": {
+      "over-time": "One line per day, week or month (by the length of the period): confirmed and cancelled bookings.",
+      "event-types": "Confirmed bookings of each event type, the 20 most booked first.",
+      "members": "Confirmed bookings and no-shows of each member, with their share.",
+      "routing-forms": "For each form: answers, how many went to an event type and how many were booked.",
+      "routing-routes": "The same figures for each route of a form.",
+      "routing-hosts": "For each host: answers routed to them and the bookings they took from them."
+    },
+    "from": "From",
+    "to": "To",
+    "range": {
+      "missing": "Pick a day.",
+      "order": "Pick a day on or after From.",
+      "tooLong": "Pick at most two years."
+    },
+    "eventType": "Event type",
+    "allEventTypes": "All event types",
+    "member": "Member",
+    "everyone": "Everyone",
+    "memberHint": "Only the bookings this member hosts.",
+    "form": "Routing form",
+    "allForms": "All forms"
   }
 }

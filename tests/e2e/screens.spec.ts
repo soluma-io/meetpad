@@ -12,8 +12,8 @@ import { closeWorldPool, type Persona, seed, sql, TZ, type World } from "./world
  * Every screen is taken at 390, 768 and 1440 px, light and dark, of the organization world.ts
  * seeds. COMPARE_SET picks another set: `ia` (every main screen per role), `admin`
  * (administration and security), `map` (the command menu, the Settings nav, settings that are off)
- * or `all` (every page of routes.ts, for the contact sheets that
- * scripts/screenshots/contact-sheet.ts builds).
+ * `five` (screens of features that had only the API), or `all` (every page of routes.ts, for the contact
+ * sheets that scripts/screenshots/contact-sheet.ts builds).
  */
 
 const OUT = process.env.COMPARE_DIR ? path.resolve(process.env.COMPARE_DIR) : "";
@@ -229,6 +229,19 @@ const MAP_SCREENS: Screen[] = [
   { name: "member-home-payment-to-check", as: "member", path: () => "/home", open: paymentToCheck, widths: [390, 1440] },
 ];
 
+/**
+ * The screens for features the server had before they had a screen (COMPARE_SET=five): reports, booking
+ * changes, booking for someone, time off cover and team schedules, for each role that sees them.
+ */
+const FIVE_SCREENS: Screen[] = [
+  { name: "report-menu-member", as: "member", path: () => "/bookings", open: barMenu, widths: [390, 1440] },
+  { name: "report-own-member", as: "member", path: () => "/bookings?report=1", widths: [390, 1440] },
+  { name: "report-team-view-manager", as: "manager", path: (w) => `/bookings?team=${w.team}&report=1`, widths: [390, 1440] },
+  { name: "report-team-menu-manager", as: "manager", path: (w) => `/teams/${w.team}`, open: barMenu, widths: [390, 1440] },
+  { name: "report-team-manager", as: "manager", path: (w) => `/teams/${w.team}?report=1`, widths: [390, 1440] },
+  { name: "report-team-admin", as: "admin", path: (w) => `/teams/${w.team}?report=1`, widths: [390, 1440] },
+];
+
 async function shoot(browser: Browser, screen: Screen) {
   for (const size of WIDTHS) {
     if (screen.widths && !screen.widths.includes(size.width)) continue;
@@ -286,7 +299,7 @@ test("administration extras", async () => {
 /** Every page (COMPARE_SET=all), for the contact sheets: a drawer screen only where the drawer is the sidebar. */
 const ALL_SCREENS: Screen[] = APP_ROUTES.map(({ name, as, path, menu }) => ({ name, as, path, menu, ...(menu && { widths: [390, 768] }) }));
 
-const SETS: Record<string, Screen[]> = { ia: IA_SCREENS, admin: ADMIN_SCREENS, all: ALL_SCREENS, map: MAP_SCREENS };
+const SETS: Record<string, Screen[]> = { ia: IA_SCREENS, admin: ADMIN_SCREENS, all: ALL_SCREENS, map: MAP_SCREENS, five: FIVE_SCREENS };
 for (const screen of SETS[process.env.COMPARE_SET ?? ""] ?? SCREENS) {
   test(`screen ${screen.name}`, async ({ browser }) => {
     test.setTimeout(240_000); // a development server compiles each page on first use

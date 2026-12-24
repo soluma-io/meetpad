@@ -6,6 +6,20 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.48.0] - 2026-12-24
+
+Download your bookings as a report, to open in a spreadsheet.
+
+### New
+- Download a report in the Bookings ⋮ menu saves a CSV file of your bookings: over time, per event type, and how your routing forms routed people.
+- In a team's view of Bookings, and in the ⋮ menu of a team's page, a team's managers and administrators download the team's report, with bookings per member too.
+- Pick the dates (up to two years), and narrow the report to one event type, member or routing form.
+
+### Fixed
+- A report with nothing in it still has its column names.
+- A spreadsheet no longer runs a cell of a CSV export as a formula when it starts with a full-width sign or holds a semicolon.
+- A team's report per member shows weights only for the team's own event types.
+
 ## [0.47.1] - 2026-12-24
 
 A fix to 0.45.0's fix.

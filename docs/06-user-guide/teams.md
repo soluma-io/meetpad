@@ -279,6 +279,10 @@ line, under the chip **Team: <name>, all hosts**. From a booking's sheet they ca
 **Reassign** a round-robin booking to another host of its event type in the team. Members see only the team
 bookings they host. See [A team's bookings](bookings.md#a-teams-bookings).
 
+**Download a report** in the ⋮ menu of the team's page downloads the team's bookings as a CSV file: over time,
+per event type, per member (all members, or one) and, for the team's routing forms, how answers were routed. See
+[Download a report](bookings.md#download-a-report).
+
 ## Schedules
 
 A team schedule is one set of working hours that hosts of a team event type can share, instead of
