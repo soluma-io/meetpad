@@ -133,6 +133,25 @@ describe("sending the sheet twice, and the limits", () => {
     expect(await db.select().from(booking)).toHaveLength(1);
   });
 
+  it("answers a retry with its booking, even once the attendee's address is at the limit", async () => {
+    const once = input(ids.cyOwn, { idempotencyKey: "7b1e0c4a-2d4f-4b8e-8a7c-1f2e3d4c5b6a" });
+    const first = await hostCreateBooking(db, as("cy"), once, deps);
+    // The attendee's address reaches the limit with refused sends; the retry of the one that was made still gets it.
+    for (let i = 0; i < 10; i++) await hostCreateBooking(db, as("cy"), input(ids.rrHal), deps);
+    expect(await hostCreateBooking(db, as("cy"), once, deps)).toEqual(first);
+    // Another person sending the same key makes no claim on cy's booking.
+    expect(await hostCreateBooking(db, as("bob"), { ...once, eventTypeId: ids.rrCy }, deps)).toEqual({ ok: false, message: "Too many bookings for this email address. Try again later." });
+  });
+
+  it("answers two sends at once with the one booking they make", async () => {
+    // One host: the second send waits on the host and then finds the slot taken, by its own first send.
+    const twice = input(ids.cyOwn, { attendee: booker(40), start: MON("14:00"), idempotencyKey: "3c9d8e7f-6a5b-4c3d-9e2f-1a0b9c8d7e6f" });
+    const [a, b] = await Promise.all([hostCreateBooking(db, as("cy"), twice, deps), hostCreateBooking(db, as("cy"), twice, deps)]);
+    expect(a).toMatchObject({ ok: true });
+    expect(b).toEqual(a);
+    expect(await db.select().from(booking).where(eq(booking.startAt, new Date(MON("14:00"))))).toHaveLength(1);
+  });
+
   it("counts the attendee's address and each guest's against the booking page's limits", async () => {
     // Refused bookings count too: the limit comes before anything else, as on the booking page and in the API.
     for (let i = 0; i < 10; i++) await hostCreateBooking(db, as("cy"), input(ids.rrHal), deps);

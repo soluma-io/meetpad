@@ -64,7 +64,7 @@ export type HostSlots = { ok: true; slots: { start: number; end: number; seats?:
  * and the same slots as the API's `GET /slots`. Anything else is "No such event type of yours.".
  */
 export async function hostSlotsAction(payload: unknown): Promise<HostSlots> {
-  const user = await requireUser();
+  const user = await requireUser({ access: "read" });
   const parsed = slotsInput.safeParse(payload);
   if (!parsed.success) return { ok: false, message: "Please check the form." };
   return hostSlots(getDb(), user, parsed.data, Date.now());

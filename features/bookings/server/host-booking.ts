@@ -68,6 +68,18 @@ export async function hostCreateBooking(
   input: HostBookingInput,
   deps: { cipher: Cipher; enqueue: typeof enqueue; now: number },
 ): Promise<HostBookingResult> {
+  const key = input.idempotencyKey ? hashToken(`${actor.id}:host:${input.idempotencyKey}`) : undefined;
+  // The same sheet sent again (a retry after a lost answer, or a second send while the first ran): the booking
+  // its key made, while the type is still theirs to book. Looked up before the limits, so a retry is not
+  // counted twice. The key is hashed with the person's id: nobody else's booking answers it.
+  const replay = async (): Promise<HostBookingResult | null> => {
+    if (!key) return null;
+    const [made] = await db.select({ uid: booking.uid }).from(booking).where(and(eq(booking.eventTypeId, input.eventTypeId), eq(booking.idempotencyKey, key)));
+    if (!made || !(await apiBookingTarget(db, sessionActor(actor), input.eventTypeId))) return null;
+    return { ok: true, uid: made.uid, href: await openingHref(db, made.uid, actor.id) };
+  };
+  const replayed = await replay();
+  if (replayed) return replayed;
   // Limits first, as the booking page and the API do: the same counters, so a session is no way around them.
   if (await overLimit("bookPerEmail", input.attendee.email)) return { ok: false, message: RATE_EMAIL };
   for (const guest of new Set(input.guests)) {
@@ -87,7 +99,6 @@ export async function hostCreateBooking(
     if (!booker.firstName || !booker.lastName) return { ok: false, message: "Please check the form.", fieldErrors: { attendee: "First and last name are required" } };
     booker = { ...booker, name: `${booker.firstName} ${booker.lastName}` };
   }
-  const key = input.idempotencyKey ? hashToken(`${actor.id}:host:${input.idempotencyKey}`) : undefined;
   let location;
   try {
     location = resolveLocation(et.locations, { index: input.locationIndex, phone: input.phone }, { jitsiBaseUrl: getEnv().JITSI_BASE_URL, eventSlug: et.slug });
@@ -122,12 +133,10 @@ export async function hostCreateBooking(
     return { ok: true, uid: created.booking.uid, href: await openingHref(db, created.booking.uid, actor.id) };
   } catch (error) {
     if (!(error instanceof BookingFailure)) throw error;
-    if (error.code === "DUPLICATE" && key) {
-      // The same sheet sent twice: the booking its key made, never another booking that refused this one (a
-      // seated attendee already in the slot answers DUPLICATE too).
-      const [made] = await db.select({ uid: booking.uid }).from(booking).where(and(eq(booking.eventTypeId, et.id), eq(booking.idempotencyKey, key)));
-      if (made) return { ok: true, uid: made.uid, href: await openingHref(db, made.uid, actor.id) };
-    }
+    // Refused while the same key's first send committed (DUPLICATE, or the slot it just took): that booking,
+    // never another one that refused this (a seated attendee already in the slot answers DUPLICATE too).
+    const again = await replay();
+    if (again) return again;
     const message = error.code === "BLOCKED" && error.detail === "guest" ? BLOCKED_GUEST : MESSAGES[error.code];
     return { ok: false, message: message ?? "This booking could not be created." };
   }
