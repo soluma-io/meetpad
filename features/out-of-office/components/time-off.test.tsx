@@ -45,7 +45,7 @@ describe("TimeOffList", () => {
   });
 
   it("names the teammate of an entry made through the API with one", () => {
-    expect(words(html(<TimeOffList entries={[entry({ forwardToUserId: "u2", forwardToName: "Dee" })]} />))).toContain("Teammate named for these days: Dee");
+    expect(words(html(<TimeOffList entries={[entry({ forwardToUserId: "u2", forwardToName: "Dee" })]} />))).toContain("Sends people to Dee");
   });
 
   it("says who added an entry for the person, and nothing when they added it themself", () => {
@@ -77,7 +77,7 @@ describe("TimeOffList", () => {
 
 describe("TimeOffFields", () => {
   const fields = (errors: Record<string, string>, value = entry(), sent = { startDate: value.startDate, endDate: value.endDate }) =>
-    html(<TimeOffFields initial={value} min={{ from: "2026-12-23", to: "2026-12-23" }} weekStart={1} errors={errors} sent={sent} />);
+    html(<TimeOffFields initial={value} cover={[]} min={{ from: "2026-12-23", to: "2026-12-23" }} weekStart={1} errors={errors} sent={sent} />);
 
   it("shows the server's error at the field it names", () => {
     const out = fields({ startDate: "This overlaps another out-of-office entry", endDate: "End must be on or after start" });
@@ -89,7 +89,7 @@ describe("TimeOffFields", () => {
 
   it("sends the member's id and names them when the days are someone else's; the person's own sends none", () => {
     const subject = { id: "u2", name: "Cy", timeZone: "America/New_York" };
-    const theirs = html(<TimeOffFields initial={entry()} subject={subject} min={{ from: "2026-12-23", to: "2026-12-23" }} weekStart={1} errors={{}} />);
+    const theirs = html(<TimeOffFields initial={entry()} subject={subject} cover={[]} min={{ from: "2026-12-23", to: "2026-12-23" }} weekStart={1} errors={{}} />);
     expect(theirs).toContain('name="subjectId" value="u2"');
     expect(words(theirs)).toContain("Whole days in their own time zone, from the first through the last. Bookings they already have stay as they are.");
     expect(theirs).not.toContain("New York");
@@ -114,20 +114,40 @@ describe("TimeOffFields", () => {
     expect(one).toMatch(/id="time-off-end-error"[^>]*>End must be on or after start/);
   });
 
-  it("shows the teammate an entry names, with a way to take them off and the refusal beside it", () => {
-    const named = entry({ forwardToUserId: "u2", forwardToName: "Dee" });
-    const out = fields({ forwardToUserId: "Pick a teammate from one of your teams" }, named);
-    expect(words(out)).toContain("Teammate named for these days: Dee Remove");
-    expect(out).toMatch(/<button[^>]*type="button"[^>]*aria-label="Remove Dee"[^>]*aria-describedby="time-off-forward-error"/);
-    expect(out).toMatch(/id="time-off-forward-error"[^>]*>Pick a teammate from one of your teams/);
-    expect(words(html(<TimeOffFields initial={named} min={{ from: "2026-12-23", to: "2026-12-23" }} weekStart={1} errors={{}} />, "de"))).toContain("Für diese Tage genannt: Dee Entfernen");
-    // Nobody named: nothing to take off.
-    expect(words(fields({}))).not.toContain("Remove");
+  const COVER = [{ id: "u3", name: "Ana" }, { id: "u4", name: "Ben" }];
+  const covered = (value: TimeOffEntry, cover: { id: string; name: string }[], errors: Record<string, string> = {}, locale: "en" | "de" = "en", subject?: { id: string; name: string; timeZone: string }) =>
+    html(<TimeOffFields initial={value} subject={subject} cover={cover} min={{ from: "2026-12-23", to: "2026-12-23" }} weekStart={1} errors={errors} />, locale);
+
+  it("offers Send people to, with No one chosen, and says the reason and note stay private", () => {
+    const out = covered(entry(), COVER);
+    expect(out).toMatch(/<label[^>]*for="time-off-cover"[^>]*>Send people to</);
+    expect(out).toMatch(/<button[^>]*id="time-off-cover"[^>]*>.*No one/);
+    expect(out).toMatch(/<input type="hidden" name="forwardToUserId" value=""/);
+    expect(words(out)).toContain("your booking pages name them and link to theirs. Your reason and note stay private.");
+    expect(words(covered(entry(), COVER, {}, "de"))).toContain("Buchende weiterleiten an");
+    expect(words(covered(entry(), COVER, {}, "en", { id: "u2", name: "Cy", timeZone: "UTC" }))).toContain("While Cy is away, their booking pages name this person and link to theirs.");
   });
 
-  it("sends the entry's own values, and keeps a teammate to forward to that the sheet does not offer", () => {
-    const out = fields({}, entry({ forwardToUserId: "u2", forwardToName: "Dee" }));
-    for (const [name, value] of [["startDate", "2027-01-04"], ["endDate", "2027-01-08"], ["reason", "vacation"], ["forwardToUserId", "u2"], ["id", "one"]]) {
+  it("keeps a teammate the entry names who is no longer offered, by name, and shows the refusal under the field", () => {
+    const out = covered(entry({ forwardToUserId: "u9", forwardToName: "Dee" }), COVER, { forwardToUserId: "Pick a teammate from one of your teams" });
+    expect(out).toMatch(/<button[^>]*id="time-off-cover"[^>]*>.*Dee/);
+    expect(out).toMatch(/<input type="hidden" name="forwardToUserId" value="u9"/);
+    expect(out).toMatch(/<button[^>]*id="time-off-cover"[^>]*aria-describedby="time-off-cover-error"/);
+    expect(out).toMatch(/id="time-off-cover-error"[^>]*>Pick a teammate from one of your teams/);
+  });
+
+  it("is off, with who can change that, when nobody can cover", () => {
+    const out = covered(entry(), []);
+    const trigger = out.match(/<button[^>]*id="time-off-cover"[^>]*>/)?.[0] ?? "";
+    for (const attribute of ['disabled=""', 'data-locked=""', 'aria-describedby="time-off-cover-locked"']) expect(trigger).toContain(attribute);
+    expect(out).toMatch(/id="time-off-cover-locked"[^>]*>.*Only people in a team with you can cover/);
+    // An entry naming someone keeps the field, to take them off.
+    expect(covered(entry({ forwardToUserId: "u9", forwardToName: "Dee" }), [])).not.toContain("data-locked");
+  });
+
+  it("sends the entry's own values", () => {
+    const out = covered(entry({ forwardToUserId: "u3", forwardToName: "Ana" }), COVER);
+    for (const [name, value] of [["startDate", "2027-01-04"], ["endDate", "2027-01-08"], ["reason", "vacation"], ["forwardToUserId", "u3"], ["id", "one"]]) {
       expect(out, name).toMatch(new RegExp(`<input type="hidden" name="${name}" value="${value}"`));
     }
     expect(out).toContain('maxLength="280"');

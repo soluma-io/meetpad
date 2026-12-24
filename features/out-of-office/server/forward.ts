@@ -3,7 +3,8 @@ import type { Database } from "@/db/client";
 import { eventType, user } from "@/db/schema";
 import { activeOooFor } from "./service";
 
-export type Forward = { until: number; notes: string | null; to: { name: string; href: string } | null };
+/** What a booker may see: when the host is back and who covers. Never the reason or the note: either may be private. */
+export type Forward = { until: number; to: { name: string; href: string } | null };
 
 /**
  * The booking page's forwarding notice (AVL-009). Advisory only: it names who covers and links to
@@ -12,7 +13,7 @@ export type Forward = { until: number; notes: string | null; to: { name: string;
 export async function forwardFor(db: Database, hostId: string, slug: string | null, now: number): Promise<Forward | null> {
   const entry = await activeOooFor(db, hostId, now);
   if (!entry) return null;
-  const base = { until: entry.endAt.getTime(), notes: entry.notes };
+  const base = { until: entry.endAt.getTime() };
   if (!entry.forwardToUserId) return { ...base, to: null };
   const [target] = await db
     .select({ id: user.id, name: user.name, username: user.username, disabledAt: user.disabledAt })

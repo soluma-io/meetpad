@@ -341,7 +341,7 @@ test.describe("a team's schedules on Availability and its attributes in Settings
     await manager.getByRole("menuitem", { name: "Add time off" }).click();
     await expect(sheet.getByRole("heading", { name: "New time off for Milo Member" })).toBeVisible();
     await expect(sheet).toContainText("Bookings they already have stay as they are.");
-    await pickDate(manager, sheet.getByLabel("From"), day);
+    await pickDate(manager, sheet.getByLabel("From", { exact: true }), day);
     await pickOption(manager, sheet.getByLabel("Reason"), "Sick");
     await sheet.getByLabel("Note").fill("Called in");
     await manager.keyboard.press("ControlOrMeta+Enter");

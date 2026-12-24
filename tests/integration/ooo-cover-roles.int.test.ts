@@ -1,0 +1,100 @@
+import { eq } from "drizzle-orm";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { membership, outOfOffice, user } from "@/db/schema";
+import { oooFormSchema } from "@/features/out-of-office/schemas";
+import { forwardFor } from "@/features/out-of-office/server/forward";
+import { createOoo, forwardCandidates, updateOoo } from "@/features/out-of-office/server/service";
+import { createTeam } from "@/features/teams/server/service";
+import { testDatabase } from "./helpers";
+import { code, managedWorld, manager, MON, NOW, person } from "./team-fixtures";
+
+/**
+ * Time off's "Send people to" (AVL-009) for the roles the sheet tells apart: the member, a manager of the
+ * member's team, a manager of another team and an administrator who runs no team. Who may be named, who the
+ * sheet offers, and what the booking page then shows a booker. Another organization: `tenant-ooo-cover`.
+ */
+const { db, close } = testDatabase();
+afterAll(close);
+
+vi.mock("@/db/client", async (orig) => ({ ...(await orig<typeof import("@/db/client")>()), getDb: () => db }));
+
+const ooo = (patch: Record<string, unknown> = {}) => oooFormSchema.parse({ startDate: "2026-10-05", endDate: "2026-10-05", ...patch });
+const clock = { now: NOW };
+const names = async (subject: string, viewer?: string) => (await forwardCandidates(db, subject, viewer)).map((c) => c.id).toSorted();
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+  await managedWorld(db); // ada, bob manage acme; cy, dee members; eve outside
+  await person(db, "hal", "Hal");
+  await person(db, "gus", "Gus", { role: "admin" });
+  await person(db, "sid", "Sid");
+  const other = await createTeam(db, "hal", { name: "Other", slug: "other", logoUrl: null, brandColor: null });
+  await manager(db, other, "hal");
+  // cy is also in a second team, with sid, that nobody of acme runs.
+  const side = await createTeam(db, "sid", { name: "Side", slug: "side", logoUrl: null, brandColor: null });
+  await db.insert(membership).values([{ teamId: side, userId: "sid" }, { teamId: side, userId: "cy" }]);
+});
+afterEach(() => vi.useRealTimers());
+
+describe("who may be named to cover", () => {
+  it("is a teammate who can still be booked: a disabled one is refused", async () => {
+    await db.update(user).set({ disabledAt: new Date(NOW) }).where(eq(user.id, "dee"));
+    expect(await code(createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee" }), clock))).toBe("BAD_FORWARD");
+    expect(await code(createOoo(db, "ada", "cy", ooo({ forwardToUserId: "dee" }), clock))).toBe("BAD_FORWARD");
+    expect(await code(createOoo(db, "cy", "cy", ooo({ forwardToUserId: "eve" }), clock))).toBe("BAD_FORWARD");
+    expect(await code(createOoo(db, "cy", "cy", ooo({ forwardToUserId: "cy" }), clock))).toBe("BAD_FORWARD");
+    expect(await code(createOoo(db, "cy", "cy", ooo({ forwardToUserId: "bob" }), clock))).toBe("OK");
+  });
+
+  it("refuses a teammate disabled since on any later save, until another is picked", async () => {
+    const id = await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee", notes: "Trip" }), clock);
+    await db.update(user).set({ disabledAt: new Date(NOW) }).where(eq(user.id, "dee"));
+    expect(await code(updateOoo(db, "cy", id, ooo({ forwardToUserId: "dee", notes: "Trip, back Tuesday" }), clock))).toBe("BAD_FORWARD");
+    expect(await code(updateOoo(db, "cy", id, ooo({ forwardToUserId: "bob" }), clock))).toBe("OK");
+    expect(await code(updateOoo(db, "cy", id, ooo({ forwardToUserId: "dee" }), clock))).toBe("BAD_FORWARD");
+    const [row] = await db.select({ to: outOfOffice.forwardToUserId }).from(outOfOffice).where(eq(outOfOffice.id, id));
+    expect(row?.to).toBe("bob");
+  });
+
+  it("is set by the member and their team's manager; another team's manager and an administrator in no team are refused", async () => {
+    expect(await code(createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee" }), clock))).toBe("OK");
+    expect(await code(createOoo(db, "ada", "dee", ooo({ forwardToUserId: "cy" }), clock))).toBe("OK");
+    expect(await code(createOoo(db, "hal", "bob", ooo({ forwardToUserId: "ada" }), clock))).toBe("NOT_FOUND");
+    expect(await code(createOoo(db, "gus", "bob", ooo({ forwardToUserId: "ada" }), clock))).toBe("NOT_FOUND");
+    // A fellow member is no manager: they see the team but may not mark someone's days.
+    expect(await code(createOoo(db, "dee", "bob", ooo({ forwardToUserId: "ada" }), clock))).toBe("FORBIDDEN");
+  });
+});
+
+describe("who the sheet offers", () => {
+  it("offers the member every teammate who can be booked", async () => {
+    expect(await names("cy")).toEqual(["ada", "bob", "dee", "sid"]);
+    await db.update(user).set({ disabledAt: new Date(NOW) }).where(eq(user.id, "dee"));
+    expect(await names("cy")).toEqual(["ada", "bob", "sid"]);
+  });
+
+  it("offers a manager only the people of the teams they run: none of the member's other teams", async () => {
+    expect(await names("cy", "ada")).toEqual(["ada", "bob", "dee"]);
+    // Every name offered is one the server accepts.
+    for (const [i, id] of (await names("cy", "ada")).entries()) {
+      const day = `2026-10-0${5 + i}`;
+      expect(await code(createOoo(db, "ada", "cy", ooo({ startDate: day, endDate: day, forwardToUserId: id }), clock))).toBe("OK");
+    }
+  });
+
+  it("offers nobody to another team's manager, an administrator in no team, or someone in no team", async () => {
+    expect(await names("cy", "hal")).toEqual([]);
+    expect(await names("cy", "gus")).toEqual([]);
+    expect(await names("eve")).toEqual([]);
+    expect(await names("gus")).toEqual([]);
+  });
+});
+
+describe("what a booker sees", () => {
+  it("is when the host is back and who covers: never the reason or the note", async () => {
+    await createOoo(db, "cy", "cy", ooo({ reason: "sick", notes: "Private: clinic on Monday", forwardToUserId: "dee" }), clock);
+    const notice = await forwardFor(db, "cy", "own", MON("12:00"));
+    expect(notice).toEqual({ until: Date.parse("2026-10-06T00:00:00Z"), to: { name: "Dee", href: "/dee" } });
+    expect(JSON.stringify(notice)).not.toMatch(/clinic|sick/);
+  });
+});
