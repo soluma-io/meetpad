@@ -1,8 +1,11 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getDb } from "@/db/client";
 import { EmbedSheet } from "@/features/embed/components/embed-sheet";
+import { ReportSheet } from "@/features/insights/components/report-sheet";
+import { reportChoices } from "@/features/insights/server/report-options";
 import { teamTarget } from "@/features/embed/targets";
 import { teamFormsTab } from "@/features/routing-forms/components/team-forms-tab";
 import { membersTab } from "@/features/teams/components/members-tab";
@@ -14,7 +17,11 @@ import { sessionActor } from "@/features/teams/server/actor";
 import { orNotFound } from "@/features/teams/server/load";
 import { getMemberTeamView, teamRoleOf } from "@/features/teams/server/member-view";
 import { requireUser } from "@/lib/auth/session";
-import { isValidTimeZone } from "@/lib/availability/tz";
+import { formatDate, isValidTimeZone, localDateOf } from "@/lib/availability/tz";
+import { requestTime } from "@/lib/clock";
+import { timeZoneLabel } from "@/lib/format";
+import { listTeamEventTypes } from "@/features/teams/server/event-types";
+import { getLocale } from "next-intl/server";
 import { loadTeamPage } from "./load";
 import { availabilityTab, eventTypesTab, settingsTab, workflowsTab } from "./panels";
 import { organizationAppUrl } from "@/lib/tenant/origin";
@@ -78,11 +85,29 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/tea
   const panels = Object.fromEntries(await Promise.all(tabs.map(async (tab) => [tab, await orNotFound(LOADERS[tab](ctx))] as const)));
 
   const teamEmbed = teamTarget({ slug: team.slug, name: team.name });
-  const closeEmbed = new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => e[0] !== "embed" && e[1] !== undefined));
-  const sheet =
-    query.embed === `team:${id}` && teamEmbed ? (
-      <EmbedSheet target={teamEmbed} closeHref={closeEmbed.size ? `/teams/${id}?${closeEmbed}` : `/teams/${id}`} />
-    ) : undefined;
+  const without = (key: string) => {
+    const rest = new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => e[0] !== key && e[1] !== undefined));
+    return rest.size ? `/teams/${id}?${rest}` : `/teams/${id}`;
+  };
+  let sheet: ReactNode;
+  if (query.embed === `team:${id}` && teamEmbed) sheet = <EmbedSheet target={teamEmbed} closeHref={without("embed")} />;
+  else if (query.report === "1") {
+    // The team's bookings as CSV; reportChoices checks again that this person may report on the team.
+    const [choices, eventTypes, locale] = await Promise.all([orNotFound(reportChoices(db, actor, id)), listTeamEventTypes(db, actor, id), getLocale()]);
+    const now = requestTime();
+    sheet = (
+      <ReportSheet
+        closeHref={without("report")}
+        scope={{ teamId: id, teamName: team.name }}
+        today={formatDate(localDateOf(now, ctx.user.timeZone))}
+        zone={timeZoneLabel(ctx.user.timeZone, now, locale)}
+        weekStartsOn={ctx.user.weekStart}
+        eventTypes={eventTypes.map((et) => ({ id: et.id, name: et.title }))}
+        members={choices.members}
+        forms={choices.forms}
+      />
+    );
+  }
 
   return (
     <TeamPageView

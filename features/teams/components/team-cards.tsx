@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Code2, Copy, ExternalLink, LayoutGrid, Pencil } from "lucide-react";
+import { CalendarDays, Code2, Copy, Download, ExternalLink, LayoutGrid, Pencil } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -226,8 +226,8 @@ export function TeamTypeRows({
 
 /**
  * The ⋮ at the top bar's end: the team's Bookings (every host's, in the Bookings list's team view),
- * Embed (the team's booking page on another site) and Copy link, after the open tab's own items
- * (`items`). The embed sheet opens on the tab that is showing.
+ * Download a report (the team's bookings as CSV), Embed (the team's booking page on another site) and Copy
+ * link, after the open tab's own items (`items`). The report and embed sheets open on the tab that is showing.
  */
 export function TeamMenu({ teamId, publicUrl, embeddable, items, leave }: {
   teamId: string;
@@ -243,6 +243,10 @@ export function TeamMenu({ teamId, publicUrl, embeddable, items, leave }: {
   const params = useSearchParams();
   const embed = new URLSearchParams(params);
   embed.set("embed", `team:${teamId}`);
+  embed.delete("report");
+  const report = new URLSearchParams(params);
+  report.delete("embed");
+  report.set("report", "1");
   return (
     <>
       <TopBarMenu>
@@ -252,6 +256,12 @@ export function TeamMenu({ teamId, publicUrl, embeddable, items, leave }: {
           <Link href={`/bookings?team=${encodeURIComponent(teamId)}`}>
             <CalendarDays aria-hidden />
             {t("bookings")}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={`${pathname}?${report}`} scroll={false}>
+            <Download aria-hidden />
+            {t("report")}
           </Link>
         </DropdownMenuItem>
         {embeddable && (

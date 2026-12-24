@@ -15,4 +15,7 @@ describe("toCsv", () => {
   it("is empty for no rows", () => {
     expect(toCsv([])).toBe("");
   });
+  it("keeps the header of a report with no rows when it knows the columns", () => {
+    expect(toCsv([], ["bucket", "accepted"])).toBe("bucket,accepted\r\n");
+  });
 });

@@ -100,8 +100,12 @@ export async function byMember(
     scope.kind === "self"
       ? sql`SELECT ${scope.userId}::text AS user_id`
       : sql`SELECT user_id FROM membership WHERE team_id = ${scope.teamId}${scope.memberId ? sql` AND user_id = ${scope.memberId}` : sql``}`;
+  // A team report names weights on the team's own event types only: a member's weight on another team's is that
+  // team's business. A person's own report may show their own weight anywhere.
+  const weightOn =
+    scope.kind === "team" ? sql` AND EXISTS (SELECT 1 FROM event_type et LEFT JOIN event_type p ON p.id = et.parent_id WHERE et.id = h.event_type_id AND COALESCE(et.team_id, p.team_id) = ${scope.teamId})` : sql``;
   const weight = eventTypeId
-    ? sql`(SELECT h.weight FROM event_type_host h WHERE h.event_type_id = ${eventTypeId} AND h.user_id = u.id)`
+    ? sql`(SELECT h.weight FROM event_type_host h WHERE h.event_type_id = ${eventTypeId} AND h.user_id = u.id${weightOn})`
     : sql`NULL::int`;
   const result = await db.execute<{ userId: string; name: string; bookings: number; weight: number | null; noShows: number }>(sql`
     SELECT u.id AS "userId", u.name AS "name", count(x.id)::int AS "bookings", ${weight} AS "weight",

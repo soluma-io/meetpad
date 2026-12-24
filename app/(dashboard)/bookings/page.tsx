@@ -1,4 +1,4 @@
-import { CircleAlert, CircleX, Clock, History } from "lucide-react";
+import { CircleAlert, CircleX, Clock, Download, History, Stethoscope } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
@@ -17,9 +17,12 @@ import { type BookingDay, groupByDay } from "@/features/bookings/host-list";
 import { hostsOfRow, loadBookingsView } from "@/features/bookings/server/bookings-view";
 import { BOOKING_TABS, type BookingTab, findHostBookingTab, type HostBooking } from "@/features/bookings/server/service";
 import { findBookingForAdmin, type TeamBooking } from "@/features/bookings/server/team-list";
+import { ReportSheet } from "@/features/insights/components/report-sheet";
+import { reportChoices } from "@/features/insights/server/report-options";
 import { bookingPaused } from "@/features/hosted/server/account";
+import { TeamError } from "@/features/teams/server/access";
 import { isAdmin, sessionActor } from "@/features/teams/server/actor";
-import { addDays, localDateOf, parseDate, wallToUtc } from "@/lib/availability/tz";
+import { addDays, formatDate, localDateOf, parseDate, wallToUtc } from "@/lib/availability/tz";
 import { requireUser } from "@/lib/auth/session";
 import { requestTime } from "@/lib/clock";
 import { cn } from "@/lib/cn";
@@ -70,16 +73,22 @@ function dayLabel(
   return group.relative ? t(group.relative, { date }) : date;
 }
 
+const notRunning = (error: unknown) => {
+  if (error instanceof TeamError) return null;
+  throw error;
+};
+
 /** Host bookings dashboard (BKG-010). */
 export default async function BookingsPage({ searchParams }: PageProps<"/bookings">) {
   const user = await requireUser();
   const params = await searchParams;
   const tab: BookingTab = BOOKING_TABS.includes(params.tab as BookingTab) ? (params.tab as BookingTab) : "upcoming";
   const tz = user.timeZone ?? "UTC";
-  const [t, tabs, nav, locale] = await Promise.all([
+  const [t, tabs, nav, reportT, locale] = await Promise.all([
     getTranslations("bookings.page"),
     getTranslations("bookings.tabs"),
     getTranslations("shell.nav"),
+    getTranslations("bookings.report"),
     getLocale(),
   ]);
   const prefs = { locale, timeZone: tz, hour12: user.timeFormat === 12 };
@@ -103,7 +112,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
   const current = Object.fromEntries(
     Object.entries(params).filter(
       (entry): entry is [string, string] =>
-        typeof entry[1] === "string" && entry[0] !== "notice" && entry[0] !== "booking",
+        typeof entry[1] === "string" && entry[0] !== "notice" && entry[0] !== "booking" && entry[0] !== "report",
     ),
   );
   const href = (changes: Record<string, string | null>) => hrefWith("/bookings", current, changes);
@@ -121,6 +130,12 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
     if (!home) adminView = await findBookingForAdmin(db, actor, selected);
   }
   const shown = open ?? adminView;
+  // Download a report (the ⋮): the bookings this view lists, the person's own or, in the view of a team they
+  // run, the team's.
+  const reportTeam = allHosts && teamFilter ? (teams.find((x) => x.id === teamFilter) ?? null) : null;
+  // Someone who stopped running the team since the view was read gets no sheet, as for an unknown address.
+  const choices = params.report === "1" ? await reportChoices(db, actor, reportTeam?.id ?? null).catch(notRunning) : null;
+  const report = choices ? { team: reportTeam, choices } : null;
   // What the server refuses a request for a new time on.
   const paused = shown ? await bookingPaused(db, now) : false;
   const filterProps = {
@@ -131,28 +146,68 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
   };
   const filtered = Boolean(eventTypeId || teamFilter || from || to);
 
+  // One grid for every day, so a column is as wide as its widest cell in the whole list (the time) and lines up.
+  const list = (
+    <div className={cn("grid gap-x-3 gap-y-4", BOOKING_COLUMNS)}>
+      {groups.map((group) => {
+        const label = dayLabel(t, group, prefs, now);
+        return (
+          <section key={label} aria-label={label} className="col-span-full grid grid-cols-subgrid">
+            <h2 className="col-span-full flex h-8 items-center text-xs font-medium text-muted-foreground">{label}</h2>
+            <ul className="col-span-full grid grid-cols-subgrid">
+              {group.rows.map((b) => (
+                <BookingListRow
+                  key={b.id}
+                  b={b}
+                  prefs={prefs}
+                  now={now}
+                  selected={open?.uid === b.uid}
+                  href={href({ booking: b.uid })}
+                  hosts={hostsOfRow(b)?.map((h) => h.name)}
+                />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+
   return (
     <PageFrame
       kind="list"
       sheet={
-        shown && (
-          <BookingSheet
-            key={shown.uid}
-            b={shown}
-            tab={tab}
-            prefs={prefs}
-            now={now}
-            closeHref={href({ booking: SHEET_NONE })}
-            defaultOpen={!explicit}
-            viewerId={user.id}
-            team={
-              open && allHosts && teamFilter && "hosts" in open
-                ? { teamId: teamFilter, hosts: open.hosts, canReassign: open.canReassign }
-                : undefined
-            }
-            admin={adminView ? { hosts: adminView.hosts } : undefined}
-            paused={paused ? { canAddBilling: isAdmin(actor) } : undefined}
+        report ? (
+          <ReportSheet
+            closeHref={href({ report: null })}
+            scope={{ teamId: report.team?.id ?? null, teamName: report.team?.name ?? null }}
+            today={formatDate(localDateOf(now, tz))}
+            zone={timeZoneLabel(tz, now, locale)}
+            weekStartsOn={user.weekStart ?? undefined}
+            eventTypes={eventTypes.map((et) => ({ id: et.id, name: et.title }))}
+            members={report.choices.members}
+            forms={report.choices.forms}
           />
+        ) : (
+          shown && (
+            <BookingSheet
+              key={shown.uid}
+              b={shown}
+              tab={tab}
+              prefs={prefs}
+              now={now}
+              closeHref={href({ booking: SHEET_NONE })}
+              defaultOpen={!explicit}
+              viewerId={user.id}
+              team={
+                open && allHosts && teamFilter && "hosts" in open
+                  ? { teamId: teamFilter, hosts: open.hosts, canReassign: open.canReassign }
+                  : undefined
+              }
+              admin={adminView ? { hosts: adminView.hosts } : undefined}
+              paused={paused ? { canAddBilling: isAdmin(actor) } : undefined}
+            />
+          )
         )
       }
       // The view row and, under it, the chips line: both stay sticky while the list scrolls.
@@ -182,7 +237,16 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
           actions={
             <TopBarMenu>
               <DropdownMenuItem asChild>
-                <Link href="/availability/troubleshoot">{t("troubleshooter")}</Link>
+                <Link href={href({ report: "1", booking: SHEET_NONE })} scroll={false}>
+                  <Download aria-hidden />
+                  {reportT("menu")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/availability/troubleshoot">
+                  <Stethoscope aria-hidden />
+                  {t("troubleshooter")}
+                </Link>
               </DropdownMenuItem>
             </TopBarMenu>
           }
@@ -215,30 +279,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
           <p data-testid="times-in" className="text-xs text-muted-foreground">
             {t("timesIn", { zone: timeZoneLabel(tz, now, locale) })}
           </p>
-          {/* One grid for every day, so a column is as wide as its widest cell in the whole list (the time) and lines up. */}
-          <div className={cn("grid gap-x-3 gap-y-4", BOOKING_COLUMNS)}>
-            {groups.map((group) => {
-              const label = dayLabel(t, group, prefs, now);
-              return (
-                <section key={label} aria-label={label} className="col-span-full grid grid-cols-subgrid">
-                  <h2 className="col-span-full flex h-8 items-center text-xs font-medium text-muted-foreground">{label}</h2>
-                  <ul className="col-span-full grid grid-cols-subgrid">
-                    {group.rows.map((b) => (
-                      <BookingListRow
-                        key={b.id}
-                        b={b}
-                        prefs={prefs}
-                        now={now}
-                        selected={open?.uid === b.uid}
-                        href={href({ booking: b.uid })}
-                        hosts={hostsOfRow(b)?.map((h) => h.name)}
-                      />
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
+          {list}
         </div>
       )}
     </PageFrame>

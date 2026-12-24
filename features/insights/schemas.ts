@@ -41,3 +41,16 @@ export type InsightsFilter = z.infer<typeof insightsFilterSchema>;
 
 export const INSIGHTS_KINDS = ["kpis", "over-time", "members", "event-types", "busiest", "cancellations", "routing-forms", "routing-routes", "routing-hosts"] as const;
 export type InsightsKind = (typeof INSIGHTS_KINDS)[number];
+
+/** Each download's columns, so a report with no rows still says what it would hold. */
+export const INSIGHTS_COLUMNS: Record<InsightsKind, readonly string[]> = {
+  kpis: ["created", "completed", "cancelled", "rescheduled", "noShowHost", "noShowAttendee", "reassigned"],
+  "over-time": ["bucket", "accepted", "cancelled"],
+  members: ["userId", "name", "bookings", "weight", "sharePct", "noShows"],
+  "event-types": ["eventTypeId", "title", "bookings"],
+  busiest: ["weekday", "hour", "bookings"],
+  cancellations: ["reason", "count"],
+  "routing-forms": ["formId", "formName", "submissions", "routedToEvent", "booked", "fallbackHit", "hostFallback"],
+  "routing-routes": ["formId", "ruleId", "label", "submissions", "routedToEvent", "booked", "fallbackHit", "hostFallback"],
+  "routing-hosts": ["userId", "name", "routed", "booked"],
+};

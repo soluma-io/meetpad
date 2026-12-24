@@ -31,7 +31,7 @@ View, manage, and respond to all bookings.
 
 Click **Bookings** in the sidebar. Its number is the **Unconfirmed** tab's count: the requests waiting for your
 decision. The page opens on **Upcoming**. Times are shown in your time zone, named on the first line of the list. The
-**Troubleshooter** is in the ⋮ menu of the top bar.
+**Troubleshooter** and **Download a report** are in the ⋮ menu of the top bar.
 
 ### Booking tabs
 
@@ -85,6 +85,26 @@ In the ⋮ menu of a booking's sheet you can:
 
 Accepting or declining a request, asking for a new time and joining the call stay with the booking's hosts.
 Remove the team filter to go back to your own bookings.
+
+### Download a report
+
+**Download a report** in the top bar's ⋮ menu opens a sheet that downloads a CSV file of your bookings, to open in
+a spreadsheet. Pick a **Report**:
+- **Bookings over time**: one line per day, week or month (by the length of the period), with confirmed and
+  cancelled bookings.
+- **Bookings per event type**: confirmed bookings of each event type, the 20 most booked first.
+- **Bookings per member**: confirmed bookings and no-shows of each member (a team's reports only).
+- **Routing: per form**, **per route** and **per host**: how routing form answers were routed and booked (when
+  there are routing forms to report on).
+
+Pick the days with **From** and **To** (at most two years; the last 30 days at first; days are in your time zone),
+narrow to one **Event type**, **Member** or **Routing form** if you like, and click **Download**. The file
+downloads and the sheet stays open for the next one.
+
+In a team's view of the list (Filter, the team's **all hosts**), the report is the team's: every host's bookings.
+A team's managers and administrators also find **Download a report** in the ⋮ menu of the team's page. A cell that
+a spreadsheet would run as a formula (starting with `=`, `+`, `-` or `@`) is written with a `'` in front, so it
+opens as text.
 
 ### Booking details
 
