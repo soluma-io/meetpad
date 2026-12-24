@@ -155,9 +155,9 @@ const CONFIRMED_MESSAGE: DefaultMessage = {
   subject: "Confirmed: {event_name} on {date}",
   body: "Hi {attendee_name},\n\n{event_name} with {host_name} on {date} at {time} ({timezone}) is confirmed.\n\nLocation: {location}\nDetails: {booking_url}",
 };
-const CHANGED_MESSAGE: DefaultMessage = {
-  subject: "Changed: {event_name} on {date}",
-  body: "Hi {attendee_name},\n\n{event_name} has changed. It is now with {host_name} on {date} at {time} ({timezone}).\n\nLocation: {location}\nDetails: {booking_url}",
+const UPDATED_MESSAGE: DefaultMessage = {
+  subject: "Updated: {event_name} on {date}",
+  body: "Hi {attendee_name},\n\n{event_name} was updated. It is now with {host_name} on {date} at {time} ({timezone}).\n\nLocation: {location}\nDetails: {booking_url}",
 };
 const CANCELLED_MESSAGE: DefaultMessage = {
   subject: "Cancelled: {event_name} on {date}",
@@ -179,8 +179,8 @@ const FOLLOW_UP_MESSAGE: DefaultMessage = {
 const TRIGGER_MESSAGES: Record<WorkflowTrigger, DefaultMessage> = {
   before_start: DEFAULT_REMINDER,
   booking_created: CONFIRMED_MESSAGE,
-  booking_rescheduled: CHANGED_MESSAGE,
-  booking_reassigned: CHANGED_MESSAGE,
+  booking_rescheduled: UPDATED_MESSAGE,
+  booking_reassigned: UPDATED_MESSAGE,
   booking_cancelled: CANCELLED_MESSAGE,
   booking_rejected: DECLINED_MESSAGE,
   booking_requested: REQUESTED_MESSAGE,

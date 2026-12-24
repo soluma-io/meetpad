@@ -127,6 +127,20 @@ describe("a booking trigger's first text", () => {
       for (const text of [subject, body]) for (const variable of variables(translate(text))) expect(templateVariables(trigger)).toContain(variable);
   });
 
+  it.each(bookingTriggers)("%s: renders whole for a booking, in English and German", (trigger) => {
+    const at = Date.parse("2026-10-05T10:00:00Z");
+    const ctx = {
+      eventName: "Intro", hostName: "Ada", attendeeName: "Bob Booker", attendeeEmail: "bob@example.com", attendeeFirstName: "Bob", attendeeLastName: "Booker",
+      eventSlug: "intro", answersByKey: {}, start: at, end: at + 1_800_000, location: "Room 1", bookingUrl: "https://cal.example.com/booking/u1", cancelUrl: "", rescheduleUrl: "", answers: [],
+    };
+    for (const translate of [english, german])
+      for (const text of [defaultMessage(trigger).subject, defaultMessage(trigger).body]) {
+        const out = renderTemplate(translate(text), ctx, { locale: "en", timeZone: "UTC", hour12: false });
+        expect(out).not.toMatch(/[{}—]/);
+        expect(out).toContain("Intro");
+      }
+  });
+
   it.each(["booking_cancelled", "booking_rejected"] as const)("%s: has no link to a booking that is gone", (trigger) => {
     const { subject, body } = defaultMessage(trigger);
     for (const text of [subject, body, german(subject), german(body)]) for (const link of LINKS) expect(text).not.toContain(link);
