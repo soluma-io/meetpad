@@ -312,4 +312,36 @@ describe("renderEmail", () => {
       expect(email.subject).toBe("Ada invited you to Sales on Acme Meet");
     });
   });
+
+  describe("a link written out in full (it carries a token, so it is long)", () => {
+    const url = `https://cal.example.com/api/auth/verify-email?token=${"a1B2".repeat(20)}&callbackURL=%2Fhome`;
+    const html = (s: string) => s.replace(/&amp;/g, "&");
+    /** The link elements whose text is the whole address. */
+    const written = (s: string) => [...html(s).matchAll(/<a\b([^>]*)>([^<]*)<\/a>/g)].filter((m) => m[2] === url).map((m) => m[1]!);
+
+    it.each([
+      ["verify-email", { name: "Ada", url }],
+      ["reset-password", { name: "Ada", url }],
+      ["magic-link", { url }],
+      ["impersonation-started", { name: "Mo", adminName: "Ada", mode: "read", reason: "Help", start: 0, end: 3_600_000, timeZone: "UTC", hour12: false, url }],
+    ] as const)("%s: is one working link that may wrap anywhere on a phone", async (template, props) => {
+      const email = await renderEmail({ template, props } as never);
+      const links = written(email.html);
+      expect(links).toHaveLength(1);
+      expect(links[0]).toContain(`href="${url}"`);
+      // Mail apps wrap a word only where it may break: the address may break between any two characters.
+      expect(links[0]).toMatch(/word-break:break-all/);
+      expect(links[0]).toMatch(/overflow-wrap:anywhere/);
+      // The text version keeps the address whole, once on the paste line.
+      expect(email.text).toContain(`: ${url}`);
+      expect(email.text.split(url)).toHaveLength(3);
+    });
+
+    it("lets the sign-in addresses of the organizations found wrap too", async () => {
+      const long = `https://${"a-very-long-organization-name".repeat(3)}.example.com/login`;
+      const email = await renderEmail({ template: "sign-in-places", props: { organizations: [{ name: "Acme", url: long }], signupUrl: "https://x.test/start", locale: "en" } });
+      const [link] = [...email.html.matchAll(/<a\b([^>]*)>([^<]*)<\/a>/g)].filter((m) => m[2] === long);
+      expect(link?.[1]).toMatch(/word-break:break-all/);
+    });
+  });
 });

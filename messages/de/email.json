@@ -13,7 +13,7 @@
     "paid": "Bezahlt:"
   },
   "common": {
-    "pasteLink": "Oder fügen Sie diesen Link in Ihren Browser ein: {url}",
+    "pasteLink": "Oder fügen Sie diesen Link in Ihren Browser ein: <link>{url}</link>",
     "allDates": "Alle {count} Termine:",
     "notes": "Notizen: {notes}"
   },

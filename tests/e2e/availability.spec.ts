@@ -190,6 +190,10 @@ test("the troubleshooter: under Availability, inputs in a filter row, a table of
   await expect(page.getByRole("columnheader", { name: "Time" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Status" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Because of" })).toBeVisible();
+  // The heading writes the day as the picker does: one date, one way of writing it.
+  const picked = (await row.locator("[data-slot=date-picker-trigger]").innerText()).trim();
+  expect(picked).toMatch(/^\w{3}, \w{3} \d{1,2}, \d{4}$/);
+  await expect(page.locator("h2", { hasText: "Europe/Istanbul" })).toContainText(picked);
   await expectAccessible(page);
   // On a phone the reason folds under the status, and the filters take the whole width.
   await page.setViewportSize({ width: 390, height: 844 });

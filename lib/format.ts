@@ -28,6 +28,30 @@ export const formatWeekdayDate = (ms: number, prefs: FormatPrefs) => dtf(prefs, 
 /** "Tue, 29 Sep" (order and words follow the locale). */
 export const formatShortDate = (ms: number, prefs: FormatPrefs) => dtf(prefs, { weekday: "short", day: "numeric", month: "short" }).format(ms);
 
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * The app's one way of writing a calendar day ("Mon, Jan 4, 2027"; "Mo., 4. Jan. 2027"), for its
+ * format and its `formatRange`. A day has no time zone: it is read at noon UTC.
+ */
+export function dayFormat(locale: string): Intl.DateTimeFormat {
+  let f = dayFormats.get(locale);
+  if (!f) {
+    f = new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    dayFormats.set(locale, f);
+  }
+  return f;
+}
+
+/** A `yyyy-MM-dd` day at noon UTC, the instant `dayFormat` writes it from. */
+export function dayNoon(date: string): number {
+  const [y, m, d] = date.split("-").map(Number);
+  return Date.UTC(y!, m! - 1, d!, 12);
+}
+
+/** A `yyyy-MM-dd` day as the app writes days, in the reader's language. */
+export const formatDay = (date: string, locale: string) => dayFormat(locale).format(dayNoon(date));
+
 export const formatDateTimeRange = (start: number, end: number, prefs: FormatPrefs) =>
   `${formatDateLong(start, prefs)}, ${formatTime(start, prefs)} – ${formatTime(end, prefs)}`;
 

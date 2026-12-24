@@ -52,6 +52,7 @@
     "teamManaged": "managed",
     "teamOwner": "{team}, {kind}",
     "teamYouHost": "You host this",
+    "teamNoPage": "No booking page of its own",
     "teamOn": "On",
     "teamOff": "Off",
     "teamEdit": "Edit"
@@ -84,8 +85,8 @@
     "statusActive": "Unused",
     "statusUsed": "Used",
     "statusExpired": "Expired",
-    "lineUsed": "used",
-    "lineExpired": "expired",
+    "lineUsed": "Used",
+    "lineExpired": "Expired",
     "lineUsedOn": "Used {date}",
     "lineExpiredOn": "Expired {date}",
     "lineExpires": "Expires {date}, unused",

@@ -40,7 +40,29 @@ const styles = {
   code: { color: "#0f172a", fontSize: 28, fontWeight: 600, letterSpacing: "6px", lineHeight: "36px" },
   logo: { height: 32, margin: "0 0 20px", width: "auto" },
   mark: { height: 32, margin: "0 0 20px", width: 32 },
+  /**
+   * An address written out in full: it may break between any two characters, so a long token wraps on a
+   * phone instead of running off the screen. It stays one link, copied whole (no break characters in it).
+   * Most mail apps read word-break, newer ones overflow-wrap; -ms-word-break is for older Microsoft ones.
+   */
+  address: { wordBreak: "break-all", overflowWrap: "anywhere", msWordBreak: "break-all" } as CSSProperties,
 };
+
+/** "Or paste this link into your browser: <the address>", the address a link of its own that wraps. */
+function PasteLink({ t, url }: { t: T; url: string }) {
+  return (
+    <Text style={styles.muted}>
+      {t.rich("common.pasteLink", {
+        url,
+        link: (chunks) => (
+          <Link href={url} style={styles.address}>
+            {chunks}
+          </Link>
+        ),
+      })}
+    </Text>
+  );
+}
 
 /** Call-to-action button in the instance's email button color (ADM-011). */
 const buttonStyle = (b: EmailBranding): CSSProperties => ({
@@ -82,7 +104,7 @@ function ActionEmail(props: { branding: EmailBranding; t: T; locale: Locale; foo
         {props.cta}
       </Button>
       <Text style={styles.muted}>{props.note}</Text>
-      <Text style={styles.muted}>{props.t("common.pasteLink", { url: props.url })}</Text>
+      <PasteLink t={props.t} url={props.url} />
     </Layout>
   );
 }
@@ -460,7 +482,9 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
               <Text key={url} style={styles.text}>
                 <strong>{name}</strong>
                 <br />
-                <Link href={url}>{url}</Link>
+                <Link href={url} style={styles.address}>
+                  {url}
+                </Link>
               </Text>
             ))}
             {!found && (
@@ -504,7 +528,7 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
               {t("impersonationStarted.cta")}
             </Button>
             <Text style={styles.muted}>{t("impersonationStarted.note")}</Text>
-            <Text style={styles.muted}>{t("common.pasteLink", { url: p.url })}</Text>
+            <PasteLink t={t} url={p.url} />
           </Layout>
         ),
       };

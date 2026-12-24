@@ -1,4 +1,5 @@
-import { addDays, formatDate, localDateOf, parseDate, wallToUtc } from "@/lib/availability/tz";
+import { addDays, formatDate, localDateOf, parseDate } from "@/lib/availability/tz";
+import { dayFormat, dayNoon, formatDay } from "@/lib/format";
 import type { TimeOffEntry } from "./components/time-off-list";
 import type { OooForm } from "./schemas";
 import type { HolidayDate } from "./server/holidays";
@@ -42,9 +43,7 @@ export function firstPickable(today: string, entry?: { startDate: string }): { f
 
 /** "Mon, Jan 4, 2027", or a range with what its two ends share written once; order and words follow the locale. */
 export function formatDays(startDate: string, endDate: string, locale: string): string {
-  const format = new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
-  const noon = (date: string) => wallToUtc(parseDate(date), 12 * 60, "UTC");
-  return startDate === endDate ? format.format(noon(startDate)) : format.formatRange(noon(startDate), noon(endDate));
+  return startDate === endDate ? formatDay(startDate, locale) : dayFormat(locale).formatRange(dayNoon(startDate), dayNoon(endDate));
 }
 
 /** The holidays from `today` through the next 12 months. */

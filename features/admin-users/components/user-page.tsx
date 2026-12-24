@@ -191,7 +191,10 @@ export function UserPage({ user, teams, self, bill = null }: {
     fromActionState(await setUserRoleAction(idle, fields({ userId: user.id, role: values.role }))),
   );
   const handle = user.username ? `/${user.username}` : null;
-  const status = user.disabled ? t("user.statusDisabled") : user.emailVerified ? t("user.statusActive") : t("user.statusUnverified");
+  const state = user.disabled ? "disabled" : user.emailVerified ? "active" : "unverified";
+  // Inside the actions' sentence the status is a word in lower case; at the start of the line it reads as the list's label.
+  const status = t(`user.${({ disabled: "statusDisabled", active: "statusActive", unverified: "statusUnverified" } as const)[state]}`);
+  const label = t(`users.status.${state}`);
   return (
     <SettingsFrame crumbs={[{ label: user.name }]} actions={self ? undefined : <UserMenu user={user} />}>
       <div className="flex items-center gap-3">
@@ -209,7 +212,7 @@ export function UserPage({ user, teams, self, bill = null }: {
             )}
           </span>
           <span className={cn("text-xs", user.disabled ? "text-destructive" : "text-muted-foreground")}>
-            {status} · {t("user.sessionsDescription", { lastActive: user.lastActive ?? t("user.never"), joined: user.joined })}
+            {label} · {t("user.sessionsDescription", { lastActive: user.lastActive ?? t("user.never"), joined: user.joined })}
           </span>
         </div>
       </div>
