@@ -16,6 +16,7 @@ vi.mock("../server/team-actions", () => ({ teamAdminCancelAction: vi.fn() }));
 vi.mock("../server/decision-actions", () => ({ decideBookingAction: vi.fn(), decideBySignatureAction: vi.fn(), noShowAction: vi.fn() }));
 vi.mock("../server/reassign-actions", () => ({ reassignAction: vi.fn(), loadReassignCandidates: vi.fn() }));
 vi.mock("@/features/payments/server/actions", () => ({ markPaymentReviewedAction: vi.fn() }));
+vi.mock("../server/edit-actions", () => ({ changeLocationAction: vi.fn(), addGuestsAction: vi.fn() }));
 
 const START = Date.parse("2026-10-05T09:00:00Z");
 const b = {
@@ -39,6 +40,8 @@ const b = {
   payment: null,
   responses: {},
   attendees: [{ id: "a1", name: "Bob Booker", email: "bob@example.com", isGuest: false, noShow: false }],
+  mailedHosts: [{ id: "h1", name: "Hana" }],
+  seated: false,
 } as unknown as HostBooking;
 
 const render = (locale: "en" | "de" = "en", props: Partial<ComponentProps<typeof BookingSheet>> = {}) =>

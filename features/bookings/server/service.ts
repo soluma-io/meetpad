@@ -501,6 +501,10 @@ export type HostBooking = BookingRow & {
   questionLabels: Record<string, string>;
   /** Paid event types (PAY-005): the latest payment, or null. */
   payment: HostPayment | null;
+  /** The hosts a change to it mails (`buildBookingEmails`): the organizer first, then every other host on it. */
+  mailedHosts: { id: string; name: string }[];
+  /** A seated event's booking: its attendees are separate seats, so it takes no new location or guests. */
+  seated: boolean;
 };
 
 /** The host's bookings (any role on the booking) narrowed by the dashboard's filters. */
@@ -560,7 +564,7 @@ type BookingRowInput = {
 export async function enrichBookingRows(db: Database, rows: BookingRowInput[]): Promise<HostBooking[]> {
   const ids = rows.map((r) => r.booking.id);
   const typeIds = [...new Set(rows.map((r) => r.booking.eventTypeId))];
-  const [attendees, failed, questions, payments] = ids.length
+  const [attendees, failed, questions, payments, hostRows] = ids.length
     ? await Promise.all([
         db.select().from(attendee).where(inArray(attendee.bookingId, ids)).orderBy(asc(attendee.createdAt)),
         db
@@ -569,8 +573,14 @@ export async function enrichBookingRows(db: Database, rows: BookingRowInput[]): 
           .where(and(inArray(bookingReference.bookingId, ids), eq(bookingReference.status, "failed"))),
         db.select({ eventTypeId: eventTypeQuestion.eventTypeId, key: eventTypeQuestion.key, label: eventTypeQuestion.label }).from(eventTypeQuestion).where(inArray(eventTypeQuestion.eventTypeId, typeIds)),
         paymentsByBooking(db, ids),
+        db
+          .select({ bookingId: bookingHost.bookingId, id: user.id, name: user.name })
+          .from(bookingHost)
+          .innerJoin(user, eq(user.id, bookingHost.userId))
+          .where(inArray(bookingHost.bookingId, ids)),
       ])
-    : [[], [], [], new Map<string, HostPayment>()];
+    : [[], [], [], new Map<string, HostPayment>(), []];
+  const organizers = await organizerNames(db, rows, hostRows);
   const failedIds = new Set(failed.map((f) => f.bookingId));
   return rows.map((r) => ({
     ...r.booking,
@@ -585,7 +595,23 @@ export async function enrichBookingRows(db: Database, rows: BookingRowInput[]): 
     syncFailed: failedIds.has(r.booking.id),
     questionLabels: Object.fromEntries(questions.filter((q) => q.eventTypeId === r.booking.eventTypeId).map((q) => [q.key, q.label])) as Record<string, string>,
     payment: payments.get(r.booking.id) ?? null,
+    mailedHosts: [
+      { id: r.booking.organizerId, name: organizers.get(r.booking.organizerId) ?? "" },
+      ...hostRows
+        .filter((h) => h.bookingId === r.booking.id && h.id !== r.booking.organizerId)
+        .map((h) => ({ id: h.id, name: h.name }))
+        .toSorted((a, b) => a.name.localeCompare(b.name)),
+    ],
+    seated: r.seatsPerSlot !== null,
   }));
+}
+
+/** Each organizer's name: from the host rows when they are on them, else read (a co-host may have left; the organizer always exists). */
+async function organizerNames(db: Database, rows: BookingRowInput[], hostRows: { id: string; name: string }[]): Promise<Map<string, string>> {
+  const names = new Map(hostRows.map((h) => [h.id, h.name]));
+  const missing = [...new Set(rows.map((r) => r.booking.organizerId))].filter((id) => !names.has(id));
+  if (missing.length) for (const u of await db.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, missing))) names.set(u.id, u.name);
+  return names;
 }
 
 /** Tab counts for the bookings page, with the list's filters: upcoming, and those awaiting a decision. */

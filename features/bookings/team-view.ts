@@ -80,3 +80,24 @@ export function sheetActions(b: SheetBooking, viewer: SheetViewer): SheetActions
     reassign: runsTeam && viewer.canReassign && !unpaid && (tab === "upcoming" || tab === "unconfirmed"),
   };
 }
+
+/**
+ * Whether the sheet offers Change location and Add guests: the server's edit rule (features/bookings/server/edit.ts),
+ * a host of the booking or whoever runs its team, on a booking that is accepted or pending (not awaiting payment),
+ * not over and not seated.
+ */
+export function sheetEdits(b: { status: string; endAt: Date; seated: boolean }, viewer: Pick<SheetViewer, "now" | "isHost" | "runsTeam">): boolean {
+  return (viewer.isHost || viewer.runsTeam) && (b.status === "accepted" || b.status === "pending") && b.endAt.getTime() > viewer.now && !b.seated;
+}
+
+export type BulkRights = { cancel: boolean; reschedule: boolean; noShow: boolean };
+
+/**
+ * What a row offers when several bookings are selected (BKG-015), as the server's bulk actions allow: cancel
+ * as the sheet does (a host's own, or the team's in its view); asking for a new time and no-show marks only
+ * on a booking the viewer hosts, as the bulk actions check hosting alone.
+ */
+export function bulkRights(b: SheetBooking, viewer: SheetViewer): BulkRights {
+  const can = sheetActions(b, viewer);
+  return { cancel: can.cancel !== null, reschedule: can.reschedule === true, noShow: viewer.isHost && can.noShow !== null };
+}

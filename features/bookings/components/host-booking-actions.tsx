@@ -27,6 +27,7 @@ import { useServerText } from "@/lib/i18n/server-text-client";
 import { hostCancelAction, requestRescheduleAction } from "../server/host-actions";
 import { teamAdminCancelAction } from "../server/team-actions";
 import { DeclineDialog } from "./decision-form";
+import { AddGuestsDialog, ChangeLocationDialog } from "./edit-dialogs";
 import { NoShowItems, type NoShowPerson } from "./no-show-controls";
 import { ReassignDialog } from "./reassign-dialog";
 
@@ -164,7 +165,7 @@ function CancelDialog({
 }
 
 /**
- * The booking sheet footer's ⋮: Decline a request, Reschedule, Reassign, Cancel booking and, once it is
+ * The booking sheet footer's ⋮: Decline a request, Reschedule, Change location, Add guests, Reassign, Cancel booking and, once it is
  * over, Mark no-show. Each opens today's dialog; the dialogs live beside the menu, not in it. `teamId`:
  * Cancel and the no-show marks go through the team's right (a team's view of every host).
  */
@@ -180,6 +181,7 @@ export function BookingMenu({
   unpaid = false,
   reasonRequired = false,
   noShow,
+  edit,
   onSent,
 }: {
   bookingId: string;
@@ -197,12 +199,14 @@ export function BookingMenu({
   /** The event type asks the host for a reason to cancel. */
   reasonRequired?: boolean;
   noShow?: { host: { noShow: boolean; name?: string }; attendees: NoShowPerson[] };
+  /** Change location and Add guests (BKG-016), with who each change mails. */
+  edit?: { recipients: string[] };
   onSent: (message: string) => void;
 }) {
   const t = useTranslations("bookings.menu");
   const billing = useTranslations("shell.trial");
   const pausedId = `reschedule-paused-${bookingId}`;
-  const [dialog, setDialog] = useState<"decline" | "reschedule" | "reassign" | "cancel" | null>(null);
+  const [dialog, setDialog] = useState<"decline" | "reschedule" | "reassign" | "cancel" | "location" | "guests" | null>(null);
   const close = (next: boolean) => !next && setDialog(null);
   return (
     <>
@@ -225,6 +229,8 @@ export function BookingMenu({
             )}
           </>
         )}
+        {edit && <DropdownMenuItem onSelect={() => setDialog("location")}>{t("changeLocation")}</DropdownMenuItem>}
+        {edit && <DropdownMenuItem onSelect={() => setDialog("guests")}>{t("addGuests")}</DropdownMenuItem>}
         {reassign && <DropdownMenuItem onSelect={() => setDialog("reassign")}>{t("reassign")}</DropdownMenuItem>}
         {cancel && (
           <DropdownMenuItem variant="destructive" onSelect={() => setDialog("cancel")}>
@@ -235,6 +241,8 @@ export function BookingMenu({
       </TopBarMenu>
       {decline && <DeclineDialog bookingId={bookingId} name={invitee.name} open={dialog === "decline"} onOpenChange={close} />}
       {reschedule === true && <RescheduleDialog bookingId={bookingId} invitee={invitee} open={dialog === "reschedule"} onOpenChange={close} onSent={onSent} />}
+      {edit && <ChangeLocationDialog bookingId={bookingId} recipients={edit.recipients} open={dialog === "location"} onOpenChange={close} onSent={onSent} />}
+      {edit && <AddGuestsDialog bookingId={bookingId} recipients={edit.recipients} open={dialog === "guests"} onOpenChange={close} onSent={onSent} />}
       {reassign && <ReassignDialog bookingId={bookingId} open={dialog === "reassign"} onOpenChange={close} onSent={onSent} />}
       {cancel && <CancelDialog bookingId={bookingId} teamId={teamId} invitee={invitee} unpaid={unpaid} reasonRequired={reasonRequired} open={dialog === "cancel"} onOpenChange={close} />}
     </>

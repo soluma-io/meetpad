@@ -29,7 +29,9 @@
       "unconfirmed": "Keine unbestätigten Buchungen passen zu diesen Filtern.",
       "past": "Keine vergangenen Buchungen passen zu diesen Filtern.",
       "cancelled": "Keine abgesagten Buchungen passen zu diesen Filtern."
-    }
+    },
+    "select": "Auswählen",
+    "selectDone": "Fertig"
   },
   "filters": {
     "filter": "Filter",
@@ -69,7 +71,8 @@
       "partlyRefunded": "Teilweise erstattet",
       "awaitingPayment": "Zahlung ausstehend",
       "checkPayment": "Zahlung prüfen"
-    }
+    },
+    "pick": "{time}, {booking}"
   },
   "location": {
     "videoCall": "Videoanruf",
@@ -121,14 +124,17 @@
     "hosts": "{count, plural, one {Gastgeber} other {Gastgeber}}"
   },
   "sheet": {
-    "joinCall": "Dem Anruf beitreten"
+    "joinCall": "Dem Anruf beitreten",
+    "you": "Sie"
   },
   "menu": {
     "decline": "Ablehnen",
     "reschedule": "Verschieben",
     "cancel": "Buchung absagen",
     "reassign": "Neu zuweisen",
-    "paused": "Buchungen sind für diese Organisation pausiert."
+    "paused": "Buchungen sind für diese Organisation pausiert.",
+    "changeLocation": "Ort ändern",
+    "addGuests": "Gäste hinzufügen"
   },
   "rescheduleDialog": {
     "title": "{name} per E-Mail bitten, einen neuen Termin zu wählen?",
@@ -259,5 +265,65 @@
     "memberHint": "Nur die Buchungen, die dieses Mitglied ausrichtet.",
     "form": "Routing-Formular",
     "allForms": "Alle Formulare"
+  },
+  "editDialog": {
+    "locationTitle": "Ort ändern",
+    "locationBody": "Der Termin behält seine Zeit. Kalender, in denen er steht, übernehmen den neuen Ort.",
+    "kind": "Wo",
+    "kinds": {
+      "link": "Video-Link",
+      "in_person": "Vor Ort",
+      "phone_host": "Telefon: Teilnehmer rufen eine Nummer an"
+    },
+    "values": {
+      "link": "Link",
+      "in_person": "Adresse",
+      "phone_host": "Anzurufende Nummer"
+    },
+    "locationMail": "{count, plural, one {# Person erhält} other {# Personen erhalten}} eine aktualisierte Einladung: {names}.",
+    "locationSubmit": "Ort ändern",
+    "guestsTitle": "Gäste hinzufügen",
+    "guestsBody": "Jeder Gast erhält die Einladung und kann am Termin teilnehmen.",
+    "guestsLabel": "E-Mail-Adressen, eine pro Zeile (bis zu 10)",
+    "guestsMail": "{guests, plural, one {Der neue Gast erhält} other {Die # neuen Gäste erhalten}} die Einladung, {count, plural, one {# Person} other {# Personen}}, die schon dabei {count, plural, one {ist} other {sind}}, eine Aktualisierung: {names}.",
+    "guestsMailNone": "Jeder neue Gast erhält die Einladung, {count, plural, one {# Person} other {# Personen}}, die schon dabei {count, plural, one {ist} other {sind}}, eine Aktualisierung: {names}.",
+    "guestsSubmit": "{count, plural, =0 {Gäste hinzufügen} one {# Gast hinzufügen} other {# Gäste hinzufügen}}",
+    "back": "Zurück"
+  },
+  "bulk": {
+    "selected": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
+    "result": "{ok, plural, one {# Buchung geändert} other {# Buchungen geändert}}{failed, plural, =0 {} one {, # konnte nicht geändert werden} other {, # konnten nicht geändert werden}}.",
+    "clear": "Auswahl aufheben",
+    "actions": {
+      "cancel": "Absagen ({count})",
+      "reschedule": "Neue Zeiten erfragen ({count})",
+      "noShow": "Nicht erschienen ({count})"
+    },
+    "titles": {
+      "cancel": "{count, plural, one {# Buchung absagen?} other {# Buchungen absagen?}}",
+      "reschedule": "{count, plural, one {# Bucher um eine neue Zeit bitten?} other {# Bucher um eine neue Zeit bitten?}}",
+      "noShow": "{count, plural, one {Bei # Buchung „nicht erschienen“ vermerken?} other {Bei # Buchungen „nicht erschienen“ vermerken?}}"
+    },
+    "mails": {
+      "cancel": "{count, plural, =0 {Es geht keine E-Mail raus.} one {# E-Mail geht raus: Alle Beteiligten der Buchung werden benachrichtigt.} other {# E-Mails gehen raus: Alle Beteiligten jeder Buchung, Teilnehmer und Gastgeber, werden benachrichtigt.}}",
+      "reschedule": "{count, plural, =0 {Es geht keine E-Mail raus.} one {# E-Mail geht an den Bucher, mit einem Link für eine neue Zeit. Der Termin bleibt gebucht, bis er eine wählt.} other {# E-Mails gehen raus, eine an jeden Bucher, mit einem Link für eine neue Zeit. Die Termine bleiben gebucht, bis sie eine wählen.}}",
+      "noShow": "Es geht keine E-Mail raus."
+    },
+    "left": "{count, plural, one {# ausgewählte Buchung bleibt, wie sie ist: Das können Sie bei ihr nicht.} other {# ausgewählte Buchungen bleiben, wie sie sind: Das können Sie bei ihnen nicht.}}",
+    "tooMany": "Höchstens {max} Buchungen auf einmal. Wählen Sie weniger aus.",
+    "reason": "Grund, geht an alle (optional)",
+    "reasonRequired": "Grund, geht an alle (von einer Terminart verlangt)",
+    "message": "Nachricht an jeden Bucher (optional)",
+    "who": "Wer nicht erschienen ist",
+    "whoOptions": {
+      "attendees": "Die Teilnehmer",
+      "host": "Der Gastgeber (Sie)"
+    },
+    "submit": {
+      "cancel": "{count, plural, one {# Buchung absagen} other {# Buchungen absagen}}",
+      "reschedule": "{count, plural, one {# E-Mail senden} other {# E-Mails senden}}",
+      "noShow": "Vermerken"
+    },
+    "back": "Zurück"
   }
 }

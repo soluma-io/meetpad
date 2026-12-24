@@ -128,6 +128,32 @@ Open a booking in the **Upcoming** tab and use the ⋮ menu of its sheet:
 While your organization's booking pages are paused (its trial or plan is over), **Reschedule** is off, because
 the attendee could not pick a new time; an administrator sees **Add billing** under it. Cancelling still works.
 
+### Change the location or add guests
+
+In the ⋮ menu of an upcoming booking's sheet (accepted or waiting for your decision, not a seated event):
+
+- **Change location**: choose **Video link**, **In person** or **Phone: they call a number**, enter the link, address
+  or number, and click **Change location**. The meeting keeps its time.
+- **Add guests**: enter up to 10 email addresses, one per line, and click **Add guests**.
+
+Before you confirm, the dialog says who gets an email: for a new location everyone on the booking gets an updated
+invitation (attendees, guests and its hosts, named); new guests get the invitation and everyone already on it an
+update. A team's managers and administrators can change the team's bookings from the team's view.
+
+### Act on several bookings at once
+
+In the **Upcoming** or **Past** tab, click **Select** beside **Filter**. Each booking you can act on gets a box; tick
+the ones you want, and the bar at the foot of the list offers:
+
+- **Cancel** (Upcoming): your own bookings, or in a team's view the team's. Everyone on each booking is told.
+- **Ask for new times** (Upcoming): the bookings you host. Each booker gets an email with a link to pick a new time.
+- **Mark no-show** (Past): the bookings you host, for the attendees or yourself. No email goes out.
+
+Each button shows how many of your selection it acts on. Its dialog says how many emails go out and how many of the
+selected bookings it leaves as they are, before anything changes. Afterwards the bar says how many were changed and
+how many could not be (for example one cancelled in the meantime); those stay selected. **Done** leaves selecting.
+At most 100 bookings at a time.
+
 ## Approve or decline pending bookings
 
 If you turned on **Requires confirmation** on an event type, new booking requests appear in the **Unconfirmed** tab, marked **Needs confirmation**. You also get an email with **Accept** and **Decline** links.

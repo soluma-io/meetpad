@@ -32,7 +32,7 @@ export const AREAS = {
   shell: { specs: ["navigation", "shell", "layout-rules", "system-rules", "i18n-shell", "focus", "view-tabs", "settings", "access-map", "leave-guard"] },
   home: { specs: ["home", "payments-review", "i18n-shell", "foundation"] },
   bookings: {
-    specs: ["bookings-sheet", "reports", "booking-power", "booking-name-verification", "scheduling", "i18n-bookings", "view-tabs", "payments", "payments-review", "shell", "self-serve"],
+    specs: ["bookings-sheet", "reports", "booking-changes", "booking-power", "booking-name-verification", "scheduling", "i18n-bookings", "view-tabs", "payments", "payments-review", "shell", "self-serve"],
   },
   booking: {
     specs: ["scheduling", "booking-responsive", "booking-power", "booking-name-verification", "accessibility", "i18n-booking", "i18n-manage", "german", "editor-settings", "embed"],
