@@ -342,11 +342,7 @@ The API, the command line and public booking pages have no address that moved.
 
 ## 9. Not on the map yet
 
-Things the server can do that have no screen, and where they go when they get one:
-
-| What | Its home |
-| --- | --- |
-| A team schedule for a team event type | the editor's Availability section |
+Things the server can do that have no screen, and where they go when they get one: none today.
 
 Waiting for a decision, because it would give a role more than it has today:
 

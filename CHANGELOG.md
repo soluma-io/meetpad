@@ -6,6 +6,18 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.52.0] - 2026-12-24
+
+Give a team event type one of the team's schedules.
+
+### New
+- Availability in a team event type's editor offers each host's own hours or one of the team's schedules, with the week it gives and a link to change it.
+- A team with no schedules gets a link to its Availability to add one.
+
+### Improved
+- A managed event type's Availability says why it takes no team schedule: each member's copy keeps their own hours.
+- Through the API, a team event type takes only its own team's schedules, and a managed one none, with a message that says which.
+
 ## [0.51.0] - 2026-12-24
 
 Send people to a teammate while you are away.
