@@ -23,7 +23,11 @@ export type TeamErrorCode =
   /** Leaving would leave a team that has managers without one. */
   | "LAST_MANAGER"
   /** Someone else is changing the same bookings just now; try again in a moment. */
-  | "LOCKED";
+  | "LOCKED"
+  /** The chosen schedule is not one of this team's own (TEAM-016). */
+  | "NOT_TEAM_SCHEDULE"
+  /** A managed template takes no team schedule: each member's copy keeps their own hours. */
+  | "MANAGED_SCHEDULE";
 
 export class TeamError extends Error {
   constructor(

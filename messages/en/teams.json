@@ -258,7 +258,9 @@
     "attrImportLine": "Line {line}: {message}",
     "attrNotMember": "Not a member of this team",
     "attrInvalidValue": "Invalid value.",
-    "busyBookings": "Something else is changing these bookings just now. Try again in a moment."
+    "busyBookings": "Something else is changing these bookings just now. Try again in a moment.",
+    "notTeamSchedule": "Pick one of this team's schedules.",
+    "managedSchedule": "A managed event type can't use a team schedule: each member's copy keeps their own hours."
   },
   "leave": {
     "item": "Leave team",

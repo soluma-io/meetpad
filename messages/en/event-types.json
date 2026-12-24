@@ -482,13 +482,16 @@
     "weekStartHost": "As in the host’s settings"
   },
   "availability": {
-    "team": "Times come from the schedule of each host. Choose the hosts in <link>Hosts</link>.",
-    "managed": "Times come from the schedule of each assigned member. Choose the members in <link>Assignment</link>.",
+    "team": "Times come from each host’s own hours, unless you choose a team schedule below. Choose the hosts in <link>Hosts</link>.",
+    "managed": "Times come from each assigned member’s own hours. A managed event type can’t use a team schedule: each member’s copy keeps their own. Choose the members in <link>Assignment</link>.",
     "brokenTitle": "A calendar needs reconnecting",
     "brokenBody": "Conflicts cannot be checked in: {accounts}.",
     "reconnect": "Reconnect",
     "unavailable": "Unavailable",
-    "editSchedule": "Edit schedule"
+    "editSchedule": "Edit schedule",
+    "hostsOwnHours": "Each host's own hours",
+    "teamScheduleHint": "A team schedule replaces every host's own hours. Their bookings and calendars still block times.",
+    "noTeamSchedules": "This team has no schedules. Add one in the team’s <link>Availability</link> to give every host the same hours."
   },
   "bookingForm": {
     "guestsHint": "How many more people a booker may add.",

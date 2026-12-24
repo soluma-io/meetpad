@@ -258,7 +258,9 @@
     "attrImportLine": "Zeile {line}: {message}",
     "attrNotMember": "Kein Mitglied dieses Teams",
     "attrInvalidValue": "Ungültiger Wert.",
-    "busyBookings": "Gerade ändert etwas anderes diese Buchungen. Versuchen Sie es gleich noch einmal."
+    "busyBookings": "Gerade ändert etwas anderes diese Buchungen. Versuchen Sie es gleich noch einmal.",
+    "notTeamSchedule": "Wählen Sie einen Zeitplan dieses Teams.",
+    "managedSchedule": "Ein verwalteter Ereignistyp kann keinen Team-Zeitplan nutzen: Die Kopie jedes Mitglieds behält dessen eigene Zeiten."
   },
   "leave": {
     "item": "Team verlassen",

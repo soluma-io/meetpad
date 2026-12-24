@@ -48,6 +48,8 @@ const MESSAGES: Record<TeamError["code"], ActionState> = {
   RATE_LIMITED: { status: "error", message: "Too many invitations. Please wait a while, or cancel pending ones first." },
   LAST_MANAGER: { status: "error", message: LAST_MANAGER },
   LOCKED: { status: "error", message: "Something else is changing these bookings just now. Try again in a moment." },
+  NOT_TEAM_SCHEDULE: { status: "error", message: FAILED, fieldErrors: { scheduleId: "Pick one of this team's schedules." } },
+  MANAGED_SCHEDULE: { status: "error", message: FAILED, fieldErrors: { scheduleId: "A managed event type can't use a team schedule: each member's copy keeps their own hours." } },
 };
 
 const message = (error: TeamError): ActionState => {

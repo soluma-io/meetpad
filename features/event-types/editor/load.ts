@@ -6,6 +6,7 @@ import { getEventTypeCalendars, listConnections } from "@/features/calendars/ser
 import { requestFeedName } from "@/features/calendars/server/feed-name";
 import { paymentsAvailable } from "@/features/payments/server/config";
 import { getSchedule, listSchedules } from "@/features/schedules/server/service";
+import { getTeamSchedule, listTeamSchedules } from "@/features/schedules/server/team-schedules";
 import { getProfile } from "@/features/settings/server/service";
 import { TeamError } from "@/features/teams/server/access";
 import { sessionActor } from "@/features/teams/server/actor";
@@ -67,12 +68,27 @@ export const loadTeamEditor = cache(async (teamId: string, id: string) => {
   try {
     const { isManager: _manager, inTeam: _in, ...team } = await getTeam(db, actor, teamId);
     const et = await getTeamEventType(db, actor, teamId, id);
-    const [payments, profile] = await Promise.all([paymentsAvailable(db, getEnv()), getProfile(db, user.id)]);
+    const managed = et.schedulingType === "managed";
+    const [payments, profile, summaries] = await Promise.all([
+      paymentsAvailable(db, getEnv()),
+      getProfile(db, user.id),
+      // A managed template takes none (its copies keep each member's own hours): nothing to offer.
+      managed ? [] : listTeamSchedules(db, actor, teamId),
+    ]);
+    const schedules: ScheduleOption[] = (await Promise.all(summaries.map((s) => getTeamSchedule(db, actor, teamId, s.id)))).map((s) => ({
+      id: s.id,
+      name: s.name,
+      isDefault: false,
+      timeZone: s.timeZone,
+      rules: s.rules,
+      href: `/teams/${teamId}/schedules/${s.id}`,
+    }));
     return {
       user,
       team,
       et,
-      managed: et.schedulingType === "managed",
+      schedules,
+      managed,
       payments,
       weekStart: profile?.weekStart ?? 1,
       profileUrl: `${await organizationAppUrl()}/team/${team.slug}`,

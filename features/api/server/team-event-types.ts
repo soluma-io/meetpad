@@ -44,7 +44,6 @@ export function teamEventTypeView(et: TeamEventTypeView) {
   };
 }
 
-/** `FORBIDDEN` without a detail after the access check is the schedule: it is not one of the team's. */
 function teamFailure(error: unknown): ApiResult<never> {
   if (!(error instanceof TeamError)) throw error;
   switch (error.code) {
@@ -58,6 +57,10 @@ function teamFailure(error: unknown): ApiResult<never> {
       return bad("conflict", "The team already has an event type with that slug.");
     case "NOT_A_HOST":
       return bad("validation_failed", "Hosts must be members of the team.", [{ path: "hosts", issue: "Not a member of the team" }]);
+    case "NOT_TEAM_SCHEDULE":
+      return bad("validation_failed", "Invalid body.", [{ path: "scheduleId", issue: "Not one of the team's schedules" }]);
+    case "MANAGED_SCHEDULE":
+      return bad("validation_failed", "Invalid body.", [{ path: "scheduleId", issue: "A managed event type can't use a team schedule: each member's copy keeps their own hours." }]);
     default:
       throw error;
   }
@@ -71,7 +74,7 @@ async function guarded<T>(run: () => Promise<ApiResult<T>>): Promise<ApiResult<T
   }
 }
 
-/** A schedule that is not the team's surfaces as a bare FORBIDDEN once the caller is known to manage the team. */
+/** A write: the caller must run the team before anything about the body is said. */
 async function writing<T>(
   db: Database,
   actor: TeamActor,
@@ -80,12 +83,7 @@ async function writing<T>(
 ): Promise<ApiResult<T>> {
   return guarded(async () => {
     await requireTeam(db, actor, teamId, "manage");
-    try {
-      return await run();
-    } catch (error) {
-      if (error instanceof TeamError && error.code === "FORBIDDEN" && !error.detail) return bad("validation_failed", "Invalid body.", [{ path: "scheduleId", issue: "Not one of the team's schedules" }]);
-      throw error;
-    }
+    return run();
   });
 }
 

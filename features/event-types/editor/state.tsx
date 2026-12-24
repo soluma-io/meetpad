@@ -36,6 +36,8 @@ export type ScheduleOption = {
   isDefault: boolean;
   timeZone: string;
   rules: { weekday: number; start: string; end: string }[];
+  /** Where it is edited, when not the person's own Availability (a team's schedule). */
+  href?: string;
 };
 /** A connected calendar or meeting account; `invalid` when it must be connected again. */
 export type ConnectionOption = { id: string; provider: string; providerName: string; label: string; invalid: boolean };
@@ -66,6 +68,8 @@ export type EditorConfig = {
   bookingTarget: { username: string; team?: string } | null;
   /** The instance asks bookers for a proof of work (ADM-007); the preview never sends one. */
   captcha: boolean;
+  /** A team event type: the team's Availability tab, where its schedules are made. */
+  teamSchedulesHref?: string;
   /** A member's copy of a team's managed event type: the settings the template locks. Never set on the template. */
   locks?: Locks;
 };

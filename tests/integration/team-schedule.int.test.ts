@@ -86,15 +86,15 @@ describe("common team schedule (TEAM-016)", () => {
   it("refuses a schedule from another team or a personal one", async () => {
     const other = await createTeamSchedule(db, who("ada"), await otherTeam(), HOURS);
     await expect(code(updateTeamEventType(db, who("ada"), teamId, etId, form({ scheduleId: other })))).resolves.toBe(
-      "FORBIDDEN",
+      "NOT_TEAM_SCHEDULE",
     );
     const [personal] = await db.select().from(schedule).where(eq(schedule.userId, "cy"));
     await expect(
       code(updateTeamEventType(db, who("ada"), teamId, etId, form({ scheduleId: personal.id }))),
-    ).resolves.toBe("FORBIDDEN");
+    ).resolves.toBe("NOT_TEAM_SCHEDULE");
     await expect(
       code(createTeamEventType(db, who("ada"), teamId, "collective", form({ slug: "x", scheduleId: other }))),
-    ).resolves.toBe("FORBIDDEN");
+    ).resolves.toBe("NOT_TEAM_SCHEDULE");
   });
 
   it("lets only managers and admins manage team schedules", async () => {

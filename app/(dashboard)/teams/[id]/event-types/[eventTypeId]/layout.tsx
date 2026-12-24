@@ -41,7 +41,8 @@ export default async function TeamEventTypeEditorLayout({ params, children }: La
   const embed = teamEventTypeTarget(team.slug, { slug: et.slug, title: et.title, durations: durationsOf(et), schedulingType: et.schedulingType });
   return (
     <EditorStateProvider
-      initial={eventTypeToForm(et)}
+      // A template sends no schedule: one stored through the API never applied to its copies, and is cleared on save.
+      initial={{ ...eventTypeToForm(et), ...(managed && { scheduleId: null }) }}
       calendarSettings={{ conflictCalendarIds: [], destinationCalendarId: null }}
       action={saveTeamEventTypeAction.bind(null, id, eventTypeId)}
       config={{
@@ -50,7 +51,8 @@ export default async function TeamEventTypeEditorLayout({ params, children }: La
         isNew: false,
         profileUrl: editor.profileUrl,
         hostName: team.name,
-        schedules: [],
+        schedules: editor.schedules,
+        teamSchedulesHref: teamTabHref(team.id, "availability"),
         calendars: [],
         connections: [],
         meetingServerName: env.meetingServer?.name ?? null,
