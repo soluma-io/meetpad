@@ -395,7 +395,39 @@ const FIX_SCREENS: Screen[] = [
   },
 ];
 
-const SETS: Record<string, Screen[]> = { fixes: FIX_SCREENS, ia: IA_SCREENS, admin: ADMIN_SCREENS, all: ALL_SCREENS, map: MAP_SCREENS, five: FIVE_SCREENS, changes: CHANGES_SCREENS, more: MORE_SCREENS };
+/** A team event type's schedule (TEAM-016): the team's schedule picked, a managed template, a team with none. */
+const NO_SCHEDULES_TYPE = randomUUID();
+const SCHEDULE_SCREENS: Screen[] = [
+  {
+    name: "team-type-schedule-manager",
+    as: "manager",
+    path: (w) => `/teams/${w.team}/event-types/${w.teamType}/availability`,
+    open: async (page) => {
+      await page.getByLabel("Availability schedule").click();
+      await page.getByRole("option", { name: "Support rota" }).click();
+      await expect(page.getByTestId("schedule-week")).toBeVisible();
+    },
+    widths: [390, 1440],
+  },
+  { name: "team-type-schedule-managed-admin", as: "admin", path: (w) => `/teams/${w.team}/event-types/${w.managedType}/availability`, widths: [390, 1440] },
+  {
+    name: "team-type-no-schedules-admin",
+    as: "admin",
+    path: (w) => `/teams/${w.otherTeam}/event-types/${NO_SCHEDULES_TYPE}/availability`,
+    prepare: async (w) => {
+      await sql(
+        `INSERT INTO event_type (id, owner_user_id, team_id, scheduling_type, title, slug, duration_minutes) VALUES ($1, $2, $3, 'round_robin', 'Discovery call', 'discovery-call', 30) ON CONFLICT DO NOTHING`,
+        [NO_SCHEDULES_TYPE, w.ids.admin, w.otherTeam],
+      );
+    },
+    open: async (page) => {
+      await expect(page.getByTestId("no-team-schedules")).toBeVisible();
+    },
+    widths: [390, 1440],
+  },
+];
+
+const SETS: Record<string, Screen[]> = { schedules: SCHEDULE_SCREENS, fixes: FIX_SCREENS, ia: IA_SCREENS, admin: ADMIN_SCREENS, all: ALL_SCREENS, map: MAP_SCREENS, five: FIVE_SCREENS, changes: CHANGES_SCREENS, more: MORE_SCREENS };
 for (const screen of SETS[process.env.COMPARE_SET ?? ""] ?? SCREENS) {
   test(`screen ${screen.name}`, async ({ browser }) => {
     test.setTimeout(240_000); // a development server compiles each page on first use
