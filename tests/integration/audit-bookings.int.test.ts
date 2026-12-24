@@ -149,25 +149,32 @@ describe("out of office for someone else (ADM-010)", () => {
     ]);
   });
 
-  it("the pages act for the signed-in person only, so a manager's form that names a member leaves nothing unrecorded", async () => {
-    // The pages show a person their own days away. A form that names someone else writes the manager's
-    // own entry and none for the member: no entry for another person can come from here without its record.
+  it("a manager's form that names a member is recorded as the API's is, and a refused one records nothing", async () => {
+    // The team's Availability tab posts the member's id: the entry is the member's, and the log names the manager.
     signedIn.id = "bob";
     const data = new FormData();
-    for (const [k, v] of Object.entries({ startDate: "2026-10-05", endDate: "2026-10-05", subjectId: "cy" })) data.set(k, v);
+    for (const [k, v] of Object.entries({ startDate: "2026-10-05", endDate: "2026-10-05", subjectId: "cy", notes: "private note" })) data.set(k, v);
     expect(await oooActions.createOooAction({ status: "idle" }, data)).toMatchObject({ status: "success" });
-    expect((await db.select({ userId: outOfOffice.userId }).from(outOfOffice)).map((row) => row.userId)).toEqual(["bob"]);
-    expect(await events()).toEqual([]);
+    const [made] = await db.select().from(outOfOffice);
+    expect(made).toMatchObject({ userId: "cy", createdById: "bob" });
 
-    // A member's entry made by the manager elsewhere cannot be changed or removed from the pages either.
-    const made = await createApiOoo(db, "bob", "cy", { startDate: "2026-10-12", endDate: "2026-10-12" });
-    const id = made.ok ? made.data.id : "";
-    await clearAuditLog(db);
     const change = new FormData();
-    for (const [k, v] of Object.entries({ id, startDate: "2026-10-12", endDate: "2026-10-13" })) change.set(k, v);
-    expect(await oooActions.updateOooAction({ status: "idle" }, change)).toMatchObject({ status: "error" });
-    expect(await oooActions.deleteOooAction({ status: "idle" }, change)).toMatchObject({ status: "error" });
-    expect(await db.select({ endAt: outOfOffice.endAt }).from(outOfOffice).where(eq(outOfOffice.id, id))).toHaveLength(1);
+    for (const [k, v] of Object.entries({ id: made.id, startDate: "2026-10-05", endDate: "2026-10-06" })) change.set(k, v);
+    expect(await oooActions.updateOooAction({ status: "idle" }, change)).toMatchObject({ status: "success" });
+    expect(await oooActions.deleteOooAction({ status: "idle" }, change)).toMatchObject({ status: "success" });
+    const rows = await events();
+    expect(rows.map((e) => [e.action, e.actorId, e.targetId]).sort()).toEqual([
+      ["ooo.created_by_admin", "bob", "cy"],
+      ["ooo.deleted_by_admin", "bob", "cy"],
+      ["ooo.updated_by_admin", "bob", "cy"],
+    ]);
+    for (const row of rows) expect(JSON.stringify(row.data)).not.toContain("private note");
+
+    // A teammate who doesn't manage the team is refused, and nothing is written or recorded.
+    await clearAuditLog(db);
+    signedIn.id = "dee";
+    expect(await oooActions.createOooAction({ status: "idle" }, data)).toMatchObject({ status: "error" });
+    expect(await db.select().from(outOfOffice)).toEqual([]);
     expect(await events()).toEqual([]);
   });
 });
