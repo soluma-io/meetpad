@@ -6,6 +6,23 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.53.0] - 2026-12-24
+
+The app's own MeetPad mark, the price your subscription really pays, and a cover who left no longer shown.
+
+### New
+- Your profile page says you are away and links to the teammate you send people to, as your booking pages do.
+
+### Improved
+- The app now draws MeetPad's linked-rings mark: in the header, on sign-in, as the browser tab icon, as the home screen icon and at the top of mails. Your own uploaded logo and icons still take its place, and mails from an instance with its own logo never carry MeetPad's.
+- Inviting someone or turning an account back on says what one more seat adds at the price your subscription pays, not today's list price; where that can't be known, for example with a discount, the line goes without an amount.
+- Bookings' "+ Booking" opens faster for administrators and managers with many event types, and a team event type's editor reads the team's schedules at once.
+
+### Fixed
+- Your pages no longer name a teammate to book with once that teammate has left the teams you share.
+- A change made through the API that doesn't touch who an entry sends people to is no longer refused because that teammate's account was turned off since; when the teammate is the problem, the answer says so.
+- A manager entering a member's time off can only name people from the teams they run, as the panel offers; a teammate the member picked stays when the manager changes the days.
+
 ## [0.52.0] - 2026-12-24
 
 Give a team event type one of the team's schedules, and say you are away only when you send people to a teammate.
