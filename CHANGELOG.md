@@ -6,6 +6,17 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.54.0] - 2026-12-24
+
+Routing form messages written where the person who filled in the form is.
+
+### Improved
+- Emails and text messages a routing form workflow sends to the person who filled in the form show times in that person's time zone and language, as booking messages to attendees do. Messages to a fixed address or number keep yours.
+- The public form and its embed take the visitor's time zone and language from their browser; nobody is asked for them. When they aren't known, messages use the form owner's, as before.
+- The headless routing URL takes an optional time zone and language for the person it routes.
+- The API's list of a routing form's responses shows each response's time zone and language.
+- The workflow editor no longer offers the end time variable for routing form triggers, as a form has no end time. Messages that already use it keep showing the time the form was sent.
+
 ## [0.53.3] - 2026-12-24
 
 Workflow texts written where the host is, not in UTC.
