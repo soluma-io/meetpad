@@ -55,9 +55,24 @@ describe("forwardFor (AVL-009)", () => {
     expect(await forwardFor(db, "cy", "own", during)).toBeNull();
   });
 
-  it("gives the notice without a link when nobody is named", async () => {
+  // Being away is the person's own business: the page tells bookers only when they chose someone to send them to.
+  it("shows nothing when nobody is named", async () => {
     await createOoo(db, "cy", "cy", ooo({ notes: "Back soon" }), { now: NOW });
-    expect(await forwardFor(db, "cy", "own", during)).toEqual({ until: Date.parse("2026-10-06T00:00:00Z"), to: null });
+    expect(await forwardFor(db, "cy", "own", during)).toBeNull();
+  });
+
+  it("shows nothing for a teammate with no page of their own", async () => {
+    await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee" }), { now: NOW });
+    await db.update(user).set({ username: null }).where(eq(user.id, "dee"));
+    expect(await forwardFor(db, "cy", "own", during)).toBeNull();
+  });
+
+  it("gives until when and the teammate for a manager's entry with cover, and nothing without", async () => {
+    const named = await createOoo(db, "ada", "cy", ooo({ forwardToUserId: "dee" }), { now: NOW });
+    expect(await forwardFor(db, "cy", "own", during)).toEqual({ until: Date.parse("2026-10-06T00:00:00Z"), to: { name: "Dee", href: "/dee" } });
+    await db.delete(outOfOffice).where(eq(outOfOffice.id, named));
+    await createOoo(db, "ada", "cy", ooo(), { now: NOW });
+    expect(await forwardFor(db, "cy", "own", during)).toBeNull();
   });
 
   it("links to the same slug when the target has it, else to the profile", async () => {
@@ -74,10 +89,10 @@ describe("forwardFor (AVL-009)", () => {
     expect((await forwardFor(db, "cy", "own", during))?.to?.href).toBe("/dee");
   });
 
-  it("drops the target when she is disabled", async () => {
+  it("shows nothing when the teammate is disabled", async () => {
     await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee" }), { now: NOW });
     await db.update(user).set({ disabledAt: new Date(NOW) }).where(eq(user.id, "dee"));
-    expect(await forwardFor(db, "cy", "own", during)).toMatchObject({ to: null });
+    expect(await forwardFor(db, "cy", "own", during)).toBeNull();
   });
 });
 

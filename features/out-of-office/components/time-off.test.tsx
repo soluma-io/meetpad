@@ -123,9 +123,9 @@ describe("TimeOffFields", () => {
     expect(out).toMatch(/<label[^>]*for="time-off-cover"[^>]*>Send people to</);
     expect(out).toMatch(/<button[^>]*id="time-off-cover"[^>]*>.*No one/);
     expect(out).toMatch(/<input type="hidden" name="forwardToUserId" value=""/);
-    expect(words(out)).toContain("your booking pages name them and link to theirs. Your reason and note stay private.");
+    expect(words(out)).toContain("your booking pages show until when you’re away and link to them; with No one, they show nothing. Your reason and note stay private.");
     expect(words(covered(entry(), COVER, {}, "de"))).toContain("Buchende weiterleiten an");
-    expect(words(covered(entry(), COVER, {}, "en", { id: "u2", name: "Cy", timeZone: "UTC" }))).toContain("While Cy is away, their booking pages name this person and link to theirs.");
+    expect(words(covered(entry(), COVER, {}, "en", { id: "u2", name: "Cy", timeZone: "UTC" }))).toContain("With someone chosen, Cy’s booking pages show until when they’re away and link to this person; with No one, they show nothing.");
   });
 
   it("keeps a teammate the entry names who is no longer offered, by name, and shows the refusal under the field", () => {
