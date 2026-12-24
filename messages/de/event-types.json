@@ -420,7 +420,7 @@
     "sampleName": "Alex Beispiel",
     "sampleEmail": "alex.beispiel@example.com",
     "redirects": "Buchende werden statt zu dieser Seite zu {url} weitergeleitet.",
-    "noHosts": "Fügen Sie einen Gastgeber hinzu, um hier Zeiten zu sehen: Wählen Sie ihn unter Gastgeber aus und speichern Sie."
+    "noHosts": "Fügen Sie einen Gastgeber hinzu, um hier Zeiten zu sehen: Wählen Sie ihn unter Gastgeber aus und speichern Sie. Sind alle Mitglieder zugewiesen, fügen Sie dem Team Personen hinzu."
   },
   "apps": {
     "table": "Verbundene Konten",

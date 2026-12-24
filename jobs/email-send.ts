@@ -15,13 +15,17 @@ import { errorSummary, logger } from "@/lib/logger";
 export type EmailSendJob = { id: string; data: unknown; retryCount?: number; retryLimit?: number };
 
 /**
- * A reply the server would give again however often it is asked: a 5xx to the message (no such
- * mailbox, content refused). A failed login (EAUTH, 535) is the server's settings, not the
- * message, so it is tried again like a 4xx ("not now") or a connection that fails.
+ * A reply the server would give again however often it is asked: a 5xx to a recipient (no such
+ * mailbox) or to the message itself (content refused). A 5xx about the sender's side is the
+ * server's or its settings' (a failed login, a daily sending limit "5.4.5", a policy "5.7.x", a
+ * connection that must be secured first): it is tried again like a 4xx ("not now").
  */
 export function isPermanentRefusal(error: unknown): boolean {
-  const { code, responseCode } = (error ?? {}) as { code?: unknown; responseCode?: unknown };
-  return typeof responseCode === "number" && responseCode >= 500 && responseCode < 600 && code !== "EAUTH";
+  const { code, responseCode, response } = (error ?? {}) as { code?: unknown; responseCode?: unknown; response?: unknown };
+  if (typeof responseCode !== "number" || responseCode < 500 || responseCode >= 600) return false;
+  if (code !== "EENVELOPE" && code !== "EMESSAGE") return false;
+  const text = typeof response === "string" ? response : error instanceof Error ? error.message : "";
+  return !/\b5\.(4|7)\.\d{1,3}\b/.test(text);
 }
 
 /** What a failed job keeps as its output: the error and the server's reply code, if any. */
@@ -63,6 +67,7 @@ export function createEmailSendHandler(deps: {
     } catch (error) {
       // Wrong key or a payload from an incompatible version: fail loudly, never silently.
       logger.error("email.invalid_payload", { jobId: job.id, ...errorSummary(error) });
+      // Tried again like any failure: an operator who puts the right key back gets the mail out.
       return { id: job.id, status: "failed", output: failure(error) };
     }
     const { to, replyTo, fromName, ...content } = request;

@@ -228,6 +228,18 @@ describe("createEmailSendHandler", () => {
       expect(mailer.send).toHaveBeenCalledOnce();
     });
 
+    it("tries a 5xx about the sender's side again: a daily limit, a policy, a connection to secure first", async () => {
+      for (const error of [
+        Object.assign(new Error("Message failed: 550 5.4.5 Daily user sending limit exceeded"), { code: "EMESSAGE", responseCode: 550 }),
+        Object.assign(new Error("Can't send mail - all recipients were rejected: 554 5.7.1 Relay access denied"), { code: "EENVELOPE", responseCode: 554 }),
+        Object.assign(new Error("530 Must issue a STARTTLS command first"), { code: "EPROTOCOL", responseCode: 530 }),
+      ]) {
+        const mailer: Mailer = { send: vi.fn().mockRejectedValue(error) };
+        const results = await createEmailSendHandler({ mailer, from: "x@x.test", cipher })([job(magic())]);
+        expect(results, error.message).toEqual([expect.objectContaining({ id: "job-1", status: "failed" })]);
+      }
+    });
+
     it("tries a failed login (535) again: it is the server's settings, not the message", async () => {
       const mailer: Mailer = { send: vi.fn().mockRejectedValue(Object.assign(new Error("Invalid login: 535 Authentication failed"), { code: "EAUTH", responseCode: 535 })) };
       const results = await createEmailSendHandler({ mailer, from: "x@x.test", cipher })([job(magic())]);
