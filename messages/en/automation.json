@@ -246,6 +246,8 @@
     "firstStep": "The first step must send something",
     "reminderSubject": "Reminder: {event_name} on {date}",
     "reminderBody": "Hi {attendee_name},\n\nThis is a reminder of {event_name} with {host_name} on {date} at {time} ({timezone}).\n\nLocation: {location}\nDetails: {booking_url}",
+    "formSubject": "Response to {event_name} on {date}",
+    "formBody": "Hello,\n\nThese answers to {event_name} were sent on {date} at {time} ({timezone}):\n\n{answers}",
     "workflowForbidden": "You can't change this workflow.",
     "checkWorkflow": "Check the workflow and try again.",
     "workflowSaved": "Workflow saved.",

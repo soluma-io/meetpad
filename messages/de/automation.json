@@ -246,6 +246,8 @@
     "firstStep": "Der erste Schritt muss etwas senden",
     "reminderSubject": "Erinnerung: {event_name} am {date}",
     "reminderBody": "Guten Tag {attendee_name},\n\nhiermit erinnern wir Sie an {event_name} mit {host_name} am {date} um {time} ({timezone}).\n\nOrt: {location}\nDetails: {booking_url}",
+    "formSubject": "Antwort zu {event_name} vom {date}",
+    "formBody": "Guten Tag,\n\ndiese Antworten zu {event_name} wurden am {date} um {time} ({timezone}) gesendet:\n\n{answers}",
     "workflowForbidden": "Sie dürfen diesen Workflow nicht ändern.",
     "checkWorkflow": "Prüfen Sie den Workflow und versuchen Sie es erneut.",
     "workflowSaved": "Workflow gespeichert.",

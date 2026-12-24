@@ -29,6 +29,7 @@ import {
   templateVariables,
   TRIGGER_LABELS,
   WORKFLOW_RECIPIENTS,
+  withTrigger,
   type WorkflowFormInput,
 } from "../schemas";
 import { deleteTeamWorkflowAction, saveTeamWorkflowAction, toggleTeamWorkflowAction } from "../server/team-actions";
@@ -73,7 +74,7 @@ function WorkflowFields({ scope, initial, id, onDone }: {
         />
       </FormField>
       <FormField label={t("when")} htmlFor={`wf-trigger-${prefix}`}>
-        <Select value={form.trigger} onValueChange={(v) => set({ trigger: v as WorkflowFormInput["trigger"] })}>
+        <Select value={form.trigger} onValueChange={(v) => setForm((f) => withTrigger(f, v as WorkflowFormInput["trigger"], serverText))}>
           <SelectTrigger id={`wf-trigger-${prefix}`} className="w-full">
             <SelectValue />
           </SelectTrigger>

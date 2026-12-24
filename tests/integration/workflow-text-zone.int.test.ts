@@ -5,7 +5,7 @@ import { createBooking } from "@/features/bookings/server/service";
 import { createEventType, findPublicEventType, findPublicHost } from "@/features/event-types/server/service";
 import { routingFormSchema } from "@/features/routing-forms/schemas";
 import { createForm, submitResponse } from "@/features/routing-forms/server/service";
-import { FORM_TRIGGERS, TEMPLATE_VARIABLES, WORKFLOW_TRIGGERS, isFormTrigger, isTimed, templateVariables, workflowInputSchema, type WorkflowTrigger } from "@/features/workflows/schemas";
+import { DEFAULT_FORM_MESSAGE, FORM_TRIGGERS, TEMPLATE_VARIABLES, WORKFLOW_TRIGGERS, isFormTrigger, isTimed, templateVariables, workflowInputSchema, type WorkflowTrigger } from "@/features/workflows/schemas";
 import { createWorkflow, saveWorkflowSteps } from "@/features/workflows/server/service";
 import { createWorkflowRunHandler, expectedStatus } from "@/jobs/workflow-run";
 import { createCipher } from "@/lib/crypto/encryption";
@@ -177,8 +177,8 @@ describe("routing form workflow texts", () => {
   /**
    * Every variable, each behind its own marker, through one real run to all four targets. The editor
    * offers one for a form trigger only when some text shows something of its own: not empty, not the
-   * dash of a missing value, not just the app's own address, not a copy of `{time}` (a submission has
-   * no end). A text saved with any other still renders as before.
+   * dash of a missing value, not a copy of `{time}` (a submission has no end). A text saved with any
+   * other still renders as before.
    */
   it.each(FORM_TRIGGERS)("%s: the editor offers exactly the variables a submission fills in, for mail and for SMS", async (trigger) => {
     const sent = TEMPLATE_VARIABLES.map((v) => (v === "{answer:<key>}" ? "{answer:email}" : v));
@@ -188,9 +188,25 @@ describe("routing form workflow texts", () => {
     const parts = Object.values(texts).map((text) => Object.fromEntries(text.split(/#(\d+)#/).slice(1).reduce<[number, string][]>((out, v, i, all) => (i % 2 ? out : [...out, [Number(v), all[i + 1]]]), [])));
     const time = TEMPLATE_VARIABLES.indexOf("{time}");
     const held = TEMPLATE_VARIABLES.filter((variable, i) =>
-      parts.some((p) => !["", "—", "https://cal.example.com"].includes(p[i]) && (i === time || p[i] !== p[time])),
+      parts.some((p) => !["", "—"].includes(p[i]) && (i === time || p[i] !== p[time])),
     );
     expect(templateVariables(trigger)).toEqual(held);
+  });
+
+  it("{booking_url} shows nothing in every mail and text of a submission, as nothing was booked", async () => {
+    const texts = await formTexts("form_submitted", undefined, "[{booking_url}]");
+    expect(texts).toEqual({ "desk@example.com": "[]", "lead@example.com": "[]", "+14155550190": "[]", "+14155550191": "[]" });
+  });
+
+  it("the editor's first text for a form trigger leaves no gap in any mail or text", async () => {
+    await setPrefs("ada", AUCKLAND);
+    const line = "Hello,\n\nThese answers to Intake were sent on Monday, October 5, 2026 at 11:00 PM (Pacific/Auckland):\n\nEmail: lead@example.com\nPhone: +1 415 555 0191";
+    expect(await formTexts("form_submitted_no_booking", undefined, DEFAULT_FORM_MESSAGE.body)).toEqual({
+      "desk@example.com": line,
+      "lead@example.com": line,
+      "+14155550190": line,
+      "+14155550191": line,
+    });
   });
 
   it.each(FORM_TRIGGERS)("%s: with no zone or language of the submitter's, every text is in the form owner's", async (trigger) => {

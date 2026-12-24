@@ -92,4 +92,21 @@ describe("sms step (NTF-011)", () => {
     await runSmsStep(step({ recipient: "attendees", number: null, phoneQuestionKey: null, body: "{time} {timezone}" }), submitted, run, { ...d, db: db as never });
     expect(jobs.map((j) => [j.payload.to, cipher.decrypt(j.payload.sealedBody)])).toEqual([["+14155550191", "11:00 PM Pacific/Auckland"]]);
   });
+
+  it("a form's {booking_url} shows nothing, as in its mail: a submission has no booking", async () => {
+    const { jobs, d } = deps();
+    const owner = [{ email: "ada@example.com", locale: "en", timeZone: "UTC", timeFormat: 24 }];
+    const db = { select: (cols: object) => ({ from: () => ({ where: () => ({ limit: async () => ("timeZone" in cols ? owner : []) }) }) }) };
+    const submitted = {
+      kind: "form",
+      form: { name: "Intake", ownerUserId: "ada", fields: [{ key: "phone", label: "Phone", type: "phone" }] },
+      response: { answers: { phone: "+1 415 555 0191" }, createdAt: new Date(START) },
+    } as unknown as StepSubject;
+    for (const config of [
+      { recipient: "attendees", number: null, phoneQuestionKey: null, body: "[{booking_url}]" },
+      { recipient: "number", number: "+14155550199", phoneQuestionKey: null, body: "[{booking_url}]" },
+    ])
+      await runSmsStep(step(config), submitted, run, { ...d, db: db as never });
+    expect(jobs.map((j) => cipher.decrypt(j.payload.sealedBody))).toEqual(["[]", "[]"]);
+  });
 });
