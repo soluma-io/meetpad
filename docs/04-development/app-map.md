@@ -200,7 +200,9 @@ A calendar that the organization connects for everyone (a delegated connection) 
 
 The list: every team for an administrator (with "+ Team"); for anyone else the teams they are in,
 the ones they manage first (with their counts), then the ones they are only in, by name and public
-address alone.
+address alone. A row only opens the team: the list has no ⋮ per team. What is done for a team (its
+Bookings, Download a report, Embed, Copy link) is in the ⋮ at the end of the team's page's top bar
+(`TeamMenu`), for an administrator and the team's managers.
 
 A team member who does not manage the team gets a read-only page (TEAM-022): no tabs, one column.
 **Event types** lists what the team's public page lists (on, not hidden, not a managed template),
@@ -252,6 +254,11 @@ configuration home. Its tabs go from eight to six:
   named teammate and who added it; nothing about bookings on those days, which stay as they are.
   The member's list says "Added by <name>"; the audit log records `ooo.*_by_admin` with the manager
   as actor. No notice is sent.
+- **The members' grid shows time off.** Everyone who may open the grid (the team's managers and an
+  administrator) sees a member's time off (their entries and public holidays, `timeOffIntervals`, what
+  the booking engine reads as `ooo`) hatched, as "Time off", with their working hours left out on those
+  hours. It says only when: never the reason or note, which an administrator who manages none of the
+  member's teams may not read.
 
 ### Settings > Your account
 

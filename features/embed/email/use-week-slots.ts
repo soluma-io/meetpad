@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { readSlots } from "@/features/bookings/slots-response";
 import { addDays, type LocalDate, wallToUtc } from "@/lib/availability/tz";
 import type { EmbedTarget } from "../target";
 
@@ -41,8 +42,7 @@ export function useWeekSlots({ booking, duration, timeZone, weekStart }: Query):
         body: JSON.stringify({ username: username ?? "", ...(team && { team }), slug, duration, start, end }),
         cache: "no-store",
       });
-      if (!res.ok) throw new Error(String(res.status));
-      const data = (await res.json()) as { slots?: { start: number }[] };
+      const data = await readSlots(res);
       if (id !== seq.current) return;
       const slots = (data.slots ?? []).filter((s) => Number.isFinite(s.start)).map((s) => new Date(s.start).toISOString());
       setState({ status: "ready", slots });

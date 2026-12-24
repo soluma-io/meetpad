@@ -5,6 +5,9 @@ import { deleteAccount } from "@/features/account/server/service";
 import { createBooking } from "@/features/bookings/server/service";
 import { resolveBookingTarget } from "@/features/bookings/server/targets";
 import { createEventType, duplicateEventType } from "@/features/event-types/server/service";
+import { saveHolidaySetting } from "@/features/out-of-office/server/holidays";
+import { oooFormSchema } from "@/features/out-of-office/schemas";
+import { createOoo } from "@/features/out-of-office/server/service";
 import { teamAvailability } from "@/features/teams/server/availability";
 import { troubleshootableTeamEventTypes } from "@/features/teams/server/troubleshoot";
 import { explainDay } from "@/features/bookings/server/explain";
@@ -437,6 +440,51 @@ describe("team availability view (TEAM-010)", () => {
     expect([by("dee").unchecked, by("bob").unchecked]).toEqual([false, false]);
     // Nothing else about it: no calendar, account, provider or reason.
     expect(JSON.stringify(by("cy"))).not.toMatch(/Secret|dav\.example|caldav|secret reason|cy-lost/);
+  });
+
+  it("shows a member's time off where booking offers them nothing, without its reason or note", async () => {
+    // cy is away all Monday, with a reason and a note only cy and the team's managers may read.
+    await createOoo(db, "cy", "cy", oooFormSchema.parse({ startDate: "2026-10-05", endDate: "2026-10-05", reason: "sick", notes: "Private note" }), { now: NOW });
+    const day = { start: MON("00:00"), end: MON("00:00") + 86_400_000 };
+    for (const viewer of ["bob", "ada"]) {
+      const view = await teamAvailability(db, who(viewer), teamId, day);
+      const by = (id: string) => view.find((m) => m.userId === id)!;
+      expect(by("cy").timeOff).toEqual([day]);
+      // Their working hours are not offered that day, so the grid does not show them as open.
+      expect(by("cy").working).toEqual([]);
+      expect(Object.keys(by("cy").timeOff[0])).toEqual(["start", "end"]);
+      expect(JSON.stringify(by("cy"))).not.toMatch(/sick|Private note/);
+      // Someone who is not away keeps their day as it was.
+      expect(by("dee").timeOff).toEqual([]);
+      expect(by("dee").working).toEqual([{ start: MON("09:00"), end: MON("17:00") }]);
+    }
+    // As booking sees it: none of cy's Monday is offered, because cy is away.
+    await createEventType(db, "cy", form({ title: "Chat", slug: "own" }));
+    const own = (await resolveBookingTarget(db, { username: "cy", slug: "own" }))!;
+    const explained = await explainDay(db, { host: own.host, eventType: own.eventType, date: "2026-10-05", now: NOW });
+    expect(explained.slots.filter((s) => s.status === "available")).toEqual([]);
+    expect(explained.slots.find((s) => s.start === MON("10:00"))).toMatchObject({ status: "ooo" });
+  });
+
+  it("shows a member's public holidays as time off, as booking does", async () => {
+    // Saturday 3 October is a public holiday in Germany.
+    await saveHolidaySetting(db, "dee", { countryCode: "DE", disabledDates: [] });
+    const saturday = { start: Date.parse("2026-10-03T00:00:00Z"), end: Date.parse("2026-10-04T00:00:00Z") };
+    const view = await teamAvailability(db, who("bob"), teamId, saturday);
+    expect(view.find((m) => m.userId === "dee")!.timeOff).toEqual([saturday]);
+    expect(view.find((m) => m.userId === "cy")!.timeOff).toEqual([]);
+  });
+
+  it("stays closed to the team's members and to managers of another team", async () => {
+    await createOoo(db, "cy", "cy", oooFormSchema.parse({ startDate: "2026-10-05", endDate: "2026-10-05" }), { now: NOW });
+    const other = await createTeam(db, "ada", { name: "Other", slug: "other", logoUrl: null, brandColor: null });
+    await manager(db, other, "eve");
+    const day = { start: MON("00:00"), end: MON("00:00") + 86_400_000 };
+    expect(await code(teamAvailability(db, who("dee"), teamId, day))).toBe("FORBIDDEN");
+    expect(await code(teamAvailability(db, who("cy"), teamId, day))).toBe("FORBIDDEN");
+    expect(await code(teamAvailability(db, who("eve"), teamId, day))).toBe("NOT_FOUND");
+    // eve's own team opens for her, and shows nothing of acme's people.
+    expect((await teamAvailability(db, who("eve"), other, day)).map((m) => m.userId)).toEqual(["eve"]);
   });
 });
 
