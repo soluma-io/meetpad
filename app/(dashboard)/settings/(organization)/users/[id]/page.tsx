@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { UserPage } from "@/features/admin-users/components/user-page";
+import { accountDay } from "@/features/admin-users/days";
 import { addedSeatBill } from "@/features/billing/server/seat-note";
 import { getAdminUser, listUserTeams } from "@/features/admin-users/server/service";
 import { requireAdmin } from "@/lib/auth/session";
@@ -21,7 +22,7 @@ export default async function UserAdminPage({ params }: PageProps<"/settings/use
   const db = getDb();
   const [user, teams] = await Promise.all([getAdminUser(db, id), listUserTeams(db, id)]);
   if (!user) redirect("/settings/users");
-  const date = new Intl.DateTimeFormat(await getLocale(), { dateStyle: "medium", timeZone: "UTC" });
+  const day = accountDay(await getLocale(), admin.timeZone);
   return (
     <UserPage
       self={user.id === admin.id}
@@ -39,8 +40,8 @@ export default async function UserAdminPage({ params }: PageProps<"/settings/use
         emailVerified: user.emailVerified,
         twoFactorEnabled: user.twoFactorEnabled,
         impersonationConsent: user.impersonationConsent,
-        joined: date.format(user.createdAt),
-        lastActive: user.lastSeenAt ? date.format(user.lastSeenAt) : null,
+        joined: day(user.createdAt),
+        lastActive: user.lastSeenAt ? day(user.lastSeenAt) : null,
       }}
     />
   );

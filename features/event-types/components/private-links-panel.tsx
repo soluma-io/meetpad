@@ -27,15 +27,26 @@ const STATUS_KEY = { active: "statusActive", used: "statusUsed", expired: "statu
 const codeOf = (url: string) => new URL(url).searchParams.get("link") ?? url;
 
 /** Single-use links for this event type (EVT-015): a list, and "New link" opens the sheet (`?link=new`). */
-export function PrivateLinksPanel({ eventTypeId, links, linkOnly }: { eventTypeId: string; links: PrivateLinkItem[]; linkOnly: boolean }) {
+export function PrivateLinksPanel({
+  eventTypeId,
+  links,
+  linkOnly,
+}: {
+  eventTypeId: string;
+  links: PrivateLinkItem[];
+  linkOnly: boolean;
+}) {
   const [deleting, startDelete] = useTransition();
   const t = useTranslations("eventTypes.privateLinks");
   const locale = useLocale();
   const day = (date: string) => formatDay(date, locale);
-  /** "Expires Thu, Dec 31, 2026, unused", "Used Mon, Sep 28, 2026": the row's quiet line, its day as the sheet's picker writes it. */
-  const describe = (l: PrivateLinkItem): string => {
-    if (l.status === "used") return l.used ? t("lineUsedOn", { date: day(l.used) }) : t("lineUsed");
-    if (l.status === "expired") return l.expires ? t("lineExpiredOn", { date: day(l.expires) }) : t("lineExpired");
+  /**
+   * "Expires Thu, Dec 31, 2026, unused", "Used Mon, Sep 28, 2026": the row's quiet line, its day as the
+   * sheet's picker writes it. Without a day it would only repeat the badge, so there is none.
+   */
+  const describe = (l: PrivateLinkItem): string | null => {
+    if (l.status === "used") return l.used ? t("lineUsedOn", { date: day(l.used) }) : null;
+    if (l.status === "expired") return l.expires ? t("lineExpiredOn", { date: day(l.expires) }) : null;
     return l.expires ? t("lineExpires", { date: day(l.expires) }) : t("lineNever");
   };
   const pathname = usePathname();
@@ -60,31 +71,34 @@ export function PrivateLinksPanel({ eventTypeId, links, linkOnly }: { eventTypeI
       </p>
       {links.length > 0 && (
         <ul className="flex flex-col">
-          {links.map((l) => (
-            <li key={l.id} className="flex min-h-14 items-center gap-3 border-b border-border px-2">
-              <div className="flex min-w-0 flex-1 flex-col py-2">
-                <code className="truncate text-sm">{codeOf(l.url)}</code>
-                <span className="text-xs text-muted-foreground">{describe(l)}</span>
-              </div>
-              <Badge variant="chip">{t(STATUS_KEY[l.status])}</Badge>
-              <RowMenu label={t("rowLabel", { code: codeOf(l.url).slice(0, 6) })}>
-                {l.status === "active" && (
-                  <DropdownMenuItem onSelect={() => void navigator.clipboard.writeText(l.url)}>
-                    <Copy aria-hidden />
-                    {t("copyLink")}
+          {links.map((l) => {
+            const line = describe(l);
+            return (
+              <li key={l.id} className="flex min-h-14 items-center gap-3 border-b border-border px-2">
+                <div className="flex min-w-0 flex-1 flex-col py-2">
+                  <code className="truncate text-sm">{codeOf(l.url)}</code>
+                  {line && <span className="text-xs text-muted-foreground">{line}</span>}
+                </div>
+                <Badge variant="chip">{t(STATUS_KEY[l.status])}</Badge>
+                <RowMenu label={t("rowLabel", { code: codeOf(l.url).slice(0, 6) })}>
+                  {l.status === "active" && (
+                    <DropdownMenuItem onSelect={() => void navigator.clipboard.writeText(l.url)}>
+                      <Copy aria-hidden />
+                      {t("copyLink")}
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={deleting}
+                    onSelect={() => startDelete(() => deletePrivateLinkAction(eventTypeId, l.id))}
+                  >
+                    <Trash2 aria-hidden />
+                    {t("delete")}
                   </DropdownMenuItem>
-                )}
-                <DropdownMenuItem
-                  variant="destructive"
-                  disabled={deleting}
-                  onSelect={() => startDelete(() => deletePrivateLinkAction(eventTypeId, l.id))}
-                >
-                  <Trash2 aria-hidden />
-                  {t("delete")}
-                </DropdownMenuItem>
-              </RowMenu>
-            </li>
-          ))}
+                </RowMenu>
+              </li>
+            );
+          })}
         </ul>
       )}
       {search.get("link") === "new" && <PrivateLinkSheet eventTypeId={eventTypeId} closeHref={closeHref} />}

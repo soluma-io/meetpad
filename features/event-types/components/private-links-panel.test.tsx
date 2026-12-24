@@ -48,10 +48,15 @@ describe("the single-use links list", () => {
     expect(lines(html)).toEqual(["Used Mon, Sep 28, 2026", "Expired Tue, Sep 1, 2026", "Expires Thu, Dec 31, 2026, unused", "Never expires, unused"]);
   });
 
-  it("starts the line with a capital when there is no date to give", () => {
-    const html = render([link({ id: "a", status: "used" }), link({ id: "b", status: "expired" })]);
-    expect(lines(html)).toEqual(["Used", "Expired"]);
-    expect(lines(render([link({ id: "a", status: "used" }), link({ id: "b", status: "expired" })], "de"))).toEqual(["Verwendet", "Abgelaufen"]);
+  it("says a status once when there is no date to add to its badge", () => {
+    const words = (html: string) => html.replace(/<[^>]+>/g, " ");
+    for (const locale of ["en", "de"] as const) {
+      const html = render([link({ id: "a", status: "used" }), link({ id: "b", status: "expired" })], locale);
+      expect(lines(html)).toEqual([]);
+      const [used, expired] = locale === "en" ? ["Used", "Expired"] : ["Verwendet", "Abgelaufen"];
+      expect(words(html).match(new RegExp(`\\b${used}\\b`, "g"))).toHaveLength(1);
+      expect(words(html).match(new RegExp(`\\b${expired}\\b`, "g"))).toHaveLength(1);
+    }
   });
 
   it("reads in German", () => {

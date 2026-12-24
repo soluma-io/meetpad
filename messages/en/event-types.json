@@ -85,8 +85,6 @@
     "statusActive": "Unused",
     "statusUsed": "Used",
     "statusExpired": "Expired",
-    "lineUsed": "Used",
-    "lineExpired": "Expired",
     "lineUsedOn": "Used {date}",
     "lineExpiredOn": "Expired {date}",
     "lineExpires": "Expires {date}, unused",

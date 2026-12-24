@@ -6,10 +6,12 @@ import { getDb } from "@/db/client";
 import { fromLegacyForm, workflowFormSchema } from "@/features/workflows/schemas";
 import { createWorkflow, deleteWorkflow, setWorkflowEnabled, updateWorkflow, WorkflowError } from "@/features/workflows/server/service";
 import { type ActionState, parsePayload } from "@/lib/actions";
+import { parseDate } from "@/lib/availability/tz";
 import { requireUser } from "@/lib/auth/session";
 import { cipherFromEnv } from "@/lib/crypto/encryption";
 import { getEnv } from "@/lib/env";
 import { invalidatePublicContext } from "@/features/bookings/server/public-context";
+import { linkExpiresAt } from "../private-link-days";
 import { createPrivateLink, deletePrivateLink } from "./private-links";
 import { EventTypeError } from "./service";
 import { sessionActor } from "@/features/teams/server/actor";
@@ -18,14 +20,23 @@ import { sessionActor } from "@/features/teams/server/actor";
 
 const path = (eventTypeId: string) => `/event-types/${eventTypeId}`;
 
-const linkSchema = z.object({ expiresAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")) });
+/** A real day ("2026-02-31" is not one). */
+const isDay = (value: string) => {
+  try {
+    parseDate(value);
+    return true;
+  } catch {
+    return false;
+  }
+};
+const linkSchema = z.object({ expiresAt: z.string().refine(isDay).optional().or(z.literal("")) });
 
 export async function createPrivateLinkAction(eventTypeId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireUser();
   const parsed = linkSchema.safeParse({ expiresAt: formData.get("expiresAt") ?? "" });
   if (!parsed.success) return { status: "error", message: "Pick a valid expiry date." };
-  // Valid through the chosen day (UTC end of day; a few hours of slack around the host's zone is fine).
-  const expiresAt = parsed.data.expiresAt ? new Date(`${parsed.data.expiresAt}T23:59:59Z`) : null;
+  // Valid through the chosen day where the owner is: the day their list shows.
+  const expiresAt = parsed.data.expiresAt ? linkExpiresAt(parsed.data.expiresAt, user.timeZone) : null;
   try {
     await createPrivateLink(getDb(), cipherFromEnv(getEnv()), user.id, eventTypeId, expiresAt);
   } catch (error) {
