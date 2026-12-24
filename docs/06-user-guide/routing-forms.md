@@ -96,7 +96,7 @@ The booking is linked to the form response.
 1. Open the form from **Event types > Routing forms** (or a team's **Routing forms** tab) and click its **Responses** tab.
 
 You'll see a table with:
-- The **Time** of each submission (UTC).
+- The **Time** of each submission, in your time zone, language and 12- or 24-hour clock (**Settings > Preferences**). The CSV export keeps UTC.
 - Each question's answer.
 - **Matched** — the rule that matched (e.g., "Rule 2") or "Fallback", and how many rules were evaluated.
 - **Target** — where the visitor was sent.

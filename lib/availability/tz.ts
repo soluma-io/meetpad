@@ -12,30 +12,45 @@ export type LocalDate = { readonly year: number; readonly month: number; readonl
 export type LocalParts = LocalDate & { readonly hour: number; readonly minute: number; readonly second: number };
 
 const DAY_MS = 86_400_000;
+/** One formatter per zone, under the name Intl gives it: as many as there are zones, however callers write them. */
 const formatters = new Map<string, Intl.DateTimeFormat>();
+/**
+ * Other ways of writing a zone ("america/new_york") to the name Intl gives it. Visitors choose these,
+ * so the map is bounded: when full it starts over, and a spelling seen again costs one formatter.
+ */
+const spellings = new Map<string, string>();
+const SPELLINGS_LIMIT = 1_000;
 
 function formatter(timeZone: string): Intl.DateTimeFormat {
-  let f = formatters.get(timeZone);
-  if (!f) {
-    f = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      second: "numeric",
-    });
-    formatters.set(timeZone, f);
+  const known = formatters.get(timeZone) ?? formatters.get(spellings.get(timeZone) ?? "");
+  if (known) return known;
+  const made = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+  });
+  const name = made.resolvedOptions().timeZone;
+  const kept = formatters.get(name) ?? made;
+  formatters.set(name, kept);
+  if (name !== timeZone) {
+    if (spellings.size >= SPELLINGS_LIMIT) spellings.clear();
+    spellings.set(timeZone, name);
   }
-  return f;
+  return kept;
 }
 
 /** A valid zone as Intl names it ("america/new_york" → "America/New_York"); throws on an invalid one. */
 export function canonicalTimeZone(timeZone: string): string {
   return formatter(timeZone).resolvedOptions().timeZone;
 }
+
+/** How many entries the zone cache holds, zones and other spellings together (for its tests). */
+export const timeZoneCacheSize = () => formatters.size + spellings.size;
 
 export function isValidTimeZone(timeZone: string): boolean {
   try {

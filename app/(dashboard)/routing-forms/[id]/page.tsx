@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { getDb } from "@/db/client";
+import { viewerPrefs } from "@/features/apps/components/viewer-time";
 import { RoutingFormView } from "@/features/routing-forms/components/form-page";
 import { loadOwnFormPage, orFormNotFound } from "@/features/routing-forms/server/page";
 import { sessionActor } from "@/features/teams/server/actor";
@@ -28,6 +29,7 @@ export default async function RoutingFormPage({ params, searchParams }: PageProp
       rows={rows}
       place={{ crumbs: [], listHref: "/routing-forms" }}
       owner={t("ownerYou")}
+      prefs={await viewerPrefs(db, user.id)}
       query={await searchParams}
     />
   );

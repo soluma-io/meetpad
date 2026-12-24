@@ -67,11 +67,41 @@ export const TEMPLATE_VARIABLES = [
 ] as const;
 
 /**
- * The variables the editor offers for a trigger. A form submission has no end, so `{end_time}` is
- * left out for form triggers; a text saved with it still renders it (as the submission's time).
+ * What a form submission has no value for, in mail or SMS: an end, a host, an event type, a place,
+ * a booking and its links. Each renders empty or as a dash, and `{end_time}` as the submission's time.
+ */
+const NOT_IN_A_SUBMISSION: readonly string[] = [
+  "{end_time}",
+  "{host_name}",
+  "{attendee_name}",
+  "{attendee_first_name}",
+  "{attendee_last_name}",
+  "{event_slug}",
+  "{location}",
+  "{booking_url}",
+  "{cancel_url}",
+  "{reschedule_url}",
+];
+
+/**
+ * The variables the editor offers for a trigger: for a form trigger only those a submission fills
+ * in. A text saved with another one still renders it as before.
  */
 export const templateVariables = (trigger: WorkflowTrigger): readonly string[] =>
-  isFormTrigger(trigger) ? TEMPLATE_VARIABLES.filter((v) => v !== "{end_time}") : TEMPLATE_VARIABLES;
+  isFormTrigger(trigger) ? TEMPLATE_VARIABLES.filter((v) => !NOT_IN_A_SUBMISSION.includes(v)) : TEMPLATE_VARIABLES;
+
+/** Whose workflow it is: an event type's, a team's or a routing form's. */
+export type WorkflowScopeKind = "event_type" | "team" | "routing_form";
+
+/**
+ * The triggers a scope's workflow may use: an event type has no form to be submitted, a form's
+ * workflow runs on its submissions only, a team's on either. The server refuses the others on save;
+ * the editor offers only these.
+ */
+export const allowsTrigger = (scope: WorkflowScopeKind, trigger: WorkflowTrigger): boolean =>
+  scope === "event_type" ? !isFormTrigger(trigger) : scope === "routing_form" ? isFormTrigger(trigger) : true;
+
+export const scopeTriggers = (scope: WorkflowScopeKind): readonly WorkflowTrigger[] => WORKFLOW_TRIGGERS.filter((t) => allowsTrigger(scope, t));
 
 export const workflowFormSchema = z
   .object({

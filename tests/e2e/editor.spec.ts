@@ -131,6 +131,11 @@ test("the editor: its sidebar, sections at their own addresses, top bar, Save ba
   const sheet = page.locator('[data-shell="sheet"]');
   await expect(sheet).toBeVisible();
   await expect(sheet.locator("[data-sheet-action]")).toContainText("Save workflow");
+  // An event type has no form to be submitted: When offers only what its save accepts.
+  await sheet.locator("#wf-trigger-new").click();
+  await expect(page.getByRole("option", { name: "Booking requested", exact: true })).toBeVisible();
+  await expect(page.getByRole("option", { name: /^Routing form submitted/ })).toHaveCount(0);
+  await page.getByRole("option", { name: "Before the event starts", exact: true }).click();
   await sheet.getByLabel("Name").fill("Thanks");
   await sheet.locator("[data-sheet-action]").click();
   await expect(sheet).toBeHidden();

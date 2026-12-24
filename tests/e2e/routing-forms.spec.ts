@@ -4,6 +4,7 @@ import {
   configureProfile,
   createEventType,
   createTeamAsAdmin,
+  execSql,
   expectAccessible,
   firstSlotButton,
   guardBrowserErrors,
@@ -110,6 +111,14 @@ test("routing form: rule to a prefilled booking page, fallback message, headless
   await expect(page.getByText("ACME Corp")).toBeVisible();
   await expect(page.getByText("Globex")).toBeVisible();
   await expect(page.getByText("Rule 1").first()).toBeVisible();
+  // Times are written in the reader's zone and clock, like the app's other lists (not UTC).
+  await execSql(`UPDATE "user" SET time_zone = 'Asia/Tokyo', time_format = 24 WHERE username = $1`, [username]);
+  await page.reload();
+  const acmeAt = new Date((await queryValue<Date>(`SELECT created_at FROM routing_form_response WHERE answers->>'company' = 'ACME Corp'`, []))!);
+  const tokyo = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tokyo", hour12: false }).format(acmeAt);
+  await expect(page.locator(`time[datetime="${acmeAt.toISOString()}"]`)).toHaveText(tokyo);
+  await expect(page.getByText(/ UTC$/)).toHaveCount(0);
+  await execSql(`UPDATE "user" SET time_zone = 'UTC' WHERE username = $1`, [username]);
   await expectAccessible(page);
   const csv = await page.request.get(`/api/routing-forms/${formId}/responses`);
   expect(csv.headers()["content-type"]).toContain("text/csv");

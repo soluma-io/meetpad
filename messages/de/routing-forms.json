@@ -40,7 +40,6 @@
     "colAnswers": "Antworten",
     "colMatched": "Zutreffende Regel",
     "colRouted": "Weitergeleitet an",
-    "utc": "{when} (UTC)",
     "fallback": "Auffangregel",
     "rule": "Regel {n}",
     "deletedRule": "Gelöschte Regel"
