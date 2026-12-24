@@ -5,6 +5,7 @@ import { getDb } from "@/db/client";
 import { EmbedSheet } from "@/features/embed/components/embed-sheet";
 import { eventTypeTarget } from "@/features/embed/targets";
 import { PrivateLinksPanel } from "@/features/event-types/components/private-links-panel";
+import { privateLinkItem } from "@/features/event-types/private-link-days";
 import { AppsSection, WebhooksSection } from "@/features/event-types/editor/automation";
 import { sectionLabelKey } from "@/features/event-types/editor/editor-nav-slot";
 import { loadPersonalEditor } from "@/features/event-types/editor/load";
@@ -66,13 +67,9 @@ export default async function EventTypeSectionPage({ params, searchParams }: Pag
       <PrivateLinksPanel
         eventTypeId={id}
         linkOnly={et.linkOnly}
-        links={links.map((l) => ({
-          id: l.id,
-          url: `${editor.profileUrl}/${et.slug}?link=${encodeURIComponent(l.token)}`,
-          status: l.usedAt ? "used" : l.expiresAt && l.expiresAt.getTime() < now ? "expired" : "active",
-          expires: l.expiresAt ? l.expiresAt.toISOString().slice(0, 10) : null,
-          used: l.usedAt ? l.usedAt.toISOString().slice(0, 10) : null,
-        }))}
+        links={links.map((l) =>
+          privateLinkItem(l, { url: `${editor.profileUrl}/${et.slug}?link=${encodeURIComponent(l.token)}`, now, timeZone: user.timeZone }),
+        )}
       />
     );
   } else if (section === "apps") {

@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { formatMoney } from "@/lib/payments/money";
 import { createFakeStripe, type FakeSession, type FakeStripe, type FakeSubscription } from "../integration/fakes/stripe";
 
@@ -24,6 +25,9 @@ import { createFakeStripe, type FakeSession, type FakeStripe, type FakeSubscript
  * (where webhooks go, default http://localhost:3000), STRIPE_WEBHOOK_SECRET (default
  * whsec_e2e_fake) and BILLING_STRIPE_WEBHOOK_SECRET (default whsec_e2e_billing), the same secrets the
  * app is given. Test mode only: it accepts sk_test_ keys.
+ * - It stops with its run: give FAKE_STRIPE_STOP_WITH the pid of the process it serves (the lab,
+ *   Playwright's runner) and it exits once that process is gone. It also exits once its own file
+ *   is gone, when the worktree it ran from was removed.
  */
 
 export const DEFAULT_PORT = 12112;
@@ -294,8 +298,36 @@ export async function startFakeStripeServer(options: FakeStripeServerOptions): P
   };
 }
 
+/** Is process `pid` still there? (Signal 0 only asks; EPERM means it is, under another user.) */
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+/**
+ * Calls `onGone` once, as soon as process `pid` has ended or `file` no longer exists; checks every
+ * `everyMs`. The fake runs detached (`npx tsx … &`), so nothing else stops it when the run that
+ * started it is killed or its worktree is removed.
+ */
+export function stopWith({ pid, file, everyMs, onGone }: { pid?: number; file: string; everyMs: number; onGone: () => void }): NodeJS.Timeout {
+  const timer = setInterval(() => {
+    if ((pid !== undefined && !alive(pid)) || !existsSync(file)) {
+      clearInterval(timer);
+      onGone();
+    }
+  }, everyMs);
+  timer.unref();
+  return timer;
+}
+
 function main() {
   const port = Number(process.env.FAKE_STRIPE_PORT ?? DEFAULT_PORT);
+  // The run it serves (the lab script, or Playwright's runner): stop when that process is gone.
+  const runPid = Number(process.env.FAKE_STRIPE_STOP_WITH) || undefined;
   startFakeStripeServer({
     port,
     appUrl: process.env.APP_URL ?? "http://localhost:3000",
@@ -307,9 +339,23 @@ function main() {
   })
     .then((fake) => {
       console.log(`[fake-stripe] listening on ${fake.url}, webhooks to ${process.env.APP_URL ?? "http://localhost:3000"}${WEBHOOK_PATH}`);
-      const stop = () => fake.close().finally(() => process.exit(0));
+      const stop = () => {
+        // A webhook still being delivered must not keep it up.
+        setTimeout(() => process.exit(0), 1000).unref();
+        return fake.close().finally(() => process.exit(0));
+      };
       process.once("SIGINT", stop);
       process.once("SIGTERM", stop);
+      const everyMs = Number(process.env.FAKE_STRIPE_CHECK_MS) || 2000;
+      stopWith({
+        pid: runPid,
+        file: fileURLToPath(import.meta.url),
+        everyMs,
+        onGone: () => {
+          console.log("[fake-stripe] its run or its worktree is gone: stopping");
+          void stop();
+        },
+      });
     })
     .catch((error: unknown) => {
       console.error(`[fake-stripe] could not start: ${(error as Error).message}`);

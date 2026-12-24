@@ -85,8 +85,6 @@
     "statusActive": "Ungenutzt",
     "statusUsed": "Verwendet",
     "statusExpired": "Abgelaufen",
-    "lineUsed": "Verwendet",
-    "lineExpired": "Abgelaufen",
     "lineUsedOn": "Am {date} verwendet",
     "lineExpiredOn": "Am {date} abgelaufen",
     "lineExpires": "Läuft am {date} ab, ungenutzt",

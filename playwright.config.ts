@@ -5,7 +5,7 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 /**
  * Paid bookings (payments.spec.ts) run against a fake Stripe (tests/e2e/fake-stripe-server.ts): the
  * app gets a test key, the fake's webhook secret and the fake as its Stripe API. CI starts both
- * servers itself (.github/workflows/ci.yml); a server you started yourself needs these too.
+ * servers itself (.github/workflows/tests.yml); a server you started yourself needs these too.
  */
 const fakeStripePort = process.env.FAKE_STRIPE_PORT ?? "12112";
 const stripeEnv = {
@@ -30,14 +30,20 @@ export default defineConfig({
     // WebKit also covers the popup embed on an iPhone (NFR-018: iOS Safari).
     { name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: /(foundation|scheduling|embed-mobile)\.spec\.ts/ },
   ],
-  // Reuses a running server locally; CI starts the production build (see .github/workflows/ci.yml).
+  // Reuses a running server locally; CI starts the production build (see .github/workflows/tests.yml).
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : [
         {
           command: "npx tsx tests/e2e/fake-stripe-server.ts",
           url: `${stripeEnv.STRIPE_API_BASE}/__health`,
-          env: { FAKE_STRIPE_PORT: fakeStripePort, APP_URL: baseURL, STRIPE_WEBHOOK_SECRET: stripeEnv.STRIPE_WEBHOOK_SECRET },
+          // It stops with this runner, even when the runner is killed before it can stop it.
+          env: {
+            FAKE_STRIPE_PORT: fakeStripePort,
+            APP_URL: baseURL,
+            STRIPE_WEBHOOK_SECRET: stripeEnv.STRIPE_WEBHOOK_SECRET,
+            FAKE_STRIPE_STOP_WITH: String(process.pid),
+          },
           reuseExistingServer: true,
           timeout: 30_000,
         },

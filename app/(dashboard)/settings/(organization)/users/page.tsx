@@ -9,6 +9,7 @@ import { getDb } from "@/db/client";
 import { InviteUsersSheet } from "@/features/admin-users/components/invite-users-sheet";
 import { addedSeatBill } from "@/features/billing/server/seat-note";
 import { PendingInvitations } from "@/features/admin-users/components/pending-invitations";
+import { listDay } from "@/features/admin-users/days";
 import { UserFilters } from "@/features/admin-users/components/user-filters";
 import { listInstanceInvitations } from "@/features/admin-users/server/invitations";
 import { listUsers, type UserFilter, USERS_PAGE_SIZE, userCounts } from "@/features/admin-users/server/service";
@@ -37,13 +38,6 @@ function parseFilter(params: Record<string, string | string[] | undefined>): Use
 const GRID = "grid-cols-[minmax(0,1fr)_72px_16px] medium:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_100px_90px_100px_100px_16px]";
 const WIDE = "max-medium:hidden";
 
-/** A date in the page's language: month and day within this year, the whole date otherwise. */
-function dayFormatter(locale: string, now: Date) {
-  const sameYear = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: "UTC" });
-  const otherYear = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
-  return (d: Date) => (d.getUTCFullYear() === now.getUTCFullYear() ? sameYear : otherYear).format(d);
-}
-
 /**
  * Settings > Users (admins): search, Filter (role, status) and chips with counts; a row opens the
  * account's page, except your own. "+ Invite" opens the Invite sheet (`?sheet=invite`); invitations
@@ -56,7 +50,7 @@ export default async function UsersAdminPage({ searchParams }: PageProps<"/setti
   const db = getDb();
   const now = new Date();
   const [t, locale] = await Promise.all([getTranslations("admin.users"), getLocale()]);
-  const day = dayFormatter(locale, now);
+  const day = listDay(locale, admin.timeZone, now);
   const [{ rows, total }, counts, invitations] = await Promise.all([listUsers(db, filter), userCounts(db), listInstanceInvitations(db)]);
   const page = filter.page ?? 1;
   const pages = Math.max(1, Math.ceil(total / USERS_PAGE_SIZE));
