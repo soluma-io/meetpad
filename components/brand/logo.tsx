@@ -1,5 +1,5 @@
-import { Calendar, CalendarCheck } from "lucide-react";
 import Link from "next/link";
+import { useId } from "react";
 import { getDb } from "@/db/client";
 import { assetUrl } from "@/features/instance/defaults";
 import { getInstanceSettings } from "@/features/instance/server/service";
@@ -13,11 +13,44 @@ import { cn } from "@/lib/cn";
  */
 const LOGO_FIT = "h-auto max-h-[30px] w-auto max-w-32 object-contain";
 
-/** The built-in app mark: a 24 px ink tile with the calendar glyph in the mark colour. */
-export function AppTile({ className }: { className?: string }) {
+/** The Sunrise, left to right across the 24 grid (MeetPad's design kit, `artwork/logo/mark.svg`). */
+const SUNRISE = [
+  ["0", "#F03D6E"],
+  ["0.36", "#FF6A45"],
+  ["0.7", "#FFA640"],
+  ["1", "#FFD873"],
+] as const;
+
+/** MeetPad's linked rings on the 24 grid, stroke 2 (the same lines as the design kit's mark). */
+const RINGS = ["M9.183 6.117a6 6 0 1 0 4.511 3.986", "M14.813 17.883a6 6 0 1 0 -4.496 -3.954"];
+
+/** Tile and glyph per size: a 16 px glyph on a 24 px tile, corners a quarter of the tile. */
+const TILE_SIZES = {
+  24: { tile: "size-6", glyph: "size-4" },
+  30: { tile: "size-[30px]", glyph: "size-5" },
+} as const;
+
+/**
+ * The built-in app mark: MeetPad's linked rings in the Sunrise on the theme's tile (ink in light,
+ * ivory in dark). Each mark has its own gradient id, so several on one page don't share one.
+ */
+export function AppTile({ className, size = 24 }: { className?: string; size?: keyof typeof TILE_SIZES }) {
+  const gradient = `meetpad-sunrise-${useId().replace(/[^\w-]/g, "")}`;
+  const { tile, glyph } = TILE_SIZES[size];
   return (
-    <span aria-hidden className={cn("flex size-6 shrink-0 items-center justify-center rounded-md bg-tile", className)}>
-      <CalendarCheck className="size-3.5 text-mark" strokeWidth={2.2} />
+    <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-[25%] bg-tile", tile, className)}>
+      <svg viewBox="0 0 24 24" className={glyph} fill="none" stroke={`url(#${gradient})`} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        <defs>
+          <linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0">
+            {SUNRISE.map(([offset, color]) => (
+              <stop key={offset} offset={offset} stopColor={color} />
+            ))}
+          </linearGradient>
+        </defs>
+        {RINGS.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </svg>
     </span>
   );
 }
@@ -43,9 +76,7 @@ export async function BrandLogo({ href, className }: { href: string; className?:
         </span>
       ) : (
         <>
-          <span className="flex size-[30px] items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Calendar className="size-4" aria-hidden />
-          </span>
+          <AppTile size={30} />
           {settings.appName}
         </>
       )}
