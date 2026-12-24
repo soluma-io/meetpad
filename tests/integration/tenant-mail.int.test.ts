@@ -65,12 +65,14 @@ async function worker(env: Env = getEnv()) {
     return { send: async (email: OutgoingEmail) => void sent.push({ ...email, via: settings.host }), close: () => undefined };
   };
   await registerWorkers(boss, { db: app.db, ownerDb: owner.db, mailer, from: env.SMTP_FROM, cipher, env, createTransport });
+  /** What the consumer told pg-boss about each batch (it settles each job on its own). */
+  const results: unknown[] = [];
   const send = async (org: string, request: Partial<EmailRequest> = {}) => {
     const data = { ...sealEmail(cipher, { to: "grace@example.com", template: "magic-link", props: { url: "https://x.test/m" }, ...request } as EmailRequest), [JOB_ORGANIZATION]: org };
-    await handlers.get(QUEUES.emailSend.name)!([{ id: `job-${org}`, data } as unknown as Job<unknown>]);
+    results.push(await handlers.get(QUEUES.emailSend.name)!([{ id: `job-${org}`, data } as unknown as Job<unknown>]));
     return sent.at(-1)!;
   };
-  return { send, sent, built };
+  return { send, sent, built, results };
 }
 
 beforeAll(async () => {
@@ -194,8 +196,9 @@ describe("an organization's own SMTP server", () => {
     await owner.db.insert(smtpOverride).values({ organizationId: A, settingsSealed: row.settingsSealed });
     await expect(runAsTenant(A, () => loadSmtpOverride(app.db, cipher, A))).rejects.toThrow();
     // A's email fails (and is retried) rather than going out through the shared server.
-    const { send, sent, built } = await worker();
-    await expect(send(A)).rejects.toThrow();
+    const { send, sent, built, results } = await worker();
+    await send(A);
+    expect(results).toEqual([[expect.objectContaining({ id: `job-${A}`, status: "failed" })]]);
     expect(sent).toEqual([]);
     expect(built).toEqual([]);
   });
