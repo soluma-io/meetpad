@@ -353,9 +353,17 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
                 {para}
               </Text>
             ))}
-            <Button href={p.bookingUrl} style={button}>
-              {t("workflow.cta")}
-            </Button>
+            {p.bookingUrl ? (
+              <Button href={p.bookingUrl} style={button}>
+                {t("workflow.cta")}
+              </Button>
+            ) : p.responsesUrl ? (
+              <Button href={p.responsesUrl} style={button}>
+                {t("workflow.ctaResponses")}
+              </Button>
+            ) : (
+              <></>
+            )}
           </Layout>
         ),
       };

@@ -6,6 +6,15 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.54.3] - 2026-12-24
+
+Routing form emails without a button to nowhere.
+
+### Fixed
+- A routing form workflow's email to the person who filled in the form, or to a fixed address, no longer has a "View booking" button that opened MeetPad's home page; it has no button.
+- The same email to the form's owner has a "Responses" button that opens the form's responses, shown only while the owner can still open them.
+- A booking code email whose booking page is gone by the time it is sent no longer has a button to MeetPad's home page.
+
 ## [0.54.2] - 2026-12-24
 
 A routing form workflow starts with a message of its own.

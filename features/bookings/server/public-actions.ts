@@ -179,7 +179,8 @@ export async function sendBookerCodeAction(raw: unknown): Promise<PublicResult> 
       props: {
         subject: t("bookerCode.subject", { code }),
         body: t("bookerCode.body", { code }),
-        bookingUrl: `${await organizationAppUrl()}${path ?? ""}`,
+        // The booking page the code is for; without one, no button (the app's home is not the booker's page).
+        ...(path && { bookingUrl: `${await organizationAppUrl()}${path}` }),
       },
     }),
   );
