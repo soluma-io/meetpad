@@ -141,10 +141,10 @@ export const teamStatus = (item: { enabled: boolean; hidden: boolean }): EventTy
 
 /**
  * The link under a team event type's title: its booking page on the team's page. A managed template
- * has no page of its own (each member's copy is booked under their name), so it shows the slug alone.
+ * has no page of its own (each member's copy is booked under their name), so it has none: null.
  */
-export function teamLinkPath(item: { teamSlug: string; slug: string; schedulingType: string }): string {
-  return item.schedulingType === "managed" ? `/${item.slug}` : `/team/${item.teamSlug}/${item.slug}`;
+export function teamLinkPath(item: { teamSlug: string; slug: string; schedulingType: string }): string | null {
+  return item.schedulingType === "managed" ? null : `/team/${item.teamSlug}/${item.slug}`;
 }
 
 /**

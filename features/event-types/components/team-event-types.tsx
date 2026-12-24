@@ -57,8 +57,8 @@ export type TeamRowAction = { kind: "copy"; url: string } | { kind: "preview"; h
  */
 export function teamRowActions(item: MyTeamEventType, origin: string): TeamRowAction[] {
   const actions: TeamRowAction[] = [];
-  if (item.schedulingType !== "managed") {
-    const path = teamLinkPath(item);
+  const path = teamLinkPath(item);
+  if (path) {
     actions.push({ kind: "copy", url: `${origin}${path}` }, { kind: "preview", href: path });
   }
   if (teamAccess(item) === "manage") actions.push({ kind: "edit", href: `/teams/${item.teamId}/event-types/${item.id}` });
@@ -98,6 +98,7 @@ export function TeamEventTypeRow({
   const off = status === "off";
   const place = locationLabel(item.locations);
   const summary = weekSummary(status, week);
+  const path = teamLinkPath(item);
   const titleClass = cn("min-w-0 text-sm font-medium break-words", off && "text-muted-foreground");
   return (
     <li className={className}>
@@ -110,7 +111,8 @@ export function TeamEventTypeRow({
           <span className={titleClass}>{item.title}</span>
         )}
         <span className="flex min-w-0 flex-wrap gap-x-2 text-xs text-muted-foreground">
-          <span title={teamLinkPath(item)} className="min-w-0 truncate">{teamLinkPath(item)}</span>
+          {/* A managed template has no booking page of its own: each assigned member's copy has one. */}
+          {path ? <span title={path} className="min-w-0 truncate">{path}</span> : <span>{t("teamNoPage")}</span>}
           {item.isHost && <span>{t("teamYouHost")}</span>}
         </span>
       </div>

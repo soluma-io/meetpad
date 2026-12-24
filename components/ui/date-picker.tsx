@@ -1,7 +1,6 @@
 "use client";
 
-import { format } from "date-fns";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { CalendarIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +8,7 @@ import { Calendar, useCalendarLocale } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { FIELD_TRIGGER_CLASS } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
+import { formatDay } from "@/lib/format";
 import { parseIsoDate, toIsoDate } from "@/lib/date-input";
 
 type WeekDay = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -55,6 +55,7 @@ export function DatePicker({
 }: DatePickerProps) {
   const t = useTranslations("ui.datePicker");
   const locale = useCalendarLocale();
+  const language = useLocale();
   const placeholder = placeholderProp ?? t("pick");
   const [open, setOpen] = useState(false);
   const [internal, setInternal] = useState(defaultValue ?? "");
@@ -82,7 +83,8 @@ export function DatePicker({
             {...aria}
           >
             <CalendarIcon aria-hidden className="text-muted-foreground" />
-            <span className="truncate">{selected ? format(selected, "PPP", { locale }) : placeholder}</span>
+            <span className="truncate">{/* The app's one way of writing a day, as the page's own text writes the same date. */}
+              {selected ? formatDay(current, language) : placeholder}</span>
           </button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">

@@ -77,6 +77,15 @@ describe("a team's event type in the event types list", () => {
     expect(html).not.toContain('role="switch"');
   });
 
+  it("says a managed template has no booking page of its own, instead of a link without its prefix", () => {
+    const html = render(item({ schedulingType: "managed", isHost: true }), 0);
+    expect(html).toContain(eventTypesEn.list.teamNoPage);
+    expect(html).not.toContain(">/stack-audit<");
+    expect(html).not.toContain("/team/acme/stack-audit");
+    expect(html).toContain("You host this");
+    expect(render(item({ schedulingType: "managed" }), 0, "de")).toContain(eventTypesDe.list.teamNoPage);
+  });
+
   it("reads in German", () => {
     const html = render(item({ hidden: true, locations: [{ kind: "phone_host", value: "+49 30 1234" }] }), 0, "de");
     const [, where, , week] = cells(html);

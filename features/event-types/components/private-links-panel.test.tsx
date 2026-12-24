@@ -44,11 +44,18 @@ describe("the single-use links list", () => {
       link({ id: "c", expires: "2026-12-31" }),
       link({ id: "d" }),
     ]);
-    expect(lines(html)).toEqual(["Used 2026-09-28", "Expired 2026-09-01", "Expires 2026-12-31, unused", "Never expires, unused"]);
+    // The app's own way of writing a day, as the sheet's date picker writes the same date.
+    expect(lines(html)).toEqual(["Used Mon, Sep 28, 2026", "Expired Tue, Sep 1, 2026", "Expires Thu, Dec 31, 2026, unused", "Never expires, unused"]);
+  });
+
+  it("starts the line with a capital when there is no date to give", () => {
+    const html = render([link({ id: "a", status: "used" }), link({ id: "b", status: "expired" })]);
+    expect(lines(html)).toEqual(["Used", "Expired"]);
+    expect(lines(render([link({ id: "a", status: "used" }), link({ id: "b", status: "expired" })], "de"))).toEqual(["Verwendet", "Abgelaufen"]);
   });
 
   it("reads in German", () => {
     const html = render([link({ status: "used", used: "2026-09-28" }), link({ id: "b", status: "expired", expires: "2026-09-01" })], "de");
-    expect(lines(html)).toEqual(["Am 2026-09-28 verwendet", "Am 2026-09-01 abgelaufen"]);
+    expect(lines(html)).toEqual(["Am Mo., 28. Sept. 2026 verwendet", "Am Di., 1. Sept. 2026 abgelaufen"]);
   });
 });

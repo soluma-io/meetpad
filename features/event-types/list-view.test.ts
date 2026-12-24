@@ -175,7 +175,7 @@ describe("event types list helpers", () => {
     expect(teamLinkPath({ teamSlug: "sales", slug: "discovery", schedulingType: "round_robin" })).toBe("/team/sales/discovery");
     expect(teamLinkPath({ teamSlug: "sales", slug: "review", schedulingType: "collective" })).toBe("/team/sales/review");
     // A managed template has no page of its own: each member's copy is booked under the member's name.
-    expect(teamLinkPath({ teamSlug: "sales", slug: "onboarding", schedulingType: "managed" })).toBe("/onboarding");
+    expect(teamLinkPath({ teamSlug: "sales", slug: "onboarding", schedulingType: "managed" })).toBeNull();
   });
 
   it("leaves out managed templates a host does not run: their own copy stands for them", () => {

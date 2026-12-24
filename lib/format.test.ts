@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTimeRange, formatDuration, formatTime, prefers12Hour, timeZoneLabel, formatShortDate, formatWeekdayDate } from "./format";
+import { formatDay, formatDateTimeRange, formatDuration, formatTime, prefers12Hour, timeZoneLabel, formatShortDate, formatWeekdayDate } from "./format";
 
 const at = Date.parse("2026-10-05T14:30:00Z");
 
@@ -43,3 +43,18 @@ describe("formatWeekdayDate / formatShortDate", () => {
   });
 });
 
+
+describe("formatDay", () => {
+  // Intl puts narrow no-break spaces in some locales; compare with plain spaces.
+  const plain = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");
+
+  it("writes a calendar day the one way the app writes days, in the reader's language", () => {
+    expect(plain(formatDay("2027-01-04", "en"))).toBe("Mon, Jan 4, 2027");
+    expect(plain(formatDay("2027-01-04", "de"))).toBe("Mo., 4. Jan. 2027");
+  });
+
+  it("is the same day wherever the server runs: the date has no time zone", () => {
+    expect(plain(formatDay("2026-12-31", "en"))).toBe("Thu, Dec 31, 2026");
+    expect(plain(formatDay("2027-01-01", "en"))).toBe("Fri, Jan 1, 2027");
+  });
+});

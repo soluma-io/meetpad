@@ -13,7 +13,7 @@
     "paid": "Paid:"
   },
   "common": {
-    "pasteLink": "Or paste this link into your browser: {url}",
+    "pasteLink": "Or paste this link into your browser: <link>{url}</link>",
     "allDates": "All {count} dates:",
     "notes": "Notes: {notes}"
   },

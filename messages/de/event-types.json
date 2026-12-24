@@ -52,6 +52,7 @@
     "teamManaged": "verwaltet",
     "teamOwner": "{team} · {kind}",
     "teamYouHost": "Sie sind Gastgeber",
+    "teamNoPage": "Keine eigene Buchungsseite",
     "teamOn": "An",
     "teamOff": "Aus",
     "teamEdit": "Bearbeiten"
@@ -84,8 +85,8 @@
     "statusActive": "Ungenutzt",
     "statusUsed": "Verwendet",
     "statusExpired": "Abgelaufen",
-    "lineUsed": "verwendet",
-    "lineExpired": "abgelaufen",
+    "lineUsed": "Verwendet",
+    "lineExpired": "Abgelaufen",
     "lineUsedOn": "Am {date} verwendet",
     "lineExpiredOn": "Am {date} abgelaufen",
     "lineExpires": "Läuft am {date} ab, ungenutzt",

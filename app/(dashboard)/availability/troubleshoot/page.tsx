@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { PageFrame } from "@/components/shell/page-frame";
@@ -17,7 +17,7 @@ import { formatDate, localDateOf, parseDate } from "@/lib/availability/tz";
 import { requireUser } from "@/lib/auth/session";
 import { cn } from "@/lib/cn";
 import { requestTime } from "@/lib/clock";
-import { formatTime } from "@/lib/format";
+import { formatDay, formatTime } from "@/lib/format";
 import type { ExclusionReason } from "@/lib/availability/types";
 import { sessionActor } from "@/features/teams/server/actor";
 
@@ -62,6 +62,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 export default async function TroubleshootPage({ searchParams }: PageProps<"/availability/troubleshoot">) {
   const user = await requireUser();
   const t = await getTranslations("availability.troubleshoot");
+  const language = await getLocale();
   const feedName = await requestFeedName();
   const params = await searchParams;
   const db = getDb();
@@ -129,7 +130,8 @@ export default async function TroubleshootPage({ searchParams }: PageProps<"/ava
           />
           <h2 className="flex h-8 items-center text-xs font-medium text-muted-foreground">
             {t(isTeam ? "summaryHost" : "summary", {
-              date,
+              // The date as the picker above writes it: the app's one way of writing a day, in the page's language.
+              date: formatDay(date, language),
               zone: prefs.timeZone.replaceAll("_", " "),
               minutes: eventType.durationMinutes,
               host: host.name,

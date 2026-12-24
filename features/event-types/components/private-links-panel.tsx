@@ -1,13 +1,14 @@
 "use client";
 
 import { Copy, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 import { SectionAdd } from "@/components/config-page";
 import { RowMenu } from "@/components/overflow-menu";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { formatDay } from "@/lib/format";
 import { deletePrivateLinkAction } from "../server/extras-actions";
 import { PrivateLinkSheet } from "./private-link-sheet";
 
@@ -29,11 +30,13 @@ const codeOf = (url: string) => new URL(url).searchParams.get("link") ?? url;
 export function PrivateLinksPanel({ eventTypeId, links, linkOnly }: { eventTypeId: string; links: PrivateLinkItem[]; linkOnly: boolean }) {
   const [deleting, startDelete] = useTransition();
   const t = useTranslations("eventTypes.privateLinks");
-  /** "Expires 2026-12-31, unused", "Used 2026-09-28": the row's quiet line. */
+  const locale = useLocale();
+  const day = (date: string) => formatDay(date, locale);
+  /** "Expires Thu, Dec 31, 2026, unused", "Used Mon, Sep 28, 2026": the row's quiet line, its day as the sheet's picker writes it. */
   const describe = (l: PrivateLinkItem): string => {
-    if (l.status === "used") return l.used ? t("lineUsedOn", { date: l.used }) : t("lineUsed");
-    if (l.status === "expired") return l.expires ? t("lineExpiredOn", { date: l.expires }) : t("lineExpired");
-    return l.expires ? t("lineExpires", { date: l.expires }) : t("lineNever");
+    if (l.status === "used") return l.used ? t("lineUsedOn", { date: day(l.used) }) : t("lineUsed");
+    if (l.status === "expired") return l.expires ? t("lineExpiredOn", { date: day(l.expires) }) : t("lineExpired");
+    return l.expires ? t("lineExpires", { date: day(l.expires) }) : t("lineNever");
   };
   const pathname = usePathname();
   const search = useSearchParams();
