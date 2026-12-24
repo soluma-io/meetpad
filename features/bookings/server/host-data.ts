@@ -4,8 +4,7 @@ import { TtlCache } from "@/lib/ttl-cache";
 import type { DbOrTx } from "@/db/client";
 import { allQueries } from "@/db/all-queries";
 import { booking, bookingHost, slotReservation } from "@/db/schema";
-import { holidayIntervalsFor } from "@/features/out-of-office/server/holidays";
-import { oooIntervals } from "@/features/out-of-office/server/service";
+import { timeOffIntervals } from "@/features/out-of-office/server/service";
 import type { EventTypeInput, HostInput, Interval, LimitScope, PeriodLimits, SameTypeBooking, ScheduleInput } from "@/lib/availability/types";
 
 const DAY = 86_400_000;
@@ -131,7 +130,7 @@ async function loadHostData(db: DbOrTx, input: Omit<HostDataInput, "ownHoldHash"
   const from = new Date(input.window.start - DAY);
   const to = new Date(input.window.end + DAY);
   const span = input.eventType ? sameTypeSpanDays(input.eventType) : null;
-  const [bookings, holds, sameType, ooo, holidays, limitScopes] = await allQueries(db, [
+  const [bookings, holds, sameType, ooo, limitScopes] = await allQueries(db, [
     () =>
       db
         .select({
@@ -156,16 +155,15 @@ async function loadHostData(db: DbOrTx, input: Omit<HostDataInput, "ownHoldHash"
         .from(slotReservation)
         .where(and(eq(slotReservation.userId, input.hostId), gt(slotReservation.expiresAt, new Date(input.now)))),
     () => (span !== null && input.eventType ? loadSameType(db, input.eventType.id, input.window, span) : undefined),
-    () => oooIntervals(db, input.hostId, { start: from.getTime(), end: to.getTime() }),
-    // Whole days in the host's own time zone, whatever schedule the event uses (AVL-010).
-    () => holidayIntervalsFor(db, input.hostId, { start: from.getTime(), end: to.getTime() }),
+    // Entries and public holidays, the holidays whole days in the host's own time zone whatever schedule the event uses (AVL-010).
+    () => timeOffIntervals(db, input.hostId, { start: from.getTime(), end: to.getTime() }),
     () => loadLimitScopes(db, input.hostId, input.window, input.scopes),
   ]);
   return {
     base: {
       userId: input.hostId,
       schedule: input.schedule,
-      ooo: [...ooo, ...holidays],
+      ooo,
       bookings: bookings.map((b) => ({
         uid: b.uid,
         start: b.start.getTime(),

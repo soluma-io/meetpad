@@ -381,6 +381,14 @@ test.describe("a team's schedules on Availability and its attributes in Settings
       await expect(admin.getByRole("rowheader", { name: /Milo Member/ })).toBeVisible();
       await expect(admin.locator("[data-shell=sheet]")).toHaveCount(0);
     }
+    // The grid shows the day off to everyone who may open it, this administrator too: "Time off", never why.
+    await admin.goto(`${path}?tab=availability&view=day&date=${day}`);
+    const grid = admin.getByRole("table", { name: "Team availability" });
+    const away = grid.getByRole("row").filter({ hasText: "Milo Member" }).getByRole("img");
+    await expect(away).toHaveAttribute("aria-label", new RegExp(`^Milo Member, ${day}: Time off`));
+    await expect(away.locator("[data-time-off]")).toHaveCount(1);
+    await expect(grid.getByRole("row").filter({ hasText: "Mara Manager" }).locator("[data-time-off]")).toHaveCount(0);
+    expect(await grid.innerHTML()).not.toMatch(/Sick|Back next week|Called in/);
 
     // The manager deletes it: the list says it in the member's words, and is empty after.
     await rows.getByRole("button", { name: /^More actions for/ }).click();
