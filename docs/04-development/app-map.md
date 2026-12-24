@@ -147,6 +147,7 @@ filter's "all hosts" is the team's view: a manager for their teams, an administr
 | Select several (Upcoming, Past): cancel | a host's own; the team's in its view |
 | Select several: ask for new times, mark no-show | the bookings the person hosts |
 | Download a report (⋮; CSV by time, event type, member, routing) | everyone, of their own bookings; in a team's view, its manager or an administrator, of the team's |
+| + Booking (book for someone; Any time on each type listed) | the event types the API books for the person: their own, the team types they host, a team's manager or an administrator the team's |
 
 While the organization is paused, **Ask to reschedule is drawn off with the reason** (it was offered
 and then refused). The link to the viewer's calendars is drawn only on a booking they host.
@@ -338,7 +339,6 @@ Things the server can do that have no screen, and where they go when they get on
 
 | What | Its home |
 | --- | --- |
-| A host books for someone | Bookings "+ Booking" |
 | A teammate to send people to while away | Availability > Time off, with the notice on the booking page |
 | A team schedule for a team event type | the editor's Availability section |
 

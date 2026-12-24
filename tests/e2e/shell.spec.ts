@@ -93,7 +93,7 @@ test("the command menu: from a field with the key, filters, goes on Enter, and E
   const rows = await commandRows(page);
   expect(rows).toEqual([
     "Home", "Bookings", "Event types", "Routing forms", "Availability", "Schedules", "Calendars", "Time off", "Limits", "Troubleshooter",
-    "New event type", "New schedule", "New routing form", "Connect a calendar",
+    "New booking", "New event type", "New schedule", "New routing form", "Connect a calendar",
     "Settings: Profile", "Settings: Preferences", "Settings: Security", "Settings: Integrations", "Help",
   ]);
   await expectAccessible(page);
