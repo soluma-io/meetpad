@@ -75,7 +75,11 @@ export const loadTeamEditor = cache(async (teamId: string, id: string) => {
       // A managed template takes none (its copies keep each member's own hours): nothing to offer.
       managed ? [] : listTeamSchedules(db, actor, teamId),
     ]);
-    const schedules: ScheduleOption[] = (await Promise.all(summaries.map((s) => getTeamSchedule(db, actor, teamId, s.id)))).map((s) => ({
+    // A schedule deleted since the list is left out, not the editor.
+    const found = await Promise.all(
+      summaries.map((s) => getTeamSchedule(db, actor, teamId, s.id).catch((e: unknown) => (e instanceof TeamError && e.code === "NOT_FOUND" ? null : Promise.reject(e)))),
+    );
+    const schedules: ScheduleOption[] = found.filter((s) => s !== null).map((s) => ({
       id: s.id,
       name: s.name,
       isDefault: false,

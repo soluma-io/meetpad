@@ -363,31 +363,31 @@ export function AvailabilityFields({ base }: { base: string | null }) {
         </FieldRow>
       )}
       {!team && (
-      <FieldRow label={t("calendars.conflicts")} hint={config.calendars.length ? t("calendars.conflictsHint") : undefined}>
-        {config.calendars.length === 0 ? (
-          <NoCalendars />
-        ) : (
-          <div role="group" aria-label={t("calendars.conflicts")} className="flex flex-col gap-2 pt-1">
-            {config.calendars.map((cal) => (
-              <Field key={cal.id} orientation="horizontal">
-                <Checkbox
-                  id={`conflict-${cal.id}`}
-                  checked={calendarSettings.conflictCalendarIds.includes(cal.id)}
-                  onCheckedChange={(v) =>
-                    setCalendarSettings((c) => ({
-                      ...c,
-                      conflictCalendarIds: v === true ? [...c.conflictCalendarIds, cal.id] : c.conflictCalendarIds.filter((x) => x !== cal.id),
-                    }))
-                  }
-                />
-                <FieldLabel htmlFor={`conflict-${cal.id}`} className="font-normal">
-                  {cal.name} <span className="text-muted-foreground">({cal.account})</span>
-                </FieldLabel>
-              </Field>
-            ))}
-          </div>
-        )}
-      </FieldRow>
+        <FieldRow label={t("calendars.conflicts")} hint={config.calendars.length ? t("calendars.conflictsHint") : undefined}>
+          {config.calendars.length === 0 ? (
+            <NoCalendars />
+          ) : (
+            <div role="group" aria-label={t("calendars.conflicts")} className="flex flex-col gap-2 pt-1">
+              {config.calendars.map((cal) => (
+                <Field key={cal.id} orientation="horizontal">
+                  <Checkbox
+                    id={`conflict-${cal.id}`}
+                    checked={calendarSettings.conflictCalendarIds.includes(cal.id)}
+                    onCheckedChange={(v) =>
+                      setCalendarSettings((c) => ({
+                        ...c,
+                        conflictCalendarIds: v === true ? [...c.conflictCalendarIds, cal.id] : c.conflictCalendarIds.filter((x) => x !== cal.id),
+                      }))
+                    }
+                  />
+                  <FieldLabel htmlFor={`conflict-${cal.id}`} className="font-normal">
+                    {cal.name} <span className="text-muted-foreground">({cal.account})</span>
+                  </FieldLabel>
+                </Field>
+              ))}
+            </div>
+          )}
+        </FieldRow>
       )}
     </>
   );

@@ -490,8 +490,8 @@
     "reconnect": "Reconnect",
     "unavailable": "Unavailable",
     "editSchedule": "Edit schedule",
-    "hostsOwnHours": "Each host's own hours",
-    "teamScheduleHint": "A team schedule replaces every host's own hours. Their bookings and calendars still block times.",
+    "hostsOwnHours": "Each host’s own hours",
+    "teamScheduleHint": "A team schedule replaces every host’s own hours. Their bookings and calendars still block times.",
     "noTeamSchedules": "This team has no schedules. Add one in the team’s <link>Availability</link> to give every host the same hours."
   },
   "bookingForm": {

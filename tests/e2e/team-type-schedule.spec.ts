@@ -28,13 +28,13 @@ test("the team's manager gives a round robin type the team's schedule, and takes
     await page.goto(`/teams/${world.team}/event-types/${world.teamType}/availability`);
     await waitForHydration(page);
     const schedule = page.getByLabel("Availability schedule");
-    await expect(schedule).toHaveText("Each host's own hours");
+    await expect(schedule).toHaveText("Each host’s own hours");
     await expect(page.getByTestId("schedule-week")).toHaveCount(0);
-    await expect(page.getByText("A team schedule replaces every host's own hours.")).toBeVisible();
+    await expect(page.getByText("A team schedule replaces every host’s own hours.")).toBeVisible();
     await expectAccessible(page);
 
     await schedule.click();
-    await expect(page.getByRole("option")).toHaveText(["Each host's own hours", "Support rota"]);
+    await expect(page.getByRole("option")).toHaveText(["Each host’s own hours", "Support rota"]);
     await page.keyboard.press("Escape");
     await pickOption(page, schedule, "Support rota");
     const week = page.getByTestId("schedule-week");
@@ -47,11 +47,11 @@ test("the team's manager gives a round robin type the team's schedule, and takes
     await page.reload();
     await waitForHydration(page);
     await expect(schedule).toHaveText("Support rota");
-    await pickOption(page, schedule, "Each host's own hours");
+    await pickOption(page, schedule, "Each host’s own hours");
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Saved")).toBeVisible();
     await page.reload();
-    await expect(schedule).toHaveText("Each host's own hours");
+    await expect(schedule).toHaveText("Each host’s own hours");
   } finally {
     await context.close();
   }
