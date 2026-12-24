@@ -6,6 +6,16 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.53.1] - 2026-12-24
+
+Dates written one way, and a few lines that read wrong.
+
+### Fixed
+- Event types no longer shows a managed team event type with a link that leads nowhere; it says it has no booking page of its own, as each member's copy has one.
+- The troubleshooter, the date pickers and the single-use links list write a day the same way, in your language, instead of two different ways on one page.
+- An account's page in Settings > Users starts its status with a capital ("Active", "Disabled"), as the list of users does.
+- In mails, the link to paste into your browser now wraps on a phone instead of running off the screen, and stays one link you can tap or copy whole.
+
 ## [0.53.0] - 2026-12-24
 
 The app's own MeetPad mark, the price your subscription really pays, and a cover who left no longer shown.
