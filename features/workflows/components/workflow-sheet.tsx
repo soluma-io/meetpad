@@ -25,7 +25,7 @@ import {
   DEFAULT_REMINDER,
   isTimed,
   RECIPIENT_LABELS,
-  TEMPLATE_VARIABLES,
+  templateVariables,
   TRIGGER_LABELS,
   WORKFLOW_RECIPIENTS,
   WORKFLOW_TRIGGERS,
@@ -137,7 +137,7 @@ function WorkflowFields({ scope, initial, id, onDone }: {
       <FormField
         label={t("message")}
         htmlFor={`wf-body-${prefix}`}
-        hint={t("variables", { variables: TEMPLATE_VARIABLES.join(" ") })}
+        hint={t("variables", { variables: templateVariables(form.trigger).join(" ") })}
         error={errors.body}
       >
         <Textarea
