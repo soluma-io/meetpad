@@ -25,6 +25,7 @@ import { deleteTeamAction, saveTeamLimitsAction, toggleTeamEventTypeAction, upda
 import { teamAvailability } from "@/features/teams/server/availability";
 import { listTeamEventTypes } from "@/features/teams/server/event-types";
 import { WorkflowsPanel } from "@/features/workflows/components/workflows-panel";
+import { knownDefaults } from "@/features/workflows/server/defaults";
 import { listTeamWorkflows } from "@/features/workflows/server/service";
 import { addDays, formatDate, localDateOf, parseDate, wallToUtc, weekdayOf } from "@/lib/availability/tz";
 import { requestTime } from "@/lib/clock";
@@ -187,6 +188,7 @@ export async function workflowsTab({ db, actor, team }: TeamTabContext): Promise
     content: (
       <WorkflowsPanel
         scope={{ kind: "team", id: team.id }}
+        defaults={knownDefaults()}
         newInTopBar
         workflows={workflows.map(({ id, name, trigger, offsetMinutes, recipient, address, subject, body, enabled, isDefault }) => ({
           id,

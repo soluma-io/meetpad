@@ -24,6 +24,7 @@ import { submitWithoutReset } from "@/lib/submit-without-reset";
 import {
   DEFAULT_REMINDER,
   isTimed,
+  type KnownDefaults,
   RECIPIENT_LABELS,
   scopeTriggers,
   templateVariables,
@@ -47,8 +48,8 @@ export const workflowActions = (scope: WorkflowScope) =>
 const FORM_ID = "workflow-form";
 
 /** The workflow's fields, as a form whose Save lives in the sheet's footer. */
-function WorkflowFields({ scope, initial, id, onDone }: {
-  scope: WorkflowScope; initial: WorkflowFormInput; id: string | null; onDone: () => void;
+function WorkflowFields({ scope, initial, id, defaults, onDone }: {
+  scope: WorkflowScope; initial: WorkflowFormInput; id: string | null; defaults?: KnownDefaults; onDone: () => void;
 }) {
   const t = useTranslations("automation.workflows.sheet");
   const serverText = useServerText();
@@ -60,7 +61,7 @@ function WorkflowFields({ scope, initial, id, onDone }: {
   }, idle);
   const set = (patch: Partial<WorkflowFormInput>) => setForm((f) => ({ ...f, ...patch }));
   // A new workflow's untouched text follows When; a saved one's text is the person's own.
-  const setTrigger = (trigger: WorkflowFormInput["trigger"]) => setForm((f) => (id === null ? withTrigger(f, trigger, serverText) : { ...f, trigger }));
+  const setTrigger = (trigger: WorkflowFormInput["trigger"]) => setForm((f) => (id === null ? withTrigger(f, trigger, serverText, defaults) : { ...f, trigger }));
   const errors = Object.fromEntries(Object.entries(state.fieldErrors ?? {}).map(([key, message]) => [key, serverText(message)]));
   const prefix = id ?? "new";
 
@@ -164,8 +165,8 @@ function WorkflowFields({ scope, initial, id, onDone }: {
  * A workflow in the sheet: its fields in the body, "Save workflow" in the footer, Delete in the ⋮.
  * `workflow` is null for a new one. Closing, saving and deleting all return to `closeHref`.
  */
-export function WorkflowSheet({ scope, workflow, closeHref }: {
-  scope: WorkflowScope; workflow: WorkflowItem | null; closeHref: string;
+export function WorkflowSheet({ scope, workflow, closeHref, defaults }: {
+  scope: WorkflowScope; workflow: WorkflowItem | null; closeHref: string; defaults?: KnownDefaults;
 }) {
   const t = useTranslations("automation.workflows.sheet");
   const serverText = useServerText();
@@ -201,6 +202,7 @@ export function WorkflowSheet({ scope, workflow, closeHref }: {
         key={workflow?.id ?? "new"}
         scope={scope}
         id={workflow?.id ?? null}
+        defaults={defaults}
         initial={workflow ?? { ...DEFAULT_REMINDER, name: t("newTitle"), subject: serverText(DEFAULT_REMINDER.subject), body: serverText(DEFAULT_REMINDER.body) }}
         onDone={close}
       />

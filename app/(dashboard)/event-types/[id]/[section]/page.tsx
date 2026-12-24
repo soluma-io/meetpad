@@ -14,6 +14,7 @@ import { listPrivateLinks } from "@/features/event-types/server/private-links";
 import { durationsOf } from "@/features/event-types/server/service";
 import { webhooksCovering } from "@/features/webhooks/server/emit";
 import { WorkflowsPanel } from "@/features/workflows/components/workflows-panel";
+import { knownDefaults } from "@/features/workflows/server/defaults";
 import { listWorkflows } from "@/features/workflows/server/service";
 import { requestTime } from "@/lib/clock";
 import { cipherFromEnv } from "@/lib/crypto/encryption";
@@ -55,6 +56,7 @@ export default async function EventTypeSectionPage({ params, searchParams }: Pag
       <WorkflowsPanel
         inEditor
         scope={{ kind: "event_type", id }}
+        defaults={knownDefaults()}
         workflows={workflows.map(({ id: wid, name, trigger, offsetMinutes, recipient, address, subject, body, enabled, isDefault }) => ({
           id: wid, name, trigger, offsetMinutes, recipient, address, subject, body, enabled, isDefault,
         }))}

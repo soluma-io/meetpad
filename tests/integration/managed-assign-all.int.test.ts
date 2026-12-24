@@ -132,8 +132,9 @@ describe("managed event types for every member (TEAM-020)", () => {
     expect(queued.jobs[0].payload.to).toBe("cy@example.com");
     expect(JSON.parse(queued.jobs[0].payload.sealed)).toMatchObject({
       subject: "Your event type /intro was renamed",
-      bookingUrl: `https://cal.test/event-types/${mine}`,
+      eventTypeUrl: `https://cal.test/event-types/${mine}`,
     });
+    expect(JSON.parse(queued.jobs[0].payload.sealed)).not.toHaveProperty("bookingUrl");
   });
 
   it("a member cannot set assignAll", async () => {

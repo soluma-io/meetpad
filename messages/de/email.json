@@ -103,7 +103,8 @@
   },
   "workflow": {
     "cta": "Buchung ansehen",
-    "ctaResponses": "Antworten"
+    "ctaResponses": "Antworten",
+    "ctaEventType": "Terminart bearbeiten"
   },
   "integrationError": {
     "subject": "{provider} erneut verbinden, damit Ihr Kalender synchron bleibt",

@@ -6,6 +6,15 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.54.4] - 2026-12-24
+
+A new workflow's message fits what starts it.
+
+### Fixed
+- When you set a new workflow to a booking trigger, its subject and message now say what happened, such as "Confirmed", "Updated", "Cancelled", "Declined", "Requested" or a follow-up, in English or German, instead of the 24-hour reminder. Only "Before the event starts" keeps the reminder. A subject or message you have changed stays as you wrote it, and saved workflows keep their text.
+- The messages for a cancelled or declined booking have no booking link, since there is nothing left to open.
+- The email telling a member that their event type was renamed for a team's managed event type now has an "Edit event type" button instead of "View booking".
+
 ## [0.54.3] - 2026-12-24
 
 Routing form emails without a button to nowhere.

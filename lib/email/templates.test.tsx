@@ -341,6 +341,18 @@ describe("renderEmail", () => {
       const de = await renderEmail({ template: "workflow", props: { ...base, responsesUrl: url } }, undefined, { locale: "de" });
       expect(de.text).toContain(`Antworten ${url}`);
     });
+
+    it("a mail about a member's own event type opens it under the app's own label for it, not 'View booking'", async () => {
+      const url = "https://cal.example.com/event-types/et1";
+      const en = await renderEmail({ template: "workflow", props: { ...base, eventTypeUrl: url } });
+      expect(links(en.html)).toEqual([url]);
+      expect(en.text).toContain(`Edit event type ${url}`);
+      expect(en.html).not.toContain("View booking");
+      expect(en.text).not.toContain("View booking");
+      const de = await renderEmail({ template: "workflow", props: { ...base, eventTypeUrl: url } }, undefined, { locale: "de" });
+      expect(de.text).toContain(`Terminart bearbeiten ${url}`);
+      expect(de.text).not.toContain("Buchung ansehen");
+    });
   });
 
   describe("a link written out in full (it carries a token, so it is long)", () => {

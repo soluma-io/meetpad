@@ -103,7 +103,8 @@
   },
   "workflow": {
     "cta": "View booking",
-    "ctaResponses": "Responses"
+    "ctaResponses": "Responses",
+    "ctaEventType": "Edit event type"
   },
   "integrationError": {
     "subject": "Reconnect {provider} to keep your calendar in sync",

@@ -118,6 +118,9 @@ test("a German admin sees routing forms, webhooks and workflows in German", asyn
   await expect(sheet.getByRole("heading", { name: de("automation", "workflows.sheet.newTitle") })).toBeVisible();
   await expect(sheet.getByLabel(de("automation", "workflows.sheet.name"))).toHaveValue(de("automation", "workflows.sheet.newTitle"));
   await expect(sheet.getByLabel(de("automation", "workflows.sheet.subject"))).toHaveValue("Erinnerung: {event_name} am {date}");
+  await pickOption(page, sheet.locator("#wf-trigger-new"), de("automation", "server.triggerBookingCreated"));
+  await expect(sheet.getByLabel(de("automation", "workflows.sheet.subject"))).toHaveValue(de("automation", "server.confirmedSubject"));
+  await expect(sheet.getByLabel(de("automation", "workflows.sheet.message"))).toHaveValue(de("automation", "server.confirmedBody"));
   await expect(sheet.locator("[data-sheet-action]")).toContainText(de("automation", "workflows.sheet.save"));
   await expectNoEnglish(page, [...namespaces], [...fixtures, "{event_name}", "{host_name}", "{attendee_name}", "{attendee_email}", "{attendee_first_name}", "{attendee_last_name}", "{event_slug}", "{answer:<key>}", "{date}", "{time}", "{end_time}", "{timezone}", "{location}", "{booking_url}", "{cancel_url}", "{reschedule_url}", "{answers}"]);
 });
@@ -142,6 +145,17 @@ test("a team's new workflow takes a form's own first text when When is a form tr
   const subject = sheet.getByLabel("Subject");
   const message = sheet.getByLabel("Message");
   const reminder = /^Hi \{attendee_name\},/;
+  await expect(subject).toHaveValue("Reminder: {event_name} on {date}");
+  await expect(message).toHaveValue(reminder);
+
+  // Each booking trigger has a text that is true for it; only "Before the event starts" is a reminder.
+  await pickOption(page, sheet.locator("#wf-trigger-new"), "When a booking is confirmed");
+  await expect(subject).toHaveValue("Confirmed: {event_name} on {date}");
+  await expect(message).toHaveValue(/is confirmed\.\n\nLocation: \{location\}\nDetails: \{booking_url\}$/);
+  await pickOption(page, sheet.locator("#wf-trigger-new"), "When a booking is cancelled");
+  await expect(subject).toHaveValue("Cancelled: {event_name} on {date}");
+  await expect(message).toHaveValue("Hi {attendee_name},\n\n{event_name} with {host_name} on {date} at {time} ({timezone}) was cancelled.");
+  await pickOption(page, sheet.locator("#wf-trigger-new"), "Before the event starts");
   await expect(subject).toHaveValue("Reminder: {event_name} on {date}");
   await expect(message).toHaveValue(reminder);
 

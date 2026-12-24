@@ -361,6 +361,10 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
               <Button href={p.responsesUrl} style={button}>
                 {t("workflow.ctaResponses")}
               </Button>
+            ) : p.eventTypeUrl ? (
+              <Button href={p.eventTypeUrl} style={button}>
+                {t("workflow.ctaEventType")}
+              </Button>
             ) : (
               <></>
             )}
