@@ -283,6 +283,10 @@ async function store(db: Database, was: HostedAccountRow, version: string, subsc
         subscriptionStatus: subscription.status,
         subscriptionItemId: subscription.itemId,
         seats: subscription.seats,
+        // What a seat costs as bought, which the screens that add an account say (`paidSeatPrice`).
+        seatAmount: subscription.unitPrice?.amount ?? null,
+        seatCurrency: subscription.unitPrice?.currency ?? null,
+        seatInterval: subscription.unitPrice ? subscription.interval : null,
         currentPeriodEnd: subscription.currentPeriodEnd === null ? null : new Date(subscription.currentPeriodEnd),
         cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
         endedAt,

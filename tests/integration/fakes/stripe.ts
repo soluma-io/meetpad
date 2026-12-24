@@ -29,7 +29,7 @@ export type FakeSession = {
   /** Subscription mode: who pays, for what, and the subscription once it is paid. */
   customer: string | null;
   subscription: string | null;
-  buys?: { quantity: number; unitAmount: number; interval: "month" | "year"; trialEnd: number | null; metadata: Record<string, string> };
+  buys?: { quantity: number; unitAmount: number; currency: string; interval: "month" | "year"; trialEnd: number | null; metadata: Record<string, string> };
 };
 
 export type FakeCustomer = { id: string; name: string; email: string; metadata: Record<string, string> };
@@ -44,7 +44,9 @@ export type FakeSubscription = {
   cancel_at_period_end: boolean;
   cancel_at: number | null;
   ended_at: number | null;
-  items: { data: { id: string; quantity: number; current_period_end: number; price: { unit_amount: number; recurring: { interval: "month" | "year" } } }[] };
+  /** Ids of the discounts on it; set by a test to give it one. */
+  discounts: string[];
+  items: { data: { id: string; quantity: number; current_period_end: number; price: { unit_amount: number | null; currency: string; recurring: { interval: "month" | "year" } } }[] };
 };
 
 /** `name[key]` fields of a form as an object. */
@@ -129,6 +131,7 @@ export function createFakeStripe(options: { checkoutBase?: string; portalBase?: 
           buys: {
             quantity,
             unitAmount,
+            currency: form.get("line_items[0][price_data][currency]") ?? "",
             interval: form.get("line_items[0][price_data][recurring][interval]") === "year" ? "year" : "month",
             trialEnd,
             metadata: nested(form, "subscription_data[metadata]"),
@@ -169,7 +172,7 @@ export function createFakeStripe(options: { checkoutBase?: string; portalBase?: 
   }
 
   /** A subscription as Stripe would have it, without the Checkout that bought it. */
-  function subscribe(customer: string, over: { status?: string; quantity?: number; unitAmount?: number; interval?: "month" | "year"; periodEnd?: number; metadata?: Record<string, string>; created?: number } = {}): FakeSubscription {
+  function subscribe(customer: string, over: { status?: string; quantity?: number; unitAmount?: number; currency?: string; interval?: "month" | "year"; periodEnd?: number; metadata?: Record<string, string>; created?: number } = {}): FakeSubscription {
     const id = `sub_${idPrefix}${++n}`;
     const interval = over.interval ?? "month";
     const subscription: FakeSubscription = {
@@ -182,13 +185,14 @@ export function createFakeStripe(options: { checkoutBase?: string; portalBase?: 
       cancel_at_period_end: false,
       cancel_at: null,
       ended_at: null,
+      discounts: [],
       items: {
         data: [
           {
             id: `si_${idPrefix}${++n}`,
             quantity: over.quantity ?? 1,
             current_period_end: over.periodEnd ?? Math.floor(Date.now() / 1000) + (interval === "year" ? 365 : 30) * 86_400,
-            price: { unit_amount: over.unitAmount ?? 1000, recurring: { interval } },
+            price: { unit_amount: over.unitAmount ?? 1000, currency: over.currency ?? "usd", recurring: { interval } },
           },
         ],
       },

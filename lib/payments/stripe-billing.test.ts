@@ -51,7 +51,7 @@ const SUBSCRIPTION = {
   cancel_at_period_end: false,
   cancel_at: null,
   ended_at: null,
-  items: { data: [{ id: "si_1", quantity: 4, current_period_end: 1_902_592_000, price: { recurring: { interval: "month" } } }] },
+  items: { data: [{ id: "si_1", quantity: 4, current_period_end: 1_902_592_000, price: { unit_amount: 1234, currency: "usd", recurring: { interval: "month", interval_count: 1 } } }] },
 };
 
 const checkout = (over: Partial<SubscriptionCheckoutInput> = {}): SubscriptionCheckoutInput => ({
@@ -179,6 +179,7 @@ describe("reading a subscription", () => {
         itemId: "si_1",
         seats: 4,
         interval: "monthly",
+        unitPrice: { amount: 1234, currency: "USD" },
         currentPeriodEnd: 1_902_592_000_000,
         cancelAtPeriodEnd: false,
         endedAt: null,
@@ -191,6 +192,25 @@ describe("reading a subscription", () => {
   it("reads the period from the subscription itself, where older API versions have it", async () => {
     const { ctx } = server({ ...SUBSCRIPTION, current_period_end: 1_901_000_000, items: { data: [{ id: "si_1", quantity: 1, price: { recurring: { interval: "year" } } }] } });
     expect(await getSubscription(ctx, "sub_1")).toMatchObject({ currentPeriodEnd: 1_901_000_000_000, interval: "yearly" });
+  });
+
+  it("reads what a seat costs each period, in the item's currency", async () => {
+    const yearly = { ...SUBSCRIPTION.items.data[0], price: { unit_amount: 9600, currency: "eur", recurring: { interval: "year" } } };
+    const { ctx } = server({ ...SUBSCRIPTION, discount: null, discounts: [], items: { data: [yearly] } });
+    expect(await getSubscription(ctx, "sub_1")).toMatchObject({ interval: "yearly", unitPrice: { amount: 9600, currency: "EUR" } });
+  });
+
+  it.each([
+    ["a discount, as older API versions have it", { discount: { id: "di_1", coupon: { percent_off: 20 } } }],
+    ["discounts, as newer API versions have them", { discounts: ["di_1"] }],
+    ["a discount on the item", { items: { data: [{ ...SUBSCRIPTION.items.data[0], discounts: ["di_1"] }] } }],
+    ["a price without a whole unit amount (tiered, or in fractions of a cent)", { items: { data: [{ ...SUBSCRIPTION.items.data[0], price: { unit_amount: null, currency: "usd", recurring: { interval: "month" } } }] } }],
+    ["a price without a currency", { items: { data: [{ ...SUBSCRIPTION.items.data[0], price: { unit_amount: 1234, recurring: { interval: "month" } } }] } }],
+    ["a price for several months at a time", { items: { data: [{ ...SUBSCRIPTION.items.data[0], price: { unit_amount: 1234, currency: "usd", recurring: { interval: "month", interval_count: 3 } } }] } }],
+    ["a price for another period than a month or a year", { items: { data: [{ ...SUBSCRIPTION.items.data[0], price: { unit_amount: 1234, currency: "usd", recurring: { interval: "week" } } }] } }],
+  ])("knows no price a seat costs with %s", async (_, over) => {
+    const { ctx } = server({ ...SUBSCRIPTION, ...over });
+    expect((await getSubscription(ctx, "sub_1")).unitPrice).toBeNull();
   });
 
   it("reads a cancellation at a set date as ending then", async () => {
