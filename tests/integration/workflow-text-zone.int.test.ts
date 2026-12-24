@@ -175,27 +175,21 @@ describe("routing form workflow texts", () => {
   }
 
   /**
-   * Each variable, alone, through the real run to all four targets. The editor offers it for a form
-   * trigger only when some text shows something of its own: not empty, not the dash of a missing
-   * value, not just the app's own address, not a copy of `{time}` (a submission has no end). A text
-   * saved with any other still renders as before.
+   * Every variable, each behind its own marker, through one real run to all four targets. The editor
+   * offers one for a form trigger only when some text shows something of its own: not empty, not the
+   * dash of a missing value, not just the app's own address, not a copy of `{time}` (a submission has
+   * no end). A text saved with any other still renders as before.
    */
   it.each(FORM_TRIGGERS)("%s: the editor offers exactly the variables a submission fills in, for mail and for SMS", async (trigger) => {
-    const textsOf = async (variable: string) => {
-      await resetDatabase(db);
-      await db.delete(smsOptOut);
-      await adminWorld(db);
-      const texts = await formTexts(trigger, undefined, variable === "{answer:<key>}" ? "{answer:email}" : variable);
-      expect(Object.keys(texts)).toHaveLength(4);
-      return texts;
-    };
-    const time = await textsOf("{time}");
-    const held: string[] = [];
-    for (const variable of TEMPLATE_VARIABLES) {
-      const texts = await textsOf(variable);
-      const own = Object.entries(texts).some(([to, t]) => !["", "—", "https://cal.example.com"].includes(t) && (variable === "{time}" || t !== time[to]));
-      if (own) held.push(variable);
-    }
+    const sent = TEMPLATE_VARIABLES.map((v) => (v === "{answer:<key>}" ? "{answer:email}" : v));
+    const texts = await formTexts(trigger, undefined, sent.map((v, i) => `#${i}#${v}`).join(""));
+    expect(Object.keys(texts)).toHaveLength(4);
+    /** What each variable rendered as, per target. */
+    const parts = Object.values(texts).map((text) => Object.fromEntries(text.split(/#(\d+)#/).slice(1).reduce<[number, string][]>((out, v, i, all) => (i % 2 ? out : [...out, [Number(v), all[i + 1]]]), [])));
+    const time = TEMPLATE_VARIABLES.indexOf("{time}");
+    const held = TEMPLATE_VARIABLES.filter((variable, i) =>
+      parts.some((p) => !["", "—", "https://cal.example.com"].includes(p[i]) && (i === time || p[i] !== p[time])),
+    );
     expect(templateVariables(trigger)).toEqual(held);
   });
 
