@@ -16,10 +16,11 @@ export async function forwardFor(db: Database, hostId: string, slug: string | nu
   const base = { until: entry.endAt.getTime() };
   if (!entry.forwardToUserId) return { ...base, to: null };
   const [target] = await db
-    .select({ id: user.id, name: user.name, username: user.username, disabledAt: user.disabledAt })
+    .select({ id: user.id, name: user.name, username: user.username, disabledAt: user.disabledAt, emailVerified: user.emailVerified })
     .from(user)
     .where(eq(user.id, entry.forwardToUserId));
-  if (!target || target.disabledAt || !target.username) return { ...base, to: null };
+  // Only someone with a booking page of their own (as `findPublicHost` asks): else no link that answers "not found".
+  if (!target || target.disabledAt || !target.emailVerified || !target.username) return { ...base, to: null };
   let href = `/${target.username}`;
   if (slug) {
     const [match] = await db
@@ -32,6 +33,7 @@ export async function forwardFor(db: Database, hostId: string, slug: string | nu
           eq(eventType.slug, slug),
           eq(eventType.enabled, true),
           eq(eventType.hidden, false),
+          eq(eventType.linkOnly, false),
         ),
       );
     if (match) href = `/${target.username}/${slug}`;

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { membership, outOfOffice, user } from "@/db/schema";
+import { membership, outOfOffice, team, user } from "@/db/schema";
 import { oooFormSchema } from "@/features/out-of-office/schemas";
 import { forwardFor } from "@/features/out-of-office/server/forward";
 import { createOoo, forwardCandidates, updateOoo } from "@/features/out-of-office/server/service";
@@ -11,7 +11,7 @@ import { code, managedWorld, manager, MON, NOW, person } from "./team-fixtures";
 /**
  * Time off's "Send people to" (AVL-009) for the roles the sheet tells apart: the member, a manager of the
  * member's team, a manager of another team and an administrator who runs no team. Who may be named, who the
- * sheet offers, and what the booking page then shows a booker. Another organization: `tenant-ooo-cover`.
+ * sheet offers, and what the booking page then shows a booker. Another organization: `tenant-out-of-office`.
  */
 const { db, close } = testDatabase();
 afterAll(close);
@@ -87,6 +87,24 @@ describe("who the sheet offers", () => {
     expect(await names("cy", "gus")).toEqual([]);
     expect(await names("eve")).toEqual([]);
     expect(await names("gus")).toEqual([]);
+  });
+});
+
+describe("a private team (TEAM-021)", () => {
+  // Side turns private: its members can't see who else is in it, so they are neither offered nor accepted.
+  beforeEach(async () => {
+    await db.update(team).set({ isPrivate: true }).where(eq(team.slug, "side"));
+  });
+
+  it("offers a plain member none of its people, and refuses naming them", async () => {
+    expect(await names("cy")).not.toContain("sid");
+    expect(await code(createOoo(db, "cy", "cy", ooo({ forwardToUserId: "sid" }), clock))).toBe("BAD_FORWARD");
+  });
+
+  it("offers and accepts them for the team's own manager, who sees its people", async () => {
+    await db.update(membership).set({ isManager: true }).where(eq(membership.userId, "sid"));
+    expect(await names("sid")).toContain("cy");
+    expect(await code(createOoo(db, "sid", "sid", ooo({ forwardToUserId: "cy" }), clock))).toBe("OK");
   });
 });
 
