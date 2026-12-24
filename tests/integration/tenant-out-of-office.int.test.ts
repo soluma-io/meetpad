@@ -1,13 +1,14 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/db/client";
-import { holidaySetting, organization, outOfOffice, user } from "@/db/schema";
+import { holidaySetting, membership, organization, outOfOffice, team, user } from "@/db/schema";
 import { createTenantDatabase, runAsTenant } from "@/db/tenant";
 import { createOooAction, deleteOooAction, updateOooAction } from "@/features/out-of-office/server/actions";
 import { saveHolidaysAction } from "@/features/out-of-office/server/holiday-actions";
 import { getHolidaySetting } from "@/features/out-of-office/server/holidays";
 import { oooFormSchema } from "@/features/out-of-office/schemas";
-import { createOoo, listOoo, lockTimeOff, OooError, updateOoo } from "@/features/out-of-office/server/service";
+import { forwardFor } from "@/features/out-of-office/server/forward";
+import { createOoo, forwardCandidates, listOoo, lockTimeOff, OooError, updateOoo } from "@/features/out-of-office/server/service";
 import { resetDatabase, testDatabase } from "./helpers";
 import { appRoleUrl, createAppRole, removeOtherOrganizations } from "./tenant-helpers";
 
@@ -99,6 +100,26 @@ describe("time off in another organization", () => {
     expect(await as(B, () => saveHolidaysAction(idle, fd({ countryCode: "FR", userId: `${A}_maya` })))).toMatchObject({ status: "success" });
     const rows = await owner.db.select().from(holidaySetting);
     expect(rows.map(({ userId, countryCode }) => [userId, countryCode]).sort()).toEqual([[`${A}_maya`, "DE"], [`${B}_maya`, "FR"]]);
+  });
+});
+
+describe("a teammate to send people to, in another organization", () => {
+  it("is never offered or accepted, and the booking page never links to one", async () => {
+    for (const org of [A, B]) {
+      await owner.db.insert(user).values({ id: `${org}_sam`, organizationId: org, name: "Sam", email: "sam@example.com", username: `sam-${org}`, emailVerified: true });
+      await owner.db.insert(team).values({ id: `${org}_team`, organizationId: org, name: "Sales", slug: "sales" });
+      await owner.db.insert(membership).values([
+        { organizationId: org, teamId: `${org}_team`, userId: `${org}_maya` },
+        { organizationId: org, teamId: `${org}_team`, userId: `${org}_sam` },
+      ]);
+    }
+    expect(await as(B, () => forwardCandidates(db, `${B}_maya`))).toEqual([{ id: `${B}_sam`, name: "Sam" }]);
+    expect(await as(B, () => forwardCandidates(db, `${A}_maya`, `${B}_maya`))).toEqual([]);
+    const refused = { status: "error", message: "Please fix the highlighted fields.", fieldErrors: { forwardToUserId: "Pick a teammate from one of your teams" } };
+    expect(await as(B, () => createOooAction(idle, fd({ ...DAYS, forwardToUserId: `${A}_sam` })))).toEqual(refused);
+    expect(await as(B, () => createOooAction(idle, fd({ ...DAYS, forwardToUserId: `${B}_sam` })))).toMatchObject({ status: "success" });
+    // B's booking page links to B's teammate, by B's own address; no row can name A's (the key includes the organization).
+    expect(await as(B, () => forwardFor(db, `${B}_maya`, null, Date.parse("2026-10-05T12:00:00Z")))).toEqual({ until: Date.parse("2026-10-07T00:00:00Z"), to: { name: "Sam", href: `/sam-${B}` } });
   });
 });
 

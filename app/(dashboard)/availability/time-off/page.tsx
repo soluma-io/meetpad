@@ -14,7 +14,7 @@ import { TimeOffList } from "@/features/out-of-office/components/time-off-list";
 import { TimeOffSheet } from "@/features/out-of-office/components/time-off-sheet";
 import { comingHolidays, firstPickable, formatDays, TIME_OFF_PATH, timeOffEntry } from "@/features/out-of-office/days";
 import { getHolidaySetting, holidayCountries, holidayDates } from "@/features/out-of-office/server/holidays";
-import { listOoo } from "@/features/out-of-office/server/service";
+import { forwardCandidates, listOoo } from "@/features/out-of-office/server/service";
 import { AvailabilityViews } from "@/features/schedules/components/availability-views";
 import { requireUser } from "@/lib/auth/session";
 import { formatDate, localDateOf } from "@/lib/availability/tz";
@@ -56,6 +56,7 @@ export default async function TimeOffPage({ searchParams }: PageProps<"/availabi
   // Only the person's own entries: an id from anywhere else opens nothing.
   const editing = entries.find((entry) => entry.id === one(params.entry));
   const adding = !editing && one(params.sheet) === "new";
+  const cover = editing || adding ? await forwardCandidates(db, user.id) : [];
 
   return (
     <PageFrame
@@ -80,6 +81,7 @@ export default async function TimeOffPage({ searchParams }: PageProps<"/availabi
           <TimeOffSheet
             key={editing?.id ?? "new"}
             entry={editing}
+            cover={cover}
             // An entry that has begun keeps its first day; its last is today or later.
             min={firstPickable(today, editing)}
             weekStart={user.weekStart ?? 1}

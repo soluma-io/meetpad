@@ -10,7 +10,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import type { Database } from "@/db/client";
 import { formatDate, localDateOf } from "@/lib/availability/tz";
 import { firstPickable, timeOffEntry } from "../days";
-import { listOoo, OooError, timeOffSubject } from "../server/service";
+import { forwardCandidates, listOoo, OooError, timeOffSubject } from "../server/service";
 import { TimeOffList } from "./time-off-list";
 import { TimeOffSheet } from "./time-off-sheet";
 
@@ -75,6 +75,8 @@ export async function memberTimeOffSheet(
         key={editing?.id ?? "new"}
         entry={editing}
         subject={subject}
+        // The people of the teams the manager runs with the member: never names from the member's other teams.
+        cover={await forwardCandidates(db, subjectId, actorId)}
         // An entry that has begun keeps its first day; its last is today or later, in the member's time zone.
         min={firstPickable(today, editing)}
         weekStart={options.weekStart}

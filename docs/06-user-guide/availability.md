@@ -70,7 +70,11 @@ stay as they are.
 2. Pick the first day under **From** and the last day under **To**. Both count as whole days in your
    time zone. For a single day, the first pick fills in both.
 3. If you like, pick a **Reason** and write a **Note**. The managers of your teams can read them.
-4. Click **Save**.
+4. If you like, pick a teammate under **Send people to**: someone in one of your teams (a private team
+   only if you manage it) who can take
+   your meetings. Your booking page then says until when you are away and links to their page.
+   It never shows your reason or your note. If you are in no team, the field says who can add you to one.
+5. Click **Save**.
 
 Two entries can't overlap, and time off starts today or later. An entry that has already begun
 keeps its first day; you can still change the rest of it, or delete it. To change or remove one,
@@ -80,8 +84,10 @@ A manager of one of your teams can also add, change and remove days away for you
 **Availability** tab (see [Teams](./teams.md#time-off-for-a-member)) or through the
 [API](./embedding-and-integrations.md#api-access). They appear in the same list, with **Added by**
 and the manager's name, and you change or delete them like your own. Nobody is told by email when
-a manager does this; the organization's audit log records it. If such an entry names a teammate,
-**Remove** in its **Edit** panel takes them off.
+a manager does this; the organization's audit log records it. A manager can also pick who to send
+people to, from the teams they run; **No one** under **Send people to** takes a teammate off. A
+teammate whose account was turned off, or who left your teams, can't be picked: an entry that
+still names one asks for someone else, or no one, when it is saved again.
 
 ## Keep public holidays free
 
