@@ -7,8 +7,9 @@ import type { MemberAvailability } from "../server/availability";
 
 /**
  * Team availability (TEAM-010): one bare row per member, one bar per day, in the viewer's time
- * zone. Tinted = working hours, dark = busy, striped = a calendar that cannot be read (its time
- * counts as busy). A member whose calendar waits to be connected again is marked "Calendar not checked":
+ * zone. Tinted = working hours, dark = busy, hatched = time off (nothing is offered then; only "Time off",
+ * never its reason), striped = a calendar that cannot be read (its time counts as busy).
+ * A member whose calendar waits to be connected again is marked "Calendar not checked":
  * their time looks free though bookings may overlap that calendar. Server-rendered; a CSS grid with table roles.
  */
 
@@ -22,6 +23,9 @@ const FEWER: Record<number, string> = { 6: "@max-[6.5rem]:hidden", 12: "@max-[3.
 
 /** A calendar that cannot be read: striped in the attention colour, so it reads apart from busy time. */
 const UNREADABLE = "bg-[repeating-linear-gradient(135deg,var(--attention)_0_3px,transparent_3px_7px)] opacity-70";
+
+/** Time off: the whole bar's height hatched in the muted ink, the other way from a calendar that can't be read. */
+const TIME_OFF = "bg-[repeating-linear-gradient(45deg,var(--muted-foreground)_0_2px,transparent_2px_6px)] opacity-60";
 
 function segments(intervals: Interval[], dayStart: number, dayEnd: number) {
   const length = dayEnd - dayStart;
@@ -70,6 +74,11 @@ export function AvailabilityGrid({
         <span className="flex items-center gap-1.5">
           <span className="inline-block size-3 rounded-sm bg-foreground/70" aria-hidden /> {t("busy")}
         </span>
+        {members.some((m) => m.timeOff.length > 0) && (
+          <span className="flex items-center gap-1.5">
+            <span className={`inline-block size-3 rounded-sm ${TIME_OFF}`} aria-hidden /> {t("timeOff")}
+          </span>
+        )}
         {members.some((m) => m.unreadable.length > 0) && (
           <span className="flex items-center gap-1.5">
             <span className={`inline-block size-3 rounded-sm ${UNREADABLE}`} aria-hidden /> {t("unreadable")}
@@ -119,8 +128,11 @@ export function AvailabilityGrid({
                 list.map((b) => `${timeLabel(Math.max(b.start, dayStart), timeZone, locale)}–${timeLabel(Math.min(b.end, dayEnd), timeZone, locale)}`).join(", ");
               const busy = within(m.busy);
               const unreadable = within(m.unreadable);
+              const away = within(m.timeOff);
+              const awayAllDay = away.some((b) => b.start <= dayStart && b.end >= dayEnd);
               const label = [
-                busy.length ? t("busyRanges", { ranges: ranges(busy) }) : unreadable.length ? null : t("noBusy"),
+                awayAllDay ? t("timeOffAllDay") : away.length ? t("timeOffRanges", { ranges: ranges(away) }) : null,
+                busy.length ? t("busyRanges", { ranges: ranges(busy) }) : unreadable.length || awayAllDay ? null : t("noBusy"),
                 unreadable.length ? t("unreadableRanges", { ranges: ranges(unreadable) }) : null,
               ]
                 .filter(Boolean)
@@ -130,6 +142,9 @@ export function AvailabilityGrid({
                   <span className="relative block h-5 rounded-sm bg-muted" role="img" aria-label={t("cell", { name: m.name, date: formatDate(d), label })}>
                     {segments(m.working, dayStart, dayEnd).map((s, i) => (
                       <span key={`w${i}`} className="absolute inset-y-0 bg-success/30" style={{ left: `${s.left}%`, width: `${s.width}%` }} />
+                    ))}
+                    {segments(m.timeOff, dayStart, dayEnd).map((s, i) => (
+                      <span key={`o${i}`} data-time-off className={`absolute inset-y-0 ${TIME_OFF}`} style={{ left: `${s.left}%`, width: `${s.width}%` }} />
                     ))}
                     {segments(m.unreadable, dayStart, dayEnd).map((s, i) => (
                       <span key={`u${i}`} data-unreadable className={`absolute inset-y-1 rounded-sm ${UNREADABLE}`} style={{ left: `${s.left}%`, width: `${s.width}%` }} />

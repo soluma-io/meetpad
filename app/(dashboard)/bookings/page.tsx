@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { TopBarMenu } from "@/components/overflow-menu";
 import { PageFrame } from "@/components/shell/page-frame";
+import { PrimaryAction } from "@/components/shell/primary-action";
 import { ViewRow, ViewTabs } from "@/components/shell/view-row";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -13,6 +14,8 @@ import { getDb } from "@/db/client";
 import { BookingFilterButton, BookingFilterChips } from "@/features/bookings/components/booking-filters";
 import { BOOKING_COLUMNS, BookingListRow } from "@/features/bookings/components/booking-list-row";
 import { BookingSheet } from "@/features/bookings/components/booking-sheet";
+import { HostBookingSheet } from "@/features/bookings/components/host-booking-sheet";
+import { bookableEventTypes } from "@/features/bookings/server/bookable";
 import { type BulkItem, BulkSelection } from "@/features/bookings/components/bulk-select";
 import { bulkMailCount } from "@/features/bookings/change-mail";
 import { bulkRights } from "@/features/bookings/team-view";
@@ -24,6 +27,8 @@ import { findBookingForAdmin, type TeamBooking } from "@/features/bookings/serve
 import { ReportSheet } from "@/features/insights/components/report-sheet";
 import { reportChoices } from "@/features/insights/server/report-options";
 import { bookingPaused } from "@/features/hosted/server/account";
+import { HOST_PAUSED } from "@/features/hosted/server/pause";
+import { getEnv } from "@/lib/env";
 import { TeamError } from "@/features/teams/server/access";
 import { isAdmin, sessionActor } from "@/features/teams/server/actor";
 import { addDays, formatDate, localDateOf, parseDate, wallToUtc } from "@/lib/availability/tz";
@@ -142,6 +147,8 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
   // Someone who stopped running the team since the view was read gets no sheet, as for an unknown address.
   const choices = params.report === "1" ? await reportChoices(db, actor, reportTeam?.id ?? null).catch(notRunning) : null;
   const report = choices ? { team: reportTeam, choices } : null;
+  // "+ Booking" (BKG-017): the event types this person may book for someone, exactly as the booking allows.
+  const newBooking = !report && params.sheet === "new" ? await bookableEventTypes(db, actor, getEnv().meetingServer?.name) : null;
   // Selecting several (BKG-015), in the views whose bookings can still be acted on: what each row allows the viewer.
   const selectable = tab === "upcoming" || tab === "past";
   const selecting = selectable && params.select === "1" && bookings.length > 0;
@@ -201,7 +208,18 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
     <PageFrame
       kind="list"
       sheet={
-        report ? (
+        newBooking ? (
+          <HostBookingSheet
+            types={newBooking}
+            closeHref={href({ sheet: null })}
+            prefs={prefs}
+            zone={timeZoneLabel(tz, now, locale)}
+            weekStart={user.weekStart ?? 1}
+            today={formatDate(localDateOf(now, tz))}
+            now={now}
+            paused={(await bookingPaused(db, now)) ? HOST_PAUSED : null}
+          />
+        ) : report ? (
           <ReportSheet
             closeHref={href({ report: null })}
             scope={{ teamId: report.team?.id ?? null, teamName: report.team?.name ?? null }}
@@ -274,7 +292,9 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
       header={
         <PageHeader
           actions={
-            <TopBarMenu>
+            <>
+              <PrimaryAction href={href({ sheet: "new", booking: SHEET_NONE, report: null, select: null })} label={t("newBooking")} />
+              <TopBarMenu>
               <DropdownMenuItem asChild>
                 <Link href={href({ report: "1", booking: SHEET_NONE })} scroll={false}>
                   <Download aria-hidden />
@@ -287,7 +307,8 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
                   {t("troubleshooter")}
                 </Link>
               </DropdownMenuItem>
-            </TopBarMenu>
+              </TopBarMenu>
+            </>
           }
         />
       }

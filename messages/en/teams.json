@@ -164,6 +164,9 @@
     "unreadable": "Calendar can’t be read",
     "unreadableRanges": "Calendar can’t be read {ranges}",
     "unchecked": "Calendar not checked",
+    "timeOff": "Time off",
+    "timeOffAllDay": "Time off all day",
+    "timeOffRanges": "Time off {ranges}",
     "aria": "Team availability",
     "member": "Member",
     "noSchedule": "No schedule",
@@ -175,7 +178,7 @@
     "period": "Period",
     "day": "Day",
     "week": "Week",
-    "intro": "Working hours and busy time for everyone in {team}, in {zone}."
+    "intro": "Working hours, time off and busy time for everyone in {team}, in {zone}."
   },
   "server": {
     "nameRequired": "Name is required",

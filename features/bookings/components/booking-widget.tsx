@@ -13,6 +13,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { bookerLocaleTag } from "@/lib/i18n/resolve";
 import { useServerText } from "@/lib/i18n/server-text-client";
 import { holdSlotAction } from "../server/public-actions";
+import { readSlots, SlotsRefused } from "../slots-response";
 import { BookerPreferences, ZoneSummary } from "./booker-preferences";
 import {
   anchorDay,
@@ -206,21 +207,17 @@ export function BookingWidget(props: BookingWidgetProps) {
         body: JSON.stringify(body),
         cache: "no-store",
       });
-      // The organization stopped taking bookings after this page was opened (ADR-0024).
-      const refused = res.status === 403 ? ((await res.json()) as { message?: string }).message : undefined;
-      if (refused) {
-        if (seq !== requestSeq.current) return;
-        setSlots([]);
-        setLoadError(serverText(refused));
-        return;
-      }
-      if (!res.ok) throw new Error(String(res.status));
-      const data = (await res.json()) as { slots: Slot[] };
+      const data = await readSlots(res);
       if (seq !== requestSeq.current) return; // a newer range/zone/duration was requested meanwhile
       setSlots(data.slots);
       setLoadedKey(key);
-    } catch {
-      if (seq === requestSeq.current) setLoadError(t("calendar.loadError"));
+    } catch (error) {
+      if (seq !== requestSeq.current) return;
+      // The organization stopped taking bookings after this page was opened (ADR-0024).
+      if (error instanceof SlotsRefused) {
+        setSlots([]);
+        setLoadError(serverText(error.text));
+      } else setLoadError(t("calendar.loadError"));
     } finally {
       if (seq === requestSeq.current) setLoading(false);
     }

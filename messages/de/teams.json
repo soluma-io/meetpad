@@ -164,6 +164,9 @@
     "unreadable": "Kalender kann nicht gelesen werden",
     "unreadableRanges": "Kalender kann nicht gelesen werden {ranges}",
     "unchecked": "Kalender nicht geprüft",
+    "timeOff": "Abwesenheit",
+    "timeOffAllDay": "Ganztägig abwesend",
+    "timeOffRanges": "Abwesend {ranges}",
     "aria": "Team-Verfügbarkeit",
     "member": "Mitglied",
     "noSchedule": "Kein Zeitplan",
@@ -175,7 +178,7 @@
     "period": "Zeitraum",
     "day": "Tag",
     "week": "Woche",
-    "intro": "Arbeitszeiten und belegte Zeit aller Mitglieder von {team}, in {zone}."
+    "intro": "Arbeitszeiten, Abwesenheiten und belegte Zeit aller Mitglieder von {team}, in {zone}."
   },
   "server": {
     "nameRequired": "Name ist erforderlich",

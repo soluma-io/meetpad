@@ -419,7 +419,8 @@
     "linkOnly": "Only bookable with a single-use link, so the public page shows no times.",
     "sampleName": "Alex Example",
     "sampleEmail": "alex@example.com",
-    "redirects": "Bookers go to {url} instead of this page."
+    "redirects": "Bookers go to {url} instead of this page.",
+    "noHosts": "Add a host to see times here: choose them in Hosts, then save. With every member assigned, add people to the team."
   },
   "apps": {
     "table": "Connected accounts",

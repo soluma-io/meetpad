@@ -78,7 +78,7 @@ export function DatePicker({
             disabled={disabled}
             data-empty={!selected}
             data-slot="date-picker-trigger"
-            className={cn(FIELD_TRIGGER_CLASS, "h-8 w-full justify-start text-left data-[empty=true]:text-muted-foreground", clearable && selected && "pr-8")}
+            className={cn(FIELD_TRIGGER_CLASS, "h-8 w-full justify-start max-medium:h-10 text-left data-[empty=true]:text-muted-foreground", clearable && selected && "pr-8")}
             {...aria}
           >
             <CalendarIcon aria-hidden className="text-muted-foreground" />

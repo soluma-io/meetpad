@@ -60,6 +60,7 @@ export default async function TeamEventTypeEditorLayout({ params, children }: La
         weekStart: editor.weekStart,
         // A managed template is never booked itself: each member's copy is.
         bookingTarget: managed ? null : { username: "", team: team.slug },
+        noHosts: !managed && (et.assignAllTeamMembers ? members.length === 0 : et.hosts.length === 0),
         captcha: env.CAPTCHA === "altcha",
       }}
     >

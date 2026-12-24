@@ -32,7 +32,7 @@ export const AREAS = {
   shell: { specs: ["navigation", "shell", "layout-rules", "system-rules", "i18n-shell", "focus", "view-tabs", "settings", "access-map", "leave-guard"] },
   home: { specs: ["home", "payments-review", "i18n-shell", "foundation"] },
   bookings: {
-    specs: ["bookings-sheet", "reports", "booking-changes", "booking-power", "booking-name-verification", "scheduling", "i18n-bookings", "view-tabs", "payments", "payments-review", "shell", "self-serve"],
+    specs: ["bookings-sheet", "reports", "booking-changes", "host-booking", "booking-power", "booking-name-verification", "scheduling", "i18n-bookings", "view-tabs", "payments", "payments-review", "shell", "self-serve"],
   },
   booking: {
     specs: ["scheduling", "booking-responsive", "booking-power", "booking-name-verification", "accessibility", "i18n-booking", "i18n-manage", "german", "editor-settings", "embed"],
@@ -44,7 +44,7 @@ export const AREAS = {
   calendars: { specs: ["calendars", "admin-delegation", "i18n-settings", "home"] },
   delegation: { specs: ["admin-delegation", "admin-security"] },
   embed: { specs: ["embed", "embed-builder", "embed-mobile", "i18n-embed", "booking-responsive", "accessibility"] },
-  teams: { specs: ["teams", "reports", "organization", "i18n-teams", "view-tabs", "webhooks", "routing-forms", "access-map", "leave-guard"] },
+  teams: { specs: ["teams", "team-no-hosts", "reports", "organization", "i18n-teams", "view-tabs", "webhooks", "routing-forms", "access-map", "leave-guard"] },
   "routing-forms": { specs: ["routing-forms", "i18n-automation", "i18n-manage", "view-tabs", "embed"] },
   automation: { specs: ["webhooks", "i18n-automation", "i18n-event-types", "leave-guard"] },
   payments: { specs: ["payments", "payments-review", "home", "tenants"] },

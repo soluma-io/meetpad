@@ -33,6 +33,8 @@ type Props = {
   /** `picked` is false when the day strip opens on its first bookable day by itself. */
   onSelectDate: (key: string, picked: boolean) => void;
   onChooseSlot: (slot: Slot) => void;
+  /** The start of the time picked so far, drawn pressed (a host's "+ Booking", where the times stay in view). */
+  chosen?: number | null;
 };
 
 /**
@@ -214,6 +216,7 @@ export function MonthCalendar(props: Props) {
                     prefs={prefs}
                     seated={props.seated}
                     className="w-full"
+                    pressed={props.chosen === undefined ? undefined : props.chosen === s.start}
                     onChoose={props.onChooseSlot}
                   />
                 </li>
