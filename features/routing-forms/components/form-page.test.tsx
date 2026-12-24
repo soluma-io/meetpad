@@ -7,6 +7,7 @@ import type { CsvResponse } from "../server/csv";
 import type { RoutingFormRow } from "../server/service";
 
 vi.mock("next-intl/server", () => ({
+  getLocale: async () => "en",
   getTranslations: async (namespace: string) => createTranslator({ locale: "en", messages: { routingForms: enForms }, namespace: namespace as "routingForms" }),
 }));
 vi.mock("server-only", () => ({}));

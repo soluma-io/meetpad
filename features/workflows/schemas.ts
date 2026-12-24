@@ -68,7 +68,8 @@ export const TEMPLATE_VARIABLES = [
 
 /**
  * What a form submission has no value for, in mail or SMS: an end, a host, an event type, a place,
- * a booking and its links. Each renders empty or as a dash, and `{end_time}` as the submission's time.
+ * a booking and its links. Each renders empty or as a dash, except `{end_time}` (the submission's
+ * time again) and `{booking_url}` in a text (the app's home address, nothing of the submission's).
  */
 const NOT_IN_A_SUBMISSION: readonly string[] = [
   "{end_time}",

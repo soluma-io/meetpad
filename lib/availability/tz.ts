@@ -12,7 +12,10 @@ export type LocalDate = { readonly year: number; readonly month: number; readonl
 export type LocalParts = LocalDate & { readonly hour: number; readonly minute: number; readonly second: number };
 
 const DAY_MS = 86_400_000;
-/** One formatter per zone, under the name Intl gives it: as many as there are zones, however callers write them. */
+/**
+ * One formatter per zone, under the name Intl gives it: at most as many as Intl has names (the IANA zones
+ * and the UTC offsets such as "+01:00", a few thousand), however callers write them.
+ */
 const formatters = new Map<string, Intl.DateTimeFormat>();
 /**
  * Other ways of writing a zone ("america/new_york") to the name Intl gives it. Visitors choose these,
