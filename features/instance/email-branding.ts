@@ -8,8 +8,11 @@ export type EmailBranding = {
   appName: string;
   /** Absolute URL of a raster logo; null for none or SVG (most email clients don't render SVG). */
   logoUrl: string | null;
-  /** Absolute URL of MeetPad's mark as a PNG (public/brand), shown in place of a missing raster logo. */
-  markUrl: string;
+  /**
+   * Absolute URL of MeetPad's mark as a PNG (public/brand), for an instance with no logo of its own; null once the
+   * operator uploaded one, even an SVG that mail can't show: their name then stands alone, never MeetPad's mark.
+   */
+  markUrl: string | null;
   buttonColor: string;
   buttonTextColor: string;
   /** The admin's own footer text, or null for the translated default footers. */
@@ -32,7 +35,7 @@ export function emailBranding(settings: BrandingSource, appUrl: string): EmailBr
   return {
     appName: settings.appName,
     logoUrl: raster ? new URL(assetUrl(settings, "logo"), appUrl).toString() : null,
-    markUrl: new URL(MARK_PNG, appUrl).toString(),
+    markUrl: logo ? null : new URL(MARK_PNG, appUrl).toString(),
     buttonColor: settings.emailButtonColor,
     buttonTextColor: readableForeground(settings.emailButtonColor),
     customFooter: settings.emailFooterText || null,

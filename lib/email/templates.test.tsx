@@ -296,6 +296,9 @@ describe("renderEmail", () => {
       const logo = await renderEmail({ template: "magic-link", props: { url: "https://x.test/m?token=1" } }, { ...acme, markUrl });
       expect(logo.html).toContain('src="https://cal.acme.test/api/branding/logo?v=abc"');
       expect(logo.html).not.toContain(markUrl);
+      // An operator's SVG logo, which mail can't show: no image, the name as before, never MeetPad's mark.
+      const svgOnly = await renderEmail({ template: "magic-link", props: { url: "https://x.test/m?token=1" } }, { ...acme, logoUrl: null, markUrl: null });
+      expect(svgOnly.html).not.toMatch(/<img /);
     });
 
     it("names the instance in subjects", async () => {

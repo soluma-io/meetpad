@@ -58,12 +58,12 @@ function Layout(props: { branding: EmailBranding; locale: Locale; preview: strin
       <Preview>{props.preview}</Preview>
       <Body style={styles.body}>
         <Container style={styles.container}>
-          {/* The operator's raster logo, else MeetPad's mark (most mail clients show no SVG). */}
+          {/* The operator's raster logo; without any logo of theirs, MeetPad's mark (most mail clients show no SVG). */}
           {props.branding.logoUrl ? (
             <Img src={props.branding.logoUrl} alt={props.branding.appName} style={styles.logo} />
-          ) : (
+          ) : props.branding.markUrl ? (
             <Img src={props.branding.markUrl} alt={props.branding.appName} width={32} height={32} style={styles.mark} />
-          )}
+          ) : null}
           <Heading style={styles.heading}>{props.heading}</Heading>
           {props.children}
           <Hr />
