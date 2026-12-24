@@ -419,7 +419,8 @@
     "linkOnly": "Nur mit einem Einmal-Link buchbar, daher zeigt die öffentliche Seite keine Zeiten.",
     "sampleName": "Alex Beispiel",
     "sampleEmail": "alex.beispiel@example.com",
-    "redirects": "Buchende werden statt zu dieser Seite zu {url} weitergeleitet."
+    "redirects": "Buchende werden statt zu dieser Seite zu {url} weitergeleitet.",
+    "noHosts": "Fügen Sie einen Gastgeber hinzu, um hier Zeiten zu sehen: Wählen Sie ihn unter Gastgeber aus und speichern Sie."
   },
   "apps": {
     "table": "Verbundene Konten",
