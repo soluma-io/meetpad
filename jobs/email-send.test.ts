@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { createCipher } from "@/lib/crypto/encryption";
 import type { Mailer, OutgoingEmail } from "@/lib/email/transport";
-import { emailJobPayload, openEmail, sealEmail } from "@/lib/jobs/queues";
+import { emailJobPayload, openEmail, QUEUES, sealEmail } from "@/lib/jobs/queues";
 import { DEFAULT_EMAIL_BRANDING } from "@/features/instance/email-branding";
 import { createEmailSendHandler } from "./email-send";
 
 const cipher = createCipher({ current: Buffer.alloc(32, 4).toString("base64") });
-const job = (data: unknown, id = "job-1") => ({ id, data }) as never;
+const job = (data: unknown, id = "job-1", metadata: { retryCount?: number; retryLimit?: number } = {}) => ({ id, data, ...metadata }) as never;
 const magic = (url = "https://x.test/m?token=secret-token") =>
   sealEmail(cipher, { to: "a@b.test", template: "magic-link", props: { url } });
 
@@ -99,7 +99,7 @@ describe("createEmailSendHandler", () => {
   it("fails the job when the organization's sender can't be resolved", async () => {
     const mailer: Mailer = { send: vi.fn() };
     const handler = createEmailSendHandler({ mailer, from: "x@x.test", cipher, mailerFor: () => Promise.reject(new Error("Unable to decrypt value")) });
-    await expect(handler([job(magic())])).rejects.toThrow("Unable to decrypt value");
+    expect(await handler([job(magic())])).toEqual([{ id: "job-1", status: "failed", output: expect.objectContaining({ message: "Unable to decrypt value" }) }]);
     expect(mailer.send).not.toHaveBeenCalled();
   });
 
@@ -168,16 +168,104 @@ describe("createEmailSendHandler", () => {
     });
   });
 
-  it("rethrows transport failures so pg-boss retries the job", async () => {
-    const mailer: Mailer = { send: vi.fn().mockRejectedValue(new Error("SMTP down")) };
+  it("fails the job on a transport failure so pg-boss retries it", async () => {
+    const mailer: Mailer = { send: vi.fn().mockRejectedValue(Object.assign(new Error("SMTP down"), { code: "ECONNECTION" })) };
     const handler = createEmailSendHandler({ mailer, from: "x@x.test", cipher });
-    await expect(handler([job(magic())])).rejects.toThrow("SMTP down");
+    expect(await handler([job(magic())])).toEqual([{ id: "job-1", status: "failed", output: { message: "SMTP down", error: "Error", code: "ECONNECTION" } }]);
+  });
+
+  describe("SMTP replies", () => {
+    /** An error as nodemailer reports a refused RCPT TO, with the server's reply code. */
+    const refused = (responseCode: number) =>
+      Object.assign(new Error(`Can't send mail - all recipients were rejected: ${responseCode} try again later`), { code: "EENVELOPE", responseCode });
+    /**
+     * The shortest and the longest time a job spends waiting for its retries, from pg-boss's own
+     * backoff (`failJobsBody` in pg-boss's plans.js): the retry after a failure with retry_count k
+     * waits min(retryDelayMax, retryDelay · 2^min(16, k+1) / 2 · (1 + random)) seconds.
+     */
+    const retryWindowSeconds = ({ retryLimit, retryDelay, retryDelayMax }: { retryLimit: number; retryDelay: number; retryDelayMax: number }) => {
+      let shortest = 0;
+      let longest = 0;
+      for (let k = 0; k < retryLimit; k++) {
+        const base = (Math.max(retryDelay, 1) * 2 ** Math.min(16, k + 1)) / 2;
+        shortest += Math.min(retryDelayMax, base);
+        longest += Math.min(retryDelayMax, 2 * base);
+      }
+      return { shortest, longest };
+    };
+    const HOUR = 3600;
+
+    it("tries a temporary refusal (452) again through the queue, for hours but not forever", async () => {
+      const mailer: Mailer = { send: vi.fn().mockRejectedValue(refused(452)) };
+      const handler = createEmailSendHandler({ mailer, from: "x@x.test", cipher });
+      const { retryLimit } = QUEUES.emailSend.options;
+
+      // The handler doesn't wait: it hands the job back as failed and pg-boss schedules the retry,
+      // so the next job in the queue (someone else's mail) goes out meanwhile.
+      const results = await handler([job(magic(), "job-1", { retryCount: 0, retryLimit })]);
+      expect(results).toEqual([{ id: "job-1", status: "failed", output: expect.objectContaining({ responseCode: 452 }) }]);
+      expect(mailer.send).toHaveBeenCalledOnce();
+
+      // The last try fails the same way: pg-boss moves the job to the dead-letter queue.
+      const last = await handler([job(magic(), "job-1", { retryCount: retryLimit, retryLimit })]);
+      expect(last).toEqual([expect.objectContaining({ id: "job-1", status: "failed" })]);
+    });
+
+    it("keeps a refused mail's retries going for hours, between 30 and 60 minutes apart at most, and then stops", () => {
+      // A refusal "for now" (rate limit, greylisting, a full mailbox) can last that long.
+      const { shortest, longest } = retryWindowSeconds(QUEUES.emailSend.options);
+      expect(shortest).toBeGreaterThan(5 * HOUR);
+      expect(longest).toBeLessThan(7 * HOUR);
+      expect(QUEUES.emailSend.options.retryDelayMax).toBeGreaterThanOrEqual(HOUR / 2);
+      expect(QUEUES.emailSend.options.retryDelayMax).toBeLessThanOrEqual(HOUR);
+    });
+
+    it("ends a permanent refusal (550) at once, in the dead-letter queue", async () => {
+      const mailer: Mailer = { send: vi.fn().mockRejectedValue(refused(550)) };
+      const handler = createEmailSendHandler({ mailer, from: "x@x.test", cipher });
+      const results = await handler([job(magic(), "job-1", { retryCount: 0, retryLimit: QUEUES.emailSend.options.retryLimit })]);
+      expect(results).toEqual([{ id: "job-1", status: "deadletter", output: expect.objectContaining({ responseCode: 550 }) }]);
+      expect(mailer.send).toHaveBeenCalledOnce();
+    });
+
+    it("tries a failed login (535) again: it is the server's settings, not the message", async () => {
+      const mailer: Mailer = { send: vi.fn().mockRejectedValue(Object.assign(new Error("Invalid login: 535 Authentication failed"), { code: "EAUTH", responseCode: 535 })) };
+      const results = await createEmailSendHandler({ mailer, from: "x@x.test", cipher })([job(magic())]);
+      expect(results).toEqual([expect.objectContaining({ id: "job-1", status: "failed" })]);
+    });
+
+    it("never sends a mail twice when another in its batch is refused for now", async () => {
+      const accepted: string[] = [];
+      let busy = true;
+      const mailer: Mailer = {
+        send: async (m) => {
+          if (m.to === "later@b.test" && busy) throw refused(452);
+          accepted.push(m.to);
+        },
+      };
+      const handler = createEmailSendHandler({ mailer, from: "x@x.test", cipher });
+      const later = sealEmail(cipher, { to: "later@b.test", template: "magic-link", props: { url: "https://x.test/m" } });
+
+      const results = await handler([job(magic(), "job-1"), job(later, "job-2")]);
+      // Each job is settled on its own: the accepted one is complete, only the refused one is retried.
+      expect(results).toEqual([
+        { id: "job-1", status: "completed" },
+        expect.objectContaining({ id: "job-2", status: "failed" }),
+      ]);
+
+      // pg-boss runs again only the jobs that failed.
+      busy = false;
+      const failed = results.filter((r) => r.status === "failed").map((r) => r.id);
+      const retry = await handler([job(magic(), "job-1"), job(later, "job-2")].filter((j: { id: string }) => failed.includes(j.id)));
+      expect(retry).toEqual([{ id: "job-2", status: "completed" }]);
+      expect(accepted).toEqual(["a@b.test", "later@b.test"]);
+    });
   });
 
   it("fails fast on an invalid payload", async () => {
     const mailer: Mailer = { send: vi.fn() };
     const handler = createEmailSendHandler({ mailer, from: "x@x.test", cipher });
-    await expect(handler([job({ to: "bad" })])).rejects.toThrow();
+    expect(await handler([job({ to: "bad" })])).toEqual([expect.objectContaining({ id: "job-1", status: "failed" })]);
     expect(mailer.send).not.toHaveBeenCalled();
   });
 });

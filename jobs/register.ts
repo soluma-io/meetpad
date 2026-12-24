@@ -153,9 +153,10 @@ export async function registerWorkers(boss: PgBoss, deps: WorkerDeps): Promise<v
     senderFor: (offer) => senderFor(deps.env.platform, offer, deps.from),
     createTransport: deps.createTransport,
   });
+  // Each job is settled on its own (perJobResults): a 5xx goes to the dead-letter queue at once.
   await work(
     QUEUES.emailSend.name,
-    { batchSize: 1, localConcurrency: 4, ...polling },
+    { batchSize: 1, includeMetadata: true, perJobResults: true, localConcurrency: 4, ...polling },
     createEmailSendHandler({
       ...deps,
       mailerFor: async () => (isMultiTenant() ? mailers.mailerFor(await requireOrganization()) : { mailer: deps.mailer, from: deps.from }),
@@ -247,10 +248,11 @@ export async function registerWorkers(boss: PgBoss, deps: WorkerDeps): Promise<v
     createPlatformEventHandler({ url: deps.env.PLATFORM_EVENTS_URL, secret: deps.env.PLATFORM_EVENTS_SECRET }),
   );
   // The sign-up host's mail (ADR-0024) belongs to no organization: MeetPad's own name and look, from
-  // the sender of the offer its organizations get.
+  // the sender of the offer its organizations get. Settled per job like `email.send`; its own retries
+  // stay short (a code lives 10 minutes).
   await boss.work(
     QUEUES.signupEmail.name,
-    { batchSize: 1, localConcurrency: 2, ...polling },
+    { batchSize: 1, includeMetadata: true, perJobResults: true, localConcurrency: 2, ...polling },
     createEmailSendHandler({
       mailer: deps.mailer,
       from: senderFor(deps.env.platform, deps.env.selfServe?.offer ?? null, deps.from),

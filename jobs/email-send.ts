@@ -1,4 +1,4 @@
-import type { Job } from "pg-boss";
+import type { JobResult } from "pg-boss";
 import type { EmailBranding } from "@/features/instance/email-branding";
 import type { MailSender } from "@/features/mail/server/mailers";
 import type { Cipher } from "@/lib/crypto/encryption";
@@ -11,10 +11,34 @@ import { matchLocale } from "@/lib/i18n/resolve";
 import { emailJobPayload, openEmail } from "@/lib/jobs/queues";
 import { errorSummary, logger } from "@/lib/logger";
 
+/** The pg-boss job fields this handler reads (`includeMetadata: true` supplies the retry counts). */
+export type EmailSendJob = { id: string; data: unknown; retryCount?: number; retryLimit?: number };
+
 /**
- * Consumer for `email.send` (NTF-001). Throwing marks the job failed so pg-boss retries it with
- * exponential backoff; after the retry limit it moves to the dead-letter queue, which is how
- * failures are recorded.
+ * A reply the server would give again however often it is asked: a 5xx to the message (no such
+ * mailbox, content refused). A failed login (EAUTH, 535) is the server's settings, not the
+ * message, so it is tried again like a 4xx ("not now") or a connection that fails.
+ */
+export function isPermanentRefusal(error: unknown): boolean {
+  const { code, responseCode } = (error ?? {}) as { code?: unknown; responseCode?: unknown };
+  return typeof responseCode === "number" && responseCode >= 500 && responseCode < 600 && code !== "EAUTH";
+}
+
+/** What a failed job keeps as its output: the error and the server's reply code, if any. */
+function failure(error: unknown) {
+  return { message: error instanceof Error ? error.message.slice(0, 500) : String(error), ...errorSummary(error) };
+}
+
+/**
+ * Consumer for `email.send` (NTF-001), run with `perJobResults`: each job of a batch is settled on
+ * its own, so a mail the server accepted is complete even when another of the batch fails, and is
+ * never sent again with it.
+ *
+ * A job that fails ("failed") is tried again by pg-boss after the queue's backoff (lib/jobs/queues.ts),
+ * which spans hours: a server that refuses for now (4xx) or can't be reached is asked again later,
+ * while the worker goes on with other jobs (nothing waits here). After the retry limit pg-boss moves
+ * the job to the dead-letter queue, which is how failures are recorded. A permanent refusal (5xx)
+ * goes there at once ("deadletter"): asking again would only get the same answer.
  */
 export function createEmailSendHandler(deps: {
   mailer: Mailer;
@@ -32,38 +56,51 @@ export function createEmailSendHandler(deps: {
   /** The instance's default language, for recipients without an account or a language of their own. */
   defaultLocale?: () => Promise<Locale>;
 }) {
-  return async (jobs: Job<unknown>[]): Promise<void> => {
-    for (const job of jobs) {
-      let request;
-      try {
-        request = openEmail(deps.cipher, emailJobPayload.parse(job.data));
-      } catch (error) {
-        // Wrong key or a payload from an incompatible version: fail loudly, never silently.
-        logger.error("email.invalid_payload", { jobId: job.id, ...errorSummary(error) });
-        throw error;
-      }
-      const { to, replyTo, fromName, ...content } = request;
+  const sendOne = async (job: EmailSendJob): Promise<JobResult> => {
+    let request;
+    try {
+      request = openEmail(deps.cipher, emailJobPayload.parse(job.data));
+    } catch (error) {
+      // Wrong key or a payload from an incompatible version: fail loudly, never silently.
+      logger.error("email.invalid_payload", { jobId: job.id, ...errorSummary(error) });
+      return { id: job.id, status: "failed", output: failure(error) };
+    }
+    const { to, replyTo, fromName, ...content } = request;
+    let rendered: Awaited<ReturnType<typeof renderEmail>>;
+    try {
       // A booking email carries the booker's own locale in its props, which wins inside renderEmail.
       const stored = deps.localeFor ? await recipientLocale(deps.localeFor, to) : null;
       const locale = matchLocale(stored) ?? (await deps.defaultLocale?.());
-      const rendered = await renderEmail(content, await deps.branding?.(), { locale: locale ?? undefined });
-      let sender: MailSender;
-      try {
-        sender = deps.mailerFor ? await deps.mailerFor() : { mailer: deps.mailer, from: deps.from };
-      } catch (error) {
-        // An organization's own SMTP settings that don't open: fail (and retry) rather than send
-        // through the shared server under the wrong identity.
-        logger.error("email.sender_unavailable", { jobId: job.id, template: content.template, ...errorSummary(error) });
-        throw error;
-      }
-      try {
-        const calendar = rendered.calendar ?? (request.template === "workflow" ? request.props.ics : undefined);
-        await sender.mailer.send({ from: fromHeader({ ...sender, fromName }), to, ...(replyTo && { replyTo }), ...rendered, ...(calendar && { calendar }) });
-        logger.info("email.sent", { jobId: job.id, template: content.template });
-      } catch (error) {
-        logger.warn("email.failed", { jobId: job.id, template: content.template, ...errorSummary(error) });
-        throw error;
-      }
+      rendered = await renderEmail(content, await deps.branding?.(), { locale: locale ?? undefined });
+    } catch (error) {
+      logger.error("email.render_failed", { jobId: job.id, template: content.template, ...errorSummary(error) });
+      return { id: job.id, status: "failed", output: failure(error) };
     }
+    let sender: MailSender;
+    try {
+      sender = deps.mailerFor ? await deps.mailerFor() : { mailer: deps.mailer, from: deps.from };
+    } catch (error) {
+      // An organization's own SMTP settings that don't open: fail (and retry) rather than send
+      // through the shared server under the wrong identity.
+      logger.error("email.sender_unavailable", { jobId: job.id, template: content.template, ...errorSummary(error) });
+      return { id: job.id, status: "failed", output: failure(error) };
+    }
+    try {
+      const calendar = rendered.calendar ?? (request.template === "workflow" ? request.props.ics : undefined);
+      await sender.mailer.send({ from: fromHeader({ ...sender, fromName }), to, ...(replyTo && { replyTo }), ...rendered, ...(calendar && { calendar }) });
+    } catch (error) {
+      const permanent = isPermanentRefusal(error);
+      const final = permanent || (job.retryCount ?? 0) >= (job.retryLimit ?? 0);
+      logger.warn("email.failed", { jobId: job.id, template: content.template, final, permanent, ...errorSummary(error) });
+      return { id: job.id, status: permanent ? "deadletter" : "failed", output: failure(error) };
+    }
+    logger.info("email.sent", { jobId: job.id, template: content.template });
+    return { id: job.id, status: "completed" };
+  };
+
+  return async (jobs: EmailSendJob[]): Promise<JobResult[]> => {
+    const results: JobResult[] = [];
+    for (const job of jobs) results.push(await sendOne(job));
+    return results;
   };
 }
