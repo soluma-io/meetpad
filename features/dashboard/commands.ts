@@ -28,7 +28,7 @@ export type CommandInput = {
 /** How many teams the layout loads for an admin's menu; the Teams page has them all. */
 export const MAX_TEAMS = 50;
 
-type CreateKey = "newEventType" | "newSchedule" | "newRoutingForm" | "connectCalendar" | "invite" | "newTeam";
+type CreateKey = "newBooking" | "newEventType" | "newSchedule" | "newRoutingForm" | "connectCalendar" | "invite" | "newTeam";
 /** The menu's words, from `shell.commands`; the caller passes its translator, so this stays pure. */
 export type CommandText = {
   word: (key: "groups.places" | "groups.create" | "groups.teams" | "groups.help" | "troubleshooter" | `views.${AvailabilityViewLabel}` | CreateKey) => string;
@@ -38,6 +38,7 @@ export type CommandText = {
 
 /** What each place's "+" makes, at the address that button uses; every row carries that plus. */
 const CREATE = [
+  { key: "newBooking", href: "/bookings?sheet=new" },
   { key: "newEventType", href: "/event-types/new" },
   { key: "newSchedule", href: "/availability?sheet=new" },
   { key: "newRoutingForm", href: "/routing-forms/new" },

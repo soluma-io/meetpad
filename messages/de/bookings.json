@@ -31,7 +31,8 @@
       "cancelled": "Keine abgesagten Buchungen passen zu diesen Filtern."
     },
     "select": "Auswählen",
-    "selectDone": "Fertig"
+    "selectDone": "Fertig",
+    "newBooking": "Buchung"
   },
   "filters": {
     "filter": "Filter",
@@ -226,7 +227,9 @@
     "blocked": "Diese E-Mail-Adresse kann hier nicht für Buchungen verwendet werden.",
     "blockedGuest": "Die E-Mail-Adresse eines Gastes kann hier nicht für Buchungen verwendet werden.",
     "reasonRequired": "Bitte geben Sie einen Grund für die Absage an.",
-    "paused": "Neue Buchungen sind pausiert, bis Sie die Abrechnung einrichten."
+    "paused": "Neue Buchungen sind pausiert, bis Sie die Abrechnung einrichten.",
+    "phoneFormat": "Geben Sie die Nummer im internationalen Format ein, z. B. +14155550100",
+    "tooManyForEmail": "Zu viele Buchungen für diese E-Mail-Adresse. Versuchen Sie es später erneut."
   },
   "report": {
     "menu": "Bericht herunterladen",
@@ -325,5 +328,40 @@
       "noShow": "Vermerken"
     },
     "back": "Zurück"
+  },
+  "new": {
+    "title": "Neue Buchung",
+    "book": "Buchen",
+    "eventType": "Terminart",
+    "ofTeam": "{title} · {team}",
+    "duration": "Dauer",
+    "anyTime": "Jederzeit",
+    "anyTimeHint": "Außerhalb Ihrer Arbeitszeiten, Abwesenheiten, Vorlaufzeiten und Buchungsgrenzen buchen. Andere Buchungen und belegte Kalenderzeiten bleiben gesperrt.",
+    "anyTimeHintTeam": "Außerhalb der Arbeitszeiten, Abwesenheiten, Vorlaufzeiten und Buchungsgrenzen der Gastgeber buchen. Andere Buchungen und belegte Kalenderzeiten bleiben gesperrt.",
+    "timesIn": "Zeiten in {zone}",
+    "day": "Tag",
+    "time": "Uhrzeit",
+    "pickTime": "Wählen Sie eine Uhrzeit.",
+    "name": "Name",
+    "firstName": "Vorname",
+    "lastName": "Nachname",
+    "email": "E-Mail",
+    "timeZone": "Zeitzone der Person",
+    "timeZoneHint": "Die E-Mails an die Person zeigen die Zeiten in dieser Zone.",
+    "location": "Ort",
+    "phone": "Telefonnummer der Person",
+    "phoneHint": "Im internationalen Format, z. B. +4930123456.",
+    "guests": "Gäste",
+    "guestsHint": "Bis zu {max} E-Mail-Adressen, durch Kommas getrennt.",
+    "tooManyGuests": "Höchstens {max} Gäste.",
+    "notes": "Notizen",
+    "notesHint": "Die Person sieht diese in ihrer Bestätigung.",
+    "whoGetsIt": "{name} erhält die Bestätigung und einen Link zum Verwalten{guests, plural, =0 {.} one {, und # Gast erhält die Einladung.} other {, und # Gäste erhalten die Einladung.}}",
+    "theAttendee": "Die teilnehmende Person",
+    "failed": "Die Buchung konnte nicht angelegt werden. Versuchen Sie es erneut.",
+    "loadError": "Die Zeiten konnten nicht geladen werden. Versuchen Sie es erneut.",
+    "none": "Sie haben keine Terminart, die Sie für jemanden buchen können. Legen Sie eine unter <link>Terminarten</link> an.",
+    "nameRequired": "Geben Sie den Namen der Person ein.",
+    "emailRequired": "Geben Sie die E-Mail-Adresse der Person ein."
   }
 }

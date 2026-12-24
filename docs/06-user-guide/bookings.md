@@ -118,6 +118,20 @@ The sheet's footer holds **Close** (back to the list; the booking stays as it is
 **Accept** for a request or **Join the call** for an upcoming meeting with a video link, and a ⋮ menu
 with the others. To cancel the booking, use **Cancel booking** in that menu.
 
+### Book a meeting for someone
+
+Click **+ Booking** at the top of Bookings (or **New booking** in **Go to**). Pick the event type, then a day and a
+free time, shown in your time zone. Enter the person's name and email, and their time zone so their emails show the
+right times. Add guests, a location, the event type's questions and a note as on the booking page, and click
+**Book**. They get the usual confirmation with the link to reschedule or cancel, and the new booking opens beside
+the list.
+
+- **Any time** swaps the free times for a day and a time of your choosing: outside your working hours, on time off
+  or past the event type's notice and limits. Other bookings and busy calendar times still block it.
+- The list offers your own event types and the team event types you host. A team's managers get all of the team's
+  event types, and administrators those of every team; a team booking goes to whoever the team's rules pick.
+- The same limits as the booking page apply: an email address can be booked a few times an hour at most.
+
 ## Manage upcoming bookings
 
 Open a booking in the **Upcoming** tab and use the ⋮ menu of its sheet:

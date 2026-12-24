@@ -6,6 +6,19 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.50.0] - 2026-12-24
+
+Book a meeting for someone yourself.
+
+### New
+- Booking at the top of Bookings (also New booking in the Go to menu) books a meeting for someone: pick the event type, a free time, and their name and email.
+- The person you book gets the usual confirmation, with the link to reschedule or cancel, and the new booking opens beside the list.
+- Any time lets you pick a day and a time outside your working hours, time off and booking limits; other bookings and busy calendar times still block it.
+- A team's managers and administrators can book the team's event types too, and the booking goes to whoever the team's rules pick.
+
+### Improved
+- The date picker is as tall as the other fields on a phone.
+
 ## [0.49.0] - 2026-12-24
 
 Change a booking's place or guests, and act on several bookings at once.
