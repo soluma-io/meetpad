@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eventType, schedule } from "@/db/schema";
 import { createApiTeamEventType, patchApiTeamEventType } from "@/features/api/server/team-event-types";
-import { createTeamSchedule } from "@/features/schedules/server/team-schedules";
+import { createTeamSchedule, listTeamScheduleHours } from "@/features/schedules/server/team-schedules";
 import type { TeamActor } from "@/features/teams/server/access";
 import { createTeamEventType, setManaged, updateTeamEventType } from "@/features/teams/server/event-types";
 import { createTeam } from "@/features/teams/server/service";
@@ -87,5 +87,41 @@ describe("a team event type's schedule", () => {
     expect(await code(updateTeamEventType(db, as("bob"), acme, template, form({ slug: "tmpl", title: "Renamed", scheduleId: acmeHours })))).toBe("OK");
     expect(await code(updateTeamEventType(db, as("bob"), acme, template, form({ slug: "tmpl", scheduleId: null })))).toBe("OK");
     expect(await code(updateTeamEventType(db, as("bob"), acme, template, form({ slug: "tmpl", scheduleId: acmeHours })))).toBe("MANAGED_SCHEDULE");
+  });
+});
+
+describe("the team's schedules the editor offers", () => {
+  /** The reads `listTeamScheduleHours` sends. */
+  async function reads(actor: TeamActor): Promise<number> {
+    const spies = [vi.spyOn(db, "select"), vi.spyOn(db, "selectDistinct"), vi.spyOn(db, "execute")];
+    try {
+      await listTeamScheduleHours(db, actor, acme);
+      return spies.reduce((n, spy) => n + spy.mock.calls.length, 0);
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+  }
+
+  it("come with their hours in the same reads for one schedule or many", async () => {
+    const one = await reads(as("bob"));
+    const late = await createTeamSchedule(db, as("bob"), acme, { ...HOURS, name: "Late", rules: [{ weekday: 2, start: "16:00", end: "20:00" }, { weekday: 1, start: "08:00", end: "09:00" }] });
+    for (let i = 0; i < 4; i++) await createTeamSchedule(db, as("bob"), acme, { ...HOURS, name: `More ${i}`, rules: [] });
+    expect(await reads(as("bob"))).toBe(one);
+    const listed = await listTeamScheduleHours(db, as("gus", "admin"), acme);
+    expect(listed.map((s) => s.name)).toEqual(["Support hours", "Late", "More 0", "More 1", "More 2", "More 3"]);
+    expect(listed.find((s) => s.id === late)).toEqual({
+      id: late,
+      name: "Late",
+      timeZone: "UTC",
+      rules: [{ weekday: 1, start: "08:00", end: "09:00" }, { weekday: 2, start: "16:00", end: "20:00" }],
+    });
+    expect(listed.find((s) => s.name === "More 0")?.rules).toEqual([]);
+    expect(listed.some((s) => s.id === otherHours)).toBe(false);
+  });
+
+  it("are refused to a member, another team's manager and someone outside", async () => {
+    expect(await code(listTeamScheduleHours(db, as("cy"), acme))).toBe("FORBIDDEN");
+    expect(await code(listTeamScheduleHours(db, as("hal"), acme))).toBe("NOT_FOUND");
+    expect(await code(listTeamScheduleHours(db, as("eve"), acme))).toBe("NOT_FOUND");
   });
 });
