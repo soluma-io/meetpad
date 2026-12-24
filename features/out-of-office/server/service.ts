@@ -1,5 +1,6 @@
 import { and, asc, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { allQueries } from "@/db/all-queries";
 import type { Database, DbOrTx } from "@/db/client";
 import { membership, outOfOffice, type OutOfOfficeRow, user } from "@/db/schema";
 import { type AuditAction, recordAudit } from "@/features/audit/server/record";
@@ -12,6 +13,7 @@ import { errorSummary, logger } from "@/lib/logger";
 import { addDays, formatDate, localDateOf, parseDate, wallToUtc } from "@/lib/availability/tz";
 import type { Interval } from "@/lib/availability/types";
 import { entryDays } from "../days";
+import { holidayIntervalsFor } from "./holidays";
 import type { OooForm } from "../schemas";
 
 /**
@@ -304,6 +306,16 @@ export async function oooIntervals(db: DbOrTx, userId: string, window: Interval)
     .from(outOfOffice)
     .where(and(eq(outOfOffice.userId, userId), lt(outOfOffice.startAt, new Date(window.end)), gt(outOfOffice.endAt, new Date(window.start))));
   return rows.map((r) => ({ start: r.start.getTime(), end: r.end.getTime() }));
+}
+
+/**
+ * Everything that keeps the person from being booked as time off over `window`: their entries and their public
+ * holidays (AVL-010), as the engine's `ooo` intervals, with nothing about why. The booking loader and the team's
+ * availability grid both read it, so the grid shows a person away exactly where booking offers them no time.
+ */
+export async function timeOffIntervals(db: DbOrTx, userId: string, window: Interval): Promise<Interval[]> {
+  const [entries, holidays] = await allQueries(db, [() => oooIntervals(db, userId, window), () => holidayIntervalsFor(db, userId, window)]);
+  return [...entries, ...holidays];
 }
 
 /** The entry covering `at`, if any (the booking page's forwarding notice). */

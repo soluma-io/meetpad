@@ -45,6 +45,8 @@ type Screen = {
   /** Only at these widths. */
   widths?: readonly number[];
   open?: (page: Page, w: World) => Promise<void>;
+  /** Makes what the screen shows, before it opens (idempotent: it runs at each width and scheme). */
+  prepare?: (w: World) => Promise<void>;
 };
 
 const SCREENS: Screen[] = [
@@ -297,6 +299,7 @@ async function shoot(browser: Browser, screen: Screen) {
       });
       const page = await context.newPage();
       try {
+        await screen.prepare?.(world);
         const response = await page.goto(screen.path(world));
         expect(response?.status(), `${screen.name} answers`).toBeLessThan(400);
         await page.waitForLoadState("networkidle");
@@ -353,7 +356,46 @@ const MORE_SCREENS: Screen[] = [
   { name: "new-booking-manager", as: "manager", path: () => "/bookings?sheet=new", widths: [390, 1440] },
 ];
 
-const SETS: Record<string, Screen[]> = { ia: IA_SCREENS, admin: ADMIN_SCREENS, all: ALL_SCREENS, map: MAP_SCREENS, five: FIVE_SCREENS, changes: CHANGES_SCREENS, more: MORE_SCREENS };
+/** A team type with no hosts, and a member's day off on the team's grid (made once, on the first screen that needs it). */
+const NO_HOSTS_TYPE = randomUUID();
+const dayOff = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(Date.now() + 2 * 86_400_000);
+const FIX_SCREENS: Screen[] = [
+  {
+    name: "team-no-hosts-manager",
+    as: "manager",
+    path: (w) => `/teams/${w.team}/event-types/${NO_HOSTS_TYPE}`,
+    prepare: async (w) => {
+      await sql(
+        `INSERT INTO event_type (id, owner_user_id, team_id, scheduling_type, title, slug, duration_minutes) VALUES ($1, $2, $3, 'round_robin', 'Discovery call', 'discovery-call', 30) ON CONFLICT DO NOTHING`,
+        [NO_HOSTS_TYPE, w.ids.admin, w.team],
+      );
+    },
+    open: async (page) => {
+      if ((page.viewportSize()?.width ?? 0) < 1376) await page.getByRole("tab", { name: "Preview" }).click();
+      await expect(page.getByText("Add a host to see times here")).toBeVisible();
+    },
+    widths: [390, 1440],
+  },
+  {
+    name: "team-grid-time-off-manager",
+    as: "manager",
+    path: (w) => `/teams/${w.team}?tab=availability&view=week&date=${dayOff()}`,
+    prepare: async (w) => {
+      const day = dayOff();
+      await sql(
+        `INSERT INTO out_of_office (id, user_id, start_at, end_at, created_by_id) SELECT $1, $2, ($3::date)::timestamp AT TIME ZONE $4, ($3::date + 1)::timestamp AT TIME ZONE $4, $2
+           WHERE NOT EXISTS (SELECT 1 FROM out_of_office WHERE user_id = $2 AND start_at = ($3::date)::timestamp AT TIME ZONE $4)`,
+        [randomUUID(), w.ids.member, day, TZ],
+      );
+    },
+    open: async (page) => {
+      await expect(page.locator("[data-time-off]").first()).toBeVisible();
+    },
+    widths: [390, 1440],
+  },
+];
+
+const SETS: Record<string, Screen[]> = { fixes: FIX_SCREENS, ia: IA_SCREENS, admin: ADMIN_SCREENS, all: ALL_SCREENS, map: MAP_SCREENS, five: FIVE_SCREENS, changes: CHANGES_SCREENS, more: MORE_SCREENS };
 for (const screen of SETS[process.env.COMPARE_SET ?? ""] ?? SCREENS) {
   test(`screen ${screen.name}`, async ({ browser }) => {
     test.setTimeout(240_000); // a development server compiles each page on first use

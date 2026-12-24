@@ -64,6 +64,8 @@ export type EditorConfig = {
    * there is no booking page to ask (no username yet, a managed template, a new event type).
    */
   bookingTarget: { username: string; team?: string } | null;
+  /** A team event type with no hosts, as last saved: its booking page has no times to show. */
+  noHosts?: boolean;
   /** The instance asks bookers for a proof of work (ADM-007); the preview never sends one. */
   captcha: boolean;
   /** A member's copy of a team's managed event type: the settings the template locks. Never set on the template. */

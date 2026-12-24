@@ -123,6 +123,8 @@ function PagePreview() {
   const t = useTranslations("eventTypes.preview");
   if (!config.bookingTarget) return <Note>{t(config.team ? "noPageManaged" : "noPage")}</Note>;
   if (saved.linkOnly) return <Note>{t("linkOnly")}</Note>;
+  // No hosts: no times to ask for (the booking page answers "not found"), so say what gives it some.
+  if (config.noHosts) return <Note>{t("noHosts")}</Note>;
   const savedDurations = durationsOf(saved);
   return (
     <BookerCard>

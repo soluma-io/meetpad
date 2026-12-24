@@ -36,6 +36,9 @@ async function startWorker(): Promise<PgBoss> {
     from: "MeetPad <no-reply@test.local>",
     mailer: {
       send: async (email) => {
+        // The server's reply to RCPT TO, as nodemailer reports it.
+        const refusal = { "refused@example.com": 550, "busy@example.com": 452 }[email.to];
+        if (refusal) throw Object.assign(new Error(`Can't send mail - all recipients were rejected: ${refusal}`), { code: "EENVELOPE", responseCode: refusal });
         if (failNext > 0) {
           failNext -= 1;
           throw new Error("SMTP unavailable");
@@ -69,7 +72,7 @@ async function waitFor<T>(check: () => Promise<T | undefined> | T | undefined, t
 describe("email queue (NTF-001)", () => {
   it("creates the queue with retry policy and a dead-letter queue", async () => {
     const queue = await boss.getQueue(QUEUES.emailSend.name);
-    expect(queue).toMatchObject({ retryLimit: 8, retryBackoff: true, deadLetter: QUEUES.emailSend.deadLetter });
+    expect(queue).toMatchObject({ retryLimit: 21, retryDelay: 1, retryBackoff: true, retryDelayMax: 1800, deadLetter: QUEUES.emailSend.deadLetter });
     expect(await boss.getSchedules()).toEqual(
       expect.arrayContaining([expect.objectContaining({ name: QUEUES.maintenance.name })]),
     );
@@ -98,6 +101,28 @@ describe("email queue (NTF-001)", () => {
     });
     expect(job.retryCount).toBeGreaterThanOrEqual(1);
     expect(Date.now() - started).toBeLessThan(10_000); // retries don't wait for a slow poll
+  });
+
+  it("moves a permanent refusal (550) to the dead-letter queue at once, without retrying", async () => {
+    const id = await enqueueWith(boss, "emailSend", email({ to: "refused@example.com", template: "magic-link", props: { url: "https://x.test/m?token=5" } }));
+    const job = await waitFor(async () => {
+      const current = await boss.getJobById(QUEUES.emailSend.name, id!);
+      return current?.state === "failed" ? current : undefined;
+    });
+    expect(job.retryCount).toBe(0);
+    const dead = await db.execute(sql`SELECT count(*)::int AS n FROM pgboss.job WHERE name = ${QUEUES.emailSend.deadLetter} AND source_id = ${id}`);
+    expect((dead.rows as { n: number }[])[0].n).toBe(1);
+  });
+
+  it("hands a temporary refusal (452) back to the queue and sends the next mail meanwhile", async () => {
+    const id = await enqueueWith(boss, "emailSend", email({ to: "busy@example.com", template: "magic-link", props: { url: "https://x.test/m?token=6" } }));
+    await waitFor(async () => ((await boss.getJobById(QUEUES.emailSend.name, id!))?.state === "retry" ? true : undefined));
+    await enqueueWith(boss, "emailSend", email({ to: "next@example.com", template: "magic-link", props: { url: "https://x.test/m?token=7" } }));
+    await waitFor(() => sent.find((m) => m.to === "next@example.com"));
+    const job = await boss.getJobById(QUEUES.emailSend.name, id!);
+    expect(job).toMatchObject({ retryLimit: 21, retryDelayMax: 1800 });
+    expect(job?.state).not.toBe("failed");
+    expect(sent.some((m) => m.to === "busy@example.com")).toBe(false);
   });
 
   it("drains a burst of emails quickly (concurrent consumers + LISTEN/NOTIFY)", async () => {

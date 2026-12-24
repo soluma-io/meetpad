@@ -6,6 +6,17 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.50.1] - 2026-12-24
+
+Time off on a team's availability, and mail that waits out a busy mail server.
+
+### Fixed
+- A team's Availability shows each member's time off and public holidays, where it used to show their working hours as free.
+- A team event type with no hosts says to add one in its preview, instead of times that never finished loading.
+- The booking page no longer leaves a request open when it can't load times.
+- Mail that a mail server turns away for now, for example when it is busy, is tried again for about six hours instead of nine minutes.
+- Mail that a mail server refuses outright is not tried again.
+
 ## [0.50.0] - 2026-12-24
 
 Book a meeting for someone yourself.

@@ -44,7 +44,7 @@ export const AREAS = {
   calendars: { specs: ["calendars", "admin-delegation", "i18n-settings", "home"] },
   delegation: { specs: ["admin-delegation", "admin-security"] },
   embed: { specs: ["embed", "embed-builder", "embed-mobile", "i18n-embed", "booking-responsive", "accessibility"] },
-  teams: { specs: ["teams", "reports", "organization", "i18n-teams", "view-tabs", "webhooks", "routing-forms", "access-map", "leave-guard"] },
+  teams: { specs: ["teams", "team-no-hosts", "reports", "organization", "i18n-teams", "view-tabs", "webhooks", "routing-forms", "access-map", "leave-guard"] },
   "routing-forms": { specs: ["routing-forms", "i18n-automation", "i18n-manage", "view-tabs", "embed"] },
   automation: { specs: ["webhooks", "i18n-automation", "i18n-event-types", "leave-guard"] },
   payments: { specs: ["payments", "payments-review", "home", "tenants"] },

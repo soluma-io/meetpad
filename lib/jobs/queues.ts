@@ -323,8 +323,10 @@ export const QUEUES = {
     name: "email.send",
     deadLetter: "email.send.dead",
     schema: emailJobPayload,
-    // ~1s, 2s, 4s … capped at 10 min. Finished jobs are deleted after an hour.
-    options: { notify: true, retryLimit: 8, retryDelay: 1, retryBackoff: true, retryDelayMax: 600, deleteAfterSeconds: 3600 },
+    // ~1s, 2s, 4s … capped at 30 min: 22 tries over ≈ 5.6–6.1 h, so a server that refuses for now
+    // (a 4xx reply: rate limit, greylisting) is asked again for hours. A 5xx reply ends at once (the
+    // handler sends the job to the dead-letter queue). Finished jobs are deleted after an hour.
+    options: { notify: true, retryLimit: 21, retryDelay: 1, retryBackoff: true, retryDelayMax: 1800, deleteAfterSeconds: 3600 },
   },
   /**
    * The sign-up host's own mail (ADR-0024): codes and the list of a person's organizations. It
