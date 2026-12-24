@@ -35,6 +35,8 @@ const MESSAGES: Record<TeamError["code"], string> = {
   RATE_LIMITED: "Too many attempts. Please wait a while and try again.",
   LAST_MANAGER: "Your role in this team doesn't allow that.",
   LOCKED: BUSY,
+  NOT_TEAM_SCHEDULE: "Pick one of this team's schedules.",
+  MANAGED_SCHEDULE: "A managed event type can't use a team schedule: each member's copy keeps their own hours.",
 };
 
 async function guard<T extends ActionState>(fn: () => Promise<T>): Promise<T | ActionState> {

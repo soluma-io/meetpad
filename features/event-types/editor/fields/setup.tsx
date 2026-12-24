@@ -273,28 +273,29 @@ export function AvailabilityFields({ base }: { base: string | null }) {
   const { form, set, errors, config, calendarSettings, setCalendarSettings } = useEditorState();
   const t = useTranslations("eventTypes");
   const locale = useLocale();
-  if (config.team) {
-    return (
-      <p className="py-3 text-sm text-muted-foreground">
-        {t.rich(config.managed ? "availability.managed" : "availability.team", {
-          link: (chunks) =>
-            base ? (
-              <Link href={sectionHref(base, hostsSection(Boolean(config.managed)))} className="text-foreground underline underline-offset-4">
-                {chunks}
-              </Link>
-            ) : (
-              chunks
-            ),
-        })}
-      </p>
-    );
-  }
-  const fallback = config.schedules.find((s) => s.isDefault) ?? config.schedules[0];
+  const hostsLink = (key: "availability.managed" | "availability.team") =>
+    t.rich(key, {
+      link: (chunks) =>
+        base ? (
+          <Link href={sectionHref(base, hostsSection(Boolean(config.managed)))} className="text-foreground underline underline-offset-4">
+            {chunks}
+          </Link>
+        ) : (
+          chunks
+        ),
+    });
+  // A managed template takes no team schedule: each member's copy keeps their own hours (the server refuses one).
+  if (config.team && config.managed) return <p className="py-3 text-sm text-muted-foreground">{hostsLink("availability.managed")}</p>;
+  const team = config.team;
+  // A team type has no default: without a team schedule each host keeps their own hours.
+  const fallback = team ? undefined : (config.schedules.find((s) => s.isDefault) ?? config.schedules[0]);
   const chosen = config.schedules.find((s) => s.id === form.scheduleId) ?? fallback;
-  const broken = config.connections.filter((c) => c.invalid);
+  const broken = team ? [] : config.connections.filter((c) => c.invalid);
+  const noTeamSchedules = team && config.schedules.length === 0 && !form.scheduleId;
 
   return (
     <>
+      {team && <p className="pt-3 text-sm text-muted-foreground">{hostsLink("availability.team")}</p>}
       {broken.length > 0 && (
         <Alert variant="destructive" className="my-3">
           <AlertTriangle aria-hidden />
@@ -307,70 +308,87 @@ export function AvailabilityFields({ base }: { base: string | null }) {
           </AlertDescription>
         </Alert>
       )}
-      <FieldRow label={t("limits.schedule")} htmlFor="scheduleId" error={errors.scheduleId}>
-        <Select value={form.scheduleId ?? NONE} onValueChange={(value) => set({ scheduleId: fromSelect(value) })}>
-          <SelectTrigger id="scheduleId" className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NONE}>{t("limits.scheduleDefaultOption")}</SelectItem>
-            {config.schedules.map((s) => (
-              <SelectItem key={s.id} value={s.id}>
-                {s.isDefault ? t("limits.scheduleDefaultMark", { name: s.name }) : s.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {chosen && (
-          <div data-testid="schedule-week" className="flex flex-col gap-2 rounded-lg border border-border p-3">
-            <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-1 text-sm">
-              {dayOrder(config.weekStart).map((weekday) => {
-                const ranges = chosen.rules.filter((r) => r.weekday === weekday);
-                return (
-                  <div key={weekday} className="contents">
-                    <dt className={ranges.length ? "font-medium" : "text-muted-foreground"}>{weekdayName(weekday, locale)}</dt>
-                    <dd className={ranges.length ? "tabular-nums" : "text-muted-foreground"}>
-                      {ranges.length ? ranges.map((r) => `${r.start} – ${r.end}`).join(", ") : t("availability.unavailable")}
-                    </dd>
-                  </div>
-                );
-              })}
-            </dl>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-sm">
-              <span className="text-muted-foreground">{chosen.timeZone.replaceAll("_", " ")}</span>
-              <Link href={`/availability/${chosen.id}`} className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline">
-                {t("availability.editSchedule")}
-                <ArrowUpRight className="size-3.5" aria-hidden />
-              </Link>
+      {noTeamSchedules ? (
+        <p data-testid="no-team-schedules" className="py-3 text-sm text-muted-foreground">
+          {t.rich("availability.noTeamSchedules", {
+            link: (chunks) =>
+              config.teamSchedulesHref ? (
+                <Link href={config.teamSchedulesHref} className="text-foreground underline underline-offset-4">
+                  {chunks}
+                </Link>
+              ) : (
+                chunks
+              ),
+          })}
+        </p>
+      ) : (
+        <FieldRow label={t("limits.schedule")} htmlFor="scheduleId" hint={team ? t("availability.teamScheduleHint") : undefined} error={errors.scheduleId}>
+          <Select value={form.scheduleId ?? NONE} onValueChange={(value) => set({ scheduleId: fromSelect(value) })}>
+            <SelectTrigger id="scheduleId" className="w-full" aria-invalid={errors.scheduleId ? true : undefined}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NONE}>{team ? t("availability.hostsOwnHours") : t("limits.scheduleDefaultOption")}</SelectItem>
+              {config.schedules.map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.isDefault ? t("limits.scheduleDefaultMark", { name: s.name }) : s.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {chosen && (
+            <div data-testid="schedule-week" className="flex flex-col gap-2 rounded-lg border border-border p-3">
+              <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-1 text-sm">
+                {dayOrder(config.weekStart).map((weekday) => {
+                  const ranges = chosen.rules.filter((r) => r.weekday === weekday);
+                  return (
+                    <div key={weekday} className="contents">
+                      <dt className={ranges.length ? "font-medium" : "text-muted-foreground"}>{weekdayName(weekday, locale)}</dt>
+                      <dd className={ranges.length ? "tabular-nums" : "text-muted-foreground"}>
+                        {ranges.length ? ranges.map((r) => `${r.start} – ${r.end}`).join(", ") : t("availability.unavailable")}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-sm">
+                <span className="text-muted-foreground">{chosen.timeZone.replaceAll("_", " ")}</span>
+                <Link href={chosen.href ?? `/availability/${chosen.id}`} className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline">
+                  {t("availability.editSchedule")}
+                  <ArrowUpRight className="size-3.5" aria-hidden />
+                </Link>
+              </div>
             </div>
-          </div>
-        )}
-      </FieldRow>
-      <FieldRow label={t("calendars.conflicts")} hint={config.calendars.length ? t("calendars.conflictsHint") : undefined}>
-        {config.calendars.length === 0 ? (
-          <NoCalendars />
-        ) : (
-          <div role="group" aria-label={t("calendars.conflicts")} className="flex flex-col gap-2 pt-1">
-            {config.calendars.map((cal) => (
-              <Field key={cal.id} orientation="horizontal">
-                <Checkbox
-                  id={`conflict-${cal.id}`}
-                  checked={calendarSettings.conflictCalendarIds.includes(cal.id)}
-                  onCheckedChange={(v) =>
-                    setCalendarSettings((c) => ({
-                      ...c,
-                      conflictCalendarIds: v === true ? [...c.conflictCalendarIds, cal.id] : c.conflictCalendarIds.filter((x) => x !== cal.id),
-                    }))
-                  }
-                />
-                <FieldLabel htmlFor={`conflict-${cal.id}`} className="font-normal">
-                  {cal.name} <span className="text-muted-foreground">({cal.account})</span>
-                </FieldLabel>
-              </Field>
-            ))}
-          </div>
-        )}
-      </FieldRow>
+          )}
+        </FieldRow>
+      )}
+      {!team && (
+        <FieldRow label={t("calendars.conflicts")} hint={config.calendars.length ? t("calendars.conflictsHint") : undefined}>
+          {config.calendars.length === 0 ? (
+            <NoCalendars />
+          ) : (
+            <div role="group" aria-label={t("calendars.conflicts")} className="flex flex-col gap-2 pt-1">
+              {config.calendars.map((cal) => (
+                <Field key={cal.id} orientation="horizontal">
+                  <Checkbox
+                    id={`conflict-${cal.id}`}
+                    checked={calendarSettings.conflictCalendarIds.includes(cal.id)}
+                    onCheckedChange={(v) =>
+                      setCalendarSettings((c) => ({
+                        ...c,
+                        conflictCalendarIds: v === true ? [...c.conflictCalendarIds, cal.id] : c.conflictCalendarIds.filter((x) => x !== cal.id),
+                      }))
+                    }
+                  />
+                  <FieldLabel htmlFor={`conflict-${cal.id}`} className="font-normal">
+                    {cal.name} <span className="text-muted-foreground">({cal.account})</span>
+                  </FieldLabel>
+                </Field>
+              ))}
+            </div>
+          )}
+        </FieldRow>
+      )}
     </>
   );
 }

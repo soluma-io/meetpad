@@ -6,13 +6,28 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.52.0] - 2026-12-24
+
+Give a team event type one of the team's schedules, and say you are away only when you send people to a teammate.
+
+### New
+- Availability in a team event type's editor offers each host's own hours or one of the team's schedules, with the week it gives and a link to change it.
+- A team with no schedules gets a link to its Availability to add one.
+
+### Improved
+- A managed event type's Availability says why it takes no team schedule: each member's copy keeps their own hours.
+- Through the API, a team event type takes only its own team's schedules, and a managed one none, with a message that says which.
+
+### Fixed
+- Your booking pages no longer say you are away when you chose no one to send people to, or when that teammate's page is off. Only the days stay closed, as before 0.51.0.
+
 ## [0.51.0] - 2026-12-24
 
 Send people to a teammate while you are away.
 
 ### New
 - Send people to, in the time off panel, names a teammate who takes your meetings while you are away.
-- While you are away, your booking pages say until when and link to that teammate's page. They never show your reason or your note.
+- While you are away and send people to a teammate, your booking pages say until when and link to that teammate's page. They never show your reason or your note.
 - A team's manager can pick who covers when they add a member's time off, from the teams they run.
 
 ### Fixed

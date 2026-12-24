@@ -263,8 +263,9 @@ When someone calls in sick, their manager can mark the days for them, so nobody 
    member's name.
 2. Click **Add time off**, pick the days under **From** and **To**, and if you like a **Reason**
    and a **Note**. The days are whole days in the member's own time zone. Under **Send people to**
-   you can pick someone from the teams you run with the member: their booking page then links there
-   while they are away, without the reason or the note.
+   you can pick someone from the teams you run with the member: their booking page then says until
+   when they are away and links there, without the reason or the note. With **No one**, their
+   booking page shows nothing of the time off.
 3. Click **Save**. The panel then lists the member's time off; **Time off** in the same ⋮ opens
    that list at any time, with **Edit** and **Delete** in each entry's ⋮.
 
@@ -302,8 +303,19 @@ each keeping their own in step.
    (see [Availability](./availability.md)), then click **Save**.
 
 Click a schedule in the list to change it. The editor's ⋮ menu deletes it; team event types that
-used it go back to each host's own hours. The event type editor doesn't pick a team schedule yet; a
-team event type gets one through the API (`scheduleId`).
+used it go back to each host's own hours.
+
+### Give a team event type a team schedule
+
+1. Open the team event type (a collective or round robin one) and go to **Availability**.
+2. Under **Availability schedule**, pick one of the team's schedules. The week it offers shows below,
+   with **Edit schedule** to change it. **Each host's own hours** goes back to everyone's own.
+3. Click **Save**.
+
+A team schedule replaces every host's own hours; their bookings and calendars still block times.
+Only the team's own schedules can be picked. If the team has none, the section links to the team's
+**Availability** to add one. A managed event type takes no team schedule: each member's copy keeps
+their own hours, and the section says so. Through the API (`scheduleId`), the same rules apply.
 
 ## Routing forms
 

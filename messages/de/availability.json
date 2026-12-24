@@ -68,8 +68,8 @@
     },
     "cover": "Buchende weiterleiten an",
     "coverNone": "Niemanden",
-    "coverHint": "Während Sie weg sind, nennen Ihre Buchungsseiten diese Person und verlinken auf ihre. Grund und Notiz bleiben privat.",
-    "coverHintFor": "Während {name} weg ist, nennen die Buchungsseiten diese Person und verlinken auf ihre. Grund und Notiz bleiben privat.",
+    "coverHint": "Mit einer gewählten Person zeigen Ihre Buchungsseiten, bis wann Sie weg sind, und verlinken auf sie; mit „Niemanden“ zeigen sie nichts. Grund und Notiz bleiben privat.",
+    "coverHintFor": "Mit einer gewählten Person zeigen die Buchungsseiten von {name}, bis wann {name} weg ist, und verlinken auf diese Person; mit „Niemanden“ zeigen sie nichts. Grund und Notiz bleiben privat.",
     "coverLocked": "Vertreten kann nur, wer mit Ihnen in einem Team ist: Wer ein Team verwaltet oder die Organisation administriert, kann Sie hinzufügen.",
     "coverLockedFor": "Vertreten kann nur, wer in einem Ihrer Teams mit {name} ist."
   },

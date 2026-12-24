@@ -67,6 +67,24 @@ test("the member names a teammate; their booking page links there, without the r
   }
 });
 
+test("away with no one named: the booking page shows nothing of it", async ({ browser }) => {
+  // Time off entered before "Send people to" existed, or with "No one": the absence stays the person's own.
+  await execSql(
+    `INSERT INTO out_of_office (id, user_id, start_at, end_at, reason, notes) VALUES (gen_random_uuid()::text, $1, now() - interval '1 hour', now() + interval '2 days', 'vacation', 'At the sea')`,
+    [world.ids.member],
+  );
+  try {
+    const guest = await as(browser, "booker", 390);
+    await guest.page.goto(`/${world.usernames.member}/coffee`);
+    await expect(guest.page.getByRole("heading", { name: /coffee/i }).first()).toBeVisible();
+    await expect(guest.page.locator("[data-away-notice]")).toHaveCount(0);
+    await expect(guest.page.locator("main")).not.toContainText(/is away|At the sea|Vacation/i);
+    await guest.context.close();
+  } finally {
+    await execSql(`DELETE FROM out_of_office WHERE user_id = $1`, [world.ids.member]);
+  }
+});
+
 test("a manager marking a member's days is offered the people of the team they run", async ({ browser }) => {
   const { context, page } = await as(browser, "manager");
   await page.goto(`/teams/${world.team}?tab=availability`);
@@ -74,7 +92,7 @@ test("a manager marking a member's days is offered the people of the team they r
   await page.getByRole("menuitem", { name: "Add time off" }).click();
   const sheet = page.locator("[data-shell=sheet]");
   await expect(sheet.getByRole("heading", { name: "New time off for Ana Ruiz" })).toBeVisible();
-  await expect(sheet).toContainText("While Ana Ruiz is away, their booking pages name this person and link to theirs.");
+  await expect(sheet).toContainText("With someone chosen, Ana Ruiz’s booking pages show until when they’re away and link to this person; with No one, they show nothing.");
   await sheet.getByLabel("Send people to").click();
   await expect(page.getByRole("option")).toHaveText(["No one", "Ines Mora", "Luis Vega", "Sam Lee"]);
   await page.keyboard.press("Escape");

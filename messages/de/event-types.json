@@ -483,13 +483,16 @@
     "weekStartHost": "Wie in den Einstellungen der gastgebenden Person"
   },
   "availability": {
-    "team": "Die Zeiten kommen aus dem eigenen Zeitplan jedes Gastgebers. Wählen Sie die Gastgeber unter <link>Gastgeber</link>.",
-    "managed": "Die Zeiten kommen aus dem eigenen Zeitplan jedes zugewiesenen Mitglieds. Wählen Sie die Mitglieder unter <link>Zuweisung</link>.",
+    "team": "Die Zeiten kommen aus den eigenen Zeiten jedes Gastgebers, außer Sie wählen unten einen Team-Zeitplan. Wählen Sie die Gastgeber unter <link>Gastgeber</link>.",
+    "managed": "Die Zeiten kommen aus den eigenen Zeiten jedes zugewiesenen Mitglieds. Ein verwalteter Ereignistyp kann keinen Team-Zeitplan nutzen: Die Kopie jedes Mitglieds behält dessen eigene Zeiten. Wählen Sie die Mitglieder unter <link>Zuweisung</link>.",
     "brokenTitle": "Ein Kalender muss neu verbunden werden",
     "brokenBody": "Konflikte können nicht geprüft werden in: {accounts}.",
     "reconnect": "Neu verbinden",
     "unavailable": "Nicht verfügbar",
-    "editSchedule": "Zeitplan bearbeiten"
+    "editSchedule": "Zeitplan bearbeiten",
+    "hostsOwnHours": "Eigene Zeiten jedes Gastgebers",
+    "teamScheduleHint": "Ein Team-Zeitplan ersetzt die eigenen Zeiten aller Gastgeber. Deren Buchungen und Kalender blockieren weiterhin Zeiten.",
+    "noTeamSchedules": "Dieses Team hat keine Zeitpläne. Legen Sie unter <link>Verfügbarkeit</link> des Teams einen an, um allen Gastgebern dieselben Zeiten zu geben."
   },
   "bookingForm": {
     "guestsHint": "Wie viele weitere Personen Buchende hinzufügen dürfen.",

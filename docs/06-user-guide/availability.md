@@ -73,7 +73,9 @@ stay as they are.
 4. If you like, pick a teammate under **Send people to**: someone in one of your teams (a private team
    only if you manage it) who can take
    your meetings. Your booking page then says until when you are away and links to their page.
-   It never shows your reason or your note. If you are in no team, the field says who can add you to one.
+   It never shows your reason or your note. With **No one**, or if the teammate's own page is off,
+   your booking page shows nothing of your time off: the days are just not bookable. If you are in no
+   team, the field says who can add you to one.
 5. Click **Save**.
 
 Two entries can't overlap, and time off starts today or later. An entry that has already begun

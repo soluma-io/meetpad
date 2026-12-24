@@ -314,6 +314,7 @@ not drawn.
 | Access | "Sign in through the provider only", when the operator has fixed it | set for this server by its operator |
 | General > Domains | Verify now on a domain not yet verified, when the plan has no own domains | not part of the organization's plan |
 | Event type editor | a managed copy's locked settings | set by the team's template |
+| Event type editor, Availability | a team schedule on a managed template | each member's copy keeps their own hours |
 | Event types, editor | Duplicate and Delete of a member's managed copy | set up for you by the team; only its managers can |
 | Bookings | Ask to reschedule, while the organization is paused | bookings are paused |
 | Availability > Calendars | a calendar the organization connected has no Disconnect; its line says why | connected by your organization |
@@ -342,11 +343,7 @@ The API, the command line and public booking pages have no address that moved.
 
 ## 9. Not on the map yet
 
-Things the server can do that have no screen, and where they go when they get one:
-
-| What | Its home |
-| --- | --- |
-| A team schedule for a team event type | the editor's Availability section |
+Things the server can do that have no screen, and where they go when they get one: none today.
 
 Waiting for a decision, because it would give a role more than it has today:
 

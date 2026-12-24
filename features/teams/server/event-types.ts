@@ -49,11 +49,19 @@ async function withHosts(db: Database, views: EventTypeView[]): Promise<TeamEven
   return views.map((v) => ({ ...v, hosts: hosts.filter((h) => h.host.eventTypeId === v.id).map((h) => ({ ...h.host, name: h.name, email: h.email })) }));
 }
 
-/** A chosen schedule must be one of this team's own (TEAM-016); managed templates keep none. */
-async function assertTeamSchedule(db: Database | Tx, teamId: string, scheduleId: string | null) {
+/**
+ * A chosen schedule must be one of this team's own (TEAM-016). A managed template takes none: its copies are
+ * personal event types that keep each member's own hours, so a team schedule on it would do nothing. `stored`:
+ * the template's value now, kept when sent back unchanged (one set before this rule; it never had an effect).
+ */
+async function assertTeamSchedule(db: Database | Tx, teamId: string, scheduleId: string | null, kind: SchedulingType | null, stored?: string | null) {
   if (!scheduleId) return;
+  if (kind === "managed") {
+    if (scheduleId === stored) return;
+    throw new TeamError("MANAGED_SCHEDULE");
+  }
   const [row] = await db.select({ id: schedule.id }).from(schedule).where(and(eq(schedule.id, scheduleId), eq(schedule.teamId, teamId)));
-  if (!row) throw new TeamError("FORBIDDEN");
+  if (!row) throw new TeamError("NOT_TEAM_SCHEDULE");
 }
 
 /**
@@ -99,7 +107,7 @@ export async function createTeamEventType(
 ): Promise<string> {
   const { id: creatorId } = await requireTeamFor(db, actor, teamId, "manage");
   const input = teamSafe(raw);
-  await assertTeamSchedule(db, teamId, input.scheduleId);
+  await assertTeamSchedule(db, teamId, input.scheduleId, schedulingType);
   const id = newId();
   try {
     await db.transaction(async (tx) => {
@@ -127,7 +135,7 @@ export async function updateTeamEventType(
 ): Promise<void> {
   const current = await getTeamEventType(db, actor, teamId, id);
   const input = teamSafe(raw);
-  await assertTeamSchedule(db, teamId, input.scheduleId);
+  await assertTeamSchedule(db, teamId, input.scheduleId, current.schedulingType, current.scheduleId);
   try {
     await db.transaction(async (tx) => {
       await tx.update(eventType).set(columns(input)).where(and(eq(eventType.id, id), eq(eventType.teamId, teamId)));
