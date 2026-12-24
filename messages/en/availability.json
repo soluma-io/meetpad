@@ -33,9 +33,7 @@
     },
     "note": "Note",
     "noteHint": "Leave out anything private: the managers of your teams can read it.",
-    "forwardedTo": "Teammate named for these days: {name}",
-    "removeForward": "Remove",
-    "removeForwardLabel": "Remove {name}",
+    "forwardedTo": "Sends people to {name}",
     "save": "Save",
     "edit": "Edit",
     "delete": "Delete",
@@ -67,7 +65,13 @@
       "off": "Day off",
       "working": "Working",
       "switch": "Day off on {name}, {day}"
-    }
+    },
+    "cover": "Send people to",
+    "coverNone": "No one",
+    "coverHint": "While you're away, your booking pages name them and link to theirs. Your reason and note stay private.",
+    "coverHintFor": "While {name} is away, their booking pages name this person and link to theirs. The reason and note stay private.",
+    "coverLocked": "Only people in a team with you can cover: a team's manager or an administrator can add you to one.",
+    "coverLockedFor": "Only people of the teams you run with {name} can cover."
   },
   "limits": {
     "title": "Limits",

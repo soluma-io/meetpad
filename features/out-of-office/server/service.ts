@@ -1,8 +1,8 @@
-import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { allQueries } from "@/db/all-queries";
 import type { Database, DbOrTx } from "@/db/client";
-import { membership, outOfOffice, type OutOfOfficeRow, user } from "@/db/schema";
+import { membership, outOfOffice, type OutOfOfficeRow, team, user } from "@/db/schema";
 import { type AuditAction, recordAudit } from "@/features/audit/server/record";
 import { type AuditSource, sourceFields } from "@/features/audit/server/source";
 import { invalidateHostDisplayCache } from "@/features/bookings/server/host-data";
@@ -141,10 +141,34 @@ export async function lockTimeOff(tx: DbOrTx, userId: string): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`meetpad:out-of-office:${userId}`}))`);
 }
 
+/**
+ * The teams whose people the subject sees, so may send people to: theirs, less a private team they only belong
+ * to (TEAM-021 hides its people from its own members).
+ */
+async function coverTeams(db: DbOrTx, subjectId: string): Promise<string[]> {
+  const rows = await db
+    .select({ teamId: membership.teamId, isManager: membership.isManager, isPrivate: team.isPrivate })
+    .from(membership)
+    .innerJoin(team, eq(team.id, membership.teamId))
+    .where(eq(membership.userId, subjectId));
+  return rows.filter((r) => r.isManager || !r.isPrivate).map((r) => r.teamId);
+}
+
+/**
+ * Who the booking page may send people to: a teammate of the subject, in a team whose people the subject sees,
+ * who can still be booked (not disabled). Checked on every save, as a teammate who left the team is: the sheet
+ * shows the name with the refusal.
+ */
 async function requireForwardTarget(db: DbOrTx, subjectId: string, targetId: string | null): Promise<void> {
   if (targetId === null) return;
   if (targetId === subjectId) throw new OooError("BAD_FORWARD");
-  if (!(await sharedTeams(db, subjectId, targetId)).length) throw new OooError("BAD_FORWARD");
+  const teams = await coverTeams(db, subjectId);
+  const [shared] = teams.length
+    ? await db.select({ teamId: membership.teamId }).from(membership).where(and(eq(membership.userId, targetId), inArray(membership.teamId, teams))).limit(1)
+    : [];
+  if (!shared) throw new OooError("BAD_FORWARD");
+  const [target] = await db.select({ id: user.id }).from(user).where(and(eq(user.id, targetId), isNull(user.disabledAt)));
+  if (!target) throw new OooError("BAD_FORWARD");
 }
 
 async function requireNoOverlap(db: DbOrTx, subjectId: string, span: Interval, exceptId?: string): Promise<void> {
@@ -321,15 +345,26 @@ export async function activeOooFor(db: DbOrTx, userId: string, at: number): Prom
   return row ?? null;
 }
 
-/** Teammates the subject may forward to: people who share a team with them. */
-export async function forwardCandidates(db: Database, subjectId: string): Promise<{ id: string; name: string }[]> {
-  const mine = await db.select({ teamId: membership.teamId }).from(membership).where(eq(membership.userId, subjectId));
-  if (!mine.length) return [];
+/**
+ * Teammates the subject may send people to while away: people who share a team with them whose people they
+ * see (`coverTeams`) and are not disabled. Seen by someone else (`viewerId`, a manager marking a member's time off), only the people of the
+ * teams the viewer runs and the subject is in: a manager never sees names from the member's other teams.
+ */
+export async function forwardCandidates(db: Database, subjectId: string, viewerId: string = subjectId): Promise<{ id: string; name: string }[]> {
+  let teams = await coverTeams(db, subjectId);
+  if (viewerId !== subjectId && teams.length) {
+    const run = await db
+      .select({ teamId: membership.teamId })
+      .from(membership)
+      .where(and(eq(membership.userId, viewerId), eq(membership.isManager, true), inArray(membership.teamId, teams)));
+    teams = run.map((m) => m.teamId);
+  }
+  if (!teams.length) return [];
   const rows = await db
     .selectDistinct({ id: user.id, name: user.name })
     .from(membership)
     .innerJoin(user, eq(user.id, membership.userId))
-    .where(and(inArray(membership.teamId, mine.map((m) => m.teamId)), ne(membership.userId, subjectId)))
+    .where(and(inArray(membership.teamId, teams), ne(membership.userId, subjectId), isNull(user.disabledAt)))
     .orderBy(asc(user.name));
   return rows;
 }

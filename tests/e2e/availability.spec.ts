@@ -255,16 +255,16 @@ test("time off: a day away closes on the booking page, the day after stays open;
   await save.click();
   await expect(sheet.getByText("Pick a day", { exact: true })).toHaveCount(2);
   // The end before the start: the server's words at the field.
-  await pickDate(page, sheet.getByLabel("To"), tuesday);
+  await pickDate(page, sheet.getByLabel("To", { exact: true }), tuesday);
   // A day picked is no longer the one that was refused; the other field still asks.
   await expect(sheet.locator("#time-off-end-error")).toHaveCount(0);
   await expect(sheet.locator("#time-off-start-error")).toHaveText("Pick a day");
-  await pickDate(page, sheet.getByLabel("From"), wednesday);
+  await pickDate(page, sheet.getByLabel("From", { exact: true }), wednesday);
   await save.click();
   await expect(sheet.locator("#time-off-end-error")).toHaveText("End must be on or after start");
   await expectAccessible(page);
   await expect(rows).toHaveCount(0);
-  await pickDate(page, sheet.getByLabel("From"), tuesday);
+  await pickDate(page, sheet.getByLabel("From", { exact: true }), tuesday);
   await pickOption(page, sheet.getByLabel("Reason"), "Vacation");
   await sheet.getByLabel("Note").fill("At the sea");
   await page.keyboard.press("ControlOrMeta+Enter");
@@ -277,7 +277,7 @@ test("time off: a day away closes on the booking page, the day after stays open;
 
   // The same day again: refused at the field, and still one entry.
   await add.click();
-  await pickDate(page, sheet.getByLabel("From"), tuesday);
+  await pickDate(page, sheet.getByLabel("From", { exact: true }), tuesday);
   await save.click();
   await expect(sheet.locator("#time-off-start-error")).toHaveText("This overlaps another out-of-office entry");
   await page.reload();
@@ -289,7 +289,7 @@ test("time off: a day away closes on the booking page, the day after stays open;
   await page.getByRole("menuitem", { name: "Edit" }).click();
   await expect(sheet.getByRole("heading", { name: "Edit time off" })).toBeVisible();
   await expect(sheet.getByLabel("Note")).toHaveValue("At the sea");
-  await pickDate(page, sheet.getByLabel("To"), wednesday);
+  await pickDate(page, sheet.getByLabel("To", { exact: true }), wednesday);
   // Without a connection: said in the sheet, in the words every save gives, and the sheet keeps what was picked.
   await page.context().setOffline(true);
   await save.click();
@@ -314,7 +314,7 @@ test("time off: a day away closes on the booking page, the day after stays open;
   await expect(sheet).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  // A teammate named through the API who is in none of the person's teams any more: said beside their name, and taken off.
+  // A teammate named through the API who is in none of the person's teams any more: kept by name, refused at the field, and taken off.
   await page.getByRole("button", { name: /^More actions for/ }).click();
   const edit = await page.getByRole("menuitem", { name: "Edit" }).getAttribute("href");
   await page.keyboard.press("Escape");
@@ -327,13 +327,13 @@ test("time off: a day away closes on the booking page, the day after stays open;
   await execSql(`UPDATE out_of_office SET forward_to_user_id = $1 WHERE id = $2`, [formerId, entryId]);
   await page.goto(edit!);
   await waitForHydration(page);
-  await expect(sheet.getByText("Teammate named for these days: Fay Former")).toBeVisible();
+  const cover = sheet.getByLabel("Send people to");
+  await expect(cover).toHaveText("Fay Former");
   await save.click();
-  await expect(sheet.locator("#time-off-forward-error")).toHaveText("Pick a teammate from one of your teams");
+  await expect(sheet.locator("#time-off-cover-error")).toHaveText("Pick a teammate from one of your teams");
   await expectAccessible(page);
-  await sheet.getByRole("button", { name: "Remove Fay Former" }).click();
-  await expect(sheet.getByText("Fay Former")).toHaveCount(0);
-  await expect(sheet.getByLabel("Note")).toBeFocused();
+  await pickOption(page, cover, "No one");
+  await expect(cover).toHaveText("No one");
   await save.click();
   await expect(sheet).toHaveCount(0);
   await expect(rows).toHaveCount(1);

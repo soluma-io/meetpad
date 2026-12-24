@@ -3,14 +3,12 @@
 import { CalendarOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { CONFIG_FIELD_CLASS, ConfigField } from "@/components/config-fields";
 import { ShellSheet } from "@/components/shell/shell-sheet";
 import { SheetAction } from "@/components/shell/sheet-shortcut";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
-import { FieldError } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { type ActionState, idle } from "@/lib/actions";
@@ -30,13 +28,21 @@ const NEW: Initial = { id: "", startDate: "", endDate: "", reason: "unspecified"
 
 type Dates = { startDate: string; endDate: string };
 
+/** Someone the booking page may send people to while the subject is away. */
+export type Teammate = { id: string; name: string };
+
+/** "No one": a Select item's value can't be empty. */
+const NO_ONE = "none";
+
 /** Someone else whose days these are (a team member, from the team's Availability tab), in their own time zone. */
 export type TimeOffSubject = { id: string; name: string; timeZone: string };
 
 /** The sheet's fields with what they send. `errors` are the server's, by the names of what is sent; `sent`, the days they are about. */
-export function TimeOffFields({ initial, subject, min, weekStart, errors, sent }: {
+export function TimeOffFields({ initial, subject, cover, min, weekStart, errors, sent }: {
   initial: Initial;
   subject?: TimeOffSubject;
+  /** Who may be named to cover (`forwardCandidates`): the teammates the server accepts and the viewer may see. */
+  cover: readonly Teammate[];
   /** The first day each picker offers (`firstPickable`). */
   min: { from: string; to: string };
   weekStart: number;
@@ -47,7 +53,6 @@ export function TimeOffFields({ initial, subject, min, weekStart, errors, sent }
   const st = useServerText();
   const [values, setValues] = useState({ startDate: initial.startDate, endDate: initial.endDate, reason: initial.reason, notes: initial.notes ?? "", forwardToUserId: initial.forwardToUserId ?? "" });
   const set = (patch: Partial<typeof values>) => setValues((v) => ({ ...v, ...patch }));
-  const noteRef = useRef<HTMLTextAreaElement>(null);
   // A refusal is about the day that was sent: another day has none until the next Save.
   const dateError = (key: keyof Dates) => (errors[key] && sent?.[key] === values[key] ? (values[key] === "" ? t("pickDay") : st(errors[key])) : undefined);
   const day = (key: keyof Dates,id: string, label: string, onPick: (value: string) => void) => {
@@ -67,13 +72,18 @@ export function TimeOffFields({ initial, subject, min, weekStart, errors, sent }
       </ConfigField>
     );
   };
-  const teammate = initial.forwardToName ?? "";
+  // The teammate the entry names stays a choice, by name, when the sheet no longer offers them (they left the
+  // team or were disabled): the server's refusal then sits under the field until another is picked.
+  const named = initial.forwardToUserId && !cover.some((c) => c.id === initial.forwardToUserId) ? [{ id: initial.forwardToUserId, name: initial.forwardToName ?? "" }] : [];
+  const choices = [...named, ...cover];
+  const coverError = st(errors.forwardToUserId);
+  const coverLocked = choices.length === 0 ? (subject ? t("coverLockedFor", { name: subject.name }) : t("coverLocked")) : null;
+  const chosen = choices.find((c) => c.id === values.forwardToUserId);
   return (
     <>
       <input type="hidden" name="id" value={initial.id} />
       {subject && <input type="hidden" name="subjectId" value={subject.id} />}
       <input type="hidden" name="reason" value={values.reason} />
-      {/* Not offered here: an entry made through the API keeps the teammate it names, until they are taken off below. */}
       <input type="hidden" name="forwardToUserId" value={values.forwardToUserId} />
       <p className="text-sm text-muted-foreground">
         {/* Not the member's time zone by name: the API shows a manager the days, not the zone. */}
@@ -98,7 +108,6 @@ export function TimeOffFields({ initial, subject, min, weekStart, errors, sent }
       </ConfigField>
       <ConfigField name="time-off-notes" label={t("note")} hint={subject ? t("noteHintFor", { name: subject.name }) : t("noteHint")} error={st(errors.notes)}>
         <Textarea
-          ref={noteRef}
           id="time-off-notes"
           name="notes"
           rows={3}
@@ -109,28 +118,26 @@ export function TimeOffFields({ initial, subject, min, weekStart, errors, sent }
           aria-describedby={errors.notes ? "time-off-notes-error" : "time-off-notes-hint"}
         />
       </ConfigField>
-      {values.forwardToUserId !== "" && (
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center gap-3">
-            <p className="min-w-0 flex-1 text-[13px] break-words text-muted-foreground">{t("forwardedTo", { name: teammate })}</p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label={t("removeForwardLabel", { name: teammate })}
-              aria-describedby={errors.forwardToUserId ? "time-off-forward-error" : undefined}
-              onClick={() => {
-                set({ forwardToUserId: "" });
-                // The button goes with the line; the keyboard stays in the form.
-                noteRef.current?.focus();
-              }}
-            >
-              {t("removeForward")}
-            </Button>
-          </div>
-          {errors.forwardToUserId && <FieldError id="time-off-forward-error" className="text-xs">{st(errors.forwardToUserId)}</FieldError>}
-        </div>
-      )}
+      <ConfigField name="time-off-cover" label={t("cover")} hint={subject ? t("coverHintFor", { name: subject.name }) : t("coverHint")} error={coverError} locked={coverLocked}>
+        <Select value={values.forwardToUserId || NO_ONE} onValueChange={(id) => set({ forwardToUserId: id === NO_ONE ? "" : id })} disabled={coverLocked !== null}>
+          <SelectTrigger
+            id="time-off-cover"
+            className={cn(CONFIG_FIELD_CLASS, "data-[size=default]:h-8 max-medium:data-[size=default]:h-10")}
+            aria-invalid={coverError ? true : undefined}
+            {...(coverLocked ? { "data-locked": "", "aria-describedby": "time-off-cover-locked" } : { "aria-describedby": coverError ? "time-off-cover-error" : "time-off-cover-hint" })}
+          >
+            <SelectValue>{chosen?.name ?? t("coverNone")}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NO_ONE}>{t("coverNone")}</SelectItem>
+            {choices.map((c) => (
+              <SelectItem key={c.id} value={c.id}>
+                {c.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </ConfigField>
     </>
   );
 }
@@ -158,9 +165,10 @@ export async function saveEntry(
  * "+ Time off" and an entry's Edit: whole days, the reason and a note. Save (Mod+Enter) closes the sheet. On a
  * team's Availability tab it is a member's (`subject`), and goes back to `closeHref` there.
  */
-export function TimeOffSheet({ entry, subject, min, weekStart, closeHref = TIME_OFF_PATH }: {
+export function TimeOffSheet({ entry, subject, cover, min, weekStart, closeHref = TIME_OFF_PATH }: {
   entry?: TimeOffEntry;
   subject?: TimeOffSubject;
+  cover: readonly Teammate[];
   min: { from: string; to: string };
   weekStart: number;
   closeHref?: string;
@@ -189,7 +197,7 @@ export function TimeOffSheet({ entry, subject, min, weekStart, closeHref = TIME_
       footer={{ action: <SheetAction form={FORM_ID} disabled={pending}>{t("save")}</SheetAction> }}
     >
       <form id={FORM_ID} action={action} onSubmit={submitWithoutReset(action)} className="flex flex-col gap-4">
-        <TimeOffFields initial={entry ?? NEW} subject={subject} min={min} weekStart={weekStart} errors={errors} sent={sent} />
+        <TimeOffFields initial={entry ?? NEW} subject={subject} cover={cover} min={min} weekStart={weekStart} errors={errors} sent={sent} />
         {state.status === "error" && !shown && (
           <Alert variant="destructive">
             <AlertDescription>{st(state.message)}</AlertDescription>

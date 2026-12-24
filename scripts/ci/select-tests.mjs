@@ -40,7 +40,7 @@ export const AREAS = {
   "event-types": {
     specs: ["editor", "editor-settings", "team-type-schedule", "event-types-list", "i18n-event-types", "view-tabs", "focus", "scheduling", "teams", "layout-rules", "leave-guard"],
   },
-  availability: { specs: ["availability", "i18n-availability", "scheduling", "organization"] },
+  availability: { specs: ["availability", "time-off-cover", "i18n-availability", "scheduling", "organization"] },
   calendars: { specs: ["calendars", "admin-delegation", "i18n-settings", "home"] },
   delegation: { specs: ["admin-delegation", "admin-security"] },
   embed: { specs: ["embed", "embed-builder", "embed-mobile", "i18n-embed", "booking-responsive", "accessibility"] },

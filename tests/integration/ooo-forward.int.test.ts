@@ -57,7 +57,7 @@ describe("forwardFor (AVL-009)", () => {
 
   it("gives the notice without a link when nobody is named", async () => {
     await createOoo(db, "cy", "cy", ooo({ notes: "Back soon" }), { now: NOW });
-    expect(await forwardFor(db, "cy", "own", during)).toEqual({ until: Date.parse("2026-10-06T00:00:00Z"), notes: "Back soon", to: null });
+    expect(await forwardFor(db, "cy", "own", during)).toEqual({ until: Date.parse("2026-10-06T00:00:00Z"), to: null });
   });
 
   it("links to the same slug when the target has it, else to the profile", async () => {

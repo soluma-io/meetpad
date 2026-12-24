@@ -14,6 +14,8 @@ import { isUsablePrivateLink } from "@/features/event-types/server/private-links
 import { durationsOf } from "@/features/event-types/server/service";
 import { BookingPaused } from "@/features/hosted/components/booking-paused";
 import { bookingPaused } from "@/features/hosted/server/account";
+import { AwayNotice } from "@/features/out-of-office/components/away-notice";
+import { forwardFor } from "@/features/out-of-office/server/forward";
 import { resolveCaptcha } from "@/features/instance/defaults";
 import { getInstanceSettings } from "@/features/instance/server/service";
 import { brandStyle } from "@/features/instance/theme/brand-style";
@@ -80,6 +82,8 @@ export async function BookingPageView({ target, query }: { target: BookingTarget
   const theme = embed?.theme === "dark" ? "dark" : embed?.theme === "light" ? "light" : undefined;
   const brandColor = embed?.brand ?? target.team?.brandColor ?? undefined;
   const brand = brandStyle(brandColor);
+  // A personal page whose host is away now names the teammate they chose (AVL-009); a team's page books whoever is in.
+  const away = target.kind === "user" ? await forwardFor(db, target.host.id, eventType.slug, requestTime()) : null;
 
   return (
     <main
@@ -114,6 +118,7 @@ export async function BookingPageView({ target, query }: { target: BookingTarget
               : "max-medium:flex-1 max-medium:rounded-none max-medium:border-x-0 max-medium:border-b-0 max-medium:border-t max-medium:border-border medium:rounded-xl medium:border medium:border-border",
           )}
         >
+          {away && <AwayNotice hostName={target.displayName} notice={away} timeZone={target.host.timeZone} lang={lang} />}
           <BookingWidget
             title={eventType.title}
             hostName={target.displayName}

@@ -1,5 +1,9 @@
 {
-  "meta": { "notFound": "Nicht gefunden", "embedPreview": "Einbettungsvorschau", "about": "Über uns" },
+  "meta": {
+    "notFound": "Nicht gefunden",
+    "embedPreview": "Einbettungsvorschau",
+    "about": "Über uns"
+  },
   "landing": {
     "deleted": "Ihr Konto und Ihre Daten wurden gelöscht.",
     "headline": "Terminplanung, die Sie selbst hosten können",
@@ -10,7 +14,9 @@
   "about": {
     "source": "{appName} läuft auf MeetPad, freier Software auf Basis von OpenCalendar, die unter der GNU Affero General Public License v3.0 steht. Den Quellcode der Software, die diesen Dienst betreibt, erhalten Sie unter <link>{url}</link>."
   },
-  "embedPreview": { "invalid": "Dieser Vorschaulink ist ungültig." },
+  "embedPreview": {
+    "invalid": "Dieser Vorschaulink ist ungültig."
+  },
   "profile": {
     "pickType": "Terminart wählen",
     "empty": "Derzeit sind keine Termine zur Buchung verfügbar."
@@ -35,8 +41,15 @@
     "emptyMonth": "In diesem Monat sind keine Zeiten verfügbar. Versuchen Sie den nächsten Monat.",
     "emptyWeek": "In dieser Woche sind keine Zeiten verfügbar. Versuchen Sie die nächste Woche."
   },
-  "slot": { "seatsLeft": "{count, plural, one {# Platz frei} other {# Plätze frei}}" },
-  "layout": { "label": "Ansicht", "month": "Monat", "week": "Woche", "column": "Spalte" },
+  "slot": {
+    "seatsLeft": "{count, plural, one {# Platz frei} other {# Plätze frei}}"
+  },
+  "layout": {
+    "label": "Ansicht",
+    "month": "Monat",
+    "week": "Woche",
+    "column": "Spalte"
+  },
   "prefs": {
     "timeZone": "Zeitzone",
     "timesIn": "Zeiten in {zone}",
@@ -85,7 +98,10 @@
     "resendCode": "Neuen Code senden",
     "codeResent": "Ein neuer Code ist unterwegs."
   },
-  "question": { "optional": "{label} (freiwillig)", "choose": "Auswählen…" },
+  "question": {
+    "optional": "{label} (freiwillig)",
+    "choose": "Auswählen…"
+  },
   "server": {
     "tooManyRequests": "Zu viele Anfragen. Bitte warten Sie eine Minute und versuchen Sie es erneut.",
     "windowTooLong": "Der Zeitraum darf höchstens 45 Tage umfassen",
@@ -146,5 +162,9 @@
     "title": "Nicht verfügbar",
     "heading": "Nicht verfügbar",
     "body": "Die Buchungsseiten und die Anmeldung dieser Organisation sind vorerst abgeschaltet. Ihre Daten bleiben erhalten."
+  },
+  "away": {
+    "until": "{name} ist bis einschließlich {day} abwesend.",
+    "bookWith": "Bei {name} buchen"
   }
 }

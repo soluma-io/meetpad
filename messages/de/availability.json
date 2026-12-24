@@ -33,9 +33,7 @@
     },
     "note": "Notiz",
     "noteHint": "Schreiben Sie nichts Privates: Wer eines Ihrer Teams verwaltet, kann sie lesen.",
-    "forwardedTo": "Für diese Tage genannt: {name}",
-    "removeForward": "Entfernen",
-    "removeForwardLabel": "{name} entfernen",
+    "forwardedTo": "Leitet weiter an {name}",
     "save": "Speichern",
     "edit": "Bearbeiten",
     "delete": "Löschen",
@@ -67,7 +65,13 @@
       "off": "Freier Tag",
       "working": "Arbeitstag",
       "switch": "Freier Tag am {day}: {name}"
-    }
+    },
+    "cover": "Buchende weiterleiten an",
+    "coverNone": "Niemanden",
+    "coverHint": "Während Sie weg sind, nennen Ihre Buchungsseiten diese Person und verlinken auf ihre. Grund und Notiz bleiben privat.",
+    "coverHintFor": "Während {name} weg ist, nennen die Buchungsseiten diese Person und verlinken auf ihre. Grund und Notiz bleiben privat.",
+    "coverLocked": "Vertreten kann nur, wer mit Ihnen in einem Team ist: Wer ein Team verwaltet oder die Organisation administriert, kann Sie hinzufügen.",
+    "coverLockedFor": "Vertreten kann nur, wer in einem Ihrer Teams mit {name} ist."
   },
   "limits": {
     "title": "Limits",
