@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { allQueries } from "@/db/all-queries";
 import type { DbOrTx } from "@/db/client";
 import { eventTypeHost } from "@/db/schema";
 import type { AttributeFilter } from "@/db/schema/attributes";
@@ -57,9 +58,10 @@ export async function loadRoutedHosts(
 ): Promise<RoutedHosts | null> {
   if (!form.teamId || !rule.hostFilter || rule.action.kind !== "event_type") return null;
   const hosts = await db.select({ userId: eventTypeHost.userId }).from(eventTypeHost).where(eq(eventTypeHost.eventTypeId, rule.action.eventTypeId));
-  const [catalog, members] = await Promise.all([
-    loadCatalog(db, form.teamId),
-    loadMemberAttributes(db, form.teamId, hosts.map((h) => h.userId)),
+  const teamId = form.teamId;
+  const [catalog, members] = await allQueries(db, [
+    () => loadCatalog(db, teamId),
+    () => loadMemberAttributes(db, teamId, hosts.map((h) => h.userId)),
   ]);
   return routeHosts({ formId: form.id, ruleId: rule.id, filter: rule.hostFilter, hosts, members, catalog, answers });
 }
