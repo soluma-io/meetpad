@@ -11,7 +11,8 @@ import { MarkCheckedButton } from "@/features/payments/components/mark-checked-b
 import { needsReview } from "@/features/payments/host-view";
 import type { FormatPrefs } from "@/lib/format";
 import type { BookingTab, HostBooking } from "../server/service";
-import { sheetActions } from "../team-view";
+import { changeRecipients } from "../change-mail";
+import { sheetActions, sheetEdits } from "../team-view";
 import { AcceptAction } from "./decision-form";
 import { BookingMenu } from "./host-booking-actions";
 import { HostBookingDetails } from "./host-booking-row";
@@ -62,10 +63,11 @@ export function BookingSheet({
     { status: b.status, endAt: b.endAt, canRequestReschedule: b.canRequestReschedule, hasInvitee: Boolean(primary) },
     { tab, now, isHost, runsTeam: Boolean(team), canReassign: team?.canReassign ?? false, paused: Boolean(paused) },
   );
+  const edits = !admin && sheetEdits(b, { now, isHost, runsTeam: Boolean(team) });
   const joinUrl = can.join ? meetingJoinUrl(b.locationValue) : null;
   const organizer = team?.hosts.find((h) => h.id === b.organizerId);
 
-  const menuItems = can.decline || can.reschedule !== false || can.reassign || can.cancel !== null || can.noShow !== null;
+  const menuItems = edits || can.decline || can.reschedule !== false || can.reassign || can.cancel !== null || can.noShow !== null;
   const action = can.accept ? (
     <AcceptAction bookingId={b.id} />
   ) : joinUrl ? (
@@ -94,6 +96,7 @@ export function BookingSheet({
             }
           : undefined
       }
+      edit={edits ? { recipients: changeRecipients(b, viewerId, t("sheet.you")) } : undefined}
       onSent={setSent}
     />
   ) : undefined;

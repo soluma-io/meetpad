@@ -13,6 +13,10 @@ import { getDb } from "@/db/client";
 import { BookingFilterButton, BookingFilterChips } from "@/features/bookings/components/booking-filters";
 import { BOOKING_COLUMNS, BookingListRow } from "@/features/bookings/components/booking-list-row";
 import { BookingSheet } from "@/features/bookings/components/booking-sheet";
+import { type BulkItem, BulkSelection } from "@/features/bookings/components/bulk-select";
+import { bulkMailCount } from "@/features/bookings/change-mail";
+import { bulkRights } from "@/features/bookings/team-view";
+import { Button } from "@/components/ui/button";
 import { type BookingDay, groupByDay } from "@/features/bookings/host-list";
 import { hostsOfRow, loadBookingsView } from "@/features/bookings/server/bookings-view";
 import { BOOKING_TABS, type BookingTab, findHostBookingTab, type HostBooking } from "@/features/bookings/server/service";
@@ -112,7 +116,9 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
   const current = Object.fromEntries(
     Object.entries(params).filter(
       (entry): entry is [string, string] =>
-        typeof entry[1] === "string" && entry[0] !== "notice" && entry[0] !== "booking" && entry[0] !== "report",
+        typeof entry[1] === "string" && entry[0] !== "notice" && entry[0] !== "booking" && entry[0] !== "report" &&
+        // Selecting belongs to the list it started in: another view or filter starts without it.
+        entry[0] !== "select",
     ),
   );
   const href = (changes: Record<string, string | null>) => hrefWith("/bookings", current, changes);
@@ -136,8 +142,24 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
   // Someone who stopped running the team since the view was read gets no sheet, as for an unknown address.
   const choices = params.report === "1" ? await reportChoices(db, actor, reportTeam?.id ?? null).catch(notRunning) : null;
   const report = choices ? { team: reportTeam, choices } : null;
+  // Selecting several (BKG-015), in the views whose bookings can still be acted on: what each row allows the viewer.
+  const selectable = tab === "upcoming" || tab === "past";
+  const selecting = selectable && params.select === "1" && bookings.length > 0;
   // What the server refuses a request for a new time on.
-  const paused = shown ? await bookingPaused(db, now) : false;
+  const paused = shown || selecting ? await bookingPaused(db, now) : false;
+  const isHostOfRow = (b: HostBooking) => hostsOfRow(b)?.some((h) => h.id === user.id) ?? true;
+  const bulkItems: BulkItem[] = selecting
+    ? bookings.flatMap((b) => {
+        const rights = bulkRights(
+          { status: b.status, endAt: b.endAt, canRequestReschedule: b.canRequestReschedule, hasInvitee: b.attendees.some((a) => !a.isGuest) },
+          { tab, now, isHost: isHostOfRow(b), runsTeam: allHosts, canReassign: false, paused },
+        );
+        if (!rights.cancel && !rights.reschedule && !rights.noShow) return [];
+        const mails = { cancelMails: bulkMailCount([b], "cancel"), bookerMails: bulkMailCount([b], "reschedule") };
+        return [{ id: b.id, rights, ...mails, reasonRequired: b.hostReasonRequired }];
+      })
+    : [];
+  const pickable = new Set(bulkItems.map((i) => i.id));
   const filterProps = {
     values: { tab, eventType: eventTypeId, team: teamFilter, from, to },
     eventTypes,
@@ -148,7 +170,8 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
 
   // One grid for every day, so a column is as wide as its widest cell in the whole list (the time) and lines up.
   const list = (
-    <div className={cn("grid gap-x-3 gap-y-4", BOOKING_COLUMNS)}>
+    // While selecting, the list is one to pick bookings from (its boxes are picks, not settings).
+    <div className={cn("grid gap-x-3 gap-y-4", BOOKING_COLUMNS)} data-pick-list={selecting ? "" : undefined}>
       {groups.map((group) => {
         const label = dayLabel(t, group, prefs, now);
         return (
@@ -164,6 +187,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
                   selected={open?.uid === b.uid}
                   href={href({ booking: b.uid })}
                   hosts={hostsOfRow(b)?.map((h) => h.name)}
+                  pick={selecting ? pickable.has(b.id) : undefined}
                 />
               ))}
             </ul>
@@ -189,6 +213,8 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
             forms={report.choices.forms}
           />
         ) : (
+          // While selecting, the rows toggle their boxes: no booking opens beside them.
+          !selecting &&
           shown && (
             <BookingSheet
               key={shown.uid}
@@ -213,7 +239,20 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
       // The view row and, under it, the chips line: both stay sticky while the list scrolls.
       tabs={
         <>
-          <ViewRow end={<BookingFilterButton {...filterProps} />}>
+          <ViewRow
+            end={
+              <>
+                {selectable && bookings.length > 0 && (
+                  <Button asChild variant={selecting ? "secondary" : "ghost"} size="sm">
+                    <Link href={href({ select: selecting ? null : "1", booking: SHEET_NONE })} scroll={false}>
+                      {selecting ? t("selectDone") : t("select")}
+                    </Link>
+                  </Button>
+                )}
+                <BookingFilterButton {...filterProps} />
+              </>
+            }
+          >
             <ViewTabs
               label={nav("bookings")}
               tabs={BOOKING_TABS.map((id) => {
@@ -279,7 +318,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
           <p data-testid="times-in" className="text-xs text-muted-foreground">
             {t("timesIn", { zone: timeZoneLabel(tz, now, locale) })}
           </p>
-          {list}
+          {selecting ? <BulkSelection items={bulkItems}>{list}</BulkSelection> : list}
         </div>
       )}
     </PageFrame>

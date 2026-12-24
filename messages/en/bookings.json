@@ -29,7 +29,9 @@
       "unconfirmed": "No unconfirmed bookings match these filters.",
       "past": "No past bookings match these filters.",
       "cancelled": "No cancelled bookings match these filters."
-    }
+    },
+    "select": "Select",
+    "selectDone": "Done"
   },
   "filters": {
     "filter": "Filter",
@@ -69,7 +71,8 @@
       "partlyRefunded": "Partly refunded",
       "awaitingPayment": "Awaiting payment",
       "checkPayment": "Check payment"
-    }
+    },
+    "pick": "{time}, {booking}"
   },
   "location": {
     "videoCall": "Video call",
@@ -121,14 +124,17 @@
     "hosts": "{count, plural, one {Host} other {Hosts}}"
   },
   "sheet": {
-    "joinCall": "Join the call"
+    "joinCall": "Join the call",
+    "you": "you"
   },
   "menu": {
     "decline": "Decline",
     "reschedule": "Reschedule",
     "cancel": "Cancel booking",
     "reassign": "Reassign",
-    "paused": "Bookings are paused for this organization."
+    "paused": "Bookings are paused for this organization.",
+    "changeLocation": "Change location",
+    "addGuests": "Add guests"
   },
   "rescheduleDialog": {
     "title": "Email {name} to pick a new time?",
@@ -259,5 +265,65 @@
     "memberHint": "Only the bookings this member hosts.",
     "form": "Routing form",
     "allForms": "All forms"
+  },
+  "editDialog": {
+    "locationTitle": "Change location",
+    "locationBody": "The meeting keeps its time. Calendars that hold it move it to the new place.",
+    "kind": "Where",
+    "kinds": {
+      "link": "Video link",
+      "in_person": "In person",
+      "phone_host": "Phone: they call a number"
+    },
+    "values": {
+      "link": "Link",
+      "in_person": "Address",
+      "phone_host": "Number to call"
+    },
+    "locationMail": "{count, plural, one {# person gets} other {# people get}} an updated invitation: {names}.",
+    "locationSubmit": "Change location",
+    "guestsTitle": "Add guests",
+    "guestsBody": "Each guest gets the invitation and can join the meeting.",
+    "guestsLabel": "Email addresses, one per line (up to 10)",
+    "guestsMail": "{guests, plural, one {The new guest gets} other {The # new guests get}} the invitation, and {count, plural, one {# person} other {# people}} already on it an update: {names}.",
+    "guestsMailNone": "Each new guest gets the invitation, and {count, plural, one {# person} other {# people}} already on it an update: {names}.",
+    "guestsSubmit": "{count, plural, =0 {Add guests} one {Add # guest} other {Add # guests}}",
+    "back": "Back"
+  },
+  "bulk": {
+    "selected": "{count, plural, one {# selected} other {# selected}}",
+    "result": "{ok, plural, one {# booking changed} other {# bookings changed}}{failed, plural, =0 {} one {, # could not be changed} other {, # could not be changed}}.",
+    "clear": "Clear",
+    "actions": {
+      "cancel": "Cancel ({count})",
+      "reschedule": "Ask for new times ({count})",
+      "noShow": "Mark no-show ({count})"
+    },
+    "titles": {
+      "cancel": "{count, plural, one {Cancel # booking?} other {Cancel # bookings?}}",
+      "reschedule": "{count, plural, one {Ask # booker for a new time?} other {Ask # bookers for a new time?}}",
+      "noShow": "{count, plural, one {Mark a no-show on # booking?} other {Mark a no-show on # bookings?}}"
+    },
+    "mails": {
+      "cancel": "{count, plural, =0 {No email goes out.} one {# email goes out: everyone on the booking is told.} other {# emails go out: everyone on each booking, attendees and hosts, is told.}}",
+      "reschedule": "{count, plural, =0 {No email goes out.} one {# email goes out, to the booker, with a link to pick a new time. The meeting stays booked until they do.} other {# emails go out, one to each booker, with a link to pick a new time. The meetings stay booked until they do.}}",
+      "noShow": "No email goes out."
+    },
+    "left": "{count, plural, one {# booking you selected stays as it is: you can't do this to it.} other {# bookings you selected stay as they are: you can't do this to them.}}",
+    "tooMany": "At most {max} bookings at a time. Select fewer.",
+    "reason": "Reason, sent to everyone (optional)",
+    "reasonRequired": "Reason, sent to everyone (required by an event type)",
+    "message": "Message to each booker (optional)",
+    "who": "Who didn't show up",
+    "whoOptions": {
+      "attendees": "The attendees",
+      "host": "The host (you)"
+    },
+    "submit": {
+      "cancel": "{count, plural, one {Cancel # booking} other {Cancel # bookings}}",
+      "reschedule": "{count, plural, one {Send # email} other {Send # emails}}",
+      "noShow": "Mark no-show"
+    },
+    "back": "Back"
   }
 }

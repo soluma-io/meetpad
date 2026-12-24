@@ -1,14 +1,17 @@
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import bookingsDe from "@/messages/de/bookings.json";
 import bookingsEn from "@/messages/en/bookings.json";
 import teamsDe from "@/messages/de/teams.json";
 import teamsEn from "@/messages/en/teams.json";
 import type { HostBooking } from "../server/service";
 import { BookingListRow } from "./booking-list-row";
+import { BulkSelection } from "./bulk-select";
 import { HostBookingDetails } from "./host-booking-row";
+
+vi.mock("../server/bulk-actions", () => ({ bulkCancelAction: vi.fn(), bulkRequestRescheduleAction: vi.fn(), bulkNoShowAction: vi.fn() }));
 
 const START = Date.parse("2026-10-05T09:00:00Z");
 const b = {
@@ -40,6 +43,32 @@ const html = (hosts: string[] | undefined, locale: "en" | "de" = "en", row: Host
       <BookingListRow b={row} href="/bookings?booking=u1" selected={false} prefs={{ ...prefs, locale }} now={START - 1} hosts={hosts} />
     </NextIntlClientProvider>,
   );
+
+const picking = (pick: boolean) =>
+  renderToStaticMarkup(
+    <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ bookings: bookingsEn, teams: teamsEn }}>
+      <BulkSelection items={[]}>
+        <BookingListRow b={b} href="/bookings?booking=u1" selected={false} prefs={prefs} now={START - 1} pick={pick} />
+      </BulkSelection>
+    </NextIntlClientProvider>,
+  );
+
+describe("BookingListRow while selecting (BKG-015)", () => {
+  it("makes a row the viewer may act on a label around its box, naming the booking, and opens no sheet", () => {
+    const row = picking(true);
+    expect(row).toMatch(/^<li[^>]*><label/);
+    expect(row).toContain('role="checkbox"');
+    expect(row).toContain('aria-label="09:00 to 09:30, Intro with Booker"');
+    expect(row).not.toContain("href=");
+  });
+
+  it("leaves a row with nothing to do as text, without a box", () => {
+    const row = picking(false);
+    expect(row).not.toContain("checkbox");
+    expect(row).not.toContain("<label");
+    expect(row).not.toContain("href=");
+  });
+});
 
 describe("BookingListRow", () => {
   it("names the hosts in a quiet line in a team's view of every host", () => {

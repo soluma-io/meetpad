@@ -13,7 +13,8 @@ import { cancelByHost, cancelByTeamAdmin } from "./service";
  * its own transaction: one failure never undoes the others, and each item queues its own jobs.
  */
 
-export const MAX_BULK = 100;
+export { MAX_BULK } from "../bulk-limit";
+import { MAX_BULK } from "../bulk-limit";
 
 export type BulkItemResult =
   | { bookingId: string; ok: true }

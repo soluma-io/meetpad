@@ -242,6 +242,44 @@ const FIVE_SCREENS: Screen[] = [
   { name: "report-team-admin", as: "admin", path: (w) => `/teams/${w.team}?report=1`, widths: [390, 1440] },
 ];
 
+/** The booking's sheet at any width: beside the list at 1440, opened from its row on a phone. */
+async function bookingSheetMenu(page: Page, item?: string) {
+  const sheet = page.locator("[data-shell=sheet]");
+  if (!(await sheet.isVisible())) await page.getByRole("link", { name: /Onboarding with Lena Fischer/ }).click();
+  await expect(async () => {
+    await sheet.locator("[data-shell=sheet-foot]").getByRole("button", { name: "More actions" }).click();
+    await expect(page.getByRole("menu")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  if (item) await page.getByRole("menuitem", { name: item }).click();
+}
+
+async function selectTwo(page: Page, then?: string) {
+  await expect(async () => {
+    await page.getByRole("checkbox", { name: /Selin Aydin/ }).click({ timeout: 1000 });
+    await expect(page.getByTestId("bulk-bar")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await page.getByRole("checkbox", { name: /Lena Fischer/ }).click();
+  if (then) await page.getByTestId("bulk-bar").getByRole("button", { name: then }).click();
+}
+
+/** Booking changes (COMPARE_SET=changes): the sheet's new ⋮ items and dialogs, and selecting in the list. */
+const CHANGES_SCREENS: Screen[] = [
+  { name: "changes-sheet-menu-member", as: "member", path: () => "/bookings", open: (page) => bookingSheetMenu(page), widths: [390, 1440] },
+  { name: "changes-location-member", as: "member", path: () => "/bookings", open: (page) => bookingSheetMenu(page, "Change location"), widths: [390, 1440] },
+  {
+    name: "changes-guests-member",
+    as: "member",
+    path: () => "/bookings",
+    open: async (page) => {
+      await bookingSheetMenu(page, "Add guests");
+      await page.getByRole("alertdialog").getByRole("textbox").fill("kai.brandt@example.com\nmia.roth@example.com");
+    },
+    widths: [390, 1440],
+  },
+  { name: "changes-select-manager", as: "manager", path: (w) => `/bookings?team=${w.team}&select=1`, open: (page) => selectTwo(page), widths: [390, 1440] },
+  { name: "changes-cancel-manager", as: "manager", path: (w) => `/bookings?team=${w.team}&select=1`, open: (page) => selectTwo(page, "Cancel (2)"), widths: [390, 1440] },
+];
+
 async function shoot(browser: Browser, screen: Screen) {
   for (const size of WIDTHS) {
     if (screen.widths && !screen.widths.includes(size.width)) continue;
@@ -299,7 +337,7 @@ test("administration extras", async () => {
 /** Every page (COMPARE_SET=all), for the contact sheets: a drawer screen only where the drawer is the sidebar. */
 const ALL_SCREENS: Screen[] = APP_ROUTES.map(({ name, as, path, menu }) => ({ name, as, path, menu, ...(menu && { widths: [390, 768] }) }));
 
-const SETS: Record<string, Screen[]> = { ia: IA_SCREENS, admin: ADMIN_SCREENS, all: ALL_SCREENS, map: MAP_SCREENS, five: FIVE_SCREENS };
+const SETS: Record<string, Screen[]> = { ia: IA_SCREENS, admin: ADMIN_SCREENS, all: ALL_SCREENS, map: MAP_SCREENS, five: FIVE_SCREENS, changes: CHANGES_SCREENS };
 for (const screen of SETS[process.env.COMPARE_SET ?? ""] ?? SCREENS) {
   test(`screen ${screen.name}`, async ({ browser }) => {
     test.setTimeout(240_000); // a development server compiles each page on first use

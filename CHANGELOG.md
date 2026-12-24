@@ -6,6 +6,18 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.49.0] - 2026-12-24
+
+Change a booking's place or guests, and act on several bookings at once.
+
+### New
+- Change location in a booking's ⋮ menu moves the meeting to a video link, an address or a number to call, keeping its time.
+- Add guests in a booking's ⋮ menu adds up to 10 people by email address.
+- Both say who gets an email before you confirm: everyone on the booking, by name.
+- Select in the Upcoming and Past views ticks several bookings to cancel them, ask their bookers for new times, or mark a no-show.
+- Before it goes, the selection says how many bookings change, how many emails go out, and how many of the selected ones it leaves as they are.
+- A team's managers and administrators can change and cancel the team's bookings from the team's view, as from one booking's sheet.
+
 ## [0.48.0] - 2026-12-24
 
 Download your bookings as a report, to open in a spreadsheet.

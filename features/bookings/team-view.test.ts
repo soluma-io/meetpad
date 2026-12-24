@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type SheetBooking, type SheetViewer, sheetActions, teamFilterOptions } from "./team-view";
+import { type SheetBooking, type SheetViewer, bulkRights, sheetActions, sheetEdits, teamFilterOptions } from "./team-view";
 
 describe("teamFilterOptions", () => {
   const mine = [
@@ -99,5 +99,52 @@ describe("sheetActions", () => {
   it("offers nothing to someone who neither hosts the booking nor runs the team", () => {
     const outsider = { ...host, isHost: false };
     expect(Object.values(sheetActions(booking(), outsider)).every((v) => v === false || v === null)).toBe(true);
+  });
+});
+
+describe("sheetEdits", () => {
+  const NOW = Date.parse("2026-10-01T08:00:00Z");
+  const later = new Date(NOW + 3_600_000);
+  const earlier = new Date(NOW - 3_600_000);
+  const live = { status: "accepted", endAt: later, seated: false };
+  const host: SheetViewer = { tab: "upcoming", now: NOW, isHost: true, runsTeam: false, canReassign: false };
+
+  it("lets a host or the team's runner change a booking that is on and not over, as the server's edit does", () => {
+    expect(sheetEdits(live, host)).toBe(true);
+    expect(sheetEdits({ ...live, status: "pending" }, host)).toBe(true);
+    expect(sheetEdits(live, { ...host, isHost: false, runsTeam: true })).toBe(true);
+  });
+
+  it("refuses what the server refuses: no right, over, cancelled, unpaid, seated", () => {
+    expect(sheetEdits(live, { ...host, isHost: false })).toBe(false);
+    expect(sheetEdits({ ...live, endAt: earlier }, host)).toBe(false);
+    expect(sheetEdits({ ...live, status: "cancelled" }, host)).toBe(false);
+    expect(sheetEdits({ ...live, status: "rejected" }, host)).toBe(false);
+    expect(sheetEdits({ ...live, status: "awaiting_payment" }, host)).toBe(false);
+    expect(sheetEdits({ ...live, seated: true }, host)).toBe(false);
+  });
+});
+
+describe("bulkRights", () => {
+  const NOW = Date.parse("2026-10-01T08:00:00Z");
+  const later = new Date(NOW + 3_600_000);
+  const earlier = new Date(NOW - 3_600_000);
+  const b: SheetBooking = { status: "accepted", endAt: later, canRequestReschedule: true, hasInvitee: true };
+  const host: SheetViewer = { tab: "upcoming", now: NOW, isHost: true, runsTeam: false, canReassign: false };
+  const manager: SheetViewer = { ...host, isHost: false, runsTeam: true };
+
+  it("gives a host cancel and a new time on upcoming ones, the no-show mark on past ones", () => {
+    expect(bulkRights(b, host)).toEqual({ cancel: true, reschedule: true, noShow: false });
+    expect(bulkRights({ ...b, endAt: earlier }, { ...host, tab: "past" })).toEqual({ cancel: false, reschedule: false, noShow: true });
+  });
+
+  it("gives a team's runner only cancel on a booking they don't host: the bulk new time and no-show check hosting", () => {
+    expect(bulkRights(b, manager)).toEqual({ cancel: true, reschedule: false, noShow: false });
+    expect(bulkRights({ ...b, endAt: earlier }, { ...manager, tab: "past" })).toEqual({ cancel: false, reschedule: false, noShow: false });
+  });
+
+  it("offers no new time while the organization is paused, and nothing on someone else's booking outside a team view", () => {
+    expect(bulkRights(b, { ...host, paused: true }).reschedule).toBe(false);
+    expect(bulkRights(b, { ...host, isHost: false })).toEqual({ cancel: false, reschedule: false, noShow: false });
   });
 });
