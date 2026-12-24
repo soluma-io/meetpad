@@ -1,31 +1,12 @@
-import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { getDb } from "@/db/client";
 import { assetHeaders } from "@/features/instance/assets";
 import { ASSET_KINDS, type AssetKind } from "@/features/instance/defaults";
+import { brandingAsset } from "@/features/instance/server/built-in-assets";
 import { getAsset, getInstanceSettings } from "@/features/instance/server/service";
-import { errorSummary, logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
-let defaultFavicon: Promise<{ bytes: Buffer; mimeType: string; sha256: string } | null> | undefined;
-
-/** The built-in favicon, shipped in public/ (the standalone image copies it). */
-function builtInFavicon() {
-  defaultFavicon ??= readFile(path.join(process.cwd(), "public/brand/default-favicon.ico")).then((bytes) => ({
-    bytes,
-    mimeType: "image/x-icon",
-    sha256: createHash("sha256").update(bytes).digest("hex"),
-  })).catch((error: unknown) => {
-    logger.error("branding.default_favicon_missing", errorSummary(error));
-    defaultFavicon = undefined;
-    return null;
-  });
-  return defaultFavicon;
-}
-
-/** Public branding images (ADM-011): uploaded bytes from PostgreSQL, else the built-in default. */
+/** Public branding images (ADM-011): uploaded bytes from PostgreSQL, else MeetPad's built-in favicon and apple touch icon. */
 export async function GET(request: Request, ctx: RouteContext<"/api/branding/[kind]">) {
   const { kind: raw } = await ctx.params;
   const kind = ASSET_KINDS.find((k) => k === raw) as AssetKind | undefined;
@@ -40,7 +21,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/branding/[ki
     return new Response(null, { status: 304, headers: assetHeaders(known, version) });
   }
 
-  const asset = (await getAsset(db, kind)) ?? (kind === "favicon" ? await builtInFavicon() : null);
+  const asset = await brandingAsset(kind, () => getAsset(db, kind));
   if (!asset) return new Response("Not found", { status: 404 });
 
   const headers = assetHeaders(asset, version);

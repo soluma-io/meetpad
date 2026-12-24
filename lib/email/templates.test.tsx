@@ -279,10 +279,23 @@ describe("renderEmail", () => {
       expect(email.html).toContain("background-color:#1d4ed8");
     });
 
-    it("keeps the MeetPad footer and no logo by default", async () => {
+    it("keeps the MeetPad footer and shows MeetPad's mark by default", async () => {
       const email = await renderEmail({ template: "magic-link", props: { url: "https://x.test/m?token=1" } });
       expect(email.text).toContain("Sent by MeetPad.");
-      expect(email.html).not.toContain("<img");
+      const img = email.html.match(/<img [^>]*>/g) ?? [];
+      expect(img).toHaveLength(1);
+      expect(img[0]).toContain(`src="${DEFAULT_EMAIL_BRANDING.markUrl}"`);
+      expect(img[0]).toMatch(/width="32"/);
+      expect(img[0]).toMatch(/height="32"/);
+    });
+
+    it("shows the mark from the app's address without an operator logo, and the operator's logo instead when there is one", async () => {
+      const markUrl = "https://cal.acme.test/brand/mark-192.png";
+      const mark = await renderEmail({ template: "magic-link", props: { url: "https://x.test/m?token=1" } }, { ...acme, logoUrl: null, markUrl });
+      expect(mark.html).toContain(`src="${markUrl}"`);
+      const logo = await renderEmail({ template: "magic-link", props: { url: "https://x.test/m?token=1" } }, { ...acme, markUrl });
+      expect(logo.html).toContain('src="https://cal.acme.test/api/branding/logo?v=abc"');
+      expect(logo.html).not.toContain(markUrl);
     });
 
     it("names the instance in subjects", async () => {
