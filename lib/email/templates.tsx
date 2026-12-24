@@ -43,7 +43,7 @@ const styles = {
   /**
    * An address written out in full: it may break between any two characters, so a long token wraps on a
    * phone instead of running off the screen. It stays one link, copied whole (no break characters in it).
-   * Gmail and Apple Mail read word-break, newer clients overflow-wrap; Outlook on Windows reads the -ms- one.
+   * Most mail apps read word-break, newer ones overflow-wrap; -ms-word-break is for older Microsoft ones.
    */
   address: { wordBreak: "break-all", overflowWrap: "anywhere", msWordBreak: "break-all" } as CSSProperties,
 };

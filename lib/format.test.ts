@@ -53,7 +53,7 @@ describe("formatDay", () => {
     expect(plain(formatDay("2027-01-04", "de"))).toBe("Mo., 4. Jan. 2027");
   });
 
-  it("is the same day wherever the server runs: the date has no time zone", () => {
+  it("writes the day it is given at the turn of the year, not the one before or after", () => {
     expect(plain(formatDay("2026-12-31", "en"))).toBe("Thu, Dec 31, 2026");
     expect(plain(formatDay("2027-01-01", "en"))).toBe("Fri, Jan 1, 2027");
   });
