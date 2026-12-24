@@ -88,7 +88,8 @@ A manager of one of your teams can also add, change and remove days away for you
 [API](./embedding-and-integrations.md#api-access). They appear in the same list, with **Added by**
 and the manager's name, and you change or delete them like your own. Nobody is told by email when
 a manager does this; the organization's audit log records it. A manager can also pick who to send
-people to, from the teams they run; **No one** under **Send people to** takes a teammate off. A
+people to, from the teams they run; a teammate you picked from another of your teams stays when
+they change your days. **No one** under **Send people to** takes a teammate off. A
 teammate whose account was turned off, or who left your teams, can't be picked: an entry that
 still names one asks for someone else, or no one, when it is saved again. Through the API, a
 change that doesn't send `forwardToUserId` leaves the teammate as it is.

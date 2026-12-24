@@ -134,6 +134,24 @@ describe("a cover who no longer shares a team with the host", () => {
   });
 });
 
+describe("a manager changing a member's entry", () => {
+  it("keeps the member's own cover sent back as it is, from a team the manager doesn't run; naming that person anew stays refused", async () => {
+    const id = await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "sid" }), clock);
+    expect(await code(updateOoo(db, "ada", id, ooo({ endDate: "2026-10-06", forwardToUserId: "sid" }), clock))).toBe("OK");
+    const [row] = await db.select().from(outOfOffice).where(eq(outOfOffice.id, id));
+    expect(row.forwardToUserId).toBe("sid");
+    // Through the API alike.
+    expect(await patchApiOoo(db, "ada", id, { forwardToUserId: "sid", notes: "Longer" }, NOW)).toMatchObject({ ok: true });
+    // Kept only while the member could still name them: once sid is disabled, sending them back is refused.
+    await db.update(user).set({ disabledAt: new Date(NOW) }).where(eq(user.id, "sid"));
+    expect(await code(updateOoo(db, "ada", id, ooo({ endDate: "2026-10-07", forwardToUserId: "sid" }), clock))).toBe("BAD_FORWARD");
+    // Another entry of cy's naming sid is the manager's own choice: refused as before.
+    await db.update(user).set({ disabledAt: null }).where(eq(user.id, "sid"));
+    const other = await createOoo(db, "ada", "cy", ooo({ startDate: "2026-10-12", endDate: "2026-10-12" }), clock);
+    expect(await code(updateOoo(db, "ada", other, ooo({ startDate: "2026-10-12", endDate: "2026-10-12", forwardToUserId: "sid" }), clock))).toBe("BAD_FORWARD");
+  });
+});
+
 describe("the API and the stored cover", () => {
   it("saves a change that leaves the cover alone after the cover was disabled, and keeps the cover", async () => {
     const id = await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee", notes: "Trip" }), clock);

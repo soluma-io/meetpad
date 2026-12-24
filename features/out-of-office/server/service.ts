@@ -310,7 +310,11 @@ export async function updateOoo(
 ): Promise<void> {
   const row = await findEntry(db, actorId, id);
   const zone = await subjectZone(db, row.userId);
-  if (!opts.keepCover) await requireForwardTarget(db, row.userId, input.forwardToUserId, actorId);
+  // The cover the entry already has, sent back as it is, is checked by the person's own rule: a manager changing
+  // the days keeps a teammate the member named from a team the manager doesn't run. Naming anyone else is the
+  // actor's choice, from the people they are offered.
+  const viewer = input.forwardToUserId === row.forwardToUserId ? row.userId : actorId;
+  if (!opts.keepCover) await requireForwardTarget(db, row.userId, input.forwardToUserId, viewer);
   await db.transaction(async (tx) => {
     await lockTimeOff(tx, row.userId);
     // Read again under the lock: the days to keep are the ones stored now, not before another save.
