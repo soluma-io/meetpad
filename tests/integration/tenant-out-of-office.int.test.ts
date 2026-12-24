@@ -7,6 +7,7 @@ import { createOooAction, deleteOooAction, updateOooAction } from "@/features/ou
 import { saveHolidaysAction } from "@/features/out-of-office/server/holiday-actions";
 import { getHolidaySetting } from "@/features/out-of-office/server/holidays";
 import { oooFormSchema } from "@/features/out-of-office/schemas";
+import { patchApiOoo } from "@/features/api/server/ooo";
 import { forwardFor } from "@/features/out-of-office/server/forward";
 import { createOoo, forwardCandidates, listOoo, lockTimeOff, OooError, updateOoo } from "@/features/out-of-office/server/service";
 import { resetDatabase, testDatabase } from "./helpers";
@@ -120,6 +121,14 @@ describe("a teammate to send people to, in another organization", () => {
     expect(await as(B, () => createOooAction(idle, fd({ ...DAYS, forwardToUserId: `${B}_sam` })))).toMatchObject({ status: "success" });
     // B's booking page links to B's teammate, by B's own address; no row can name A's (the key includes the organization).
     expect(await as(B, () => forwardFor(db, `${B}_maya`, null, Date.parse("2026-10-05T12:00:00Z")))).toEqual({ until: Date.parse("2026-10-07T00:00:00Z"), to: { name: "Sam", href: `/sam-${B}` } });
+    // Through the API, A's person answers as an id nobody has: the refusal says nothing of who exists elsewhere.
+    const [entry] = await as(B, () => listOoo(db, `${B}_maya`, `${B}_maya`, 0));
+    const patch = (to: string) => as(B, () => patchApiOoo(db, `${B}_maya`, entry.id, { forwardToUserId: to }, Date.parse("2026-10-01T12:00:00Z")));
+    const [other, nobody] = [await patch(`${A}_sam`), await patch("nobody-has-this-id")];
+    expect(other).toMatchObject({ ok: false, details: [{ path: "forwardToUserId" }] });
+    expect(other).toEqual(nobody);
+    // A change that leaves the cover alone keeps B's teammate.
+    expect(await as(B, () => patchApiOoo(db, `${B}_maya`, entry.id, { notes: "Back Wednesday" }, Date.parse("2026-10-01T12:00:00Z")))).toMatchObject({ ok: true, data: { forwardToUserId: `${B}_sam` } });
   });
 });
 

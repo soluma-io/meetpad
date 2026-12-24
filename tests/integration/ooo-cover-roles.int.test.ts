@@ -4,6 +4,7 @@ import { membership, outOfOffice, team, user } from "@/db/schema";
 import { oooFormSchema } from "@/features/out-of-office/schemas";
 import { forwardFor } from "@/features/out-of-office/server/forward";
 import { createOoo, forwardCandidates, updateOoo } from "@/features/out-of-office/server/service";
+import { patchApiOoo } from "@/features/api/server/ooo";
 import { createTeam } from "@/features/teams/server/service";
 import { testDatabase } from "./helpers";
 import { code, managedWorld, manager, MON, NOW, person } from "./team-fixtures";
@@ -114,5 +115,51 @@ describe("what a booker sees", () => {
     const notice = await forwardFor(db, "cy", "own", MON("12:00"));
     expect(notice).toEqual({ until: Date.parse("2026-10-06T00:00:00Z"), to: { name: "Dee", href: "/dee" } });
     expect(JSON.stringify(notice)).not.toMatch(/clinic|sick/);
+  });
+});
+
+describe("a cover who no longer shares a team with the host", () => {
+  it("is no longer shown once they leave the team, by the picker's rule", async () => {
+    await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee" }), clock);
+    expect((await forwardFor(db, "cy", "own", MON("12:00")))?.to.name).toBe("Dee");
+    await db.delete(membership).where(eq(membership.userId, "dee"));
+    expect(await forwardFor(db, "cy", "own", MON("12:00"))).toBeNull();
+  });
+
+  it("is not shown once the only team they share turns private for a host who is a plain member there", async () => {
+    await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "sid" }), clock);
+    expect((await forwardFor(db, "cy", null, MON("12:00")))?.to).toEqual({ name: "Sid", href: "/sid" });
+    await db.update(team).set({ isPrivate: true }).where(eq(team.slug, "side"));
+    expect(await forwardFor(db, "cy", null, MON("12:00"))).toBeNull();
+  });
+});
+
+describe("the API and the stored cover", () => {
+  it("saves a change that leaves the cover alone after the cover was disabled, and keeps the cover", async () => {
+    const id = await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee", notes: "Trip" }), clock);
+    await db.update(user).set({ disabledAt: new Date(NOW) }).where(eq(user.id, "dee"));
+    const changed = await patchApiOoo(db, "cy", id, { notes: "Trip, back Tuesday" }, NOW);
+    expect(changed).toMatchObject({ ok: true, data: { notes: "Trip, back Tuesday", forwardToUserId: "dee" } });
+    // The booking page still says nothing about a cover who can't be booked.
+    expect(await forwardFor(db, "cy", "own", MON("12:00"))).toBeNull();
+  });
+
+  it("says the cover is the problem when the change names one who can't be named", async () => {
+    const id = await createOoo(db, "cy", "cy", ooo({ forwardToUserId: "dee" }), clock);
+    await db.update(user).set({ disabledAt: new Date(NOW) }).where(eq(user.id, "dee"));
+    const refused = await patchApiOoo(db, "cy", id, { forwardToUserId: "dee", notes: "Back Tuesday" }, NOW);
+    expect(refused).toMatchObject({ ok: false, details: [{ path: "forwardToUserId" }] });
+  });
+
+  it("answers alike for a stranger, an id nobody has, a disabled teammate and someone of a team the manager doesn't run", async () => {
+    await db.update(user).set({ disabledAt: new Date(NOW) }).where(eq(user.id, "dee"));
+    const id = await createOoo(db, "ada", "cy", ooo(), clock);
+    const answers = [];
+    for (const to of ["eve", "nobody-has-this-id", "dee", "sid", "hal"]) answers.push(await patchApiOoo(db, "ada", id, { forwardToUserId: to }, NOW));
+    expect(new Set(answers.map((a) => JSON.stringify(a))).size).toBe(1);
+    expect(answers[0]).toMatchObject({ ok: false });
+    // The same rule as the sheet's picker: what the manager is offered is what the server takes.
+    expect(await names("cy", "ada")).not.toContain("sid");
+    expect(await code(createOoo(db, "ada", "cy", ooo({ startDate: "2026-10-06", endDate: "2026-10-06", forwardToUserId: "sid" }), clock))).toBe("BAD_FORWARD");
   });
 });
