@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "./fixtures";
-import { guardBrowserErrors } from "./helpers";
+import { expectAccessible, guardBrowserErrors } from "./helpers";
 import { waitForEmail } from "./mailpit";
 import { closeWorldPool, type Persona, seed, TZ, type World } from "./world";
 
@@ -73,6 +73,7 @@ test("a member's own list offers selection on their own bookings only", async ({
 test("a manager selects the team's bookings and cancels two, told how many emails go out (each booker and host)", async ({ browser }) => {
   const { context, page } = await as(browser, "manager");
   await page.goto(`/bookings?team=${world.team}`);
+  await expectAccessible(page);
   await page.getByRole("link", { name: "Select" }).click();
   await expect(page).toHaveURL(/select=1/);
   // While selecting, no booking opens beside the list.
@@ -84,6 +85,7 @@ test("a manager selects the team's bookings and cancels two, told how many email
   await page.getByRole("checkbox", { name: /Onboarding with Lena Fischer/ }).click();
   const bar = page.getByTestId("bulk-bar");
   await expect(bar).toContainText("2 selected");
+  await expectAccessible(page);
   // The manager hosts Selin's booking, not Lena's: the team's right cancels both. (The seeded bookings can't be
   // moved online, so none offers a new time; who may ask for one is the unit and integration tests'.)
   await expect(bar.getByRole("button", { name: "Cancel (2)" })).toBeEnabled();
@@ -95,6 +97,7 @@ test("a manager selects the team's bookings and cancels two, told how many email
   const dialog = page.getByRole("alertdialog");
   await expect(dialog.getByRole("heading", { name: "Cancel 2 bookings?" })).toBeVisible();
   await expect(dialog).toContainText("4 emails go out");
+  await expectAccessible(page);
   await dialog.getByRole("button", { name: "Cancel 2 bookings" }).click();
   await expect(bar).toContainText("2 bookings changed.");
   await expect(page.getByRole("checkbox", { name: /Selin Aydin/ })).toHaveCount(0);

@@ -244,7 +244,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
               <>
                 {selectable && bookings.length > 0 && (
                   <Button asChild variant={selecting ? "secondary" : "ghost"} size="sm">
-                    <Link href={href({ select: selecting ? null : "1", booking: SHEET_NONE })} scroll={false} aria-pressed={selecting}>
+                    <Link href={href({ select: selecting ? null : "1", booking: SHEET_NONE })} scroll={false}>
                       {selecting ? t("selectDone") : t("select")}
                     </Link>
                   </Button>
