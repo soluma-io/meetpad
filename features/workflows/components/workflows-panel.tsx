@@ -11,6 +11,7 @@ import { RowMenu } from "@/components/overflow-menu";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
 import { isTimed } from "../schemas";
+import type { KnownDefaults } from "../schemas";
 import { type WorkflowItem, type WorkflowScope, workflowActions, WorkflowSheet } from "./workflow-sheet";
 
 export type { WorkflowItem, WorkflowScope };
@@ -31,8 +32,10 @@ function describe(w: WorkflowItem, t: SummaryT): string {
  * A workflow here sends email only: the sheet offers no other step, so nobody adds a webhook step
  * from it (webhook steps are an admin's integration, refused on the server for anyone else).
  */
-export function WorkflowsPanel({ scope, workflows, newInTopBar = false, inEditor = false }: {
+export function WorkflowsPanel({ scope, workflows, defaults, newInTopBar = false, inEditor = false }: {
   scope: WorkflowScope;
+  /** Every first subject and message in every language (`knownDefaults`), so a new one's untouched text follows When. */
+  defaults?: KnownDefaults;
   /** The event type editor's Workflows section: its heading is the section's. */
   inEditor?: boolean;
   workflows: WorkflowItem[];
@@ -106,7 +109,7 @@ export function WorkflowsPanel({ scope, workflows, newInTopBar = false, inEditor
           ))}
         </ul>
       )}
-      {(open === "new" || current) && <WorkflowSheet scope={scope} workflow={current} closeHref={closeHref} />}
+      {(open === "new" || current) && <WorkflowSheet scope={scope} workflow={current} closeHref={closeHref} defaults={defaults} />}
     </section>
   );
 }

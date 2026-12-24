@@ -145,20 +145,76 @@ export const DEFAULT_FORM_MESSAGE = {
   body: "Hello,\n\nThese answers to {event_name} were sent on {date} at {time} ({timezone}):\n\n{answers}",
 } as const;
 
-const DEFAULT_MESSAGES = [DEFAULT_REMINDER, DEFAULT_FORM_MESSAGE] as const;
+export type DefaultMessage = { readonly subject: string; readonly body: string };
+
+/*
+ * A booking trigger's first subject and message, each true when that trigger fires. A cancelled or
+ * declined booking has no page to open, so those two carry no link.
+ */
+const CONFIRMED_MESSAGE: DefaultMessage = {
+  subject: "Confirmed: {event_name} on {date}",
+  body: "Hi {attendee_name},\n\n{event_name} with {host_name} on {date} at {time} ({timezone}) is confirmed.\n\nLocation: {location}\nDetails: {booking_url}",
+};
+const CHANGED_MESSAGE: DefaultMessage = {
+  subject: "Changed: {event_name} on {date}",
+  body: "Hi {attendee_name},\n\n{event_name} has changed. It is now with {host_name} on {date} at {time} ({timezone}).\n\nLocation: {location}\nDetails: {booking_url}",
+};
+const CANCELLED_MESSAGE: DefaultMessage = {
+  subject: "Cancelled: {event_name} on {date}",
+  body: "Hi {attendee_name},\n\n{event_name} with {host_name} on {date} at {time} ({timezone}) was cancelled.",
+};
+const DECLINED_MESSAGE: DefaultMessage = {
+  subject: "Declined: {event_name} on {date}",
+  body: "Hi {attendee_name},\n\nThe request for {event_name} with {host_name} on {date} at {time} ({timezone}) was declined.",
+};
+const REQUESTED_MESSAGE: DefaultMessage = {
+  subject: "Requested: {event_name} on {date}",
+  body: "Hi {attendee_name},\n\nThe request for {event_name} with {host_name} on {date} at {time} ({timezone}) was received. {host_name} will confirm or decline it.\n\nDetails: {booking_url}",
+};
+const FOLLOW_UP_MESSAGE: DefaultMessage = {
+  subject: "Follow-up: {event_name} on {date}",
+  body: "Hi {attendee_name},\n\nThis is a follow-up to {event_name} with {host_name} on {date} at {time} ({timezone}).",
+};
+
+const TRIGGER_MESSAGES: Record<WorkflowTrigger, DefaultMessage> = {
+  before_start: DEFAULT_REMINDER,
+  booking_created: CONFIRMED_MESSAGE,
+  booking_rescheduled: CHANGED_MESSAGE,
+  booking_reassigned: CHANGED_MESSAGE,
+  booking_cancelled: CANCELLED_MESSAGE,
+  booking_rejected: DECLINED_MESSAGE,
+  booking_requested: REQUESTED_MESSAGE,
+  after_end: FOLLOW_UP_MESSAGE,
+  no_show_updated: FOLLOW_UP_MESSAGE,
+  form_submitted: DEFAULT_FORM_MESSAGE,
+  form_submitted_no_booking: DEFAULT_FORM_MESSAGE,
+};
+
+/** The subject and message a new workflow starts with once When is `trigger`. */
+export const defaultMessage = (trigger: WorkflowTrigger): DefaultMessage => TRIGGER_MESSAGES[trigger];
+
+/** Every first text, once each. */
+export const DEFAULT_MESSAGES: readonly DefaultMessage[] = [...new Set(Object.values(TRIGGER_MESSAGES))];
+
+/** Every first subject and message in every language (`knownDefaults` on the server). */
+export type KnownDefaults = { subject: readonly string[]; body: readonly string[] };
 
 /**
- * The fields once When is `trigger`. A subject or message still as the editor first wrote it (in the
- * reader's language, through `translate`) becomes the new trigger's own; one the person edited is kept.
+ * The fields once When is `trigger`. A subject or message still as the editor first wrote it becomes
+ * the new trigger's own, in the reader's language (`translate`); one the person edited is kept.
+ * "As first written" is any trigger's default in English, in the reader's language, or in any
+ * language `known` lists.
  */
 export function withTrigger<T extends Pick<WorkflowFormInput, "trigger" | "subject" | "body">>(
   form: T,
   trigger: WorkflowTrigger,
   translate: (text: string) => string,
+  known: KnownDefaults = { subject: [], body: [] },
 ): T {
-  const next = isFormTrigger(trigger) ? DEFAULT_FORM_MESSAGE : DEFAULT_REMINDER;
-  const text = (field: "subject" | "body") =>
-    DEFAULT_MESSAGES.some((d) => translate(d[field]) === form[field]) ? translate(next[field]) : form[field];
+  const next = defaultMessage(trigger);
+  const untouched = (field: "subject" | "body") =>
+    known[field].includes(form[field]) || DEFAULT_MESSAGES.some((d) => d[field] === form[field] || translate(d[field]) === form[field]);
+  const text = (field: "subject" | "body") => (untouched(field) ? translate(next[field]) : form[field]);
   return { ...form, trigger, subject: text("subject"), body: text("body") };
 }
 
