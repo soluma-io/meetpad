@@ -1,7 +1,36 @@
+import { eq } from "drizzle-orm";
+import type { Database } from "@/db/client";
+import { user } from "@/db/schema";
 import { answerList, manageUrl } from "@/features/bookings/server/notifications";
 import type { BookingDetails } from "@/features/bookings/server/service";
+import { prefers12Hour, type FormatPrefs } from "@/lib/format";
 import { splitName, type TemplateContext } from "../render";
 import type { StepSubject } from "./types";
+
+/** How someone with an account reads times: their language, zone and 12 or 24 hour clock. */
+export const accountPrefs = (p: { locale: string; timeZone: string; timeFormat: number }): FormatPrefs => ({ locale: p.locale, timeZone: p.timeZone, hour12: p.timeFormat === 12 });
+
+/** An attendee has no clock setting: the clock their language uses. */
+export const attendeePrefs = (a: { locale: string; timeZone: string }): FormatPrefs => ({ locale: a.locale, timeZone: a.timeZone, hour12: prefers12Hour(a.locale) });
+
+/** Only when the form's owner can't be read. */
+const NO_OWNER: FormatPrefs = { locale: "en", timeZone: "UTC", hour12: false };
+
+/** A form's owner (for a team form, its creator), with how they read times; null once the account is gone. */
+export async function formOwner(db: Database, subject: Extract<StepSubject, { kind: "form" }>): Promise<{ email: string; prefs: FormatPrefs } | null> {
+  const [owner] = await db.select({ email: user.email, locale: user.locale, timeZone: user.timeZone, timeFormat: user.timeFormat }).from(user).where(eq(user.id, subject.form.ownerUserId)).limit(1);
+  return owner ? { email: owner.email, prefs: accountPrefs(owner) } : null;
+}
+
+/**
+ * How a text to someone with no zone of their own here (a fixed address or number, a form's
+ * submitter) writes times: the host's way for a booking, the form owner's for a submission. Email
+ * and SMS both use it, so the same text reads the same in each.
+ */
+export async function ownerPrefs(db: Database, subject: StepSubject): Promise<FormatPrefs> {
+  if (subject.kind === "booking") return accountPrefs(subject.details.host);
+  return (await formOwner(db, subject))?.prefs ?? NO_OWNER;
+}
 
 /** The answers a filter step can test: booking answers or form answers, plus a few fixed facts. */
 export function facts(subject: StepSubject): Record<string, string | string[] | number> {

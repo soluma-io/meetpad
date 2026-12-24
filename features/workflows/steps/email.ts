@@ -1,16 +1,13 @@
-import { eq } from "drizzle-orm";
-import { user } from "@/db/schema";
 import type { WorkflowStepConfig } from "@/db/schema/automation";
 import { hostBookingUrl } from "@/features/bookings/booking-link";
 import { bookingPagePath } from "@/features/bookings/server/booking-path";
 import { answerList, bookingIcs, mailSettings, manageUrl, replyToFor } from "@/features/bookings/server/notifications";
 import type { AttendeeRow, BookingDetails } from "@/features/bookings/server/service";
-import { prefers12Hour } from "@/lib/format";
 import { stableJobId } from "@/lib/jobs/job-id";
 import type { EmailRequest } from "@/lib/jobs/queues";
 import { errorSummary, logger } from "@/lib/logger";
 import { renderSubject, renderTemplate, type TemplateContext } from "../render";
-import { answersByKey, formEmail, nameParts, templateContext } from "./context";
+import { accountPrefs, answersByKey, attendeePrefs, formEmail, formOwner, nameParts, ownerPrefs, templateContext } from "./context";
 import type { StepDeps, StepRunner, StepSubject } from "./types";
 
 type EmailConfig = Extract<WorkflowStepConfig, { subject: string }>;
@@ -54,7 +51,6 @@ type Recipient = { to: string; locale: string; timeZone: string; hour12: boolean
  */
 function recipientsFor(config: EmailConfig, details: BookingDetails, links: Links): Recipient[] {
   const seated = details.eventType.seatsPerSlot !== null;
-  const host = { locale: details.host.locale, timeZone: details.host.timeZone, hour12: details.host.timeFormat === 12 };
   const people = details.attendees.filter((a) => !a.isGuest);
   const hostCtx: Partial<TemplateContext> = {
     ...links.host,
@@ -65,17 +61,15 @@ function recipientsFor(config: EmailConfig, details: BookingDetails, links: Link
   if (config.recipient === "host") {
     // Every host of a collective booking, each in their own settings (TEAM-004).
     const hosts = details.hosts?.length ? details.hosts : [details.host];
-    return hosts.map((h) => ({ to: h.email, locale: h.locale, timeZone: h.timeZone, hour12: h.timeFormat === 12, ctx: hostCtx, ...replyToFor("host", h.email, details.host, booker) }));
+    return hosts.map((h) => ({ to: h.email, ...accountPrefs(h), ctx: hostCtx, ...replyToFor("host", h.email, details.host, booker) }));
   }
-  // A fixed address is outside the booking: no tokenized links, no dashboard.
+  // A fixed address is outside the booking: no tokenized links, no dashboard; times as the host reads them.
   if (config.recipient === "address" && config.address)
-    return [{ to: config.address, ...host, ctx: { ...hostCtx, bookingUrl: "", cancelUrl: "", rescheduleUrl: "" }, ...replyToFor("host", config.address, details.host, booker) }];
+    return [{ to: config.address, ...accountPrefs(details.host), ctx: { ...hostCtx, bookingUrl: "", cancelUrl: "", rescheduleUrl: "" }, ...replyToFor("host", config.address, details.host, booker) }];
   return details.attendees.map((a) => ({
     to: a.email,
     ...replyToFor("attendee", a.email, details.host, undefined, mailSettings(details)),
-    locale: a.locale,
-    timeZone: a.timeZone,
-    hour12: prefers12Hour(a.locale),
+    ...attendeePrefs(a),
     viewer: a,
     ctx: {
       // Only the booker holds the manage token; seats have their own tokens (not sealed).
@@ -89,16 +83,18 @@ function recipientsFor(config: EmailConfig, details: BookingDetails, links: Link
   }));
 }
 
-/** A form submission has no booking: the submitter is the first email answer, the host is the form's owner. */
+/**
+ * A form submission has no booking: the submitter is the first email answer, the host is the form's
+ * owner. A submission keeps no zone or language of the submitter's, so every text reads as the owner's.
+ */
 async function formRecipients(config: EmailConfig, subject: Extract<StepSubject, { kind: "form" }>, deps: StepDeps): Promise<Recipient[]> {
   const none = { bookingUrl: "", cancelUrl: "", rescheduleUrl: "" };
-  if (config.recipient === "address") return config.address ? [{ to: config.address, locale: "en", timeZone: "UTC", hour12: false, ctx: none }] : [];
-  if (config.recipient === "attendees") {
-    const to = formEmail(subject);
-    return to ? [{ to, locale: "en", timeZone: "UTC", hour12: false, ctx: none }] : [];
+  if (config.recipient === "host") {
+    const owner = await formOwner(deps.db, subject);
+    return owner ? [{ to: owner.email, ...owner.prefs, ctx: none }] : [];
   }
-  const [owner] = await deps.db.select().from(user).where(eq(user.id, subject.form.ownerUserId));
-  return owner ? [{ to: owner.email, locale: owner.locale, timeZone: owner.timeZone, hour12: owner.timeFormat === 12, ctx: none }] : [];
+  const to = config.recipient === "address" ? config.address : formEmail(subject);
+  return to ? [{ to, ...(await ownerPrefs(deps.db, subject)), ctx: none }] : [];
 }
 
 export const runEmailStep: StepRunner = async (step, subject, run, deps) => {

@@ -6,6 +6,15 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.53.3] - 2026-12-24
+
+Workflow texts written where the host is, not in UTC.
+
+### Fixed
+- A workflow text message to a fixed phone number shows the time in your time zone, language and 12- or 24-hour clock, as the email to a fixed address already did, instead of in UTC.
+- Routing form workflows write times in the form owner's time zone, language and clock, in emails and text messages to a fixed address or number and to the person who filled in the form, instead of in UTC and English.
+- In these messages, the time zone variable names the time zone the time is written in.
+
 ## [0.53.2] - 2026-12-24
 
 Days written where you are, not in UTC.

@@ -24,13 +24,13 @@ const run = { jobId: "job-1", workflow: { id: "w1" } as WorkflowRow };
 const noOptOuts = { select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }) };
 
 function deps() {
-  const jobs: { key: string; payload: { to: string }; id: string }[] = [];
+  const jobs: { key: string; payload: { to: string; sealedBody: string }; id: string }[] = [];
   const d = {
     db: noOptOuts,
     appUrl: "https://cal.example.com",
     cipher,
     sms: { provider: "http", send: async () => ({ ok: true, providerId: "p" }) },
-    enqueueJob: async (key: string, payload: { to: string }, options: { id: string }) => void jobs.push({ key, payload, id: options.id }),
+    enqueueJob: async (key: string, payload: { to: string; sealedBody: string }, options: { id: string }) => void jobs.push({ key, payload, id: options.id }),
   } as unknown as StepDeps;
   return { jobs, d };
 }
@@ -60,5 +60,36 @@ describe("sms step (NTF-011)", () => {
     const { jobs, d } = deps();
     expect(await runSmsStep(step({ recipient: "number", number: "+14155550199", phoneQuestionKey: null, body: "x" }), subject, run, { ...d, sms: null })).toEqual({ next: "now" });
     expect(jobs).toEqual([]);
+  });
+
+  it("a fixed number reads the time as the host does, and {timezone} names that zone", async () => {
+    const { jobs, d } = deps();
+    const host = { name: "Ada", email: "ada@example.com", locale: "de", timeZone: "Pacific/Auckland", timeFormat: 24 };
+    const at = { ...subject, details: { ...(subject as { details: object }).details, host } } as unknown as StepSubject;
+    const config = { recipient: "number", number: "+14155550199", phoneQuestionKey: null, body: "{date} {time} {timezone}" };
+    await runSmsStep(step(config), at, run, d);
+    expect(jobs.map((j) => cipher.decrypt(j.payload.sealedBody))).toEqual(["Montag, 5. Oktober 2026 23:00 Pacific/Auckland"]);
+  });
+
+  it("the host's clock setting wins over their language's usual clock", async () => {
+    const { jobs, d } = deps();
+    const host = { name: "Ada", email: "ada@example.com", locale: "en", timeZone: "America/Los_Angeles", timeFormat: 24 };
+    const at = { ...subject, details: { ...(subject as { details: object }).details, host } } as unknown as StepSubject;
+    await runSmsStep(step({ recipient: "number", number: "+14155550199", phoneQuestionKey: null, body: "{time} {timezone}" }), at, run, d);
+    expect(jobs.map((j) => cipher.decrypt(j.payload.sealedBody))).toEqual(["03:00 America/Los_Angeles"]);
+  });
+
+  it("a form's submitter reads the time as the form's owner does", async () => {
+    const { jobs, d } = deps();
+    const owner = [{ email: "ada@example.com", locale: "en", timeZone: "Pacific/Auckland", timeFormat: 12 }];
+    // The owner lookup asks for a time zone; the opt-out lookup only for a phone, and finds none.
+    const db = { select: (cols: object) => ({ from: () => ({ where: () => ({ limit: async () => ("timeZone" in cols ? owner : []) }) }) }) };
+    const submitted = {
+      kind: "form",
+      form: { name: "Intake", ownerUserId: "ada", fields: [{ key: "phone", label: "Phone", type: "phone" }] },
+      response: { answers: { phone: "+1 415 555 0191" }, createdAt: new Date(START) },
+    } as unknown as StepSubject;
+    await runSmsStep(step({ recipient: "attendees", number: null, phoneQuestionKey: null, body: "{time} {timezone}" }), submitted, run, { ...d, db: db as never });
+    expect(jobs.map((j) => [j.payload.to, cipher.decrypt(j.payload.sealedBody)])).toEqual([["+14155550191", "11:00 PM Pacific/Auckland"]]);
   });
 });
