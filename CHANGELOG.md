@@ -6,6 +6,18 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.51.0] - 2026-12-24
+
+Send people to a teammate while you are away.
+
+### New
+- Send people to, in the time off panel, names a teammate who takes your meetings while you are away.
+- While you are away, your booking pages say until when and link to that teammate's page. They never show your reason or your note.
+- A team's manager can pick who covers when they add a member's time off, from the teams they run.
+
+### Fixed
+- A teammate whose account was turned off can no longer be picked to cover.
+
 ## [0.50.1] - 2026-12-24
 
 Time off on a team's availability, and mail that waits out a busy mail server.

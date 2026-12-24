@@ -395,7 +395,57 @@ const FIX_SCREENS: Screen[] = [
   },
 ];
 
-const SETS: Record<string, Screen[]> = { fixes: FIX_SCREENS, ia: IA_SCREENS, admin: ADMIN_SCREENS, all: ALL_SCREENS, map: MAP_SCREENS, five: FIVE_SCREENS, changes: CHANGES_SCREENS, more: MORE_SCREENS };
+/** Time off's "Send people to" (AVL-009): the member's field, an administrator in no team (off), a manager for a member, and the booking page's notice. */
+const COVER_SCREENS: Screen[] = [
+  {
+    name: "time-off-cover-member",
+    as: "member",
+    path: () => "/availability/time-off?sheet=new",
+    open: async (page) => {
+      await expect(page.locator("[data-shell=sheet]").getByLabel("Send people to")).toBeVisible();
+    },
+    widths: [390, 1440],
+  },
+  {
+    name: "time-off-cover-locked-admin",
+    as: "admin",
+    path: () => "/availability/time-off?sheet=new",
+    open: async (page) => {
+      await expect(page.locator("[data-shell=sheet] #time-off-cover-locked")).toBeVisible();
+    },
+    widths: [390, 1440],
+  },
+  {
+    name: "time-off-cover-for-member-manager",
+    as: "manager",
+    path: (w) => `/teams/${w.team}?tab=availability&timeOff=${w.ids.member}&entry=new`,
+    open: async (page) => {
+      await expect(page.locator("[data-shell=sheet]").getByLabel("Send people to")).toBeVisible();
+    },
+    widths: [390, 1440],
+  },
+  {
+    name: "away-notice-booker",
+    as: "booker",
+    path: (w) => `/${w.usernames.member}/coffee`,
+    // Today and tomorrow away, sending people to the manager; the reason and the note must not show.
+    prepare: async (w) => {
+      await sql(
+        `INSERT INTO out_of_office (id, user_id, start_at, end_at, reason, notes, forward_to_user_id, created_by_id)
+           SELECT $1, $2, date_trunc('day', now() AT TIME ZONE $4) AT TIME ZONE $4, (date_trunc('day', now() AT TIME ZONE $4) + interval '2 days') AT TIME ZONE $4, 'sick', 'Clinic appointment', $3, $2
+           WHERE NOT EXISTS (SELECT 1 FROM out_of_office WHERE user_id = $2 AND forward_to_user_id = $3)`,
+        [randomUUID(), w.ids.member, w.ids.manager, TZ],
+      );
+    },
+    open: async (page) => {
+      await expect(page.locator("[data-away-notice]")).toBeVisible();
+      await expect(page.locator("body")).not.toContainText(/Clinic appointment|Sick/);
+    },
+    widths: [390, 1440],
+  },
+];
+
+const SETS: Record<string, Screen[]> = { cover: COVER_SCREENS, fixes: FIX_SCREENS, ia: IA_SCREENS, admin: ADMIN_SCREENS, all: ALL_SCREENS, map: MAP_SCREENS, five: FIVE_SCREENS, changes: CHANGES_SCREENS, more: MORE_SCREENS };
 for (const screen of SETS[process.env.COMPARE_SET ?? ""] ?? SCREENS) {
   test(`screen ${screen.name}`, async ({ browser }) => {
     test.setTimeout(240_000); // a development server compiles each page on first use
