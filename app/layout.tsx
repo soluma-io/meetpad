@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { getLocale } from "next-intl/server";
 import { THEME_SCRIPT, ThemeProvider } from "@/components/theme-provider";
 import { getDb } from "@/db/client";
-import { assetUrl } from "@/features/instance/defaults";
+import { brandIcons } from "@/features/instance/icons";
 import { getInstanceSettings } from "@/features/instance/server/service";
 import { themeCss } from "@/features/instance/theme/css";
 import { frontDoorHref, frontDoorOf } from "@/lib/tenant/front-door";
@@ -16,14 +16,11 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 /** Title, description and icons come from the instance branding (ADM-011). */
 export async function generateMetadata(): Promise<Metadata> {
   const [requestHeaders, settings] = await Promise.all([headers(), getInstanceSettings(getDb())]);
-  const icon = (kind: "favicon" | "apple_icon") => (frontDoorOf(requestHeaders) ? frontDoorHref(assetUrl(settings, kind)) : assetUrl(settings, kind));
+  const href = frontDoorOf(requestHeaders) ? frontDoorHref : undefined;
   return {
     title: { default: settings.appName, template: `%s · ${settings.appName}` },
     description: settings.description,
-    icons: {
-      icon: icon("favicon"),
-      ...(settings.assets.apple_icon && { apple: icon("apple_icon") }),
-    },
+    icons: brandIcons(settings, href),
   };
 }
 

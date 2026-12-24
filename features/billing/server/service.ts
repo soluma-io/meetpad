@@ -10,13 +10,14 @@ import { usedSeats } from "@/lib/entitlements";
 import { getEnv } from "@/lib/env";
 import type { Billing } from "@/lib/env-hosted";
 import type { FetchLike } from "@/lib/integrations/types";
-import { logger } from "@/lib/logger";
+import { errorSummary, logger } from "@/lib/logger";
 import { stripe } from "@/lib/payments/stripe";
 import {
   type BillingInterval,
   createCustomer,
   createPortalSession,
   createSubscriptionCheckout,
+  customerHasDiscount,
   getCheckoutSession,
   getSubscription,
   listOpenCheckouts,
@@ -256,7 +257,8 @@ async function sync(db: Database, organizationId: string, deps: BillingDeps): Pr
     if (subscriptions.filter((s) => isPaying(s.status)).length > 1) logger.error("billing.two_subscriptions", { organizationId, customerId: account.customerId });
     const subscription = current(subscriptions, account.subscriptionId);
     if (!subscription) return { account, subscriptions };
-    const stored = await store(db, account, version, subscription, deps.now());
+    const unitPrice = await priceWithoutDiscount(ctx, organizationId, account.customerId, subscription);
+    const stored = await store(db, account, version, { ...subscription, unitPrice }, deps.now());
     if (stored) {
       forgetHosted(organizationId);
       return { account: stored, subscriptions };
@@ -264,6 +266,20 @@ async function sync(db: Database, organizationId: string, deps: BillingDeps): Pr
   }
   logger.warn("billing.sync_contended", { organizationId });
   throw new BillingError("unavailable");
+}
+
+/**
+ * The subscription's price a seat, unless a discount of the customer's own takes something off it.
+ * Not known when Stripe can't say: the rest of the sync goes on without it.
+ */
+async function priceWithoutDiscount(ctx: PaymentContext, organizationId: string, customerId: string, subscription: Subscription): Promise<Subscription["unitPrice"]> {
+  if (!subscription.unitPrice) return null;
+  try {
+    return (await customerHasDiscount(ctx, customerId)) ? null : subscription.unitPrice;
+  } catch (error) {
+    logger.warn("billing.customer_unread", { organizationId, customerId, ...errorSummary(error) });
+    return null;
+  }
 }
 
 /** The lifecycle emails a new subscription makes due again, should it end too. */
@@ -283,6 +299,10 @@ async function store(db: Database, was: HostedAccountRow, version: string, subsc
         subscriptionStatus: subscription.status,
         subscriptionItemId: subscription.itemId,
         seats: subscription.seats,
+        // What a seat costs as bought, which the screens that add an account say (`paidSeatPrice`).
+        seatAmount: subscription.unitPrice?.amount ?? null,
+        seatCurrency: subscription.unitPrice?.currency ?? null,
+        seatInterval: subscription.unitPrice ? subscription.interval : null,
         currentPeriodEnd: subscription.currentPeriodEnd === null ? null : new Date(subscription.currentPeriodEnd),
         cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
         endedAt,

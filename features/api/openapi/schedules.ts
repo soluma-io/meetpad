@@ -41,7 +41,11 @@ export const createOooBody = z.object({
   endDate: date.describe("YYYY-MM-DD, in the subject's profile time zone; today or later, else validation_failed"),
   reason: z.enum(OOO_REASONS).optional(),
   notes: z.string().max(280).nullable().optional(),
-  forwardToUserId: z.string().nullable().optional().describe("Someone who shares a team with the subject"),
+  forwardToUserId: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("A teammate of the subject who can still be booked (for someone acting for them: from a team they run), else conflict"),
   subjectId: z.string().optional().describe("Create the entry for this person; needs to manage a team you share. Defaults to you"),
 });
 export const patchOooBody = createOooBody
@@ -50,6 +54,11 @@ export const patchOooBody = createOooBody
   .extend({
     startDate: date.describe("YYYY-MM-DD, in the subject's profile time zone; may be a day already over (a late-recorded start corrected)").optional(),
     endDate: date.describe("YYYY-MM-DD, in the subject's profile time zone; today or later, or the entry's own last day unchanged, else validation_failed").optional(),
+    forwardToUserId: z
+      .string()
+      .nullable()
+      .optional()
+      .describe("A teammate of the subject who can still be booked (for someone acting for them: from a team they run), else conflict. Left out, the stored one stays as it is"),
   });
 export const oooQuery = z.object({
   subjectId: z.string().optional().describe("List this person's entries; needs to manage a team you share"),

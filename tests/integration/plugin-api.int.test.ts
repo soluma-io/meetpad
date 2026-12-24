@@ -24,7 +24,7 @@ afterAll(close);
 
 const at = (iso: string) => Date.parse(iso);
 const NOW = at("2026-10-01T10:10:00Z");
-const ctx = { appUrl: "https://cal.test", meetingServerName: "Soluma Meet", username: "ada" };
+const ctx = { appUrl: "https://cal.test", meetingServerName: "MeetPad Video", username: "ada" };
 const booker = { name: "Grace", email: "grace@example.com", timeZone: "UTC", locale: "en" };
 const cipher = createCipher({ current: Buffer.alloc(32, 7).toString("base64") });
 
@@ -210,11 +210,11 @@ describe("meeting rooms (INT-018)", () => {
     if (init.method === "DELETE") return new Response(null, { status: 204 });
     return Response.json({ id: url.split("/").pop(), url: "https://meet.test/call/x" });
   };
-  const deps = { db, server: { url: "http://app:3000/call/api", secret: "s".repeat(32), name: "Soluma Meet" }, fetch, now: NOW };
+  const deps = { db, server: { url: "http://app:3000/call/api", secret: "s".repeat(32), name: "MeetPad Video" }, fetch, now: NOW };
 
   it("creates, moves and cancels the person's own rooms", async () => {
     const room = await createApiMeeting(deps, "host1", { title: "Quick call", start: NOW, end: NOW + 30 * 60_000 });
-    expect(room).toMatchObject({ id: "room1", url: "https://meet.test/call/room1", title: "Quick call", kind: "meeting_server", label: "Soluma Meet" });
+    expect(room).toMatchObject({ id: "room1", url: "https://meet.test/call/room1", title: "Quick call", kind: "meeting_server", label: "MeetPad Video" });
     expect(calls[0]).toMatchObject({ method: "POST", url: "http://app:3000/call/api/rooms" });
     expect((calls[0].body as { bookingUid: string }).bookingUid).toMatch(/^api_/);
     expect(calls[0].body).toMatchObject({ owner: "default" });

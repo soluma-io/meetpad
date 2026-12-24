@@ -143,32 +143,51 @@ export async function lockTimeOff(tx: DbOrTx, userId: string): Promise<void> {
 
 /**
  * The teams whose people the subject sees, so may send people to: theirs, less a private team they only belong
- * to (TEAM-021 hides its people from its own members).
+ * to (TEAM-021 hides its people from its own members). Seen by someone else (`viewerId`, a manager marking a
+ * member's time off), only those of them the viewer runs: a manager never sees, nor may probe, the member's other
+ * teams.
  */
-async function coverTeams(db: DbOrTx, subjectId: string): Promise<string[]> {
+async function coverTeams(db: DbOrTx, subjectId: string, viewerId: string = subjectId): Promise<string[]> {
   const rows = await db
     .select({ teamId: membership.teamId, isManager: membership.isManager, isPrivate: team.isPrivate })
     .from(membership)
     .innerJoin(team, eq(team.id, membership.teamId))
     .where(eq(membership.userId, subjectId));
-  return rows.filter((r) => r.isManager || !r.isPrivate).map((r) => r.teamId);
+  const teams = rows.filter((r) => r.isManager || !r.isPrivate).map((r) => r.teamId);
+  if (viewerId === subjectId || !teams.length) return teams;
+  const run = await db
+    .select({ teamId: membership.teamId })
+    .from(membership)
+    .where(and(eq(membership.userId, viewerId), eq(membership.isManager, true), inArray(membership.teamId, teams)));
+  return run.map((m) => m.teamId);
 }
 
 /**
- * Who the booking page may send people to: a teammate of the subject, in a team whose people the subject sees,
- * who can still be booked (not disabled). Checked on every save, as a teammate who left the team is: the sheet
- * shows the name with the refusal.
+ * Whether `targetId` may cover for the subject, as `viewerId` sees it: the picker's rule (`forwardCandidates`), so
+ * the sheet offers exactly whom the server takes and the booking page names only someone the host could still pick.
+ * Someone else, in a team the subject shares with them, who is not disabled.
  */
-async function requireForwardTarget(db: DbOrTx, subjectId: string, targetId: string | null): Promise<void> {
+export async function mayCover(db: DbOrTx, subjectId: string, targetId: string, viewerId: string = subjectId): Promise<boolean> {
+  if (targetId === subjectId) return false;
+  const teams = await coverTeams(db, subjectId, viewerId);
+  if (!teams.length) return false;
+  const [found] = await db
+    .select({ id: user.id })
+    .from(membership)
+    .innerJoin(user, eq(user.id, membership.userId))
+    .where(and(eq(membership.userId, targetId), inArray(membership.teamId, teams), isNull(user.disabledAt)))
+    .limit(1);
+  return Boolean(found);
+}
+
+/**
+ * Who the booking page may send people to (`mayCover`), checked on every save that names someone, as a teammate
+ * who left the team is: the sheet shows the name with the refusal. One refusal for every reason, so the answer
+ * never says whether a stranger exists or shares a team with anyone.
+ */
+async function requireForwardTarget(db: DbOrTx, subjectId: string, targetId: string | null, viewerId: string): Promise<void> {
   if (targetId === null) return;
-  if (targetId === subjectId) throw new OooError("BAD_FORWARD");
-  const teams = await coverTeams(db, subjectId);
-  const [shared] = teams.length
-    ? await db.select({ teamId: membership.teamId }).from(membership).where(and(eq(membership.userId, targetId), inArray(membership.teamId, teams))).limit(1)
-    : [];
-  if (!shared) throw new OooError("BAD_FORWARD");
-  const [target] = await db.select({ id: user.id }).from(user).where(and(eq(user.id, targetId), isNull(user.disabledAt)));
-  if (!target) throw new OooError("BAD_FORWARD");
+  if (!(await mayCover(db, subjectId, targetId, viewerId))) throw new OooError("BAD_FORWARD");
 }
 
 async function requireNoOverlap(db: DbOrTx, subjectId: string, span: Interval, exceptId?: string): Promise<void> {
@@ -242,7 +261,7 @@ export async function createOoo(
   const zone = await subjectZone(db, subjectId);
   requireNotPast(input, todayIn(zone, clock.now), { pastStart: clock.pastStart });
   const span = toInterval(input, zone);
-  await requireForwardTarget(db, subjectId, input.forwardToUserId);
+  await requireForwardTarget(db, subjectId, input.forwardToUserId, actorId);
   const id = newId();
   // One transaction: the entry and its audit row are written together or not at all.
   await db.transaction(async (tx) => {
@@ -275,11 +294,27 @@ async function findEntry(db: DbOrTx, actorId: string, id: string): Promise<OutOf
   return row;
 }
 
-/** Changes an entry. It may keep days already over that it has (`requireNotPast`). */
-export async function updateOoo(db: Database, actorId: string, id: string, input: OooForm, clock: OooClock, source?: AuditSource): Promise<void> {
+/**
+ * Changes an entry. It may keep days already over that it has (`requireNotPast`). `keepCover`: the change does not
+ * touch who the entry sends people to (an API PATCH without `forwardToUserId`): the stored cover is neither checked
+ * again nor written, so a cover disabled since refuses nothing, and a cover changed meanwhile by another save stays.
+ */
+export async function updateOoo(
+  db: Database,
+  actorId: string,
+  id: string,
+  input: OooForm,
+  clock: OooClock,
+  source?: AuditSource,
+  opts: { keepCover?: boolean } = {},
+): Promise<void> {
   const row = await findEntry(db, actorId, id);
   const zone = await subjectZone(db, row.userId);
-  await requireForwardTarget(db, row.userId, input.forwardToUserId);
+  // The cover the entry already has, sent back as it is, is checked by the person's own rule: a manager changing
+  // the days keeps a teammate the member named from a team the manager doesn't run. Naming anyone else is the
+  // actor's choice, from the people they are offered.
+  const viewer = input.forwardToUserId === row.forwardToUserId ? row.userId : actorId;
+  if (!opts.keepCover) await requireForwardTarget(db, row.userId, input.forwardToUserId, viewer);
   await db.transaction(async (tx) => {
     await lockTimeOff(tx, row.userId);
     // Read again under the lock: the days to keep are the ones stored now, not before another save.
@@ -299,7 +334,13 @@ export async function updateOoo(db: Database, actorId: string, id: string, input
     // above, and the rollback drops anything else this transaction would have written.
     const changed = await tx
       .update(outOfOffice)
-      .set({ startAt: new Date(span.start), endAt: new Date(span.end), reason: input.reason, notes: input.notes, forwardToUserId: input.forwardToUserId })
+      .set({
+        startAt: new Date(span.start),
+        endAt: new Date(span.end),
+        reason: input.reason,
+        notes: input.notes,
+        ...(!opts.keepCover && { forwardToUserId: input.forwardToUserId }),
+      })
       .where(eq(outOfOffice.id, id))
       .returning({ id: outOfOffice.id });
     if (!changed.length) throw new OooError("NOT_FOUND");
@@ -351,14 +392,7 @@ export async function activeOooFor(db: DbOrTx, userId: string, at: number): Prom
  * teams the viewer runs and the subject is in: a manager never sees names from the member's other teams.
  */
 export async function forwardCandidates(db: Database, subjectId: string, viewerId: string = subjectId): Promise<{ id: string; name: string }[]> {
-  let teams = await coverTeams(db, subjectId);
-  if (viewerId !== subjectId && teams.length) {
-    const run = await db
-      .select({ teamId: membership.teamId })
-      .from(membership)
-      .where(and(eq(membership.userId, viewerId), eq(membership.isManager, true), inArray(membership.teamId, teams)));
-    teams = run.map((m) => m.teamId);
-  }
+  const teams = await coverTeams(db, subjectId, viewerId);
   if (!teams.length) return [];
   const rows = await db
     .selectDistinct({ id: user.id, name: user.name })

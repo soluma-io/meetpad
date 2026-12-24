@@ -39,6 +39,7 @@ const styles = {
   muted: { color: "#64748b", fontSize: 12, lineHeight: "18px" },
   code: { color: "#0f172a", fontSize: 28, fontWeight: 600, letterSpacing: "6px", lineHeight: "36px" },
   logo: { height: 32, margin: "0 0 20px", width: "auto" },
+  mark: { height: 32, margin: "0 0 20px", width: 32 },
 };
 
 /** Call-to-action button in the instance's email button color (ADM-011). */
@@ -57,7 +58,12 @@ function Layout(props: { branding: EmailBranding; locale: Locale; preview: strin
       <Preview>{props.preview}</Preview>
       <Body style={styles.body}>
         <Container style={styles.container}>
-          {props.branding.logoUrl ? <Img src={props.branding.logoUrl} alt={props.branding.appName} style={styles.logo} /> : null}
+          {/* The operator's raster logo; without any logo of theirs, MeetPad's mark (most mail clients show no SVG). */}
+          {props.branding.logoUrl ? (
+            <Img src={props.branding.logoUrl} alt={props.branding.appName} style={styles.logo} />
+          ) : props.branding.markUrl ? (
+            <Img src={props.branding.markUrl} alt={props.branding.appName} width={32} height={32} style={styles.mark} />
+          ) : null}
           <Heading style={styles.heading}>{props.heading}</Heading>
           {props.children}
           <Hr />

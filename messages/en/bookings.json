@@ -229,7 +229,8 @@
     "reasonRequired": "Please give a reason for cancelling.",
     "paused": "New bookings are paused until billing is added.",
     "phoneFormat": "Enter the number in international format, e.g. +14155550100",
-    "tooManyForEmail": "Too many bookings for this email address. Try again later."
+    "tooManyForEmail": "Too many bookings for this email address. Try again later.",
+    "tooManyForTimes": "Too many requests for times. Try again in a minute."
   },
   "report": {
     "menu": "Download a report",

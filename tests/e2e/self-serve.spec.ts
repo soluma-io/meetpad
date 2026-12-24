@@ -335,12 +335,18 @@ test("every screen that adds an account says what it does to the bill, only wher
     await visit(s.href);
     await expect(note, s.href).toHaveCount(0);
   }
-  // Paying: each screen says so, with the price and the proration.
+  // Paying at a price Stripe hasn't told yet: the line goes without an amount.
   await account(`subscription_status = 'active', current_period_end = now() + interval '20 days'`);
+  await visit(screens[0].href);
+  await expect(note).toHaveText("Someone without an account takes a seat when they accept, and your organization’s bill goes up.");
+  await visit(screens[3].href);
+  await expect(note).toHaveText("Enabling the account takes a seat, and your organization’s bill goes up.");
+  // Paying at the subscription's own price: each screen says so, with that price and the proration.
+  await account(`seat_amount = 1234, seat_currency = 'USD', seat_interval = interval`);
   for (const s of screens) {
     await visit(s.href);
     await expect(note, s.href).toHaveText(s.text);
-    await expect(note, s.href).toContainText(/pro rata on your next invoice/);
+    await expect(note, s.href).toContainText(/\$12\.34 a month.+pro rata on your next invoice/);
   }
   // A trial that leads to paying: from its end.
   await account(`subscription_status = 'trialing'`);

@@ -7,6 +7,7 @@ describe("emailBranding", () => {
     expect(DEFAULT_EMAIL_BRANDING).toMatchObject({
       appName: "MeetPad",
       logoUrl: null,
+      markUrl: "http://localhost/brand/mark-192.png",
       buttonColor: "#111827",
       buttonTextColor: "#ffffff",
       customFooter: null,
@@ -26,9 +27,14 @@ describe("emailBranding", () => {
     });
   });
 
-  it("leaves out SVG logos", () => {
+  it("puts MeetPad's mark on the app's own address, for mails without an operator logo", () => {
+    expect(emailBranding(DEFAULT_SETTINGS, "https://cal.acme.test/").markUrl).toBe("https://cal.acme.test/brand/mark-192.png");
+  });
+
+  it("leaves out SVG logos, and puts no MeetPad mark in their place: the operator's own logo still wins", () => {
     const branding = emailBranding({ ...DEFAULT_SETTINGS, assets: { logo: { sha256: "a".repeat(64), mimeType: "image/svg+xml" } } }, "https://x.test");
     expect(branding.logoUrl).toBeNull();
+    expect(branding.markUrl).toBeNull();
   });
 
   it("names the app in the default footers", () => {

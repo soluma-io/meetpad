@@ -943,5 +943,10 @@
     "file": "features/billing/server/seat-note.ts",
     "text": "It took a seat, which adds {0} to the bill from the end of the trial{1}.",
     "why": "CLI output for the server operator (cli add-member): the CLI speaks English"
+  },
+  {
+    "file": "features/api/server/ooo.ts",
+    "text": "Name a teammate of the person who can still be booked, or null",
+    "why": "REST API body or error text: the API speaks English by contract (docs/04-development/i18n.md, Do not translate)"
   }
 ]

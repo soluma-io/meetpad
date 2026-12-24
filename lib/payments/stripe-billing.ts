@@ -20,6 +20,13 @@ export type Subscription = {
   itemId: string | null;
   seats: number | null;
   interval: BillingInterval | null;
+  /**
+   * What a seat costs each `interval` (minor units, currency in capitals), as the subscription's item
+   * bills it. Null where that isn't what is paid or isn't known: a discount on the subscription or the
+   * item, a price without a whole unit amount (tiered, fractions of a cent), or a period other than
+   * one month or one year.
+   */
+  unitPrice: { amount: number; currency: string } | null;
   /** When the next payment is due, or the plan ends when `cancelAtPeriodEnd`. */
   currentPeriodEnd: number | null;
   cancelAtPeriodEnd: boolean;
@@ -41,13 +48,33 @@ type RawSubscription = {
   cancel_at?: number | null;
   ended_at?: number | null;
   current_period_end?: number | null;
-  items: { data: { id: string; quantity?: number; current_period_end?: number | null; price?: { recurring?: { interval?: string } | null } }[] };
+  /** Older API versions name one discount, newer ones list them (ids, or objects when expanded). */
+  discount?: unknown;
+  discounts?: unknown[] | null;
+  items: { data: RawItem[] };
+};
+type RawItem = {
+  id: string;
+  quantity?: number;
+  current_period_end?: number | null;
+  discounts?: unknown[] | null;
+  price?: { unit_amount?: number | null; currency?: string | null; recurring?: { interval?: string; interval_count?: number | null } | null };
 };
 type List<T> = { data: T[]; has_more?: boolean };
 
 const ms = (seconds: number | null | undefined): number | null => (typeof seconds === "number" ? seconds * 1000 : null);
 const idOf = (ref: Ref): string => (typeof ref === "string" ? ref : ref.id);
 const INTERVALS: Record<string, BillingInterval> = { month: "monthly", year: "yearly" };
+
+/** What a seat costs each period, where the price alone says what is paid. */
+function unitPriceOf(raw: RawSubscription, item: RawItem | undefined): Subscription["unitPrice"] {
+  const discounted = (raw.discount !== undefined && raw.discount !== null) || (raw.discounts?.length ?? 0) > 0 || (item?.discounts?.length ?? 0) > 0;
+  const price = item?.price;
+  const amount = price?.unit_amount;
+  const everyOne = (price?.recurring?.interval_count ?? 1) === 1 && INTERVALS[price?.recurring?.interval ?? ""] !== undefined;
+  if (discounted || !everyOne || typeof amount !== "number" || !Number.isInteger(amount) || amount < 0 || !price?.currency) return null;
+  return { amount, currency: price.currency.toUpperCase() };
+}
 
 function readSubscription(raw: RawSubscription): Subscription {
   const item = raw.items.data[0];
@@ -60,6 +87,7 @@ function readSubscription(raw: RawSubscription): Subscription {
     itemId: item?.id ?? null,
     seats: item?.quantity ?? null,
     interval: INTERVALS[item?.price?.recurring?.interval ?? ""] ?? null,
+    unitPrice: unitPriceOf(raw, item),
     // Newer API versions have the period on the item, older ones on the subscription: the account's
     // version decides. A cancellation set for a date of its own ends there.
     currentPeriodEnd: cancelAt ?? ms(item?.current_period_end ?? raw.current_period_end),
@@ -195,6 +223,15 @@ export async function getSubscription(ctx: PaymentContext, subscriptionId: strin
 /** Every subscription the customer ever had, cancelled ones included. */
 export async function listSubscriptions(ctx: PaymentContext, customerId: string): Promise<Subscription[]> {
   return (await listAll<RawSubscription>(ctx, `/v1/subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=100`)).map(readSubscription);
+}
+
+/**
+ * Whether the customer has a discount of its own, which Stripe takes off every invoice of theirs and
+ * the subscription doesn't show: then no subscription's price says what is paid.
+ */
+export async function customerHasDiscount(ctx: PaymentContext, customerId: string): Promise<boolean> {
+  const customer = await call<{ discount?: unknown; discounts?: unknown[] | null }>(ctx, "GET", `/v1/customers/${encodeURIComponent(customerId)}`);
+  return (customer.discount !== undefined && customer.discount !== null) || (customer.discounts?.length ?? 0) > 0;
 }
 
 /** Sets how many seats are billed: a total, so sending it twice changes nothing. */

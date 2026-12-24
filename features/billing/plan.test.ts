@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hostedState } from "@/features/hosted/state";
-import { type BillingAccount, billableSeats, billingView, quote, seatNote, seatPrice } from "./plan";
+import { type BillingAccount, billableSeats, billingView, paidSeatPrice, quote, seatNote } from "./plan";
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2030, 2, 10, 12);
@@ -116,9 +116,19 @@ describe("seatNote: whether one more account raises the bill", () => {
   });
 });
 
-describe("seatPrice", () => {
-  it("is the price the organization pays a seat, per its period", () => {
-    expect(seatPrice(PRICES, "monthly")).toEqual({ perSeat: 1000, per: "month", currency: "USD" });
-    expect(seatPrice(PRICES, "yearly")).toEqual({ perSeat: 9600, per: "year", currency: "USD" });
+describe("paidSeatPrice: what a seat costs the subscription, as Stripe last said", () => {
+  const monthly = { interval: "monthly", seatAmount: 1234, seatCurrency: "USD", seatInterval: "monthly" };
+
+  it("is the price the subscription pays a seat, per its period", () => {
+    expect(paidSeatPrice(monthly)).toEqual({ perSeat: 1234, per: "month", currency: "USD" });
+    expect(paidSeatPrice({ ...monthly, interval: "yearly", seatAmount: 9600, seatInterval: "yearly" })).toEqual({ perSeat: 9600, per: "year", currency: "USD" });
+  });
+
+  it("is not known without an amount, without a currency it can say, or for another period than the plan's", () => {
+    expect(paidSeatPrice({ ...monthly, seatAmount: null }), "no amount").toBeNull();
+    expect(paidSeatPrice({ ...monthly, seatCurrency: null }), "no currency").toBeNull();
+    expect(paidSeatPrice({ ...monthly, seatCurrency: "XTS" }), "a currency it doesn't know").toBeNull();
+    expect(paidSeatPrice({ ...monthly, seatInterval: null }), "no period").toBeNull();
+    expect(paidSeatPrice({ ...monthly, interval: "yearly" }), "a monthly price for a yearly plan").toBeNull();
   });
 });

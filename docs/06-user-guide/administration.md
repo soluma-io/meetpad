@@ -292,6 +292,11 @@ per entry and address, so repeated attempts can't flood the log.
   - With both hidden, pages have no footer.
 - **Logos and icons** are uploaded here and stored in the database. Choosing a file with **Upload**
   saves it at once; **Use default** puts MeetPad's back.
+- Without an uploaded logo, pages show MeetPad's mark (two linked rings) next to the app name, and
+  emails carry the mark at the top; an uploaded PNG, JPEG or WebP logo takes its place in emails.
+  An SVG logo shows on pages, but most mail programs can't show it, so emails then go without a
+  logo rather than with MeetPad's. Without an uploaded favicon or home screen icon, browsers and
+  phones get MeetPad's.
 - In headers the logo is fitted into a box 30px tall and 128px wide: a square mark is shown 30px
   tall, a long wordmark smaller (a 6:1 logo about 20px tall). Upload it cropped tight to the
   artwork; the page adds the space around it.

@@ -23,6 +23,14 @@ export const hostedAccount = tenantTable(
     subscriptionStatus: text("subscription_status"),
     subscriptionItemId: text("subscription_item_id"),
     seats: integer("seats"),
+    /**
+     * What a seat of the subscription costs each `seat_interval`, in minor units of `seat_currency`, as
+     * Stripe last said: the price it was bought at, whatever the server's billing settings say now.
+     * Null where Stripe's price doesn't say what is paid (a discount, a tiered price).
+     */
+    seatAmount: integer("seat_amount"),
+    seatCurrency: text("seat_currency"),
+    seatInterval: text("seat_interval"),
     currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
     cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
     /** When a subscription stopped paying for the organization; the pause counts from then. */
@@ -42,6 +50,7 @@ export const hostedAccount = tenantTable(
     uniqueIndex("hosted_account_organization_idx").on(t.organizationId),
     uniqueIndex("hosted_account_customer_idx").on(t.customerId),
     check("hosted_account_interval", sql`${t.interval} IN ('monthly', 'yearly')`),
+    check("hosted_account_seat_interval", sql`${t.seatInterval} IN ('monthly', 'yearly')`),
   ],
 );
 

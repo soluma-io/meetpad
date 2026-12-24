@@ -9,7 +9,7 @@ import { HOST_PAUSED } from "@/features/hosted/server/pause";
 import type { Cipher } from "@/lib/crypto/encryption";
 import { getEnv } from "@/lib/env";
 import { hashToken } from "@/lib/ids";
-import { overLimit } from "@/lib/security/public-limits";
+import { overLimit, overLocalLimit } from "@/lib/security/public-limits";
 import type { enqueue } from "@/lib/jobs/enqueue";
 import { LocationChoiceError, resolveLocation } from "../location";
 import { answersSchema } from "../responses";
@@ -40,6 +40,7 @@ const NOT_FOUND = "No such event type of yours.";
 
 const RATE_EMAIL = "Too many bookings for this email address. Try again later.";
 const RATE_GUEST = "Too many bookings list this guest. Try again later.";
+const RATE_SLOTS = "Too many requests for times. Try again in a minute.";
 
 const BLOCKED_GUEST = "A guest's email address can't be used to book here.";
 
@@ -165,6 +166,8 @@ export async function hostSlots(
   q: { eventTypeId: string; durationMin: number; start: number; end: number },
   now: number,
 ): Promise<{ ok: true; slots: { start: number; end: number; seats?: number }[] } | { ok: false; message: string }> {
+  // Per person, in the process, before any read: the times are a read, as on the public slots route.
+  if (overLocalLimit("hostSlots", `user:${actor.id}`, now)) return { ok: false, message: RATE_SLOTS };
   const target = await apiBookingTarget(db, sessionActor(actor), q.eventTypeId);
   if (!target) return { ok: false, message: NOT_FOUND };
   if (await bookingPaused(db, now)) return { ok: false, message: HOST_PAUSED };

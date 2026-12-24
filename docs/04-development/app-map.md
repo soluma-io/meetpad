@@ -291,12 +291,15 @@ Users > Invite, the welcome steps' Invite, a team's Members > Invite (by email, 
 Enable on a disabled account's page; the operator's `cli add-member` prints the same in English. A
 person without an account takes the seat when they accept and their account is made, so the line
 says "when they accept", not now; inviting someone who already has an account adds no seat, and the
-line says "someone without an account". The amounts come from the server's billing settings at the
-subscription's interval, never from the text: paying, the bill goes up from then and the rest of the
+line says "someone without an account". The amount is what the subscription itself pays a seat, as
+Stripe last said (`seat_amount`, `seat_currency` and `seat_interval` on `hosted_account`, stored on every
+sync; `paidSeatPrice`), never the server's billing settings, which may have changed since it was
+bought, nor the text. Where Stripe's price doesn't say what is paid (a discount on the subscription or the customer, a tiered price, a
+period other than one month or year) the line goes without an amount. Paying, the bill goes up from then and the rest of the
 period is prorated on the next invoice (Stripe's default; the seats follow within a quarter of an
 hour); in a trial, the price applies from the trial's end. Only administrators invite and only they
-see billing today, so the line always carries amounts; the version without amounts is there for a
-viewer who may not open billing (`addedSeatBill`).
+see billing today; the version without amounts is also there for a viewer who may not open billing
+(`addedSeatBill`).
 
 ## 6. Off, with its reason
 

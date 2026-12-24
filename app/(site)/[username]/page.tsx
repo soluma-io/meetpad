@@ -8,8 +8,17 @@ import { findPublicHost, listPublicEventTypes } from "@/features/event-types/ser
 import { BookingPaused } from "@/features/hosted/components/booking-paused";
 import { bookingPaused } from "@/features/hosted/server/account";
 import { pausedMetadata } from "@/features/hosted/server/pause";
+import { AwayNotice } from "@/features/out-of-office/components/away-notice";
+import { forwardFor } from "@/features/out-of-office/server/forward";
+import { requestTime } from "@/lib/clock";
 
-type Loaded = { heading: string; basePath: string; eventTypes: Awaited<ReturnType<typeof listPublicEventTypes>> };
+type Loaded = {
+  heading: string;
+  basePath: string;
+  eventTypes: Awaited<ReturnType<typeof listPublicEventTypes>>;
+  /** A person's page (not a group's): who they are, for the away notice. */
+  host?: { id: string; timeZone: string };
+};
 
 /**
  * A person's profile (BKG-001), or a dynamic group (`/ada+bob`, TEAM-009) listing the first
@@ -22,7 +31,7 @@ async function load(raw: string): Promise<Loaded | null> {
   const host = await findPublicHost(db, group ? group[0] : value);
   if (!host) return null;
   const eventTypes = await listPublicEventTypes(db, host.id);
-  if (!group) return { heading: host.name, basePath: `/${host.username}`, eventTypes };
+  if (!group) return { heading: host.name, basePath: `/${host.username}`, eventTypes, host: { id: host.id, timeZone: host.timeZone } };
   const bookable = await Promise.all(eventTypes.map((et) => resolveBookingTarget(db, { username: value, slug: et.slug })));
   const targets = bookable.filter((t) => t !== null);
   if (!targets.length) return null;
@@ -38,13 +47,17 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const found = await load((await params).username);
   if (!found) notFound();
   if (await bookingPaused(getDb())) return <BookingPaused />;
-  const { lang } = await searchParams;
+  const { lang: raw } = await searchParams;
+  const lang = typeof raw === "string" ? raw : undefined;
+  // The notice of the person's booking pages (AVL-009), by the same rule: only while they send people to a teammate.
+  const away = found.host ? await forwardFor(getDb(), found.host.id, null, requestTime()) : null;
   return (
     <EventTypeList
       heading={found.heading}
       basePath={found.basePath}
       eventTypes={found.eventTypes}
-      lang={typeof lang === "string" ? lang : undefined}
+      lang={lang}
+      notice={away && found.host ? <AwayNotice hostName={found.heading} notice={away} timeZone={found.host.timeZone} lang={lang} /> : undefined}
     />
   );
 }

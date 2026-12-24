@@ -5,6 +5,7 @@ import { eventType, organization, schedule, team, user } from "@/db/schema";
 import { createTenantDatabase, runAsTenant } from "@/db/tenant";
 import { eventTypeToForm } from "@/features/event-types/form-input";
 import { eventTypeFormSchema } from "@/features/event-types/schemas";
+import { listTeamScheduleHours } from "@/features/schedules/server/team-schedules";
 import { getTeamEventType, updateTeamEventType } from "@/features/teams/server/event-types";
 import { resetDatabase, testDatabase } from "./helpers";
 import { code } from "./team-fixtures";
@@ -14,6 +15,10 @@ import { appRoleUrl, createAppRole, removeOtherOrganizations } from "./tenant-he
  * A team event type's schedule between two organizations in one database (ADR-0023), on the app role under
  * row-level security: B's administrator, who may give B's team type any of B's team schedules, can't give it
  * A's, with its id known; A's own administrator can.
+ *
+ * The last case is one only row-level security refuses: an administrator may run every team, so nothing in the
+ * code tells B's administrator from A's once they name A's team, type and schedule by their ids. On a connection
+ * that bypasses it (the owner's), that case fails.
  */
 const A = "org-a";
 const B = "org-b";
@@ -64,5 +69,20 @@ describe("another organization's team schedule", () => {
     const stored = async (id: string) => (await owner.db.select({ scheduleId: eventType.scheduleId }).from(eventType).where(eq(eventType.id, id)))[0];
     expect(await stored(`${B}_et`)).toEqual({ scheduleId: `${B}_hours` });
     expect(await stored(`${A}_et`)).toEqual({ scheduleId: `${A}_hours` });
+  });
+});
+
+describe("A's team, type and schedule named by B's administrator", () => {
+  it("are not found: B's administrator neither lists A's team schedules nor gives A's type one, and nothing of A's changes", async () => {
+    const actor = { id: `${B}_admin`, role: "admin" as const };
+    const asB = <T>(fn: () => Promise<T>) => runAsTenant(B, fn);
+    expect(await asB(() => code(listTeamScheduleHours(db, actor, `${A}_team`)))).toBe("NOT_FOUND");
+    expect(await asB(() => code(getTeamEventType(db, actor, `${A}_team`, `${A}_et`)))).toBe("NOT_FOUND");
+    const form = eventTypeFormSchema.parse({ ...eventTypeToForm(await runAsTenant(A, () => getTeamEventType(db, { id: `${A}_admin`, role: "admin" }, `${A}_team`, `${A}_et`))), title: "Taken", scheduleId: `${A}_hours` });
+    expect(await asB(() => code(updateTeamEventType(db, actor, `${A}_team`, `${A}_et`, form)))).toBe("NOT_FOUND");
+    const [row] = await owner.db.select({ title: eventType.title, scheduleId: eventType.scheduleId }).from(eventType).where(eq(eventType.id, `${A}_et`));
+    expect(row).toEqual({ title: "Intro", scheduleId: null });
+    // A's own administrator sees them.
+    expect((await runAsTenant(A, () => listTeamScheduleHours(db, { id: `${A}_admin`, role: "admin" }, `${A}_team`))).map((s) => s.id)).toEqual([`${A}_hours`]);
   });
 });

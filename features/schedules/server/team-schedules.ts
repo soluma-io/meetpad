@@ -1,6 +1,6 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { Database, DbOrTx } from "@/db/client";
-import { type eventType, schedule } from "@/db/schema";
+import { type eventType, schedule, scheduleRule } from "@/db/schema";
 import { TeamError } from "@/features/teams/server/access";
 import { type TeamActor, requireTeamFor } from "@/features/teams/server/actor";
 import { newId } from "@/lib/ids";
@@ -20,6 +20,38 @@ export async function listTeamSchedules(db: Database, actor: TeamActor, teamId: 
     .from(schedule)
     .where(eq(schedule.teamId, teamId))
     .orderBy(asc(schedule.createdAt));
+}
+
+/** A team schedule with its weekly hours, as the event type editor offers it: no date overrides. */
+export type TeamScheduleHours = { id: string; name: string; timeZone: string; rules: { weekday: number; start: string; end: string }[] };
+
+/**
+ * The team's schedules with their weekly hours in one query, whatever their number (the editor's picker). The
+ * access check is `listTeamSchedules`'s.
+ */
+export async function listTeamScheduleHours(db: Database, actor: TeamActor, teamId: string): Promise<TeamScheduleHours[]> {
+  await requireTeamFor(db, actor, teamId, "manage");
+  const rows = await db
+    .select({
+      id: schedule.id,
+      name: schedule.name,
+      timeZone: schedule.timeZone,
+      // Postgres gives HH:mm:ss; the editor speaks HH:mm.
+      weekday: scheduleRule.weekday,
+      start: sql<string | null>`to_char(${scheduleRule.startTime}, 'HH24:MI')`,
+      end: sql<string | null>`to_char(${scheduleRule.endTime}, 'HH24:MI')`,
+    })
+    .from(schedule)
+    .leftJoin(scheduleRule, eq(scheduleRule.scheduleId, schedule.id))
+    .where(eq(schedule.teamId, teamId))
+    .orderBy(asc(schedule.createdAt), asc(schedule.id), asc(scheduleRule.weekday), asc(scheduleRule.startTime));
+  const byId = new Map<string, TeamScheduleHours>();
+  for (const r of rows) {
+    const found = byId.get(r.id) ?? { id: r.id, name: r.name, timeZone: r.timeZone, rules: [] };
+    byId.set(r.id, found);
+    if (r.weekday !== null && r.start !== null && r.end !== null) found.rules.push({ weekday: r.weekday, start: r.start, end: r.end });
+  }
+  return [...byId.values()];
 }
 
 export async function getTeamSchedule(

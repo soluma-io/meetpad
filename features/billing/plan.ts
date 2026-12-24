@@ -1,6 +1,7 @@
 import type { HostedAccountRow } from "@/db/schema/hosted";
 import { type HostedState, isPaying } from "@/features/hosted/state";
 import type { Billing } from "@/lib/env-hosted";
+import { isCurrency } from "@/lib/payments/money";
 
 /**
  * The plan people buy (ADR-0024): what it costs, how many seats it bills and what Settings > Billing
@@ -105,9 +106,16 @@ export function seatNote(
   return account.subscriptionStatus === "trialing" ? { kind: "trial", trialEnds: account.currentPeriodEnd?.getTime() ?? null } : { kind: "paying" };
 }
 
-/** A seat's price as the organization pays it: by the month, or twelve months at the yearly rate each year. */
-export function seatPrice(billing: Pick<Billing, "monthlyPrice" | "yearlyPrice" | "currency">, interval: string): SeatPrice {
-  return interval === "yearly"
-    ? { perSeat: billing.yearlyPrice * 12, per: "year", currency: billing.currency }
-    : { perSeat: billing.monthlyPrice, per: "month", currency: billing.currency };
+/** The period a seat's price is for: a month, or a year on a yearly plan. */
+export const seatPeriod = (interval: string): SeatPrice["per"] => (interval === "yearly" ? "year" : "month");
+
+/**
+ * A seat's price as the organization's subscription pays it, stored from Stripe on every sync: never
+ * the server's billing settings, which may have changed since it was bought. Null where it isn't
+ * known: Stripe's price doesn't say what is paid, or it is for another period than the plan's.
+ */
+export function paidSeatPrice(account: Pick<HostedAccountRow, "interval" | "seatAmount" | "seatCurrency" | "seatInterval">): SeatPrice | null {
+  const { seatAmount, seatCurrency, seatInterval, interval } = account;
+  if (seatAmount === null || seatCurrency === null || !isCurrency(seatCurrency) || seatInterval !== interval) return null;
+  return { perSeat: seatAmount, per: seatPeriod(interval), currency: seatCurrency };
 }
