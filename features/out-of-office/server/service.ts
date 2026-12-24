@@ -69,6 +69,33 @@ async function requireManage(db: DbOrTx, actorId: string, subjectId: string): Pr
   if (!shared.some((m) => m.isManager)) throw new OooError("FORBIDDEN");
 }
 
+/**
+ * Of `subjectIds`, the people whose time off `actorId` may add, change and remove: `requireManage`'s
+ * rule for many at once (themself, and everyone in a team they manage), so a screen draws the control
+ * exactly where the service would let it act. Being a server admin adds no one.
+ */
+export async function timeOffManageable(db: DbOrTx, actorId: string, subjectIds: readonly string[]): Promise<Set<string>> {
+  const allowed = new Set(subjectIds.filter((id) => id === actorId));
+  const others = subjectIds.filter((id) => id !== actorId);
+  if (!others.length) return allowed;
+  const managed = await db.select({ teamId: membership.teamId }).from(membership).where(and(eq(membership.userId, actorId), eq(membership.isManager, true)));
+  if (!managed.length) return allowed;
+  const rows = await db
+    .selectDistinct({ userId: membership.userId })
+    .from(membership)
+    .where(and(inArray(membership.teamId, managed.map((m) => m.teamId)), inArray(membership.userId, others)));
+  for (const row of rows) allowed.add(row.userId);
+  return allowed;
+}
+
+/** A person's name and profile time zone, after `requireManage`: whose time off a screen shows. */
+export async function timeOffSubject(db: DbOrTx, actorId: string, subjectId: string): Promise<{ id: string; name: string; timeZone: string }> {
+  await requireManage(db, actorId, subjectId);
+  const [row] = await db.select({ id: user.id, name: user.name, timeZone: user.timeZone }).from(user).where(eq(user.id, subjectId));
+  if (!row) throw new OooError("NOT_FOUND");
+  return row;
+}
+
 async function subjectZone(db: DbOrTx, subjectId: string): Promise<string> {
   const [row] = await db.select({ timeZone: user.timeZone }).from(user).where(eq(user.id, subjectId));
   if (!row) throw new OooError("NOT_FOUND");

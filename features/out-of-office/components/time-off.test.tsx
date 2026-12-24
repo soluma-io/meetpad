@@ -30,6 +30,7 @@ const entry = (patch: Partial<TimeOffEntry> = {}): TimeOffEntry => ({
   notes: "Back on Monday",
   forwardToUserId: null,
   forwardToName: null,
+  createdByName: null,
   ...patch,
 });
 
@@ -45,6 +46,18 @@ describe("TimeOffList", () => {
 
   it("names the teammate of an entry made through the API with one", () => {
     expect(words(html(<TimeOffList entries={[entry({ forwardToUserId: "u2", forwardToName: "Dee" })]} />))).toContain("Teammate named for these days: Dee");
+  });
+
+  it("says who added an entry for the person, and nothing when they added it themself", () => {
+    expect(words(html(<TimeOffList entries={[entry({ createdByName: "Bob Manager" })]} />))).toContain("Vacation · Back on Monday · Added by Bob Manager");
+    expect(words(html(<TimeOffList entries={[entry()]} />))).not.toContain("Added by");
+    expect(words(html(<TimeOffList entries={[entry({ createdByName: "Bob" })]} />, "de"))).toContain("Eingetragen von Bob");
+  });
+
+  it("on a team's tab, the empty list speaks of the member", () => {
+    const place = { editBase: "/teams/t1?tab=availability&timeOff=u2&entry=", subjectName: "Cy" };
+    expect(words(html(<TimeOffList entries={[]} place={place} />))).toContain("Nobody can book them on these days");
+    expect(words(html(<TimeOffList entries={[]} />))).toContain("Nobody can book you on these days");
   });
 
   it("says what an entry does when there is none", () => {
@@ -72,6 +85,16 @@ describe("TimeOffFields", () => {
     expect(out).toMatch(/id="time-off-end-error"[^>]*>End must be on or after start/);
     expect(out).toMatch(/<button id="time-off-start"[^>]*aria-describedby="time-off-start-error"/);
     expect(out).toMatch(/<button id="time-off-start"[^>]*aria-invalid="true"/);
+  });
+
+  it("sends the member's id and names them when the days are someone else's; the person's own sends none", () => {
+    const subject = { id: "u2", name: "Cy", timeZone: "America/New_York" };
+    const theirs = html(<TimeOffFields initial={entry()} subject={subject} min={{ from: "2026-12-23", to: "2026-12-23" }} weekStart={1} errors={{}} />);
+    expect(theirs).toContain('name="subjectId" value="u2"');
+    expect(words(theirs)).toContain("Whole days in their own time zone, from the first through the last. Bookings they already have stay as they are.");
+    expect(theirs).not.toContain("New York");
+    expect(words(theirs)).toContain("Cy and the managers of their teams can read it.");
+    expect(fields({})).not.toContain('name="subjectId"');
   });
 
   it("asks for a date in plain words when there is none, not for a format", () => {

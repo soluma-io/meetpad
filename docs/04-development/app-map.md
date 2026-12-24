@@ -183,7 +183,7 @@ no role changes what they show.
 | --- | --- | --- | --- |
 | Schedules | `/availability` | weekly hours and date overrides, by schedule | the same |
 | Calendars | `/availability/calendars` | connected calendars: which block time, where bookings are written | `/calendars`, a sidebar place |
-| Time off | `/availability/time-off` | days away, and the public holidays of a country | no screen (the API only) |
+| Time off | `/availability/time-off` | days away (with who added them, when a manager did), and the public holidays of a country | no screen (the API only) |
 | Limits | `/availability/limits` | bookings and booked time per day, week, month and year, across all event types | no screen (the API only) |
 
 The troubleshooter stays in the ⋮ and in the command menu (`/availability/troubleshoot`).
@@ -227,7 +227,7 @@ configuration home. Its tabs go from eight to six:
 | Routing forms | the team's forms | manager | the same |
 | Workflows | the team's workflows | manager (webhook steps: administrator) | the same |
 | Members | who is in the team, their attributes' values | administrator adds and removes, sets managers; manager sets values | the same |
-| Availability | the team's schedules, then each member's availability | manager | two tabs: Availability and Schedules |
+| Availability | the team's schedules, then each member's availability, with a member's time off | manager (time off: see below) | two tabs: Availability and Schedules |
 | Settings | name and address, logo, private (administrator); limits and member attributes (manager); webhooks, delete (administrator) | as named | two tabs: Settings and Attributes |
 
 - **Schedules joins Availability**: both answer when the team can be booked.
@@ -237,6 +237,16 @@ configuration home. Its tabs go from eight to six:
 - A manager's Settings tab holds only what a manager can change. What only an administrator can
   change is not drawn for them.
 - Old `?tab=schedules` and `?tab=attributes` links open the tab that now holds them.
+- **A member's time off on Availability.** A ⋮ by a member's name in the members' grid has Add time
+  off and Time off (their list), in the sheet (`?tab=availability&timeOff=<user>`, `&entry=<id|new>`).
+  It uses the person's own Time off list and sheet, and the same actions with the member's id. Who:
+  the time off service's rule, the API's too (`timeOffManageable` draws the ⋮ by `requireManage`'s
+  rule): yourself, and anyone in a team you manage; the administrator role adds no one. An
+  administrator who manages none of a member's teams sees the grid without that member's ⋮, and the
+  address alone opens no sheet. The manager sees what the API shows them: the days, reason, note,
+  named teammate and who added it; nothing about bookings on those days, which stay as they are.
+  The member's list says "Added by <name>"; the audit log records `ooo.*_by_admin` with the manager
+  as actor. No notice is sent.
 
 ### Settings > Your account
 

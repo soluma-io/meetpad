@@ -1,5 +1,8 @@
 import { addDays, formatDate, localDateOf, parseDate, wallToUtc } from "@/lib/availability/tz";
+import type { TimeOffEntry } from "./components/time-off-list";
+import type { OooForm } from "./schemas";
 import type { HolidayDate } from "./server/holidays";
+import type { OutOfOfficeView } from "./server/service";
 
 /** Here, not in a client component: the page renders on the server and needs the string itself. */
 export const TIME_OFF_PATH = "/availability/time-off";
@@ -11,6 +14,21 @@ export function entryDays({ startAt, endAt }: { startAt: Date; endAt: Date }, ti
   return {
     startDate: formatDate(localDateOf(startAt.getTime(), timeZone)),
     endDate: formatDate(localDateOf(endAt.getTime() - 1, timeZone)),
+  };
+}
+
+/** A listed entry as the Time off list shows it, in its person's time zone: the person's own page and a team's Availability tab. */
+export function timeOffEntry(row: OutOfOfficeView, timeZone: string, locale: string): TimeOffEntry {
+  const days = entryDays(row, timeZone);
+  return {
+    id: row.id,
+    ...days,
+    dates: formatDays(days.startDate, days.endDate, locale),
+    reason: row.reason as OooForm["reason"],
+    notes: row.notes,
+    forwardToUserId: row.forwardToUserId,
+    forwardToName: row.forwardToName,
+    createdByName: row.createdByName,
   };
 }
 

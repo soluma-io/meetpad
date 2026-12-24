@@ -6,7 +6,19 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
-## [0.46.0] - 2026-12-23
+## [0.47.0] - 2026-12-23
+
+A team's manager can mark a member's time off, for example when they call in sick.
+
+### New
+- On a team's Availability tab, the ⋮ by a member's name adds time off for them, or opens their list of time off to change or delete an entry.
+- The ⋮ is there only for people whose time off you may manage: yourself and anyone in a team you manage, as through the API. Being an administrator alone doesn't add it.
+- On your own Time off page, an entry a manager added says "Added by" and their name; you can change or delete it as before.
+
+### Improved
+- The audit log calls these events "Time off added for someone", "changed" and "removed", with the manager as the one who acted.
+
+
 
 Inviting someone says what it does to your bill.
 

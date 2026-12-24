@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { ConfigSection } from "@/components/config-page";
 import { PrimaryAction } from "@/components/shell/primary-action";
@@ -9,6 +10,8 @@ import { cachedExternalBusyFor } from "@/features/calendars/server/runtime";
 import { EmbedSheet } from "@/features/embed/components/embed-sheet";
 import { teamEventTypeTarget } from "@/features/embed/targets";
 import { durationsOf } from "@/features/event-types/server/service";
+import { MemberTimeOffMenu, memberTimeOffSheet } from "@/features/out-of-office/components/member-time-off";
+import { timeOffManageable } from "@/features/out-of-office/server/service";
 import { teamAvailabilityHref, teamSchedulesSection } from "@/features/schedules/components/team-schedules-tab";
 import { AvailabilityGrid } from "@/features/teams/components/availability-grid";
 import { NewTeamEventTypeAction } from "@/features/teams/components/new-team-event-type";
@@ -78,7 +81,10 @@ export async function eventTypesTab({ db, actor, team, query, appUrl }: TeamTabC
   };
 }
 
-/** Availability: the team's own schedules, with their add button and sheet, then the members' availability. */
+/**
+ * Availability: the team's own schedules, with their add button and sheet, then the members' availability,
+ * with a member's time off in the sheet while the address asks for it.
+ */
 export async function availabilityTab(ctx: TeamTabContext): Promise<TeamPanel> {
   const [schedules, members] = await Promise.all([teamSchedulesSection(ctx), membersAvailability(ctx)]);
   return {
@@ -86,14 +92,19 @@ export async function availabilityTab(ctx: TeamTabContext): Promise<TeamPanel> {
     content: (
       <div className="flex min-w-0 flex-col gap-8">
         {schedules.content}
-        {members}
+        {members.content}
       </div>
     ),
+    sheet: members.sheet ?? schedules.sheet,
   };
 }
 
-/** Members' availability (TEAM-010): their working hours and busy time, a day or a week at a time, in the viewer's zone. */
-async function membersAvailability({ db, actor, team, user, query }: TeamTabContext) {
+/**
+ * Members' availability (TEAM-010): their working hours and busy time, a day or a week at a time, in the viewer's zone.
+ * A member whose time off the viewer may manage (the service's rule: themself, or anyone in a team they manage; being an
+ * administrator adds no one) has a ⋮ by their name, to their time off on this tab.
+ */
+async function membersAvailability({ db, actor, team, user, query }: TeamTabContext): Promise<{ content: ReactNode; sheet: ReactNode }> {
   const t = await getTranslations("teams.availability");
   const timeZone = user.timeZone;
   const view = query.view === "day" ? "day" : "week";
@@ -109,8 +120,20 @@ async function membersAvailability({ db, actor, team, user, query }: TeamTabCont
   const days = view === "week" ? 7 : 1;
   const window = { start: wallToUtc(first, 0, timeZone), end: wallToUtc(addDays(first, days), 0, timeZone) };
   const members = await teamAvailability(db, actor, team.id, window, (userId) => cachedExternalBusyFor({ id: userId, timeZone }, ""));
+  const manageable = await timeOffManageable(db, actor.id, members.map((m) => m.userId));
   // Paging keeps the New schedule sheet open when it is.
   const link = (d: string, v: string) => teamAvailabilityHref(team.id, { view: v, date: d, schedule: query.schedule === "new" ? "new" : undefined });
+  const grid = { view: query.view, date: query.date };
+  const timeOffPlace = (userId: string) => ({
+    listHref: teamAvailabilityHref(team.id, { ...grid, timeOff: userId }),
+    editBase: teamAvailabilityHref(team.id, { ...grid, timeOff: userId, entry: "" }),
+    closeHref: teamAvailabilityHref(team.id, grid),
+  });
+  // Only a member of this team the viewer may manage: anyone else's address opens no sheet.
+  const subject = members.find((m) => m.userId === query.timeOff && manageable.has(m.userId));
+  const sheet = subject
+    ? await memberTimeOffSheet(db, actor.id, subject.userId, query.entry, timeOffPlace(subject.userId), { now: requestTime(), weekStart: user.weekStart })
+    : null;
   const segment = (v: "day" | "week", label: string) => (
     <Link
       aria-current={view === v ? "page" : undefined}
@@ -121,7 +144,7 @@ async function membersAvailability({ db, actor, team, user, query }: TeamTabCont
       {label}
     </Link>
   );
-  return (
+  const content = (
     <ConfigSection
       id="members-availability"
       title={t("membersTitle")}
@@ -145,9 +168,16 @@ async function membersAvailability({ db, actor, team, user, query }: TeamTabCont
           {segment("week", t("week"))}
         </span>
       </nav>
-      <AvailabilityGrid members={members} firstDay={first} days={days} timeZone={timeZone} />
+      <AvailabilityGrid
+        members={members}
+        firstDay={first}
+        days={days}
+        timeZone={timeZone}
+        rowMenu={(m) => (manageable.has(m.userId) ? <MemberTimeOffMenu name={m.name} place={timeOffPlace(m.userId)} /> : null)}
+      />
     </ConfigSection>
   );
+  return { content, sheet };
 }
 
 /** Workflows (NTF-007): the team's automatic emails; "+ Workflow" in the top bar opens its sheet. */

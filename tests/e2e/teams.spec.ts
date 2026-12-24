@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "./fixtures";
-import { addMemberAsAdmin, configureProfile, createTeamAsAdmin, expectAccessible, expectTopBar, firstSlotButton, guardBrowserErrors, pickFirstAvailableDay, pickOption, queryValue, saveFromFooter, sectionAdd, signUpAs, waitForHydration } from "./helpers";
+import { addMemberAsAdmin, configureProfile, createTeamAsAdmin, expectAccessible, expectTopBar, firstSlotButton, guardBrowserErrors, pickDate, pickFirstAvailableDay, pickOption, queryValue, saveFromFooter, sectionAdd, signUpAs, waitForHydration } from "./helpers";
 import { uniqueEmail, waitForEmail } from "./mailpit";
 
 /**
@@ -249,7 +249,7 @@ test.describe("a team's schedules on Availability and its attributes in Settings
     await addMemberAsAdmin(admin, teamId, managerEmail);
     await addMemberAsAdmin(admin, teamId, memberEmail);
     await queryValue(`UPDATE membership SET is_manager = true WHERE team_id = $1 AND user_id = (SELECT id FROM "user" WHERE email = $2) RETURNING is_manager`, [teamId, managerEmail]);
-    return { name, admin, manager, member, path: `/teams/${teamId}` };
+    return { name, admin, manager, member, memberEmail, path: `/teams/${teamId}` };
   }
 
   test("an old link opens the tab that now holds it, and only the member's page for someone who does not run the team", async ({ browser }) => {
@@ -328,6 +328,70 @@ test.describe("a team's schedules on Availability and its attributes in Settings
     await manager.getByRole("alertdialog").getByRole("button", { name: /^Delete/ }).click();
     await expect(manager).toHaveURL(/\?tab=availability$/);
     await expect(manager.getByText("No team schedules yet.")).toBeVisible();
+  });
+
+  test("a manager adds, changes and removes a member's time off from the grid; the member sees who added it", async ({ browser }) => {
+    const { admin, manager, member, memberEmail, path } = await teamWithManager(browser);
+    const day = new Date(Date.now() + 15 * 86_400_000).toISOString().slice(0, 10);
+    const sheet = manager.locator("[data-shell=sheet]");
+    await manager.goto(`${path}?tab=availability`);
+    // Every member's row has the ⋮, the manager's own too: the service lets them manage both.
+    await expect(manager.getByRole("rowheader").getByRole("button", { name: /^More actions for/ })).toHaveCount(2);
+    await manager.getByRole("button", { name: "More actions for Milo Member" }).click();
+    await manager.getByRole("menuitem", { name: "Add time off" }).click();
+    await expect(sheet.getByRole("heading", { name: "New time off for Milo Member" })).toBeVisible();
+    await expect(sheet).toContainText("Bookings they already have stay as they are.");
+    await pickDate(manager, sheet.getByLabel("From"), day);
+    await pickOption(manager, sheet.getByLabel("Reason"), "Sick");
+    await sheet.getByLabel("Note").fill("Called in");
+    await manager.keyboard.press("ControlOrMeta+Enter");
+    // Saved, the sheet is the member's list, with the grid where it was.
+    await expect(sheet.getByRole("heading", { name: "Time off: Milo Member" })).toBeVisible();
+    await expect(manager).toHaveURL(/\?tab=availability&timeOff=[^&]+$/);
+    const rows = sheet.getByTestId("time-off-row");
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText("Sick · Called in · Added by Mara Manager");
+    await expectAccessible(manager);
+
+    // Edit from the list: back to the list with the change.
+    await rows.getByRole("button", { name: /^More actions for/ }).click();
+    await manager.getByRole("menuitem", { name: "Edit" }).click();
+    await expect(sheet.getByRole("heading", { name: "Edit time off for Milo Member" })).toBeVisible();
+    await sheet.getByLabel("Note").fill("Back next week");
+    await manager.keyboard.press("ControlOrMeta+Enter");
+    await expect(sheet.getByRole("heading", { name: "Time off: Milo Member" })).toBeVisible();
+    await expect(rows).toContainText("Sick · Back next week · Added by Mara Manager");
+
+    // The member sees it on their own page, says who added it, and may change it as their own.
+    await member.goto("/availability/time-off");
+    const own = member.getByTestId("time-off-row");
+    await expect(own).toHaveCount(1);
+    await expect(own).toContainText("Sick · Back next week · Added by Mara Manager");
+    await own.getByRole("button", { name: /^More actions for/ }).click();
+    await expect(member.getByRole("menuitem", { name: "Edit" })).toBeVisible();
+    await member.keyboard.press("Escape");
+
+    // An administrator who manages nothing gets no ⋮, and the address alone opens no sheet.
+    const memberId = await queryValue<string>(`SELECT id FROM "user" WHERE email = $1`, [memberEmail]);
+    await admin.goto(`${path}?tab=availability`);
+    await expect(admin.getByRole("rowheader", { name: /Milo Member/ })).toBeVisible();
+    await expect(admin.getByRole("button", { name: /^More actions for (Milo Member|Mara Manager)$/ })).toHaveCount(0);
+    for (const entry of ["", "&entry=new"]) {
+      await admin.goto(`${path}?tab=availability&timeOff=${memberId}${entry}`);
+      await expect(admin.getByRole("rowheader", { name: /Milo Member/ })).toBeVisible();
+      await expect(admin.locator("[data-shell=sheet]")).toHaveCount(0);
+    }
+
+    // The manager deletes it: the list says it in the member's words, and is empty after.
+    await rows.getByRole("button", { name: /^More actions for/ }).click();
+    await manager.getByRole("menuitem", { name: "Delete" }).click();
+    const dialog = manager.getByRole("alertdialog");
+    await expect(dialog).toContainText("People can book Milo Member on these days again.");
+    await dialog.getByRole("button", { name: "Delete time off" }).click();
+    await expect(rows).toHaveCount(0);
+    await expect(sheet).toContainText("Nobody can book them on these days.");
+    await member.reload();
+    await expect(own).toHaveCount(0);
   });
 
   test("Settings holds the member attributes, which never count as changes to its form", async ({ browser }) => {

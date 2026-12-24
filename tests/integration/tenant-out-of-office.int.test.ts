@@ -79,9 +79,10 @@ describe("time off in another organization", () => {
     expect(await as(B, () => listOoo(db, `${B}_maya`, `${B}_maya`, NOW))).toEqual([]);
     expect(await as(B, () => updateOooAction(idle, fd({ id: entry.id, ...DAYS, notes: "Changed" })))).toEqual(gone);
     expect(await as(B, () => deleteOooAction(idle, fd({ id: entry.id })))).toEqual(gone);
-    // The person posted is not read: B's own person gets the entry, A's nothing.
-    expect(await as(B, () => createOooAction(idle, fd({ subjectId: `${A}_maya`, startDate: "2026-10-12", endDate: "2026-10-12" })))).toMatchObject({ status: "success" });
+    // A's person named for the days (as a team's tab names a member) is one that does not exist for B.
+    expect(await as(B, () => createOooAction(idle, fd({ subjectId: `${A}_maya`, startDate: "2026-10-12", endDate: "2026-10-12" })))).toEqual(gone);
     expect(await owner.db.select().from(outOfOffice).where(eq(outOfOffice.userId, `${A}_maya`))).toEqual([entry]);
+    expect(await as(B, () => createOooAction(idle, fd({ startDate: "2026-10-12", endDate: "2026-10-12" })))).toMatchObject({ status: "success" });
     // The database itself holds it back: with no condition at all, each organization selects its own rows.
     const all = (org: string) => as(org, async () => (await db.select().from(outOfOffice)).map((row) => row.userId));
     expect(await all(B)).toEqual([`${B}_maya`]);

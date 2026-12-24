@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { addDays, formatDate, type LocalDate, wallToUtc } from "@/lib/availability/tz";
 import type { Interval } from "@/lib/availability/types";
@@ -46,11 +47,14 @@ export function AvailabilityGrid({
   firstDay,
   days,
   timeZone,
+  rowMenu,
 }: {
   members: MemberAvailability[];
   firstDay: LocalDate;
   days: number;
   timeZone: string;
+  /** A member's ⋮, by their name: what the viewer may do for them (their time off), or null for nothing. */
+  rowMenu?: (member: MemberAvailability) => ReactNode;
 }) {
   const t = useTranslations("teams.availability");
   const locale = useLocale();
@@ -94,12 +98,18 @@ export function AvailabilityGrid({
             </span>
           ))}
         </div>
-        {members.map((m) => (
+        {members.map((m) => {
+          const menu = rowMenu?.(m);
+          return (
           <div key={m.userId} role="row" className="grid min-h-10 items-center gap-x-2 border-b border-border px-2" style={columns}>
-            <span role="rowheader" className="min-w-0 py-1 text-sm break-words">
-              {m.name}
-              {!m.timeZone && <span className="block text-xs text-muted-foreground">{t("noSchedule")}</span>}
-              {m.unchecked && <span className="block text-xs text-attention">{t("unchecked")}</span>}
+            <span role="rowheader" className="flex min-w-0 items-start gap-1 py-1 text-sm">
+              <span className="min-w-0 flex-1 break-words">
+                {m.name}
+                {!m.timeZone && <span className="block text-xs text-muted-foreground">{t("noSchedule")}</span>}
+                {m.unchecked && <span className="block text-xs text-attention">{t("unchecked")}</span>}
+              </span>
+              {/* The ⋮ stays on the name's first line, at the column's end. */}
+              {menu && <span data-row-menu className="-my-1 shrink-0">{menu}</span>}
             </span>
             {dayList.map((d) => {
               const dayStart = wallToUtc(d, 0, timeZone);
@@ -132,7 +142,8 @@ export function AvailabilityGrid({
               );
             })}
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

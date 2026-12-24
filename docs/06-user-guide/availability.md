@@ -74,9 +74,14 @@ stay as they are.
 
 Two entries can't overlap, and time off starts today or later. An entry that has already begun
 keeps its first day; you can still change the rest of it, or delete it. To change or remove one,
-use **Edit** or **Delete** in its ⋮ menu. A manager of your team can also add days away for you
-through the [API](./embedding-and-integrations.md#api-access); they appear in the same list. If
-such an entry names a teammate, **Remove** in its **Edit** panel takes them off.
+use **Edit** or **Delete** in its ⋮ menu.
+
+A manager of one of your teams can also add, change and remove days away for you, on the team's
+**Availability** tab (see [Teams](./teams.md#time-off-for-a-member)) or through the
+[API](./embedding-and-integrations.md#api-access). They appear in the same list, with **Added by**
+and the manager's name, and you change or delete them like your own. Nobody is told by email when
+a manager does this; the organization's audit log records it. If such an entry names a teammate,
+**Remove** in its **Edit** panel takes them off.
 
 ## Keep public holidays free
 

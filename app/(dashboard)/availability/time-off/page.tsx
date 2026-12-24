@@ -10,10 +10,9 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { getDb } from "@/db/client";
 import { impersonationLocks } from "@/features/impersonation/server/locks";
 import { HolidaysSection } from "@/features/out-of-office/components/holidays-section";
-import { type TimeOffEntry, TimeOffList } from "@/features/out-of-office/components/time-off-list";
+import { TimeOffList } from "@/features/out-of-office/components/time-off-list";
 import { TimeOffSheet } from "@/features/out-of-office/components/time-off-sheet";
-import { comingHolidays, entryDays, firstPickable, formatDays, TIME_OFF_PATH } from "@/features/out-of-office/days";
-import type { OooForm } from "@/features/out-of-office/schemas";
+import { comingHolidays, firstPickable, formatDays, TIME_OFF_PATH, timeOffEntry } from "@/features/out-of-office/days";
 import { getHolidaySetting, holidayCountries, holidayDates } from "@/features/out-of-office/server/holidays";
 import { listOoo } from "@/features/out-of-office/server/service";
 import { AvailabilityViews } from "@/features/schedules/components/availability-views";
@@ -51,18 +50,7 @@ export default async function TimeOffPage({ searchParams }: PageProps<"/availabi
   const locale = language as Locale;
   const today = formatDate(localDateOf(now, timeZone));
   const year = Number(today.slice(0, 4));
-  const entries = rows.map((row): TimeOffEntry => {
-    const days = entryDays(row, timeZone);
-    return {
-      id: row.id,
-      ...days,
-      dates: formatDays(days.startDate, days.endDate, locale),
-      reason: row.reason as OooForm["reason"],
-      notes: row.notes,
-      forwardToUserId: row.forwardToUserId,
-      forwardToName: row.forwardToName,
-    };
-  });
+  const entries = rows.map((row) => timeOffEntry(row, timeZone, locale));
   const countryCode = setting.countryCode ?? "";
   const holidays = comingHolidays(countryCode ? holidayDates(countryCode, year, year + 1, locale) : [], today);
   // Only the person's own entries: an id from anywhere else opens nothing.
