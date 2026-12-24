@@ -12,7 +12,8 @@ import type { StepDeps, StepRunner, StepSubject } from "./types";
 
 type EmailConfig = Extract<WorkflowStepConfig, { subject: string }>;
 
-type Links = { booker: Partial<TemplateContext>; host: Partial<TemplateContext> };
+/** `page`: the read-only booking page, no token (what a guest or a fixed address may hold). */
+type Links = { booker: Partial<TemplateContext>; host: Partial<TemplateContext>; page: string };
 
 /**
  * Per-audience links (NTF-005): the booker gets working cancel/reschedule links (their manage
@@ -22,13 +23,14 @@ async function linksFor(deps: StepDeps, details: BookingDetails): Promise<Links>
   const b = details.booking;
   const dashboard = hostBookingUrl(deps.appUrl, b.uid);
   const host = { bookingUrl: dashboard, cancelUrl: dashboard, rescheduleUrl: dashboard };
+  const page = manageUrl(deps.appUrl, b.uid);
   let token: string | null = null;
   try {
     token = b.manageTokenSealed && deps.cipher ? deps.cipher.decrypt(b.manageTokenSealed, b.id) : null;
   } catch (error) {
     logger.warn("workflow.token_unreadable", { bookingId: b.id, ...errorSummary(error) });
   }
-  if (!token) return { booker: {}, host };
+  if (!token) return { booker: {}, host, page };
   const manage = manageUrl(deps.appUrl, b.uid, token);
   const policy = details.eventType;
   const path = policy.disableRescheduling || b.recurringSeriesId ? null : await bookingPagePath(deps.db, b.eventTypeId, b.organizerId);
@@ -39,6 +41,7 @@ async function linksFor(deps: StepDeps, details: BookingDetails): Promise<Links>
       rescheduleUrl: path ? `${deps.appUrl}${path}?reschedule=${encodeURIComponent(b.uid)}&token=${encodeURIComponent(token)}` : "",
     },
     host,
+    page,
   };
 }
 
@@ -63,9 +66,10 @@ function recipientsFor(config: EmailConfig, details: BookingDetails, links: Link
     const hosts = details.hosts?.length ? details.hosts : [details.host];
     return hosts.map((h) => ({ to: h.email, ...accountPrefs(h), ctx: hostCtx, ...replyToFor("host", h.email, details.host, booker) }));
   }
-  // A fixed address is outside the booking: no tokenized links, no dashboard; times as the host reads them.
+  // A fixed address is outside the booking: the read-only page (as a fixed number's SMS has), no token,
+  // no dashboard, no cancel or reschedule link; times as the host reads them.
   if (config.recipient === "address" && config.address)
-    return [{ to: config.address, ...accountPrefs(details.host), ctx: { ...hostCtx, bookingUrl: "", cancelUrl: "", rescheduleUrl: "" }, ...replyToFor("host", config.address, details.host, booker) }];
+    return [{ to: config.address, ...accountPrefs(details.host), ctx: { ...hostCtx, bookingUrl: links.page, cancelUrl: "", rescheduleUrl: "" }, ...replyToFor("host", config.address, details.host, booker) }];
   return details.attendees.map((a) => ({
     to: a.email,
     ...replyToFor("attendee", a.email, details.host, undefined, mailSettings(details)),

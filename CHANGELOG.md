@@ -6,6 +6,17 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.54.1] - 2026-12-24
+
+Workflow editor offers what a routing form can fill in, and response times where you are.
+
+### Fixed
+- For routing form triggers, the workflow editor lists only the variables a form fills in, leaving out host, location, booking and cancel or reschedule links that always came out empty. Messages that already use them show what they did.
+- An event type's workflow no longer offers the routing form triggers, which it could not save; a team's workflow still offers them.
+- A routing form's Responses tab shows each time in your time zone, language and 12- or 24-hour clock instead of in UTC. The CSV download is unchanged.
+- An email workflow to a fixed address now carries the booking's read-only page as its booking link, as the text message to a fixed number does, still without any way to cancel or reschedule.
+- Checking a visitor's time zone no longer keeps memory for every way of writing a time zone name.
+
 ## [0.54.0] - 2026-12-24
 
 Routing form messages written where the person who filled in the form is.

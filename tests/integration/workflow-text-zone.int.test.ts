@@ -5,7 +5,7 @@ import { createBooking } from "@/features/bookings/server/service";
 import { createEventType, findPublicEventType, findPublicHost } from "@/features/event-types/server/service";
 import { routingFormSchema } from "@/features/routing-forms/schemas";
 import { createForm, submitResponse } from "@/features/routing-forms/server/service";
-import { FORM_TRIGGERS, WORKFLOW_TRIGGERS, isFormTrigger, isTimed, workflowInputSchema, type WorkflowTrigger } from "@/features/workflows/schemas";
+import { FORM_TRIGGERS, TEMPLATE_VARIABLES, WORKFLOW_TRIGGERS, isFormTrigger, isTimed, templateVariables, workflowInputSchema, type WorkflowTrigger } from "@/features/workflows/schemas";
 import { createWorkflow, saveWorkflowSteps } from "@/features/workflows/server/service";
 import { createWorkflowRunHandler, expectedStatus } from "@/jobs/workflow-run";
 import { createCipher } from "@/lib/crypto/encryption";
@@ -107,6 +107,42 @@ describe("booking workflow texts to a fixed address or number", () => {
     expect(texts["+14155550190"]).toMatch(/^Reminder: Intro between Ada and Booker 1 with Ada on Monday, October 5, 2026 at 11:00 PM \(Pacific\/Auckland\)\. Details: https:\/\/cal\.example\.com\/booking\//);
     expect(texts["+14155550190"].replace(/Details: .*$/, "")).toBe(texts["desk@example.com"].replace(/Details: .*$/, ""));
   });
+
+  it("a fixed address and a fixed number get the read-only booking page: no token, no manage, cancel or reschedule link", async () => {
+    const id = await createEventType(db, "ada", form());
+    const host = (await findPublicHost(db, "ada"))!;
+    const eventType = (await findPublicEventType(db, host.id, "intro"))!;
+    const created = await createBooking(db, { host, eventType, start: START, durationMin: 30, booker: booker(), guests: [], now: NOW });
+    // The booker's manage token is sealed on the booking, as a real booking's is: the workflow can read it.
+    await db.update(booking).set({ manageTokenSealed: cipher.encrypt(created.token, created.booking.id) }).where(eq(booking.id, created.booking.id));
+    const body = "Page {booking_url} Cancel {cancel_url} Reschedule {reschedule_url}";
+    const steps = [
+      { kind: "email", recipient: "address", address: "desk@example.com", subject: "Booking {booking_url}", body },
+      { kind: "sms", recipient: "number", number: "+14155550190", body },
+      { kind: "email", recipient: "attendees", subject: "Booking", body },
+    ];
+    const wf = await createWorkflow(db, who("ada"), id, workflowInputSchema.parse({ name: "Links", trigger: "booking_created", offsetMinutes: 0, enabled: true, steps }), cipher);
+    const emails: EmailRequest[] = [];
+    const queued: { key: string; payload: Record<string, unknown> }[] = [];
+    const handler = createWorkflowRunHandler({ db, appUrl: "https://cal.example.com", cipher, sms, now: () => NOW, enqueueEmail: async (e) => void emails.push(e), enqueueJob: (async (key: string, payload: Record<string, unknown>) => void queued.push({ key, payload })) as never });
+    for (const position of [0, 1, 2]) await handler([{ id: `job-${position}`, data: { workflowId: wf, position, bookingId: created.booking.id, expectedStart: START } }]);
+
+    const page = `https://cal.example.com/booking/${created.booking.uid}`;
+    const readOnly = `Page ${page} Cancel — Reschedule —`;
+    const desk = emails.find((e) => e.to === "desk@example.com")!;
+    const text = cipher.decrypt(queued.find((j) => j.key === "smsSend")!.payload.sealedBody as string);
+    expect((desk.props as { body: string }).body).toBe(readOnly);
+    expect(text).toBe(readOnly);
+    // Nothing in the mail to the address, its subject, body or button, carries the token or a way to change the booking.
+    const whole = JSON.stringify(desk);
+    expect(whole).not.toContain(created.token);
+    expect(whole).not.toMatch(/token=|reschedule=|\/bookings/);
+    expect((desk.props as { subject: string; bookingUrl: string }).subject).toBe(`Booking ${page}`);
+    expect((desk.props as { bookingUrl: string }).bookingUrl).toBe(page);
+    expect(text).not.toContain(created.token);
+    // The booker's own mail still carries their manage links: the token was there to leak.
+    expect(JSON.stringify(emails.find((e) => e.to !== "desk@example.com"))).toContain(created.token);
+  });
 });
 
 describe("routing form workflow texts", () => {
@@ -121,13 +157,13 @@ describe("routing form workflow texts", () => {
       fallback: { kind: "message", message: "Thanks" },
     });
 
-  async function formTexts(trigger: (typeof FORM_TRIGGERS)[number], submitter?: { timeZone?: unknown; locale?: unknown }) {
+  async function formTexts(trigger: (typeof FORM_TRIGGERS)[number], submitter?: { timeZone?: unknown; locale?: unknown }, body = BODY) {
     const formId = await createForm(db, who("ada"), null, routingForm());
     const steps = [
-      { kind: "email", recipient: "address", address: "desk@example.com", subject: "Lead", body: BODY },
-      { kind: "email", recipient: "attendees", subject: "Thanks", body: BODY },
-      { kind: "sms", recipient: "number", number: "+14155550190", body: BODY },
-      { kind: "sms", recipient: "attendees", body: BODY },
+      { kind: "email", recipient: "address", address: "desk@example.com", subject: "Lead", body },
+      { kind: "email", recipient: "attendees", subject: "Thanks", body },
+      { kind: "sms", recipient: "number", number: "+14155550190", body },
+      { kind: "sms", recipient: "attendees", body },
     ];
     const saved = await saveWorkflowSteps(db, cipher, who("ada"), { kind: "routing_form", id: formId }, null, workflowInputSchema.parse({ name: trigger, trigger, offsetMinutes: 0, enabled: true, steps }));
     const deps = { enqueueWorkflow: (async () => {}) as never, enqueueJob: (async () => {}) as never, enqueueDelivery: async () => {}, now: () => NOW };
@@ -137,6 +173,25 @@ describe("routing form workflow texts", () => {
     for (const position of [0, 1, 2, 3]) await h.run({ workflowId: saved.id, position, responseId });
     return h.texts();
   }
+
+  /**
+   * Every variable, each behind its own marker, through one real run to all four targets. The editor
+   * offers one for a form trigger only when some text shows something of its own: not empty, not the
+   * dash of a missing value, not just the app's own address, not a copy of `{time}` (a submission has
+   * no end). A text saved with any other still renders as before.
+   */
+  it.each(FORM_TRIGGERS)("%s: the editor offers exactly the variables a submission fills in, for mail and for SMS", async (trigger) => {
+    const sent = TEMPLATE_VARIABLES.map((v) => (v === "{answer:<key>}" ? "{answer:email}" : v));
+    const texts = await formTexts(trigger, undefined, sent.map((v, i) => `#${i}#${v}`).join(""));
+    expect(Object.keys(texts)).toHaveLength(4);
+    /** What each variable rendered as, per target. */
+    const parts = Object.values(texts).map((text) => Object.fromEntries(text.split(/#(\d+)#/).slice(1).reduce<[number, string][]>((out, v, i, all) => (i % 2 ? out : [...out, [Number(v), all[i + 1]]]), [])));
+    const time = TEMPLATE_VARIABLES.indexOf("{time}");
+    const held = TEMPLATE_VARIABLES.filter((variable, i) =>
+      parts.some((p) => !["", "—", "https://cal.example.com"].includes(p[i]) && (i === time || p[i] !== p[time])),
+    );
+    expect(templateVariables(trigger)).toEqual(held);
+  });
 
   it.each(FORM_TRIGGERS)("%s: with no zone or language of the submitter's, every text is in the form owner's", async (trigger) => {
     await setPrefs("ada", AUCKLAND);

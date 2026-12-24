@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, localDateOf, localParts, offsetMs, parseDate, parseTime, wallToUtc, weekdayOf } from "./tz";
+import { addDays, canonicalTimeZone, isValidTimeZone, localDateOf, localParts, offsetMs, parseDate, parseTime, timeZoneCacheSize, wallToUtc, weekdayOf } from "./tz";
 
 const H = 3_600_000;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -99,5 +99,31 @@ describe("calendar helpers", () => {
     expect(() => parseTime("25:00")).toThrow();
     expect(parseDate("2026-02-28")).toEqual({ year: 2026, month: 2, day: 28 });
     expect(() => parseDate("2026-02-30")).toThrow();
+  });
+});
+
+describe("the zone cache", () => {
+  /** The `n`th way of writing America/New_York in upper and lower case letters (2^14 of them, all different). */
+  const spelling = (n: number) => {
+    let letter = 0;
+    return [..."america/new_york"].map((c) => (/[a-z]/.test(c) ? ((n >> letter++) & 1 ? c.toUpperCase() : c) : c)).join("");
+  };
+
+  it("stays bounded however many spellings of a zone visitors send", () => {
+    const before = timeZoneCacheSize();
+    for (let n = 0; n < 5_000; n++) expect(isValidTimeZone(spelling(n))).toBe(true);
+    expect(timeZoneCacheSize() - before).toBeLessThanOrEqual(1_001);
+  });
+
+  it("still names and reads every spelling the way Intl does", () => {
+    for (let n = 0; n < 5_000; n += 97) expect(canonicalTimeZone(spelling(n))).toBe("America/New_York");
+    expect(offsetMs(spelling(5), Date.parse("2026-01-15T12:00:00Z"))).toBe(-5 * H);
+    expect(localDateOf(Date.parse("2026-10-05T02:30:00Z"), spelling(9))).toEqual({ year: 2026, month: 10, day: 4 });
+  });
+
+  it("refuses what isn't a zone, and keeps nothing for it", () => {
+    const before = timeZoneCacheSize();
+    for (let n = 0; n < 100; n++) expect(isValidTimeZone(`Mars/Crater_${n}`)).toBe(false);
+    expect(timeZoneCacheSize()).toBe(before);
   });
 });

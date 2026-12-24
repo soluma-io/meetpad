@@ -8,7 +8,7 @@ import { type TeamActor, isAdmin, requireTeamFor } from "@/features/teams/server
 import { generateWebhookSecret, sealSecret } from "@/features/webhooks/server/scoped";
 import type { Cipher } from "@/lib/crypto/encryption";
 import { newId } from "@/lib/ids";
-import { DEFAULT_REMINDER, type FormTrigger, fromLegacyForm, isFormTrigger, isLegacyForm, type WorkflowForm, type WorkflowInput, type WorkflowStepInput } from "../schemas";
+import { allowsTrigger, DEFAULT_REMINDER, type FormTrigger, fromLegacyForm, isLegacyForm, type WorkflowForm, type WorkflowInput, type WorkflowScopeKind, type WorkflowStepInput } from "../schemas";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 export type WorkflowRow = typeof workflow.$inferSelect;
@@ -18,7 +18,7 @@ export type WorkflowStepRow = typeof workflowStep.$inferSelect;
 export type WorkflowStepView = Omit<WorkflowStepRow, "config"> & { config: Exclude<WorkflowStepConfig, { sealedSecret: string }> | { url: string } };
 export type WorkflowView = WorkflowRow & { steps: WorkflowStepView[] };
 
-export type WorkflowScope = { kind: "event_type" | "team" | "routing_form"; id: string };
+export type WorkflowScope = { kind: WorkflowScopeKind; id: string };
 export type NewSecret = { position: number; secret: string };
 
 /** FORBIDDEN: a webhook step added or changed by someone other than an admin. */
@@ -220,9 +220,7 @@ export async function saveWorkflowSteps(
   workflowId: string | null,
   input: WorkflowInput,
 ): Promise<{ id: string; secrets: NewSecret[] }> {
-  const formTrigger = isFormTrigger(input.trigger);
-  if (scope.kind === "event_type" && formTrigger) throw new WorkflowError("INVALID_SCOPE");
-  if (scope.kind === "routing_form" && !formTrigger) throw new WorkflowError("INVALID_SCOPE");
+  if (!allowsTrigger(scope.kind, input.trigger)) throw new WorkflowError("INVALID_SCOPE");
   await assertScope(db, actor, scope);
   if (workflowId) {
     const existing = await manageable(db, actor, workflowId);

@@ -40,7 +40,6 @@
     "colAnswers": "Answers",
     "colMatched": "Matched rule",
     "colRouted": "Routed to",
-    "utc": "{when} UTC",
     "fallback": "Fallback",
     "rule": "Rule {n}",
     "deletedRule": "Deleted rule"

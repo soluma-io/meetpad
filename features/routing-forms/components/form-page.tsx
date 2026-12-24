@@ -10,8 +10,10 @@ import { Button } from "@/components/ui/button";
 import type { DbOrTx } from "@/db/client";
 import { CopyButton } from "@/features/dashboard/components/copy-button";
 import { EmbedSheet } from "@/features/embed/components/embed-sheet";
+import { dateTimeIn } from "@/features/apps/components/viewer-time";
 import { formTarget } from "@/features/embed/targets";
 import { requestTime } from "@/lib/clock";
+import type { FormatPrefs } from "@/lib/format";
 import { routedTo } from "../overview";
 import { formHref, type FormTab } from "../paths";
 import { DEFAULT_ROUTING_FORM } from "../schemas";
@@ -59,6 +61,7 @@ export async function RoutingFormView({
   rows,
   place,
   owner,
+  prefs,
   query,
 }: {
   db: DbOrTx;
@@ -67,6 +70,8 @@ export async function RoutingFormView({
   place: FormPlace;
   /** Who owns the form, for the view row's end: "you" or the team's name. */
   owner: string;
+  /** The reader's language, zone and clock, for the responses' times. */
+  prefs: FormatPrefs;
   query: Readonly<Record<string, string | string[] | undefined>>;
 }) {
   const [t, tr, tf] = await Promise.all([
@@ -87,6 +92,7 @@ export async function RoutingFormView({
   const sheet = first(query.embed) === `form:${form.id}` && embed ? <EmbedSheet target={embed} closeHref={href("share")} /> : null;
   const ruleNumber = (ruleId: string) => form.rules.findIndex((r) => r.id === ruleId) + 1;
   const editing = tab === "questions" || tab === "rules";
+  const when = dateTimeIn(prefs);
 
   return (
     <PageFrame
@@ -155,7 +161,7 @@ export async function RoutingFormView({
                 return (
                   <li key={r.id} className={RESPONSE_ROW}>
                     <time dateTime={r.createdAt.toISOString()} className="text-xs text-muted-foreground tabular-nums">
-                      {tr("utc", { when: r.createdAt.toISOString().replace("T", " ").slice(0, 16) })}
+                      {when(r.createdAt)}
                     </time>
                     <span className="min-w-0 text-sm break-words">
                       {form.fields

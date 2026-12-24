@@ -25,10 +25,10 @@ import {
   DEFAULT_REMINDER,
   isTimed,
   RECIPIENT_LABELS,
+  scopeTriggers,
   templateVariables,
   TRIGGER_LABELS,
   WORKFLOW_RECIPIENTS,
-  WORKFLOW_TRIGGERS,
   type WorkflowFormInput,
 } from "../schemas";
 import { deleteTeamWorkflowAction, saveTeamWorkflowAction, toggleTeamWorkflowAction } from "../server/team-actions";
@@ -78,7 +78,7 @@ function WorkflowFields({ scope, initial, id, onDone }: {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {WORKFLOW_TRIGGERS.map((trigger) => (
+            {scopeTriggers(scope.kind).map((trigger) => (
               <SelectItem key={trigger} value={trigger}>
                 {serverText(TRIGGER_LABELS[trigger])}
               </SelectItem>
