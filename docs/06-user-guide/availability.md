@@ -72,9 +72,10 @@ stay as they are.
 3. If you like, pick a **Reason** and write a **Note**. The managers of your teams can read them.
 4. If you like, pick a teammate under **Send people to**: someone in one of your teams (a private team
    only if you manage it) who can take
-   your meetings. Your booking page then says until when you are away and links to their page.
-   It never shows your reason or your note. With **No one**, or if the teammate's own page is off,
-   your booking page shows nothing of your time off: the days are just not bookable. If you are in no
+   your meetings. Your booking pages and your profile page then say until when you are away and link
+   to their page. They never show your reason or your note. With **No one**, if the teammate's own
+   page is off, or once they are no longer in a team you share, your pages show nothing of your time
+   off: the days are just not bookable. If you are in no
    team, the field says who can add you to one.
 5. Click **Save**.
 
@@ -89,7 +90,8 @@ and the manager's name, and you change or delete them like your own. Nobody is t
 a manager does this; the organization's audit log records it. A manager can also pick who to send
 people to, from the teams they run; **No one** under **Send people to** takes a teammate off. A
 teammate whose account was turned off, or who left your teams, can't be picked: an entry that
-still names one asks for someone else, or no one, when it is saved again.
+still names one asks for someone else, or no one, when it is saved again. Through the API, a
+change that doesn't send `forwardToUserId` leaves the teammate as it is.
 
 ## Keep public holidays free
 
