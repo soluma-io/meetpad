@@ -6,6 +6,16 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.53.2] - 2026-12-24
+
+Days written where you are, not in UTC.
+
+### Fixed
+- A single-use link's expiry is the day you picked where you are: the list shows that day, and the link works until that day ends in your time zone. Links made before keep the day they were made for.
+- The single-use links list shows the day a link was used in your time zone, so a link used late in the evening no longer shows the next day.
+- A used or expired single-use link no longer repeats its status beside the badge when there is no date to add.
+- Settings > Users writes the days people joined, were last active and were invited in your time zone, as does an account's page.
+
 ## [0.53.1] - 2026-12-24
 
 Dates written one way, and a few lines that read wrong.
