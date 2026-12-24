@@ -32,6 +32,11 @@ function formatter(timeZone: string): Intl.DateTimeFormat {
   return f;
 }
 
+/** A valid zone as Intl names it ("america/new_york" → "America/New_York"); throws on an invalid one. */
+export function canonicalTimeZone(timeZone: string): string {
+  return formatter(timeZone).resolvedOptions().timeZone;
+}
+
 export function isValidTimeZone(timeZone: string): boolean {
   try {
     formatter(timeZone);

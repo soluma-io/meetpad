@@ -73,6 +73,11 @@ describe("the public form and its embed (submit action)", () => {
     expect(await stored()).toMatchObject([{ timeZone: "Europe/Berlin", locale: "en-GB" }]);
   });
 
+  it("writes the zone the way Intl names it, whatever its case", async () => {
+    await post({ answers: { email: "lead@example.com" }, timeZone: "america/new_york", locale: "en" });
+    expect(await stored()).toMatchObject([{ timeZone: "America/New_York" }]);
+  });
+
   it.each([
     ["missing", {}],
     ["empty", { timeZone: "", locale: "" }],

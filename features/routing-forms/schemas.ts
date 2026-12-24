@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { attributeFilterSchema } from "@/features/attributes/schemas";
 import { visitorLocale, visitorTimeZone } from "@/features/bookings/schemas";
+import { canonicalTimeZone } from "@/lib/availability/tz";
 import type { RoutingAction, RoutingAnswers, RoutingField, RoutingFieldType, RoutingOperator } from "@/db/schema/routing";
 
 /**
@@ -237,7 +238,7 @@ export function rawAnswersFromParams(fields: readonly RoutingField[], params: Pa
  * the form owner's.
  */
 export const submitterSchema = z
-  .object({ timeZone: visitorTimeZone.nullable().catch(null), locale: visitorLocale.catch(null) })
+  .object({ timeZone: visitorTimeZone.transform(canonicalTimeZone).nullable().catch(null), locale: visitorLocale.catch(null) })
   .catch({ timeZone: null, locale: null });
 export type Submitter = z.output<typeof submitterSchema>;
 

@@ -52,7 +52,7 @@ export const sendBookerCodeSchema = eventRefSchema.extend({ email: z.string().tr
  * submitter's. The zone must be one Intl knows; the language comes back canonical, or null when it
  * isn't a tag at all.
  */
-export const visitorTimeZone = z.string().max(64).refine(isValidTimeZone, "Unknown time zone");
+export const visitorTimeZone = z.string().max(64, "Unknown time zone").refine(isValidTimeZone, "Unknown time zone");
 export const visitorLocale = z.string().max(35).transform(canonicalTag);
 
 export const bookerSchema = z.object({
