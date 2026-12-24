@@ -55,6 +55,13 @@ test("the member names a teammate; their booking page links there, without the r
       // Inside the one card, above the calendar.
       await expect(guest.page.locator("[data-public-card] [data-away-notice]")).toHaveCount(1);
       await expectAccessible(guest.page);
+      // The profile page says the same, by the same rule.
+      await guest.page.goto(`/${world.usernames.member}`);
+      const onProfile = guest.page.locator("[data-public-card] [data-away-notice]");
+      await expect(onProfile).toContainText(/^Ana Ruiz is away through .+\. Book with Luis Vega$/);
+      await expect(guest.page.locator("main")).not.toContainText(/Clinic|Sick/);
+      await expectAccessible(guest.page);
+      await guest.page.goto(`/${world.usernames.member}/coffee`);
       if (width === 390) {
         await notice.getByRole("link", { name: "Book with Luis Vega" }).click();
         await expect(guest.page).toHaveURL(new RegExp(`/${world.usernames.manager}$`));
@@ -79,6 +86,9 @@ test("away with no one named: the booking page shows nothing of it", async ({ br
     await expect(guest.page.getByRole("heading", { name: /coffee/i }).first()).toBeVisible();
     await expect(guest.page.locator("[data-away-notice]")).toHaveCount(0);
     await expect(guest.page.locator("main")).not.toContainText(/is away|At the sea|Vacation/i);
+    await guest.page.goto(`/${world.usernames.member}`);
+    await expect(guest.page.getByRole("heading", { name: "Ana Ruiz" })).toBeVisible();
+    await expect(guest.page.locator("[data-away-notice]")).toHaveCount(0);
     await guest.context.close();
   } finally {
     await execSql(`DELETE FROM out_of_office WHERE user_id = $1`, [world.ids.member]);

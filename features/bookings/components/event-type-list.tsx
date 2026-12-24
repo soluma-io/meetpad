@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { durationsOf, type EventTypeView } from "@/features/event-types/server/service";
 import { formatDuration } from "@/lib/format";
 import { withLangParam } from "@/lib/i18n/links";
@@ -13,6 +14,8 @@ type Props = {
   eventTypes: EventTypeView[];
   /** `?lang=` of the page URL, kept on the links to the event pages. */
   lang?: string;
+  /** Shown at the top of the card: a person's away notice (AVL-009), as on their booking pages. */
+  notice?: ReactNode;
 };
 
 const initials = (name: string) =>
@@ -24,12 +27,13 @@ const initials = (name: string) =>
     .join("");
 
 /** The public list of bookable event types of a person, team or group (BKG-001, TEAM-001): one centred 640 px card on the muted ground. */
-export async function EventTypeList({ heading, logoUrl, basePath, eventTypes, lang }: Props) {
+export async function EventTypeList({ heading, logoUrl, basePath, eventTypes, lang, notice }: Props) {
   const t = await getTranslations("booking");
   const locale = await getLocale();
   return (
     <main className="flex flex-1 flex-col items-center bg-muted medium:px-4 medium:py-12">
       <div data-public-card className="w-full max-w-[640px] rounded-xl border border-border bg-card max-medium:flex-1 max-medium:rounded-none max-medium:border-x-0">
+        {notice && <div className="overflow-clip rounded-t-xl max-medium:rounded-none">{notice}</div>}
         <header className="flex flex-col items-center gap-2 p-6 text-center">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- external logo URL, no optimizer config
