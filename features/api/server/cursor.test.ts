@@ -20,7 +20,7 @@ describe("booking list query (API-009)", () => {
   });
 
   it("labels locations, the own meeting server by its name", () => {
-    expect(locationOf("meeting_server", "https://m.test/call/abc", "Soluma Meet")).toEqual({ kind: "meeting_server", label: "Soluma Meet", value: "https://m.test/call/abc" });
+    expect(locationOf("meeting_server", "https://m.test/call/abc", "MeetPad Video")).toEqual({ kind: "meeting_server", label: "MeetPad Video", value: "https://m.test/call/abc" });
     expect(locationOf("zoom", null, null)?.label).toBe("Zoom");
     expect(locationOf("phone", "+1", null)?.label).toBe("Phone call");
     expect(locationOf(null, null, null)).toBeNull();
