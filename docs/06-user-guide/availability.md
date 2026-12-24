@@ -70,7 +70,8 @@ stay as they are.
 2. Pick the first day under **From** and the last day under **To**. Both count as whole days in your
    time zone. For a single day, the first pick fills in both.
 3. If you like, pick a **Reason** and write a **Note**. The managers of your teams can read them.
-4. If you like, pick a teammate under **Send people to**: someone in one of your teams who can take
+4. If you like, pick a teammate under **Send people to**: someone in one of your teams (a private team
+   only if you manage it) who can take
    your meetings. Your booking page then says until when you are away and links to their page.
    It never shows your reason or your note. If you are in no team, the field says who can add you to one.
 5. Click **Save**.
