@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { configureProfile, createEventType, pickOption, queryValue, signUpAs, signUpVerified, waitForHydration } from "./helpers";
+import { configureProfile, createEventType, createTeamAsAdmin, pickOption, queryValue, signUpAs, signUpVerified, waitForHydration } from "./helpers";
 import { de, expectNoEnglish, makeGerman } from "./i18n";
 
 test.describe.configure({ timeout: 150_000 });
@@ -130,4 +130,39 @@ test("?lang=en shows the automation pages in English for a German account", asyn
   await expect(page.getByRole("heading", { name: "Routing forms", level: 1 })).toBeVisible();
   await page.goto("/settings/webhooks?lang=en");
   await expect(page).toHaveURL(/\/settings\/integrations\?lang=en$/);
+});
+
+test("a team's new workflow takes a form's own first text when When is a form trigger, until the text is edited", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signUpAs(page, "admin", "Fiona Form", "formtext");
+  const teamId = await createTeamAsAdmin(page, `Leads ${Date.now().toString(36)}`);
+  await page.goto(`/teams/${teamId}?tab=workflows&workflow=new`);
+  await waitForHydration(page);
+  const sheet = page.locator('[data-shell="sheet"]');
+  const subject = sheet.getByLabel("Subject");
+  const message = sheet.getByLabel("Message");
+  const reminder = /^Hi \{attendee_name\},/;
+  await expect(subject).toHaveValue("Reminder: {event_name} on {date}");
+  await expect(message).toHaveValue(reminder);
+
+  // Untouched, the text follows When, and uses only what a submission fills in.
+  await pickOption(page, sheet.locator("#wf-trigger-new"), "Routing form submitted");
+  await expect(subject).toHaveValue("Response to {event_name} on {date}");
+  await expect(message).toHaveValue("Hello,\n\nThese answers to {event_name} were sent on {date} at {time} ({timezone}):\n\n{answers}");
+  await pickOption(page, sheet.locator("#wf-trigger-new"), "Before the event starts");
+  await expect(subject).toHaveValue("Reminder: {event_name} on {date}");
+  await expect(message).toHaveValue(reminder);
+
+  // An edited text is never touched; the subject nobody edited still follows.
+  await message.fill("Thanks, {attendee_name}!");
+  await pickOption(page, sheet.locator("#wf-trigger-new"), "Routing form submitted, no booking");
+  await expect(subject).toHaveValue("Response to {event_name} on {date}");
+  await expect(message).toHaveValue("Thanks, {attendee_name}!");
+
+  await sheet.getByLabel("Name").fill("Lead follow-up");
+  await sheet.locator("[data-sheet-action]").click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("link", { name: "Lead follow-up" })).toBeVisible();
+  const saved = await queryValue<string>("select subject from workflow where name = $1", ["Lead follow-up"]);
+  expect(saved).toBe("Response to {event_name} on {date}");
 });

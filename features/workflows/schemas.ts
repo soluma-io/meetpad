@@ -69,7 +69,7 @@ export const TEMPLATE_VARIABLES = [
 /**
  * What a form submission has no value for, in mail or SMS: an end, a host, an event type, a place,
  * a booking and its links. Each renders empty or as a dash, except `{end_time}` (the submission's
- * time again) and `{booking_url}` in a text (the app's home address, nothing of the submission's).
+ * time again).
  */
 const NOT_IN_A_SUBMISSION: readonly string[] = [
   "{end_time}",
@@ -138,6 +138,29 @@ export const DEFAULT_REMINDER: WorkflowForm = {
   body: "Hi {attendee_name},\n\nThis is a reminder of {event_name} with {host_name} on {date} at {time} ({timezone}).\n\nLocation: {location}\nDetails: {booking_url}",
   enabled: true,
 };
+
+/** A form trigger's first subject and message: only what `templateVariables` offers for one. */
+export const DEFAULT_FORM_MESSAGE = {
+  subject: "Response to {event_name} on {date}",
+  body: "Hello,\n\nThese answers to {event_name} were sent on {date} at {time} ({timezone}):\n\n{answers}",
+} as const;
+
+const DEFAULT_MESSAGES = [DEFAULT_REMINDER, DEFAULT_FORM_MESSAGE] as const;
+
+/**
+ * The fields once When is `trigger`. A subject or message still as the editor first wrote it (in the
+ * reader's language, through `translate`) becomes the new trigger's own; one the person edited is kept.
+ */
+export function withTrigger<T extends Pick<WorkflowFormInput, "trigger" | "subject" | "body">>(
+  form: T,
+  trigger: WorkflowTrigger,
+  translate: (text: string) => string,
+): T {
+  const next = isFormTrigger(trigger) ? DEFAULT_FORM_MESSAGE : DEFAULT_REMINDER;
+  const text = (field: "subject" | "body") =>
+    DEFAULT_MESSAGES.some((d) => translate(d[field]) === form[field]) ? translate(next[field]) : form[field];
+  return { ...form, trigger, subject: text("subject"), body: text("body") };
+}
 
 export const WORKFLOW_STEP_KINDS = ["email", "sms", "webhook", "delay", "filter"] as const;
 export type WorkflowStepKind = (typeof WORKFLOW_STEP_KINDS)[number];

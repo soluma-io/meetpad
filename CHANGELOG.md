@@ -6,6 +6,17 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.54.2] - 2026-12-24
+
+A routing form workflow starts with a message of its own.
+
+### Improved
+- When you set a new workflow to a routing form trigger, its subject and message become a short note that lists the form's answers, in English or German, instead of the booking reminder with its empty name, host, location and link. A subject or message you have changed stays as you wrote it.
+
+### Fixed
+- In a routing form's text messages, the booking link shows nothing, as it already did in its emails, instead of MeetPad's home page.
+- Writing dates and times no longer keeps memory for every time zone and language it has written them in.
+
 ## [0.54.1] - 2026-12-24
 
 Workflow editor offers what a routing form can fill in, and response times where you are.

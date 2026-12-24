@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, formatDateTimeRange, formatDuration, formatTime, prefers12Hour, timeZoneLabel, formatShortDate, formatWeekdayDate } from "./format";
+import { FORMAT_CACHE_LIMIT, formatCacheSize, formatDay, formatDateTimeRange, formatDuration, formatTime, prefers12Hour, timeZoneLabel, formatShortDate, formatWeekdayDate } from "./format";
 
 const at = Date.parse("2026-10-05T14:30:00Z");
 
@@ -56,5 +56,30 @@ describe("formatDay", () => {
   it("writes the day it is given at the turn of the year, not the one before or after", () => {
     expect(plain(formatDay("2026-12-31", "en"))).toBe("Thu, Dec 31, 2026");
     expect(plain(formatDay("2027-01-01", "en"))).toBe("Fri, Jan 1, 2027");
+  });
+});
+
+describe("the formatter cache", () => {
+  /** The `n`th way of writing America/New_York in upper and lower case letters (2^14 of them, all different). */
+  const spelling = (n: number) => {
+    let letter = 0;
+    return [..."america/new_york"].map((c) => (/[a-z]/.test(c) ? ((n >> letter++) & 1 ? c.toUpperCase() : c) : c)).join("");
+  };
+
+  it("stays bounded however many zones, languages and clocks it formats for", () => {
+    for (let n = 0; n < 6_000; n++) {
+      const prefs = { locale: `en-x-n${n % 7}`, timeZone: spelling(n), hour12: n % 2 === 0 };
+      formatTime(at, prefs);
+      formatDateTimeRange(at, at, prefs);
+      formatDay("2027-01-04", `de-x-d${n}`);
+    }
+    expect(formatCacheSize()).toBeLessThanOrEqual(2 * FORMAT_CACHE_LIMIT);
+  });
+
+  it("still writes each time the way Intl does after it starts over", () => {
+    for (let n = 0; n < 3 * FORMAT_CACHE_LIMIT; n++) formatTime(at, { locale: "en-US", timeZone: spelling(n), hour12: true });
+    expect(formatTime(at, { locale: "en-US", timeZone: spelling(77), hour12: true })).toBe("10:30 AM");
+    expect(formatTime(at, { locale: "tr-TR", timeZone: "Europe/Istanbul", hour12: false })).toBe("17:30");
+    expect(formatDay("2027-01-04", "de").replace(/[\u202f\u00a0]/g, " ")).toBe("Mo., 4. Jan. 2027");
   });
 });

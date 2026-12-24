@@ -99,7 +99,8 @@ export function templateContext(subject: StepSubject, appUrl: string): TemplateC
       start: at,
       end: at,
       location: null,
-      bookingUrl: appUrl,
+      // A submission has no booking: its mail and its texts show nothing for {booking_url}.
+      bookingUrl: "",
       cancelUrl: "",
       rescheduleUrl: "",
       answers: subject.form.fields

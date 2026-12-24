@@ -5,16 +5,28 @@
 
 export type FormatPrefs = { locale: string; timeZone: string; hour12: boolean };
 
+/**
+ * Formatters kept for reuse, one per language, zone, clock and layout. Readers and visitors choose the
+ * language and zone, so each map is bounded: when full it starts over, and a formatter asked for again
+ * is made again.
+ */
+export const FORMAT_CACHE_LIMIT = 2_000;
 const cache = new Map<string, Intl.DateTimeFormat>();
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** Keeps a formatter just made; a full map starts over first. */
+function keep(map: Map<string, Intl.DateTimeFormat>, key: string, made: Intl.DateTimeFormat): Intl.DateTimeFormat {
+  if (map.size >= FORMAT_CACHE_LIMIT) map.clear();
+  map.set(key, made);
+  return made;
+}
+
+/** How many formatters the cache holds (for its tests). */
+export const formatCacheSize = () => cache.size + dayFormats.size;
 
 function dtf(prefs: FormatPrefs, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const key = JSON.stringify([prefs, options]);
-  let f = cache.get(key);
-  if (!f) {
-    f = new Intl.DateTimeFormat(prefs.locale, { timeZone: prefs.timeZone, hour12: prefs.hour12, ...options });
-    cache.set(key, f);
-  }
-  return f;
+  return cache.get(key) ?? keep(cache, key, new Intl.DateTimeFormat(prefs.locale, { timeZone: prefs.timeZone, hour12: prefs.hour12, ...options }));
 }
 
 export const formatTime = (ms: number, prefs: FormatPrefs) => dtf(prefs, { hour: "numeric", minute: "2-digit" }).format(ms);
@@ -28,20 +40,12 @@ export const formatWeekdayDate = (ms: number, prefs: FormatPrefs) => dtf(prefs, 
 /** "Tue, 29 Sep" (order and words follow the locale). */
 export const formatShortDate = (ms: number, prefs: FormatPrefs) => dtf(prefs, { weekday: "short", day: "numeric", month: "short" }).format(ms);
 
-const dayFormats = new Map<string, Intl.DateTimeFormat>();
-
 /**
  * The app's one way of writing a calendar day ("Mon, Jan 4, 2027"; "Mo., 4. Jan. 2027"), for its
  * format and its `formatRange`. A day has no time zone: it is read at noon UTC.
  */
-export function dayFormat(locale: string): Intl.DateTimeFormat {
-  let f = dayFormats.get(locale);
-  if (!f) {
-    f = new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
-    dayFormats.set(locale, f);
-  }
-  return f;
-}
+export const dayFormat = (locale: string): Intl.DateTimeFormat =>
+  dayFormats.get(locale) ?? keep(dayFormats, locale, new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" }));
 
 /** A `yyyy-MM-dd` day at noon UTC, the instant `dayFormat` writes it from. */
 export function dayNoon(date: string): number {
