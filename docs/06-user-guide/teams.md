@@ -258,7 +258,9 @@ When someone calls in sick, their manager can mark the days for them, so nobody 
 1. Open the team, tab **Availability**. Under **Members' availability**, open the ⋮ by the
    member's name.
 2. Click **Add time off**, pick the days under **From** and **To**, and if you like a **Reason**
-   and a **Note**. The days are whole days in the member's own time zone.
+   and a **Note**. The days are whole days in the member's own time zone. Under **Send people to**
+   you can pick someone from the teams you run with the member: their booking page then links there
+   while they are away, without the reason or the note.
 3. Click **Save**. The panel then lists the member's time off; **Time off** in the same ⋮ opens
    that list at any time, with **Edit** and **Delete** in each entry's ⋮.
 

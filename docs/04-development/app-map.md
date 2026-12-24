@@ -188,7 +188,7 @@ no role changes what they show.
 | --- | --- | --- | --- |
 | Schedules | `/availability` | weekly hours and date overrides, by schedule | the same |
 | Calendars | `/availability/calendars` | connected calendars: which block time, where bookings are written | `/calendars`, a sidebar place |
-| Time off | `/availability/time-off` | days away (with who added them, when a manager did), and the public holidays of a country | no screen (the API only) |
+| Time off | `/availability/time-off` | days away (with who added them, when a manager did, and the teammate people are sent to), and the public holidays of a country | no screen (the API only) |
 | Limits | `/availability/limits` | bookings and booked time per day, week, month and year, across all event types | no screen (the API only) |
 
 The troubleshooter stays in the ⋮ and in the command menu (`/availability/troubleshoot`).
@@ -339,7 +339,6 @@ Things the server can do that have no screen, and where they go when they get on
 
 | What | Its home |
 | --- | --- |
-| A teammate to send people to while away | Availability > Time off, with the notice on the booking page |
 | A team schedule for a team event type | the editor's Availability section |
 
 Waiting for a decision, because it would give a role more than it has today:
