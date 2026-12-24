@@ -35,6 +35,11 @@ export const PUBLIC_LIMITS = {
   signupCreate: { windowMs: 60 * 60_000, max: 10 },
   signupSlug: { windowMs: 60_000, max: 60 },
   connectPoll: { windowMs: 60_000, max: 60 },
+  /**
+   * BKG-017: the times "+ Booking" asks for, per signed-in person. The sheet asks once for each type, duration and
+   * week or month shown: twice a second for a whole minute is more than anyone clicks.
+   */
+  hostSlots: { windowMs: 60_000, max: 120 },
 } as const;
 
 export type PublicLimit = keyof typeof PUBLIC_LIMITS;
