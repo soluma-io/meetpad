@@ -66,6 +66,13 @@ export const TEMPLATE_VARIABLES = [
   "{answers}",
 ] as const;
 
+/**
+ * The variables the editor offers for a trigger. A form submission has no end, so `{end_time}` is
+ * left out for form triggers; a text saved with it still renders it (as the submission's time).
+ */
+export const templateVariables = (trigger: WorkflowTrigger): readonly string[] =>
+  isFormTrigger(trigger) ? TEMPLATE_VARIABLES.filter((v) => v !== "{end_time}") : TEMPLATE_VARIABLES;
+
 export const workflowFormSchema = z
   .object({
     name: z.string().trim().min(1, "Name is required").max(100),

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MeetPad API",
-    "version": "0.53.3"
+    "version": "0.54.0"
   },
   "servers": [
     {
@@ -43265,6 +43265,20 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "timeZone": {
+                            "description": "The submitter's IANA time zone as their page (or the headless URL's optional `timeZone`) sent it; null when none or an invalid one was sent, and on older responses",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "locale": {
+                            "description": "The submitter's language tag (BCP 47), sent like `timeZone` (the headless URL's optional `locale`); null when none or an invalid one was sent, and on older responses",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -43276,7 +43290,9 @@
                           "matchedRuleId",
                           "routedHosts",
                           "usedHostFallback",
-                          "bookingUid"
+                          "bookingUid",
+                          "timeZone",
+                          "locale"
                         ],
                         "additionalProperties": false
                       }

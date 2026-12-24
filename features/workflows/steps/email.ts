@@ -7,7 +7,7 @@ import { stableJobId } from "@/lib/jobs/job-id";
 import type { EmailRequest } from "@/lib/jobs/queues";
 import { errorSummary, logger } from "@/lib/logger";
 import { renderSubject, renderTemplate, type TemplateContext } from "../render";
-import { accountPrefs, answersByKey, attendeePrefs, formEmail, formOwner, nameParts, ownerPrefs, templateContext } from "./context";
+import { accountPrefs, answersByKey, attendeePrefs, formEmail, formOwner, nameParts, ownerPrefs, submitterPrefs, templateContext } from "./context";
 import type { StepDeps, StepRunner, StepSubject } from "./types";
 
 type EmailConfig = Extract<WorkflowStepConfig, { subject: string }>;
@@ -85,7 +85,8 @@ function recipientsFor(config: EmailConfig, details: BookingDetails, links: Link
 
 /**
  * A form submission has no booking: the submitter is the first email answer, the host is the form's
- * owner. A submission keeps no zone or language of the submitter's, so every text reads as the owner's.
+ * owner. The submitter reads times in the zone and language they submitted from; a fixed address
+ * as the owner does.
  */
 async function formRecipients(config: EmailConfig, subject: Extract<StepSubject, { kind: "form" }>, deps: StepDeps): Promise<Recipient[]> {
   const none = { bookingUrl: "", cancelUrl: "", rescheduleUrl: "" };
@@ -93,8 +94,9 @@ async function formRecipients(config: EmailConfig, subject: Extract<StepSubject,
     const owner = await formOwner(deps.db, subject);
     return owner ? [{ to: owner.email, ...owner.prefs, ctx: none }] : [];
   }
-  const to = config.recipient === "address" ? config.address : formEmail(subject);
-  return to ? [{ to, ...(await ownerPrefs(deps.db, subject)), ctx: none }] : [];
+  if (config.recipient === "address") return config.address ? [{ to: config.address, ...(await ownerPrefs(deps.db, subject)), ctx: none }] : [];
+  const to = formEmail(subject);
+  return to ? [{ to, ...(await submitterPrefs(deps.db, subject)), ctx: none }] : [];
 }
 
 export const runEmailStep: StepRunner = async (step, subject, run, deps) => {

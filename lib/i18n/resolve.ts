@@ -57,6 +57,15 @@ export function resolveLocale(s: LocaleSources): Locale {
   );
 }
 
+/** A language tag written the canonical way ("en-gb" → "en-GB"); null when it isn't one. */
+export function canonicalTag(tag: string): string | null {
+  try {
+    return Intl.getCanonicalLocales(tag)[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function bookerLocaleTag(page: Locale, browserTag: string | null | undefined): string {
   if (matchLocale(browserTag) !== page) return page;
   try {

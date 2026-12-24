@@ -31,6 +31,8 @@ export const formResponseRow = z.object({
   routedHosts: z.array(z.object({ userId: z.string(), weight: z.number().nullable() })).nullable(),
   usedHostFallback: z.boolean(),
   bookingUid: z.string().nullable().describe("The booking this response led to, when there is one"),
+  timeZone: z.string().nullable().describe("The submitter's IANA time zone as their page (or the headless URL's optional `timeZone`) sent it; null when none or an invalid one was sent, and on older responses"),
+  locale: z.string().nullable().describe("The submitter's language tag (BCP 47), sent like `timeZone` (the headless URL's optional `locale`); null when none or an invalid one was sent, and on older responses"),
 });
 export const responsesQuery = z.object({
   from: instant.optional().describe("Responses at or after this time"),

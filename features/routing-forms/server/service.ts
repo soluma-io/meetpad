@@ -14,7 +14,7 @@ import type { EnqueueJob } from "@/jobs/booking-effects";
 import { errorSummary, logger } from "@/lib/logger";
 import { evaluateRouting } from "../evaluate";
 import { loadRoutedHosts } from "../hosts";
-import { answersSchema, type RoutingFormInput } from "../schemas";
+import { answersSchema, type RoutingFormInput, submitterSchema } from "../schemas";
 import { bookingUrlWithPrefill } from "../target";
 import { type CsvResponse, responsesCsv } from "./csv";
 import { responseTitles } from "./overview";
@@ -345,6 +345,8 @@ export async function submitResponse(
   formId: string,
   rawAnswers: unknown,
   deps: SubmitDeps = {},
+  /** The submitter's zone and language as the page or the URL sent them; checked here. */
+  rawSubmitter: unknown = {},
 ): Promise<{ responseId: string; target: RoutingTarget }> {
   const [form] = await db.select().from(routingForm).where(eq(routingForm.id, formId));
   if (!form || form.disabled) throw new RoutingError("NOT_FOUND");
@@ -357,6 +359,7 @@ export async function submitResponse(
     throw new RoutingError("INVALID_ANSWERS", errors);
   }
   const answers = parsed.data;
+  const submitter = submitterSchema.parse(rawSubmitter);
   const outcome = evaluateRouting(form, answers);
   const responseId = newId();
   const target = await resolveTarget(db, form, outcome.action, answers, responseId);
@@ -372,6 +375,8 @@ export async function submitResponse(
     routedHosts: routed?.hosts ?? null,
     usedHostFallback: routed?.usedFallback ?? false,
     queueKey: routed?.queueKey ?? null,
+    timeZone: submitter.timeZone,
+    locale: submitter.locale,
   });
   // API-001: FORM_SUBMITTED webhooks. A failing subscriber setup must never fail the visitor's routing.
   await emitFormSubmitted({ db, enqueue: deps.enqueueDelivery ?? enqueueDelivery }, responseId).catch((error) =>

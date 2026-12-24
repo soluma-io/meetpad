@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { parseHostsParam } from "./selective-hosts";
 import { isValidTimeZone } from "@/lib/availability/tz";
+import { canonicalTag } from "@/lib/i18n/resolve";
 
 const DAY = 86_400_000;
 
@@ -46,25 +47,23 @@ export const holdSchema = eventRefSchema.extend({
 /** Ask for a booker email code (EVT-022). */
 export const sendBookerCodeSchema = eventRefSchema.extend({ email: z.string().trim().toLowerCase().email().max(320) });
 
+/**
+ * A visitor's zone and language as their browser sends them: a booker's, a routing form
+ * submitter's. The zone must be one Intl knows; the language comes back canonical, or null when it
+ * isn't a tag at all.
+ */
+export const visitorTimeZone = z.string().max(64, "Unknown time zone").refine(isValidTimeZone, "Unknown time zone");
+export const visitorLocale = z.string().max(35).transform(canonicalTag);
+
 export const bookerSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100),
   /** Both are required when the event type splits the name field (EVT-009). */
   firstName: z.string().trim().min(1, "First name is required").max(60).optional(),
   lastName: z.string().trim().min(1, "Last name is required").max(60).optional(),
   email: z.string().trim().toLowerCase().email("Enter a valid email"),
-  timeZone: z.string().refine(isValidTimeZone, "Unknown time zone"),
+  timeZone: visitorTimeZone,
   // Invalid tags would make Intl throw later (emails); canonicalize or fall back to "en".
-  locale: z
-    .string()
-    .max(35)
-    .default("en")
-    .transform((tag) => {
-      try {
-        return Intl.getCanonicalLocales(tag)[0] ?? "en";
-      } catch {
-        return "en";
-      }
-    }),
+  locale: visitorLocale.default("en").transform((tag) => tag ?? "en"),
 });
 
 export const createBookingSchema = eventRefSchema.extend({

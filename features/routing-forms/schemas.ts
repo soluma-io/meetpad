@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { attributeFilterSchema } from "@/features/attributes/schemas";
+import { visitorLocale, visitorTimeZone } from "@/features/bookings/schemas";
+import { canonicalTimeZone } from "@/lib/availability/tz";
 import type { RoutingAction, RoutingAnswers, RoutingField, RoutingFieldType, RoutingOperator } from "@/db/schema/routing";
 
 /**
@@ -226,6 +228,34 @@ export function rawAnswersFromParams(fields: readonly RoutingField[], params: Pa
     const values = Array.isArray(raw) ? raw : [raw];
     if (f.type === "multi_select") out[f.key] = values.flatMap((v) => v.split(",")).map((v) => v.trim()).filter(Boolean);
     else if (values[0] !== undefined && values[0] !== "") out[f.key] = values[0].slice(0, 2000);
+  }
+  return out;
+}
+
+/**
+ * The submitter's time zone and language (RTE-005), checked the way a booker's are. Each one that is
+ * missing or doesn't pass is null, and never fails the submission: texts to the submitter then use
+ * the form owner's.
+ */
+export const submitterSchema = z
+  .object({ timeZone: visitorTimeZone.transform(canonicalTimeZone).nullable().catch(null), locale: visitorLocale.catch(null) })
+  .catch({ timeZone: null, locale: null });
+export type Submitter = z.output<typeof submitterSchema>;
+
+/** The parameters the headless URL reads the submitter's zone and language from. */
+export const SUBMITTER_PARAMS = ["timeZone", "locale"] as const;
+
+/**
+ * The submitter's zone and language from the headless URL's `timeZone` and `locale` (unchecked).
+ * A question with the same identifier keeps its parameter: it is that question's answer.
+ */
+export function submitterFromParams(fields: readonly RoutingField[], params: Params): Partial<Record<(typeof SUBMITTER_PARAMS)[number], string>> {
+  const out: Partial<Record<(typeof SUBMITTER_PARAMS)[number], string>> = {};
+  for (const key of SUBMITTER_PARAMS) {
+    if (fields.some((f) => f.key === key)) continue;
+    const raw = params[key];
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    if (value !== undefined) out[key] = value;
   }
   return out;
 }

@@ -113,7 +113,8 @@ export async function deleteRoutingFormAction(id: string): Promise<void> {
 
 export type SubmitState = ActionState & { target?: RoutingTarget };
 
-const submitSchema = z.object({ answers: z.record(z.string().max(40), z.unknown()) });
+/** The page sends the submitter's zone and language with the answers; submitResponse checks them. */
+const submitSchema = z.object({ answers: z.record(z.string().max(40), z.unknown()), timeZone: z.unknown().optional(), locale: z.unknown().optional() });
 
 /** Public submit (RTE-002…005): no session, rate limited per client IP and per form. */
 export async function submitRoutingFormAction(formId: string, _prev: SubmitState, formData: FormData): Promise<SubmitState> {
@@ -123,7 +124,8 @@ export async function submitRoutingFormAction(formId: string, _prev: SubmitState
   const parsed = parsePayload(formData, submitSchema);
   if (!parsed.ok) return parsed.state;
   try {
-    const { target } = await submitResponse(getDb(), formId, parsed.data.answers);
+    const { answers, timeZone, locale } = parsed.data;
+    const { target } = await submitResponse(getDb(), formId, answers, {}, { timeZone, locale });
     return { status: "success", target };
   } catch (error) {
     if (error instanceof RoutingError) return stateFor(error);

@@ -74,6 +74,9 @@ export const routingFormResponse = tenantTable(
     usedHostFallback: boolean("used_host_fallback").notNull().default(false),
     /** Virtual queue: route plus weighted value. */
     queueKey: text("queue_key"),
+    /** The submitter's time zone and language as their browser sent them (checked); null = unknown, texts use the owner's. */
+    timeZone: text("time_zone"),
+    locale: text("locale"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
