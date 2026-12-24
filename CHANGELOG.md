@@ -6,6 +6,13 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.47.1] - 2026-12-24
+
+A fix to 0.45.0's fix.
+
+### Fixed
+- Booking, holding a time and rescheduling no longer make the server log a database deprecation warning. 0.45.0 stopped it in tests but not in the built image.
+
 ## [0.47.0] - 2026-12-23
 
 A team's manager can mark a member's time off, for example when they call in sick.
