@@ -7,6 +7,7 @@ describe("emailBranding", () => {
     expect(DEFAULT_EMAIL_BRANDING).toMatchObject({
       appName: "MeetPad",
       logoUrl: null,
+      markUrl: "http://localhost/brand/mark-192.png",
       buttonColor: "#111827",
       buttonTextColor: "#ffffff",
       customFooter: null,
@@ -24,6 +25,10 @@ describe("emailBranding", () => {
       buttonTextColor: "#0f172a",
       customFooter: "Acme Inc., 1 Main St",
     });
+  });
+
+  it("puts MeetPad's mark on the app's own address, for mails without an operator logo", () => {
+    expect(emailBranding(DEFAULT_SETTINGS, "https://cal.acme.test/").markUrl).toBe("https://cal.acme.test/brand/mark-192.png");
   });
 
   it("leaves out SVG logos", () => {

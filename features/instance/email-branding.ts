@@ -8,6 +8,8 @@ export type EmailBranding = {
   appName: string;
   /** Absolute URL of a raster logo; null for none or SVG (most email clients don't render SVG). */
   logoUrl: string | null;
+  /** Absolute URL of MeetPad's mark as a PNG (public/brand), shown in place of a missing raster logo. */
+  markUrl: string;
   buttonColor: string;
   buttonTextColor: string;
   /** The admin's own footer text, or null for the translated default footers. */
@@ -21,12 +23,16 @@ export function emailFooter(settings: Pick<ResolvedSettings, "appName" | "emailF
   return settings.emailFooterText || translator(locale, "email")(kind === "booking" ? "footer.booking" : "footer.account", { appName: settings.appName });
 }
 
+/** MeetPad's mark (the design kit's 192 px icon), a static file the standalone image copies with public/. */
+const MARK_PNG = "/brand/mark-192.png";
+
 export function emailBranding(settings: BrandingSource, appUrl: string): EmailBranding {
   const logo = settings.assets.logo;
   const raster = logo && logo.mimeType !== "image/svg+xml";
   return {
     appName: settings.appName,
     logoUrl: raster ? new URL(assetUrl(settings, "logo"), appUrl).toString() : null,
+    markUrl: new URL(MARK_PNG, appUrl).toString(),
     buttonColor: settings.emailButtonColor,
     buttonTextColor: readableForeground(settings.emailButtonColor),
     customFooter: settings.emailFooterText || null,
