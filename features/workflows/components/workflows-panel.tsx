@@ -10,8 +10,7 @@ import { cn } from "@/lib/cn";
 import { RowMenu } from "@/components/overflow-menu";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
-import { isTimed } from "../schemas";
-import type { KnownDefaults } from "../schemas";
+import { isTimed, type KnownDefaults } from "../schemas";
 import { type WorkflowItem, type WorkflowScope, workflowActions, WorkflowSheet } from "./workflow-sheet";
 
 export type { WorkflowItem, WorkflowScope };
