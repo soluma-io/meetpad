@@ -336,7 +336,7 @@ Automatically send emails when bookings change or before/after meetings (e.g., a
 5. Enter the **Subject** and **Message**. You can use variables such as `{event_name}`, `{host_name}`, `{attendee_name}`, `{date}`, `{time}`, `{timezone}`, `{location}`, `{booking_url}`, `{cancel_url}` and `{reschedule_url}`; the full list is shown under the message.
 6. Click **Save workflow**.
 
-Each workflow in the list has a switch to turn it on or off, and a ⋮ menu with **Edit** and **Delete**. Every new event type starts with a "24-hour reminder" workflow sent to attendees. Times in the emails are shown in each recipient's time zone.
+Each workflow in the list has a switch to turn it on or off, and a ⋮ menu with **Edit** and **Delete**. Every new event type starts with a "24-hour reminder" workflow sent to attendees. Times in the emails are shown in each recipient's time zone. A fixed address or phone number, and a routing form's submitter, have no time zone of their own here: their emails and texts use the host's (for a form, its owner's) time zone, language and 12- or 24-hour clock, and `{timezone}` names that zone.
 
 **Note:** Workflows are email-only (no SMS). If you change a workflow, already-scheduled reminders aren't moved; they re-check the booking but keep their original send time.
 
