@@ -147,7 +147,7 @@ are idempotent.
 
 | Queue | Trigger | Work | Retry policy | Milestone |
 |---|---|---|---|---|
-| `email.send` | booking events, auth emails | Render React Email, send via SMTP, attach ICS | 5, backoff | M0 |
+| `email.send` | booking events, auth emails | Render React Email, send via SMTP, attach ICS | 22 tries over about 6 h (a 5xx reply: none) | M0 |
 | `calendar.sync-booking` | booking create/reschedule/cancel | Create/update/delete external event, create meeting, store `booking_reference` | 6, backoff | M2 |
 | `calendar.refresh-busy` | cron every 5 min for recently viewed users; push notifications | Refresh `calendar_busy_cache` | 3 | M2 |
 | `calendar.renew-watch` | cron daily | Renew Google channels / Graph subscriptions | 3 | M5 |
