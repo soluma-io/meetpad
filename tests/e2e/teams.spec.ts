@@ -389,6 +389,7 @@ test.describe("a team's schedules on Availability and its attributes in Settings
     await expect(away.locator("[data-time-off]")).toHaveCount(1);
     await expect(grid.getByRole("row").filter({ hasText: "Mara Manager" }).locator("[data-time-off]")).toHaveCount(0);
     expect(await grid.innerHTML()).not.toMatch(/Sick|Back next week|Called in/);
+    await expectAccessible(admin);
 
     // The manager deletes it: the list says it in the member's words, and is empty after.
     await rows.getByRole("button", { name: /^More actions for/ }).click();
