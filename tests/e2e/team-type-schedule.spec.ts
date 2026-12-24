@@ -62,7 +62,7 @@ test("a managed template says each member's copy keeps their own hours, and offe
   try {
     await page.goto(`/teams/${world.team}/event-types/${world.managedType}/availability`);
     await waitForHydration(page);
-    await expect(page.getByText("A managed event type can't use a team schedule: each member's copy keeps their own.")).toBeVisible();
+    await expect(page.getByText("A managed event type can’t use a team schedule: each member’s copy keeps their own.")).toBeVisible();
     await expect(page.getByLabel("Availability schedule")).toHaveCount(0);
     await expectAccessible(page);
   } finally {
