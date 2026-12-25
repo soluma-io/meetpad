@@ -123,7 +123,8 @@ export function ManagedPanel({
               onCheckedChange={switchAssignAll}
               hint={t(filtered ? "managed.assignAllFiltered" : "managed.assignAll")}
             >
-              {attributes.length > 0 && (
+              {/* A stored filter on attributes since deleted still applies: it stays in sight, to be removed. */}
+              {(attributes.length > 0 || filter !== null) && (
                 <FieldSet className="gap-2">
                   <FieldLegend variant="label">{t("managed.filter")}</FieldLegend>
                   <FieldDescription>{t("managed.filterHint")}</FieldDescription>
