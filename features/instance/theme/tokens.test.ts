@@ -12,7 +12,7 @@ function vars(selector: RegExp): Record<string, string> {
 }
 const TOKENS: Record<Scheme, Record<string, string>> = {
   light: vars(/:root,\s*\.light\s*\{([^}]*)\}/),
-  dark: vars(/\.dark\s*\{([^}]*)\}/),
+  dark: vars(/@utility palette-dark\s*\{([^}]*)\}/),
 };
 
 describe.each(["light", "dark"] as const)("app/tokens.css, %s", (scheme) => {

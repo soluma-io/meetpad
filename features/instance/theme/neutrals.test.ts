@@ -16,7 +16,7 @@ function tokenValues(selector: string): Record<string, string> {
 
 describe("neutral bases", () => {
   it("leave the built-in look of app/tokens.css as it is", () => {
-    for (const [scheme, selector] of [["light", ":root,\n.light"], ["dark", ".dark"]] as const) {
+    for (const [scheme, selector] of [["light", ":root,\n.light"], ["dark", "@utility palette-dark"]] as const) {
       const css = tokenValues(selector);
       expect(neutralTokens({}, scheme)).toEqual({
         background: css.background,

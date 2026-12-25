@@ -10,7 +10,8 @@ export const generateMetadata = notFoundMetadata;
 export default function NotFound() {
   return (
     <>
-      <NotFoundNotice frame="public" />
+      {/* Its metadata names the tab: the notice's own <title> would be a second one. */}
+      <NotFoundNotice frame="public" titled={false} />
       <SourceFooter />
     </>
   );

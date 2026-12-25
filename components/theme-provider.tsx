@@ -37,6 +37,8 @@ const systemDark = () => typeof window !== "undefined" && window.matchMedia("(pr
 
 function apply(resolved: "light" | "dark") {
   const root = document.documentElement;
+  // A document that followed the device until now (app/global-error.tsx) follows the choice from here on.
+  delete root.dataset.scheme;
   root.classList.toggle("dark", resolved === "dark");
   root.style.colorScheme = resolved;
 }

@@ -55,7 +55,10 @@
   --tile: #1c1b17;
 }
 
-.dark {
+/* The dark palette, written once: an element with `.dark` (the theme script, an embed's theme=dark), and
+   a document that follows the device (`data-scheme="device"`, app/global-error.tsx) on a dark device,
+   painted before any script can run; the theme script takes over once it does (components/theme-provider.tsx). */
+@utility palette-dark {
   --background: #131416;
   --foreground: #f6f0e6;
   --card: #131416;
@@ -97,6 +100,17 @@
   --sidebar-accent-foreground: #f6f0e6;
   --sidebar-border: #34363c;
   --tile: #f6f0e6;
+}
+
+.dark {
+  @apply palette-dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-scheme="device"] {
+    @apply palette-dark;
+    color-scheme: dark;
+  }
 }
 
 :root {

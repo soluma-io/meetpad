@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Browser, type Page } from "./fixtures";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { expect, test, type Browser, type Locator, type Page } from "./fixtures";
 import { execSql, signUpAs } from "./helpers";
 import { de, makeGerman } from "./i18n";
 
@@ -38,6 +40,7 @@ type Words = typeof EN;
 
 const stamp = Date.now().toString(36);
 const username = `nf${stamp}`;
+const teamSlug = `nfteam-link-${stamp}`;
 
 test.beforeAll(async () => {
   // A host with a public event type and one that only opens with a single-use link.
@@ -53,6 +56,12 @@ test.beforeAll(async () => {
   await execSql(
     `INSERT INTO event_type (id, organization_id, owner_user_id, title, slug, duration_minutes, link_only) VALUES ($1, 'default', $2, 'Secret call', 'secret', 30, true)`,
     [randomUUID(), userId],
+  );
+  // A team with one event type that only opens with its link.
+  await execSql(`INSERT INTO team (id, organization_id, name, slug) VALUES ($1, 'default', 'Nora Team', $1)`, [teamSlug]);
+  await execSql(
+    `INSERT INTO event_type (id, organization_id, owner_user_id, team_id, scheduling_type, title, slug, duration_minutes, link_only) VALUES ($1, 'default', $2, $3, 'collective', 'Secret team call', 'secret', 30, true)`,
+    [randomUUID(), userId, teamSlug],
   );
 });
 
@@ -124,6 +133,39 @@ test("a page that exists only with its link answers exactly like one that never 
   expect(await seen(`/gone${stamp}`)).toEqual(never);
   expect(await seen(`/booking/${randomUUID()}`)).toEqual(never);
   await context.close();
+});
+
+test("a team's page that exists only with its link answers exactly like one that never existed", async ({ browser }) => {
+  const { context, page } = await guestIn(browser, "en-US");
+  const seen = async (path: string) => {
+    const answer = await page.goto(path);
+    return { status: answer?.status(), title: await page.title(), text: await page.locator("body").innerText() };
+  };
+  const never = await seen(`/team/${teamSlug}/never${stamp}`);
+  expect(never.status).toBe(404);
+  expect(never.text).toContain(EN.heading);
+  expect(await seen(`/team/${teamSlug}/secret`)).toEqual(never);
+  expect(await seen(`/team/${teamSlug}/secret?link=not-a-link`)).toEqual(never);
+  for (const path of [`/team/${teamSlug}/secret`, `/team/${teamSlug}/secret?link=not-a-link`]) {
+    const source = await (await page.request.get(path)).text();
+    expect(source, path).not.toContain("Secret team call");
+    expect(source, path).not.toContain("Nora Team");
+  }
+  await context.close();
+});
+
+test("a page with nothing at it names the tab once", async ({ page }) => {
+  // The outermost page (no group around it) and a group's (a booking that is gone): one <title> each as sent.
+  for (const path of ["/nowhere/at/all", `/booking/${randomUUID()}`]) {
+    const source = await (await page.request.get(path)).text();
+    expect(source.match(/<title[\s>]/g) ?? [], path).toHaveLength(1);
+    await page.goto(path);
+    await expect(page, path).toHaveTitle(/^Not found · /);
+  }
+  // The outermost page stays so. (In a group the page's own metadata title follows once the page runs, after
+  // the notice's, which names the tab: only the root not-found may set metadata.)
+  await page.goto("/nowhere/at/all");
+  await expect(page.locator("title")).toHaveCount(1);
 });
 
 test("the page a booking page shows in an embed is the same page, without the footer", async ({ browser }) => {
@@ -218,6 +260,124 @@ test.describe("when the server fails", () => {
 
   test.afterAll(async () => {
     for (const policy of policies) await execSql(`DROP POLICY IF EXISTS ${policy}`);
+  });
+
+  for (const scheme of ["dark", "light"] as const) {
+    test(`the app around it failing paints the ${scheme} look at once on a ${scheme} device`, async ({ browser }) => {
+      // Next.js sends an empty document for this page and its script draws the notice. The look the notice
+      // has the moment it is drawn (before the browser can paint it) must be the look it keeps.
+      const context = await browser.newContext({ colorScheme: scheme, locale: "en-US" });
+      await context.addInitScript(() => {
+        const look = () => {
+          const main = document.querySelector("main")!;
+          const card = main.querySelector("[data-notice]")!;
+          return [main, card, card.querySelector("h1")!].map((el) => getComputedStyle(el)).map((s) => [s.backgroundColor, s.color]);
+        };
+        (window as unknown as { __look: () => string[][] }).__look = look;
+        new MutationObserver((_, observer) => {
+          if (!document.querySelector("main [data-notice] h1")) return;
+          observer.disconnect();
+          (window as unknown as { __firstLook: string[][] }).__firstLook = look();
+        }).observe(document, { childList: true, subtree: true });
+      });
+      const page = await context.newPage();
+      const answer = await page.goto(at(root.host, "/errhost"));
+      expect(answer?.status()).toBe(500);
+      await expect(page.getByRole("heading", { name: EN.error })).toBeVisible();
+      // Once the theme has been applied by script, the look is final.
+      await expect(page.locator("html")).toHaveClass(scheme === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b)/);
+      const [first, last] = await page.evaluate(() => {
+        const w = window as unknown as { __firstLook: string[][]; __look: () => string[][] };
+        return [w.__firstLook, w.__look()];
+      });
+      expect(first).toEqual(last);
+      await context.close();
+    });
+  }
+
+  test("a booking page that fails inside an embed says so in the embed's frame and tells the page it is there, nothing more", async ({
+    browser,
+  }) => {
+    const appOrigin = new URL(at(page_.host, "/")).origin;
+    const server: Server = createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Partner site</title></head>
+<body>
+  <h1>Partner site</h1>
+  <button type="button" id="by-click" data-meetpad-link="errhost" data-meetpad-config='{"theme":"dark"}'>Book via click</button>
+  <div id="inline"></div>
+  <script src="${appOrigin}/embed.js"></script>
+  <script>
+    window.__events = [];
+    Meetpad.on("*", function (e) { window.__events.push({ type: e.type, data: e.data }); });
+    Meetpad.inline({ calLink: "errhost", elementOrSelector: "#inline" });
+  </script>
+</body></html>`);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const hostOrigin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const context = await browser.newContext({ locale: "en-US" });
+    const host = await context.newPage();
+    type Seen = { type: string; data: Record<string, unknown> };
+    const events = () => host.evaluate(() => (window as unknown as { __events: Seen[] }).__events);
+    const within = (check: () => Promise<boolean>, timeout: number) =>
+      expect
+        .poll(check, { timeout })
+        .toBe(true)
+        .then(
+          () => true,
+          () => false,
+        );
+
+    /** What the embedding page's visitor gets from one frame: `box` is what holds its height. */
+    const visit = async (frame: Locator, box: Locator) => {
+      const inside = frame.contentFrame();
+      await expect(inside.getByRole("heading", { name: EN.error })).toBeVisible();
+      const ready = await within(async () => (await events()).some((e) => e.type === "ready"), 10_000);
+      const height = async () => (await box.boundingBox())?.height ?? 0;
+      const content = async () => (await events()).filter((e) => e.type === "dimensionsChanged").at(-1)?.data.height as number | undefined;
+      const fits = await within(async () => {
+        const wanted = await content();
+        return wanted !== undefined && Math.abs((await height()) - wanted) <= 1;
+      }, 5_000);
+      return {
+        ready,
+        frame: (await inside.locator("[data-public-card]").count()) > 0 ? "public" : "embed",
+        fits,
+        dark: await inside.locator("main").evaluate((main) => main.classList.contains("dark")),
+        retry: await inside.getByRole("button", { name: EN.retry }).isVisible(),
+        others: (await events()).map((e) => e.type).filter((type) => type !== "ready" && type !== "dimensionsChanged"),
+        height: Math.round(await height()),
+      };
+    };
+    const reset = () => host.evaluate(() => ((window as unknown as { __events: Seen[] }).__events = []));
+
+    await host.goto(`${hostOrigin}/`);
+    const inline = host.locator("#inline iframe");
+    const seen: Record<string, Awaited<ReturnType<typeof visit>>> = { inline: await visit(inline, inline) };
+
+    await reset();
+    await host.evaluate(() => (window as unknown as { Meetpad: { popup: (o: object) => void } }).Meetpad.popup({ calLink: "errhost" }));
+    const dialog = host.getByRole("dialog");
+    seen.popup = await visit(dialog.locator("iframe"), dialog);
+    await host.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    await reset();
+    await host.getByRole("button", { name: "Book via click" }).click();
+    seen.click = await visit(dialog.locator("iframe"), dialog);
+
+    test.info().annotations.push({ type: "seen", description: JSON.stringify(seen) });
+    const heights = Object.fromEntries(Object.entries(seen).map(([kind, s]) => [kind, s.height]));
+    const shown = Object.fromEntries(Object.entries(seen).map(([kind, { height: _height, ...s }]) => [kind, s]));
+    console.log("embed heights", heights);
+    // Each kind: the error in the embed's own frame, its theme, sized to it, Try again; ready and the size, never a booking.
+    const told = { ready: true, frame: "embed", fits: true, retry: true, others: [] };
+    expect(shown).toEqual({ inline: { ...told, dark: false }, popup: { ...told, dark: false }, click: { ...told, dark: true } });
+
+    await context.close();
+    await new Promise((resolve) => server.close(resolve));
   });
 
   for (const [label, locale, w] of [

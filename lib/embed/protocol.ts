@@ -45,3 +45,7 @@ export function parseEmbedOptions(params: Record<string, string | string[] | und
     layout: parseLayout(one("layout")) ?? "month",
   };
 }
+
+/** The embed options of a query string (`?embed=1&theme=dark…`), or null outside an embed. */
+export const embedOptionsOf = (search: string | URLSearchParams): EmbedOptions | null =>
+  parseEmbedOptions(Object.fromEntries(new URLSearchParams(search)));
