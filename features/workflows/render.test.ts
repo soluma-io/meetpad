@@ -44,6 +44,11 @@ describe("workflow templates (NTF-005)", () => {
       expect(renderTemplate(text, ctx, prefs)).toContain("Answers: —");
     });
 
+    it("leaves no blank paragraph behind when every fact is empty", () => {
+      const none = { ...ctx, hostName: "", bookingUrl: "" };
+      expect(renderTemplate(text, none, prefs, { dropEmptyFacts: true })).toBe("Hi Grace,\n\nIntro is confirmed.");
+    });
+
     it("only a label and its one variable: other lines stay whole", () => {
       expect(renderTemplate("Where: {location} today\n{answers}\nAt {location}: {booking_url}", { ...ctx, answers: [] }, prefs, { dropEmptyFacts: true })).toBe("Where: — today\n—\nAt —: https://cal.example.com/booking/U1");
     });
@@ -55,6 +60,7 @@ describe("workflow templates (NTF-005)", () => {
 
   it("leaves unknown placeholders and keeps subjects on one line", () => {
     expect(renderTemplate("{nope} {attendee_email}", ctx, { locale: "en", timeZone: "UTC", hour12: false })).toBe("{nope} grace@x.test");
+    expect(renderTemplate("{constructor} {__proto__} {toString}", ctx, { locale: "en", timeZone: "UTC", hour12: false })).toBe("{constructor} {__proto__} {toString}");
     const evil = { ...ctx, attendeeName: "Bob\r\nBcc: x@evil.test" };
     expect(renderSubject("Hi {attendee_name}", evil, { locale: "en", timeZone: "UTC", hour12: false })).toBe("Hi Bob Bcc: x@evil.test");
   });

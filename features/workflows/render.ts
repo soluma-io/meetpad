@@ -67,7 +67,7 @@ export function renderTemplate(template: string, ctx: TemplateContext, prefs: Fo
     if (key === "cancel_url") return !ctx.cancelUrl;
     if (key === "reschedule_url") return !ctx.rescheduleUrl;
     if (key === "answers") return ctx.answers.length === 0;
-    return values[key] === "";
+    return Object.hasOwn(values, key) && values[key] === "";
   };
   const text = options.dropEmptyFacts
     ? template
@@ -78,10 +78,13 @@ export function renderTemplate(template: string, ctx: TemplateContext, prefs: Fo
           return !(fact && empty(fact[1]));
         })
         .join("\n")
+        // Lines left out at the end leave no blank paragraph behind.
+        .replace(/\n{3,}/g, "\n\n")
+        .trimEnd()
     : template;
   return text.replace(/\{(answer:[a-z][a-z0-9_-]{0,39}|[a-z_]+)\}/g, (match, key: string) => {
     if (key.startsWith("answer:")) return Object.hasOwn(ctx.answersByKey, key.slice(7)) && ctx.answersByKey[key.slice(7)] !== "" ? ctx.answersByKey[key.slice(7)] : "—";
-    return values[key] ?? match;
+    return Object.hasOwn(values, key) ? values[key] : match;
   });
 }
 

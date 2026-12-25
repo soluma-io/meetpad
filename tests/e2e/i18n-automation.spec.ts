@@ -151,7 +151,7 @@ test("a team's new workflow takes a form's own first text when When is a form tr
   // Each booking trigger has a text that is true for it; only "Before the event starts" is a reminder.
   await pickOption(page, sheet.locator("#wf-trigger-new"), "When a booking is confirmed");
   await expect(subject).toHaveValue("Confirmed: {event_name} on {date}");
-  await expect(message).toHaveValue(/is confirmed\.\n\nLocation: \{location\}\nDetails: \{booking_url\}$/);
+  await expect(message).toHaveValue(/is confirmed\.\n\nHost: \{host_name\}\nLocation: \{location\}\nDetails: \{booking_url\}$/);
   await pickOption(page, sheet.locator("#wf-trigger-new"), "When a booking is cancelled");
   await expect(subject).toHaveValue("Cancelled: {event_name} on {date}");
   await expect(message).toHaveValue("Hi {attendee_name},\n\n{event_name} on {date} at {time} ({timezone}) was cancelled.");
