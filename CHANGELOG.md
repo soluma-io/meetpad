@@ -6,6 +6,17 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.56.2] - 2026-12-25
+
+Embedded booking pages that fail to load now behave like the rest of the embed.
+
+### Fixed
+- An embedded booking page that fails to load now shows "Something went wrong" in the embed's own look, theme and brand colour, and the embed shrinks to fit it instead of keeping an empty area.
+- The site that embeds the booking page is told the embed has loaded, so its own loading state ends; it is never told of a booking.
+- An embedded "Page not found" now follows the embed's theme and brand colour too.
+- On a dark device, the page shown when MeetPad itself cannot load is dark from the start instead of flashing light first.
+- The "Page not found" page names the browser tab once instead of twice.
+
 ## [0.56.1] - 2026-12-25
 
 Pages that are gone or fail to load now look like the rest of MeetPad and speak your language.
