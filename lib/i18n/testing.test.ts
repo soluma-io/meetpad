@@ -24,6 +24,9 @@ it("finds a mail's fixed English in the helpers its props call, imported ones to
     "Yes",
     "No",
     "to be announced",
+    // shortMail: shorthand props, a template `as const`, a re-export, lower-case words with punctuation.
+    "see you then.",
+    "can't be reached.",
   ].sort());
 });
 

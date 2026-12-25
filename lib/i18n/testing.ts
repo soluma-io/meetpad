@@ -49,12 +49,12 @@ export function collectServerText(file: string): Found[] {
 
 /**
  * A word or a sentence a person reads: a capital, then lower case ("Yes", "Join: {0}", "Updated: {0}"),
- * or lower-case words with spaces between ("to be announced"). Codes like "REQUEST" or "UTC" are not.
+ * or lower-case words with spaces between ("to be announced", "can't be reached."). Codes like "REQUEST" or "UTC" are not.
  */
 const readerWord = (raw: string) => {
   // "{0}\n\nInvitees: {1}": the words after a leading value count.
   const text = raw.replace(/^(?:\{\d+\}|\s)+/, "");
-  return /^[A-Z][a-z]/.test(text) || /^[a-z]+(?: [a-z]+)+$/.test(text) || sentenceLike(text);
+  return /^[A-Z][a-z]/.test(text) || /^[a-z][a-z']*(?: [a-z][a-z']*)+[.,:;?!]?$/.test(text) || sentenceLike(text);
 };
 
 const sourceFiles = new Map<string, ts.SourceFile>();
@@ -97,9 +97,10 @@ function exported(file: string, name: string): Decl | null {
   const own = declaredIn(file, source.statements, name);
   if (own !== undefined) return own;
   for (const statement of source.statements) {
-    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
-    const bindings = statement.importClause?.namedBindings;
-    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    // An import, or a re-export: `export { x as y } from "./z"`.
+    if (!(ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) || !statement.moduleSpecifier || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+    const bindings = ts.isImportDeclaration(statement) ? statement.importClause?.namedBindings : statement.exportClause;
+    if (!bindings || !(ts.isNamedImports(bindings) || ts.isNamedExports(bindings))) continue;
     for (const element of bindings.elements) {
       if (element.name.text !== name) continue;
       const target = importedFile(file, statement.moduleSpecifier.text);
@@ -199,10 +200,13 @@ export function collectOutgoingText(mailFiles: readonly string[], roots: readonl
   for (const file of mailFiles) {
     const visit = (node: ts.Node) => {
       if (ts.isObjectLiteralExpression(node)) {
-        const prop = (name: string) => node.properties.find((p): p is ts.PropertyAssignment => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === name);
+        const prop = (name: string) => node.properties.find((p) => (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) && ts.isIdentifier(p.name) && p.name.text === name);
         const template = prop("template");
         const props = prop("props");
-        if (template && props && ts.isStringLiteral(template.initializer)) walk(file, props.initializer);
+        // `template: "x"` or `"x" as const`; `props: {…}` or the shorthand `props`, a name to follow.
+        let name = template && ts.isPropertyAssignment(template) ? template.initializer : undefined;
+        while (name && (ts.isAsExpression(name) || ts.isSatisfiesExpression(name) || ts.isParenthesizedExpression(name))) name = name.expression;
+        if (props && name && ts.isStringLiteral(name)) walk(file, ts.isPropertyAssignment(props) ? props.initializer : props.name);
       }
       ts.forEachChild(node, visit);
     };

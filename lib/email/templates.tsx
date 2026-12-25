@@ -361,6 +361,7 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
             {/* A blank line starts a paragraph; a single line break is a <br>, which the plain-text part keeps too. */}
             {body
               .replace(/\r\n?/g, "\n")
+              .replace(/\n+$/, "")
               .split(/\n{2,}/)
               .map((para, i) => (
                 <Text key={i} style={styles.text}>

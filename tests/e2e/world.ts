@@ -239,8 +239,9 @@ export async function seed(browser: Browser): Promise<World> {
       [bookingId, uid, id(), `${id()}@meetpad`, b.type, b.host, b.status, `${b.title} with ${b.who}`, b.start, end, TZ,
         b.status === "cancelled" ? new Date(now - DAY) : null, b.status === "cancelled" ? "attendee" : null],
     );
-    await sql(`INSERT INTO attendee (id, booking_id, name, email, time_zone) VALUES ($1, $2, $3, $4, $5)`, [
-      id(), bookingId, b.who, `${b.who.toLowerCase().replace(/\W+/g, ".")}@example.com`, TZ,
+    // Lena Fischer booked in German: the mails about her booking are hers in German.
+    await sql(`INSERT INTO attendee (id, booking_id, name, email, time_zone, locale) VALUES ($1, $2, $3, $4, $5, $6)`, [
+      id(), bookingId, b.who, `${b.who.toLowerCase().replace(/\W+/g, ".")}@example.com`, TZ, b.who === "Lena Fischer" ? "de-DE" : "en",
     ]);
     await sql(`INSERT INTO booking_host (booking_id, user_id, blocked_start, blocked_end, active) VALUES ($1, $2, $3, $4, $5)`, [
       bookingId, b.host, b.start, end, b.status !== "cancelled",

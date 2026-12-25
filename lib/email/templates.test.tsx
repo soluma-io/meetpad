@@ -439,6 +439,12 @@ describe("renderEmail", () => {
       expect(text).toContain("Hi Grace,\n\nHost: Ada\nWhere: Main St 1");
     });
 
+    it.each(["\n", "\n\n\n"])("a text that ends in line breaks (%j) ends without an empty line or paragraph", async (end) => {
+      const { html } = await renderEmail({ template: "workflow", props: { subject: "Hi", body: `Hi Grace,\n\nSee you then.${end}` } });
+      expect(html).toMatch(/See you then\.(<!-- -->)?<\/span><\/p>/);
+      expect(html).not.toMatch(/<p\b[^>]*>(<span>)?(<br\/?>)?(<\/span>)?<\/p>/);
+    });
+
     it.each(samples.map((s) => [s.template, s] as const))("%s: every paragraph and heading may break a long word where it must", async (_, sample) => {
       const { html } = await renderEmail(sample);
       const blocks = [...html.matchAll(/<(p|h1)\b[^>]*>/g)].map((m) => m[0]);
