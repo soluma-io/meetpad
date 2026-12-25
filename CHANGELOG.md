@@ -6,6 +6,16 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.54.7] - 2026-12-25
+
+Assigning a managed event type to a member who already uses its URL.
+
+### Fixed
+- When a member you assign to a managed event type already has an event type of their own at its URL, saving now names that member and the URL next to them in the list, every such member at once, and saves nothing; before, it only said "Please fix the highlighted fields." with nothing highlighted.
+- Right there you can now take the URL over for that member: their own event type is renamed and hidden, nothing is deleted, its bookings stay, and they get an email. It applies to that save only. A member's copy of another team's managed event type is never taken over.
+- Saving the Assignment screen no longer switches off "every team member" or its attribute filter when they were set up elsewhere; the screen now says when every team member is assigned, and a member who already uses the URL no longer stops the save.
+- "Saved. 1 member copy with upcoming bookings was kept as a personal event type." now reads in the singular or the plural, in English and German.
+
 ## [0.54.6] - 2026-12-25
 
 Booking emails in the reader's language, line by line.
