@@ -347,6 +347,10 @@ async function ownInvitation(tx: Database | Tx, invitee: Invitee, invitationId: 
 export async function acceptInvitation(db: Database, invitee: Invitee, invitationId: string, now: number, source?: AuditSource): Promise<string> {
   if (!invitee.emailVerified) throw new TeamError("EMAIL_NOT_VERIFIED");
   const teamId = await db.transaction(async (tx) => {
+    // The team's lock before the invitation's row, as an administrator's add (join, then the invitation) and a team's
+    // deletion (its event types, then its invitations) take them: the other order could deadlock with those.
+    const [seen] = await tx.select({ teamId: teamInvitation.teamId }).from(teamInvitation).where(eq(teamInvitation.id, invitationId));
+    if (seen) await lockTeamTypes(tx, seen.teamId);
     const invite = await ownInvitation(tx, invitee, invitationId, now);
     await joinTeam(tx, invite.teamId, invitee.id);
     await tx.delete(teamInvitation).where(eq(teamInvitation.id, invite.id));

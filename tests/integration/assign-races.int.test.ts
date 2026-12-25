@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Database, Tx } from "@/db/client";
 import { eventType, eventTypeHost, membership } from "@/db/schema";
@@ -10,7 +10,7 @@ import { createEventType } from "@/features/event-types/server/service";
 import type { TeamActor } from "@/features/teams/server/access";
 import { createTeamEventType, setHosts, setManaged } from "@/features/teams/server/event-types";
 import { leaveTeam, removeMember } from "@/features/teams/server/removal";
-import { acceptInvitation, inviteMember, listMyInvitations } from "@/features/teams/server/service";
+import { acceptInvitation, addMember, inviteMember, listMyInvitations } from "@/features/teams/server/service";
 import { logger } from "@/lib/logger";
 import { testDatabase } from "./helpers";
 import { adminActor, code, form, manager, NOW, world } from "./team-fixtures";
@@ -57,9 +57,11 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * `base`, with its transactions held open at their end (their work done, every lock taken) until `release`. With
- * `deleting`, only a transaction that deletes from that table is held (an account's deletion runs several).
+ * `deleting`, only a transaction that deletes from that table is held (an account's deletion runs several). `pid` is
+ * the held transaction's server process, to see who waits for it.
  */
 function holding(base: Database, deleting?: unknown) {
+  const state = { pid: 0 };
   let release = () => {};
   const gate = new Promise<void>((r) => (release = r));
   let reach = () => {};
@@ -85,6 +87,7 @@ function holding(base: Database, deleting?: unknown) {
           });
           const out = await fn(spy);
           if (deletes) {
+            state.pid = ((await tx.execute(sql`select pg_backend_pid() as pid`)).rows as { pid: number }[])[0].pid;
             reach();
             await gate;
           }
@@ -92,10 +95,19 @@ function holding(base: Database, deleting?: unknown) {
         }, config as never);
     },
   });
-  return { db: held as Database, reached, release };
+  return { db: held as Database, reached, release, state };
 }
 
-/** Runs `first` held open, then `second`, which must wait for it; releases `first`; both their outcomes. */
+/** Whether a server process is waiting for a lock that `holder` has (not a timer: a slow but free write is not counted). */
+async function blockedBy(holder: number): Promise<boolean> {
+  const rows = (await db.execute(sql`select 1 from pg_stat_activity where ${holder}::int = any(pg_blocking_pids(pid)) limit 1`)).rows;
+  return rows.length > 0;
+}
+
+/**
+ * Runs `first` held open, then `second`; `waited` is whether `second` was seen waiting for a lock the held `first` has,
+ * before it finished; releases `first`; both their outcomes.
+ */
 async function race(first: (db: Database) => Promise<unknown>, second: (db: Database) => Promise<unknown>, deleting?: unknown) {
   const h = holding(db, deleting);
   const one = code(first(h.db));
@@ -105,8 +117,11 @@ async function race(first: (db: Database) => Promise<unknown>, second: (db: Data
     done = true;
     return r;
   });
-  await sleep(300);
-  const waited = !done;
+  let waited = false;
+  for (let i = 0; i < 100 && !done && !waited; i++) {
+    waited = h.state.pid !== 0 && (await blockedBy(h.state.pid)) && !done;
+    if (!waited) await sleep(50);
+  }
   h.release();
   return { first: await one, second: await two, waited };
 }
@@ -236,6 +251,18 @@ describe("a member who leaves the team while a write would give them a copy or a
     expect(r).toEqual({ first: "OK", second: "MEMBER_NOT_FOUND", waited: true });
     expect(await leftovers("cy")).toEqual({ copies: 0, hosts: 0 });
   });
+
+  for (const kind of ["round_robin", "managed"] as const) {
+    it(`a ${kind} event type made while a removal is held (the team had none) waits for it, then leaves them out`, async () => {
+      const r = await race(exits["is removed"], async (d) => {
+        const id = await createTeamEventType(d, who("ada"), teamId, kind, form({ slug: "late" }));
+        if (kind === "managed") await setManaged(d, who("ada"), teamId, id, { lockedFields: [], assignees: [], assignAll: true, now: NOW });
+        else await setHosts(d, who("ada"), teamId, id, hostsInput({ assignAll: true }));
+      }, membership);
+      expect(r).toEqual({ first: "OK", second: "OK", waited: true });
+      expect(await leftovers("cy")).toEqual({ copies: 0, hosts: 0 });
+    });
+  }
 });
 
 describe("every way in and out at once, without holds", () => {
@@ -253,10 +280,13 @@ describe("every way in and out at once, without holds", () => {
         code(rr(db)),
         code(collective(db)),
         code(join("eve")),
+        // An administrator adds her as she accepts her invitation: the invitation's row comes after the team's lock.
+        code(addMember(db, who("ada"), teamId, "eve")),
         code(exits[round % 2 ? "leaves" : "is removed"](db)),
         code(removeMember(db, { actorId: who("ada"), teamId, userId: "dee", futureBookings: "cancel", now: NOW }, hooks)),
       ]);
-      expect(results.filter((r) => r !== "OK" && r !== "NOT_A_HOST")).toEqual([]);
+      expect(results.filter((r) => !["OK", "NOT_A_HOST", "ALREADY_MEMBER", "INVITATION_NOT_FOUND"].includes(r as string))).toEqual([]);
+      expect(await inTeam("eve")).toBe(true);
       expect(await leftovers("cy")).toEqual({ copies: 0, hosts: 0 });
       expect(await leftovers("dee")).toEqual({ copies: 0, hosts: 0 });
     }

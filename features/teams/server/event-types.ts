@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNull, max, ne } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, max, ne, sql } from "drizzle-orm";
 import type { Database, Tx } from "@/db/client";
 import type { AttributeFilter } from "@/db/schema/attributes";
 import { booking, eventType, eventTypeHost, eventTypeHostGroup, membership, schedule, team, user } from "@/db/schema";
@@ -238,9 +238,9 @@ export async function setHosts(
   if (et.schedulingType === "managed") throw new TeamError("FORBIDDEN", "managed");
   const collective = et.schedulingType === "collective";
   await db.transaction(async (tx) => {
-    // Its row first (one of the team's lock, `lockTeamTypes`): a join or a removal meanwhile waits, then sees this save;
-    // the members are read after it, so one who joined before is included and one who left is not.
-    await tx.select({ id: eventType.id }).from(eventType).where(eq(eventType.id, id)).for("no key update");
+    // The team's lock first (`lockTeamTypes`): a join or a removal meanwhile waits, then sees this save; the members are
+    // read after it, so one who joined before is included and one who left is not.
+    await lockTeamTypes(tx, teamId);
     const chosen = input.assignAll
       ? (await teamMemberIds(tx, teamId)).map((userId) => input.hosts.find((h) => h.userId === userId) ?? defaultHost(userId, collective))
       : input.hosts;
@@ -297,18 +297,21 @@ export async function setHosts(
 }
 
 /**
- * The team's lock: every event type of the team(s), FOR NO KEY UPDATE, in id order. It is the first lock of every write
- * that changes who is in a team, or who hosts or holds a copy of its event types: a join (`joinTeam`), a removal or a
+ * The team's lock: an advisory lock per team (in team id order), then every event type of the team(s), FOR NO KEY
+ * UPDATE, in id order. It is the first lock of every write that changes who is in a team, or who hosts or holds a copy
+ * of its event types: a join (`joinTeam`, and an invitation's or a link's before they lock their row), a removal or a
  * leave (removal.ts), an account's deletion (every team of the account), an attribute write
- * (`beforeAttributesChange`), and, on their own row, a host save (`setHosts`) and a managed save (`setManaged`). So
- * these run one after the other per team: a member who joins during a save that switches "every team member" on is
- * seen by it, or sees it, and a member who leaves is never handed a copy or a host row after their removal read them.
- * Bookings only take FOR KEY SHARE on these rows, which this does not block. After it: copies, members' own event
+ * (`beforeAttributesChange`), a host save (`setHosts`) and a managed save (`setManaged`). So these run one after the
+ * other per team: a member who joins during a save that switches "every team member" on is seen by it, or sees it, and
+ * a member who leaves is never handed a copy or a host row after their removal read them. The advisory lock covers an
+ * event type made after a removal started (and a team with none), which the rows alone would not. Bookings only take
+ * FOR KEY SHARE on these rows, which this does not block. After it: invitations and links, copies, members' own event
  * types, then host and booking locks.
  */
 export async function lockTeamTypes(tx: Tx, teamIds: string | readonly string[]) {
-  const ids = typeof teamIds === "string" ? [teamIds] : [...teamIds];
+  const ids = [...new Set(typeof teamIds === "string" ? [teamIds] : teamIds)].sort();
   if (!ids.length) return [];
+  for (const teamId of ids) await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`meetpad:team:${teamId}`}))`);
   return tx
     .select({ id: eventType.id, schedulingType: eventType.schedulingType, assignAll: eventType.assignAllTeamMembers, takeOver: eventType.managedSlugTakeover, filter: eventType.assigneeFilter })
     .from(eventType)
@@ -317,10 +320,17 @@ export async function lockTeamTypes(tx: Tx, teamIds: string | readonly string[])
     .for("no key update");
 }
 
-/** `lockTeamTypes` for every team the person is in (an account's deletion, before its other locks). */
+/**
+ * `lockTeamTypes` for every team the person is in, and every team with an event type they own (an account's deletion,
+ * before its other locks: it hands those event types on).
+ */
 export async function lockTeamTypesOf(tx: Tx, userId: string) {
   const teams = await tx.select({ teamId: membership.teamId }).from(membership).where(eq(membership.userId, userId));
-  return lockTeamTypes(tx, teams.map((t) => t.teamId));
+  const owned = await tx
+    .selectDistinct({ teamId: eventType.teamId })
+    .from(eventType)
+    .where(and(eq(eventType.ownerUserId, userId), isNotNull(eventType.teamId)));
+  return lockTeamTypes(tx, [...teams.map((t) => t.teamId), ...owned.flatMap((t) => (t.teamId ? [t.teamId] : []))]);
 }
 
 type TeamType = Awaited<ReturnType<typeof lockTeamTypes>>[number];
@@ -527,6 +537,8 @@ export async function setManaged(
   const pay = deletionPaymentsFor(db, payments);
   try {
     await db.transaction(async (tx) => {
+      // The team's lock first (`lockTeamTypes`), as a join, a removal or a host save takes it.
+      await lockTeamTypes(tx, teamId);
       const [stored] = await tx
         .select({ assignAll: eventType.assignAllTeamMembers, takeOver: eventType.managedSlugTakeover, filter: eventType.assigneeFilter })
         .from(eventType)
