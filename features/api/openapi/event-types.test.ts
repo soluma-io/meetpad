@@ -54,6 +54,15 @@ describe("event type OpenAPI fragment", () => {
     ]);
   });
 
+  it("documents the hosts a PUT takes: 50 for collective and round robin, 200 for managed", () => {
+    const doc = buildOpenApi([fragment], { version: "0.9.0", serverUrl: "https://cal.test" }) as {
+      paths: Record<string, { put: { description?: string; requestBody: { content: Record<string, { schema: { properties: { hosts: { maxItems?: number } } } }> } } }>;
+    };
+    const put = doc.paths["/api/v1/teams/{id}/event-types/{eventTypeId}/hosts"].put;
+    expect(put.requestBody.content["application/json"].schema.properties.hosts.maxItems).toBe(200);
+    expect(put.description).toContain("At most 50 hosts on a collective or round-robin event type and 200 on a managed one.");
+  });
+
   it("takes the editor's fields: a title and slug create, any field alone patches", () => {
     expect(createEventTypeBody.safeParse({ title: "Intro", slug: "intro" }).success).toBe(true);
     expect(createEventTypeBody.safeParse({ title: "Intro" }).success).toBe(false);
