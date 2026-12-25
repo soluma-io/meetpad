@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { expect } from "vitest";
 import ts from "typescript";
 import { NAMESPACE_FILES, type Namespace } from "./config";
@@ -44,6 +45,178 @@ export function collectServerText(file: string): Found[] {
   };
   visit(source);
   return found;
+}
+
+/**
+ * A word or a sentence a person reads: a capital, then lower case ("Yes", "Join: {0}", "Updated: {0}"),
+ * or lower-case words with spaces between ("to be announced"). Codes like "REQUEST" or "UTC" are not.
+ */
+const readerWord = (raw: string) => {
+  // "{0}\n\nInvitees: {1}": the words after a leading value count.
+  const text = raw.replace(/^(?:\{\d+\}|\s)+/, "");
+  return /^[A-Z][a-z]/.test(text) || /^[a-z]+(?: [a-z]+)+$/.test(text) || sentenceLike(text);
+};
+
+const sourceFiles = new Map<string, ts.SourceFile>();
+function parsed(file: string): ts.SourceFile {
+  let source = sourceFiles.get(file);
+  if (!source) {
+    source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
+    sourceFiles.set(file, source);
+  }
+  return source;
+}
+
+/** The repo file an import names ("@/lib/x", "./x"); null for packages and JSON. */
+function importedFile(from: string, specifier: string): string | null {
+  const base = specifier.startsWith("@/") ? specifier.slice(2) : specifier.startsWith(".") ? path.join(path.dirname(from), specifier) : null;
+  if (base === null) return null;
+  for (const candidate of [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`]) if (existsSync(candidate)) return path.normalize(candidate);
+  return null;
+}
+
+type Decl = { file: string; node: ts.Node };
+
+const binds = (name: ts.BindingName, text: string): boolean =>
+  ts.isIdentifier(name) ? name.text === text : name.elements.some((e) => !ts.isOmittedExpression(e) && binds(e.name, text));
+
+/** The value a declaration in `statements` gives `name`: a function, or a constant's initializer (a destructured one's whole). */
+function declaredIn(file: string, statements: readonly ts.Statement[], name: string): Decl | null | undefined {
+  for (const statement of statements) {
+    if (ts.isFunctionDeclaration(statement) && statement.name?.text === name) return { file, node: statement };
+    if (ts.isVariableStatement(statement)) {
+      for (const d of statement.declarationList.declarations) if (binds(d.name, name)) return d.initializer ? { file, node: d.initializer } : null;
+    }
+  }
+  return undefined;
+}
+
+/** A top-level function or constant of a file, or what the file imports under that name. */
+function exported(file: string, name: string): Decl | null {
+  const source = parsed(file);
+  const own = declaredIn(file, source.statements, name);
+  if (own !== undefined) return own;
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    for (const element of bindings.elements) {
+      if (element.name.text !== name) continue;
+      const target = importedFile(file, statement.moduleSpecifier.text);
+      return target ? exported(target, (element.propertyName ?? element.name).text) : null;
+    }
+  }
+  return null;
+}
+
+/** What a name means where it is used: the nearest enclosing declaration, a parameter (nothing to follow), or an import. */
+function resolve(file: string, id: ts.Identifier): Decl | null {
+  for (let scope: ts.Node | undefined = id.parent; scope; scope = scope.parent) {
+    if (ts.isFunctionLike(scope) && scope.parameters.some((p) => binds(p.name, id.text))) return null;
+    if ((ts.isForOfStatement(scope) || ts.isForInStatement(scope)) && ts.isVariableDeclarationList(scope.initializer) && scope.initializer.declarations.some((d) => binds(d.name, id.text))) return null;
+    if (ts.isCatchClause(scope) && scope.variableDeclaration && binds(scope.variableDeclaration.name, id.text)) return null;
+    const statements = ts.isBlock(scope) || ts.isSourceFile(scope) || ts.isModuleBlock(scope) || ts.isCaseClause(scope) || ts.isDefaultClause(scope) ? scope.statements : null;
+    if (!statements) continue;
+    if (ts.isSourceFile(scope)) return exported(file, id.text);
+    const local = declaredIn(file, statements, id.text);
+    if (local !== undefined) return local;
+  }
+  return null;
+}
+
+const isDeclarationName = (node: ts.Identifier) => {
+  const parent = node.parent;
+  return (
+    (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+    ((ts.isPropertyAssignment(parent) || ts.isVariableDeclaration(parent) || ts.isFunctionDeclaration(parent) || ts.isParameter(parent) || ts.isBindingElement(parent) || ts.isPropertySignature(parent) || ts.isMethodDeclaration(parent)) && parent.name === node)
+  );
+};
+
+/**
+ * Fixed English that reaches a reader: every word or sentence written in code that a mail's `props`,
+ * or one of `roots` (a calendar event's or a text message's builder, as `file#function`), is made of.
+ * It follows the names they use into the functions and constants behind them, in this file or one it
+ * imports, so a helper's "Yes" counts as the mail's. Errors thrown and log lines are not followed.
+ * Mails are found by their shape, `{ template: "<name>", props: … }`, in `mailFiles`.
+ */
+export function collectOutgoingText(mailFiles: readonly string[], roots: readonly string[]): (Found & { file: string })[] {
+  const ignore = ignored as { file: string; text: string; why: string }[];
+  const found = new Map<string, Found & { file: string }>();
+  const seen = new Set<ts.Node>();
+  const add = (file: string, node: ts.Node, text: string) => {
+    if (!readerWord(text) || ignore.some((e) => e.file === file && e.text === text && !e.why.startsWith("TRACKED GAP"))) return;
+    const line = parsed(file).getLineAndCharacterOfPosition(node.getStart()).line + 1;
+    found.set(`${file}:${line}:${text}`, { file, line, text });
+  };
+  const walk = (file: string, node: ts.Node): void => {
+    if (seen.has(node)) return;
+    seen.add(node);
+    if (ts.isTypeNode(node) || ts.isImportDeclaration(node) || ts.isThrowStatement(node) || isLogCall(node)) return;
+    if (ts.isNewExpression(node) && /Error$/.test(node.expression.getText())) return;
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      if (!(ts.isPropertyAssignment(node.parent) && node.parent.name === node)) add(file, node, node.text);
+      return;
+    }
+    if (ts.isTemplateExpression(node)) {
+      let text = node.head.text;
+      node.templateSpans.forEach((span, i) => {
+        text += `{${i}}${span.literal.text}`;
+      });
+      add(file, node, text);
+    }
+    // OBJECT.key: only that key's value, when OBJECT is a constant object literal.
+    if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression)) {
+      const target = resolve(file, node.expression);
+      if (target && ts.isObjectLiteralExpression(target.node)) {
+        const entry = target.node.properties.find((p) => p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) && p.name.text === node.name.text);
+        if (entry) walk(target.file, entry);
+        return;
+      }
+    }
+    if (ts.isIdentifier(node) && !isDeclarationName(node)) {
+      const target = resolve(file, node);
+      if (target) follow(target.file, target.node);
+    }
+    if (ts.isShorthandPropertyAssignment(node)) {
+      const target = resolve(file, node.name);
+      if (target) follow(target.file, target.node);
+    }
+    ts.forEachChild(node, (child) => walk(file, child));
+  };
+  /** Into a function, only what it gives back: its guards' and checks' messages are not the mail's words. */
+  const follow = (file: string, node: ts.Node): void => {
+    if (!(ts.isFunctionDeclaration(node) || ts.isArrowFunction(node) || ts.isFunctionExpression(node))) return walk(file, node);
+    if (seen.has(node)) return;
+    seen.add(node);
+    if (!node.body) return;
+    if (!ts.isBlock(node.body)) return walk(file, node.body);
+    const returns = (n: ts.Node): void => {
+      if (ts.isReturnStatement(n) && n.expression) walk(file, n.expression);
+      else if (!ts.isFunctionLike(n)) ts.forEachChild(n, returns);
+    };
+    returns(node.body);
+  };
+  for (const file of mailFiles) {
+    const visit = (node: ts.Node) => {
+      if (ts.isObjectLiteralExpression(node)) {
+        const prop = (name: string) => node.properties.find((p): p is ts.PropertyAssignment => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === name);
+        const template = prop("template");
+        const props = prop("props");
+        if (template && props && ts.isStringLiteral(template.initializer)) walk(file, props.initializer);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(parsed(file));
+  }
+  for (const root of roots) {
+    const [file, name] = root.split("#");
+    const target = exported(file, name);
+    if (!target) throw new Error(`No ${name} in ${file}`);
+    // A root is read whole: it is the builder itself.
+    const node = target.node;
+    walk(target.file, (ts.isFunctionDeclaration(node) || ts.isArrowFunction(node) || ts.isFunctionExpression(node)) && node.body ? node.body : node);
+  }
+  return [...found.values()].sort((a, b) => `${a.file}:${a.line}`.localeCompare(`${b.file}:${b.line}`, undefined, { numeric: true }));
 }
 
 function serverTableOf(namespace: Namespace): ServerTextTable {

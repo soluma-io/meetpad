@@ -192,6 +192,7 @@ describe("Microsoft Graph adapter (INT-003, INT-008)", () => {
     expect(body).toMatchObject({ transactionId: event.uid, isOnlineMeeting: true, onlineMeetingProvider: "teamsForBusiness" });
     expect(body.attendees).toBeUndefined();
     expect(JSON.stringify(body.body)).toContain("Grace <grace@x.test>");
+    expect(JSON.stringify(body.body)).toContain("Invitees: Grace <grace@x.test>");
   });
 
   it("updates and deletes events", async () => {
@@ -235,3 +236,13 @@ describe("Zoom adapter (INT-009)", () => {
     await expect(zoomConferencing.createMeeting(ctx(empty.fetch), meeting)).rejects.toMatchObject({ kind: "invalid" });
   });
 });
+
+describe("Outlook event words in the host's language (NTF-008)", () => {
+  it("names the invitees in German for a German host", async () => {
+    const api = fakeApi({ [`POST https://graph.microsoft.com/v1.0/me/calendars/c1/events`]: () => json({ id: "m-new" }) });
+    await microsoftCalendar.createEvent!(ctx(api.fetch), "c1", { ...event, locale: "de-DE" });
+    const content = (api.calls[0].body as { body: { content: string } }).body.content;
+    expect(content).toBe("Notes\n\nTeilnehmer: Grace <grace@x.test>");
+  });
+});
+

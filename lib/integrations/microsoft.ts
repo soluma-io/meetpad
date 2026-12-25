@@ -1,4 +1,6 @@
 import { DELEGATION_ERRORS } from "./delegation";
+import { matchLocale } from "@/lib/i18n/resolve";
+import { translator } from "@/lib/i18n/translator";
 import { DelegationAuthError, ensureOk, IntegrationError } from "./errors";
 import { bearer, oauthCredentialSchema } from "./oauth";
 import type { BusyInterval, CalendarAdapter, CalendarEventInput, OAuthCredential, ProviderContext, ProviderDefinition } from "./types";
@@ -39,7 +41,7 @@ function eventBody(e: CalendarEventInput) {
   const who = e.attendees.map((a) => `${a.name} <${a.email}>`).join(", ");
   return {
     subject: e.title,
-    body: { contentType: "text", content: `${e.description}\n\nInvitees: ${who}`.trim() },
+    body: { contentType: "text", content: `${e.description}\n\n${translator(matchLocale(e.locale) ?? "en", "email")("calendarEvent.invitees", { invitees: who })}`.trim() },
     start: { dateTime: new Date(e.start).toISOString(), timeZone: "UTC" },
     end: { dateTime: new Date(e.end).toISOString(), timeZone: "UTC" },
     ...(e.location && { location: { displayName: e.location } }),

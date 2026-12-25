@@ -35,3 +35,14 @@ describe("calendar event payload", () => {
     expect(eventInput(details({ hideCalendarNotes: true }), "cal.example.com").description).toBe("");
   });
 });
+
+describe("calendar event words in the host's language (NTF-008)", () => {
+  it("writes the join line in German for a German host", () => {
+    const d = details();
+    d.host = { ...d.host, locale: "de" };
+    const input = eventInput(d, "cal.example.com", "https://zoom.example/j/1");
+    expect(input.description).toBe("Please call my mobile\n\nBeitreten: https://zoom.example/j/1");
+    expect(input.locale).toBe("de");
+  });
+});
+

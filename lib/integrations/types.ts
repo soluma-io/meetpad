@@ -44,6 +44,8 @@ export interface CalendarEventInput {
   attendees: { name: string; email: string }[];
   location?: string;
   conference?: "google_meet" | "ms_teams";
+  /** The calendar owner's language, for the words MeetPad adds to the event (Outlook's invitees line). */
+  locale?: string;
 }
 
 export interface CreatedEvent {

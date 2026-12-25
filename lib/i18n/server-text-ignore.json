@@ -545,36 +545,6 @@
     "why": "TRACKED GAP, shown in English to German users: troubleshooter source label, shown by the page without translation: needs app/(dashboard)/availability/troubleshoot/page.tsx"
   },
   {
-    "file": "features/bookings/server/notifications.ts",
-    "text": "The location of this booking changed.",
-    "why": "TRACKED GAP, shown in English to German users: plain-text body and cancellation reason of booking update emails, English fallback: needs features/bookings/server/notifications.ts"
-  },
-  {
-    "file": "features/bookings/server/notifications.ts",
-    "text": "Guests were added to this booking.",
-    "why": "TRACKED GAP, shown in English to German users: plain-text body and cancellation reason of booking update emails, English fallback: needs features/bookings/server/notifications.ts"
-  },
-  {
-    "file": "features/bookings/server/notifications.ts",
-    "text": "Where: {0}",
-    "why": "TRACKED GAP, shown in English to German users: plain-text body and cancellation reason of booking update emails, English fallback: needs features/bookings/server/notifications.ts"
-  },
-  {
-    "file": "features/bookings/server/notifications.ts",
-    "text": "The attached invitation replaces the earlier one.",
-    "why": "TRACKED GAP, shown in English to German users: plain-text body and cancellation reason of booking update emails, English fallback: needs features/bookings/server/notifications.ts"
-  },
-  {
-    "file": "features/bookings/server/notifications.ts",
-    "text": "Updated: {0}",
-    "why": "TRACKED GAP, shown in English to German users: plain-text body and cancellation reason of booking update emails, English fallback: needs features/bookings/server/notifications.ts"
-  },
-  {
-    "file": "features/bookings/server/notifications.ts",
-    "text": "Handed over to {0}.",
-    "why": "TRACKED GAP, shown in English to German users: plain-text body and cancellation reason of booking update emails, English fallback: needs features/bookings/server/notifications.ts"
-  },
-  {
     "file": "features/bookings/server/reassign.ts",
     "text": "Reassigned by {0}{1}{2}",
     "why": "TRACKED GAP, shown in English to German users: audit note or cancellation reason stored on the booking"
@@ -617,11 +587,6 @@
   {
     "file": "features/calendars/server/credentials.ts",
     "text": "Credential not found",
-    "why": "operational error kept in booking_reference.last_error and calendar event bodies for external calendars; English by design"
-  },
-  {
-    "file": "features/calendars/server/sync.ts",
-    "text": "Join: {0}",
     "why": "operational error kept in booking_reference.last_error and calendar event bodies for external calendars; English by design"
   },
   {
@@ -998,5 +963,25 @@
     "file": "features/workflows/server/defaults.ts",
     "text": "Guten Tag {attendee_name},\n\nwir melden uns im Anschluss an {event_name} mit {host_name} am {date} um {time} ({timezone}).",
     "why": "a default message an earlier version saved, kept word for word to recognise it in saved workflows; never shown from here"
+  },
+  {
+    "file": "features/instance/defaults.ts",
+    "text": "MeetPad",
+    "why": "the product's name, the same in every language; a mail's caller reads it through getInstanceSettings (the app name in a footer)"
+  },
+  {
+    "file": "features/instance/defaults.ts",
+    "text": "Open-source scheduling you can host yourself.",
+    "why": "the landing page's default texts, which the operator edits; the outgoing-text check reaches them through getInstanceSettings, which a mail's caller reads for its language, never for these words"
+  },
+  {
+    "file": "features/instance/defaults.ts",
+    "text": "Scheduling you can host yourself",
+    "why": "the landing page's default texts, which the operator edits; the outgoing-text check reaches them through getInstanceSettings, which a mail's caller reads for its language, never for these words"
+  },
+  {
+    "file": "features/instance/defaults.ts",
+    "text": "MeetPad is open-source scheduling with everything Cal.com does for scheduling, with no team or paid restrictions. Share a link, let people book time with you, and keep your data on your own server.",
+    "why": "the landing page's default texts, which the operator edits; the outgoing-text check reaches them through getInstanceSettings, which a mail's caller reads for its language, never for these words"
   }
 ]

@@ -1,4 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
+import { matchLocale } from "@/lib/i18n/resolve";
+import { translator } from "@/lib/i18n/translator";
 import { booking, bookingReference, connectedCalendar, credential, destinationCalendar, eventType } from "@/db/schema";
 import { coHosts, mailSettings } from "@/features/bookings/server/notifications";
 import { type BookingDetails, findBookingById } from "@/features/bookings/server/service";
@@ -68,7 +70,8 @@ export function eventInput(details: BookingDetails, uidDomain: string, meetingUr
   return {
     uid: `${b.icalUid}@${uidDomain}`,
     title: b.title,
-    description: [notes, meetingUrl && `Join: ${meetingUrl}`].filter(Boolean).join("\n\n"),
+    // The host reads it in their own calendar, so in their language.
+    description: [notes, meetingUrl && translator(matchLocale(host.locale) ?? "en", "email")("calendarEvent.join", { url: meetingUrl })].filter(Boolean).join("\n\n"),
     start: b.startAt.getTime(),
     end: b.endAt.getTime(),
     timeZone: host.timeZone,
@@ -77,6 +80,7 @@ export function eventInput(details: BookingDetails, uidDomain: string, meetingUr
     attendees: [...attendees.map((a) => ({ name: a.name, email: a.email })), ...coHosts(details).map((h) => ({ name: h.name, email: h.email }))],
     location: meetingUrl ?? b.locationValue ?? undefined,
     conference: kind === "google_meet" ? "google_meet" : kind === "ms_teams" ? "ms_teams" : undefined,
+    locale: host.locale,
   };
 }
 

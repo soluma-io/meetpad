@@ -50,9 +50,10 @@ async function linksFor(deps: StepDeps, details: BookingDetails): Promise<Links>
 
 /**
  * `replyTo` (Soluma): the other party of the booking (see replyToFor). `responsesUrl`: the button of a
- * form owner's mail, to the form's responses.
+ * form owner's mail, to the form's responses. `outsider`: a fixed address, whose `locale` is the
+ * owner's (for the times), not its reader's: the mail worker finds the reader's language itself.
  */
-type Recipient = { to: string; locale: string; timeZone: string; hour12: boolean; ctx: Partial<TemplateContext>; replyTo?: string; viewer?: AttendeeRow; responsesUrl?: string };
+type Recipient = { to: string; locale: string; timeZone: string; hour12: boolean; ctx: Partial<TemplateContext>; replyTo?: string; viewer?: AttendeeRow; responsesUrl?: string; outsider?: true };
 
 /**
  * Recipients with their own view of the booking: attendees see their own name and answers only
@@ -75,7 +76,7 @@ function recipientsFor(config: EmailConfig, details: BookingDetails, links: Link
   // A fixed address is outside the booking: the read-only page (as a fixed number's SMS has), no token,
   // no dashboard, no cancel or reschedule link; times as the host reads them.
   if (config.recipient === "address" && config.address)
-    return [{ to: config.address, ...accountPrefs(details.host), ctx: { ...hostCtx, bookingUrl: links.page, cancelUrl: "", rescheduleUrl: "" }, ...replyToFor("host", config.address, details.host, booker) }];
+    return [{ to: config.address, ...accountPrefs(details.host), outsider: true, ctx: { ...hostCtx, bookingUrl: links.page, cancelUrl: "", rescheduleUrl: "" }, ...replyToFor("host", config.address, details.host, booker) }];
   return details.attendees.map((a) => ({
     to: a.email,
     ...replyToFor("attendee", a.email, details.host, undefined, mailSettings(details)),
@@ -123,7 +124,7 @@ async function formRecipients(config: EmailConfig, subject: Extract<StepSubject,
     const responsesUrl = await responsesUrlFor(deps, subject.form, owner);
     return [{ to: owner.email, ...owner.prefs, ctx: none, ...(responsesUrl && { responsesUrl }) }];
   }
-  if (config.recipient === "address") return config.address ? [{ to: config.address, ...(await ownerPrefs(deps.db, subject)), ctx: none }] : [];
+  if (config.recipient === "address") return config.address ? [{ to: config.address, ...(await ownerPrefs(deps.db, subject)), outsider: true, ctx: none }] : [];
   const to = formEmail(subject);
   return to ? [{ to, ...(await submitterPrefs(deps.db, subject)), ctx: none }] : [];
 }
@@ -153,6 +154,8 @@ export const runEmailStep: StepRunner = async (step, subject, run, deps) => {
         // The mail's own page, or no button: never the app's home, which is no one's page here.
         ...(page ? { bookingUrl: page } : r.responsesUrl && { responsesUrl: r.responsesUrl }),
         ...(ics && { ics }),
+        // The button in the language the text's times are in: the reader's own.
+        ...(!r.outsider && { locale: r.locale }),
       },
     };
     await deps.enqueueEmail(email, stableJobId(`workflow-email:${run.jobId}:${r.to}`));

@@ -71,12 +71,13 @@ export function formEmail(subject: Extract<StepSubject, { kind: "form" }>): stri
   return "";
 }
 
-const asText = (v: unknown): string => (Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v));
+/** An answer as the text shows it; a yes/no one stays a boolean, for renderTemplate to word in the reader's language. */
+const asText = (v: unknown): string | boolean => (Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? v : String(v));
 
 /** Answers by question key, empty ones left out (they render as a dash). */
-export function answersByKey(details: BookingDetails, responses?: BookingDetails["booking"]["responses"] | null): Record<string, string> {
+export function answersByKey(details: BookingDetails, responses?: BookingDetails["booking"]["responses"] | null): Record<string, string | boolean> {
   const values = responses ?? details.booking.responses;
-  const out: Record<string, string> = {};
+  const out: Record<string, string | boolean> = {};
   for (const q of details.eventType.questions) if (values[q.key] !== undefined && values[q.key] !== "") out[q.key] = asText(values[q.key]);
   return out;
 }

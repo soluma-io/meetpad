@@ -46,7 +46,8 @@ const eslintConfig = defineConfig([
       ],
     },
   },
-  { files: ["app/**/*.tsx", "components/**/*.tsx", "features/**/*.tsx"], ignores: ["**/*.test.tsx"], rules: i18nRules },
+  // lib/email: the mail templates are read in the reader's language, like every screen.
+  { files: ["app/**/*.tsx", "components/**/*.tsx", "features/**/*.tsx", "lib/email/**/*.tsx"], ignores: ["**/*.test.tsx"], rules: i18nRules },
   { files: ["features/bookings/components/**/*.tsx", "app/(site)/**/*.tsx"], ignores: ["**/*.test.tsx"], rules: publicPageRules },
   {
     files: ["tests/e2e/**/*.spec.ts"],

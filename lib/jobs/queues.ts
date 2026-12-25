@@ -10,7 +10,11 @@ const url = z.string().url().max(2048);
 const name = z.string().max(200);
 
 const calendarPart = z.object({ method: z.enum(["REQUEST", "CANCEL", "PUBLISH"]), content: z.string().max(200_000) });
-const answers = z.array(z.object({ label: z.string().max(200), value: z.string().max(2000) })).max(30);
+/**
+ * `checked`: a yes/no answer, which the worker words in the reader's language. `value` holds it in
+ * English too, for a worker older than 0.54.6 (it drops `checked`).
+ */
+const answers = z.array(z.object({ label: z.string().max(200), value: z.string().max(2000), checked: z.boolean().optional() })).max(30);
 const occurrences = z.array(z.object({ start: z.number().int(), end: z.number().int() })).max(52);
 /** Minor units (cents) of an ISO 4217 currency (PAY-002). */
 const money = z.number().int().min(0).max(1_000_000_000);
@@ -146,7 +150,32 @@ export const emailContent = z.discriminatedUnion("template", [
      * own event type (`eventTypeUrl`); with none, the mail has no page of its own and no button.
      */
     template: z.literal("workflow"),
-    props: z.object({ subject: z.string().max(200), body: z.string().max(20_000), bookingUrl: url.optional(), responsesUrl: url.optional(), eventTypeUrl: url.optional(), ics: calendarPart.optional() }),
+    props: z.object({
+      subject: z.string().max(200),
+      body: z.string().max(20_000),
+      bookingUrl: url.optional(),
+      responsesUrl: url.optional(),
+      eventTypeUrl: url.optional(),
+      ics: calendarPart.optional(),
+      /** The reader's language, for the button (and `update`'s words); without it, their account's or the instance's. */
+      locale: z.string().max(35).optional(),
+      /**
+       * A booking's location changed or guests were added (BKG-016): the worker words the mail from
+       * this in the reader's language. `subject` and `body` hold it in English, for a worker older
+       * than 0.54.6, which drops `update` and `locale`.
+       */
+      update: z
+        .object({
+          change: z.enum(["location", "guests"]),
+          title: z.string().max(500),
+          start: z.number().int(),
+          end: z.number().int(),
+          timeZone: z.string().max(64),
+          hour12: z.boolean(),
+          location: z.string().max(500).optional(),
+        })
+        .optional(),
+    }),
   }),
   /**
    * A team's managed event type took a member's address: theirs was renamed and hidden. The worker

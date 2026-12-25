@@ -1,4 +1,6 @@
-import { formatDateTimeRange, prefers12Hour } from "@/lib/format";
+import { bookingUpdateText, type BookingUpdate } from "@/lib/email/booking-update";
+import { prefers12Hour } from "@/lib/format";
+import { translator, yesNo } from "@/lib/i18n/translator";
 import { buildIcs, buildIcsCalendar, type IcsEvent } from "@/lib/ics";
 import type { EmailRequest } from "@/lib/jobs/queues";
 import { serverIcalUidDomain } from "@/lib/tenant/ical-uid";
@@ -139,14 +141,18 @@ export function bookingIcs(
   return buildIcs({ ...icsEvent(details, details.booking, appUrl, now, options), method });
 }
 
-/** Answers as label/value pairs, in question order (EVT-009). */
-export function answerList(details: BookingDetails, responses?: BookingRow["responses"] | null): { label: string; value: string }[] {
+/**
+ * Answers as label/value pairs, in question order (EVT-009). A yes/no answer is `checked`, for the
+ * reader's language; its `value` is the English word, for a mail worker older than 0.54.6.
+ */
+export function answerList(details: BookingDetails, responses?: BookingRow["responses"] | null): { label: string; value: string; checked?: boolean }[] {
   const values = responses ?? details.booking.responses;
   return details.eventType.questions
     .filter((q) => values[q.key] !== undefined && values[q.key] !== "")
     .map((q) => {
       const v = values[q.key];
-      return { label: q.label, value: Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v) };
+      if (typeof v === "boolean") return { label: q.label, value: yesNo("en", v), checked: v };
+      return { label: q.label, value: Array.isArray(v) ? v.join(", ") : String(v) };
     });
 }
 
@@ -174,13 +180,15 @@ export function replyToFor(
   return other && other.toLowerCase() !== to.toLowerCase() ? { replyTo: other } : {};
 }
 
-/** Plain-text body of an update, in the recipient's own zone and clock. */
-function updateBody(event: Extract<BookingEmailEvent, { kind: "updated" }>, r: Recipient): string {
+/** What a booking-changed mail says, for the worker to word in the reader's language (BKG-016). */
+function bookingUpdate(event: Extract<BookingEmailEvent, { kind: "updated" }>, r: Recipient): BookingUpdate {
   const b = event.details.booking;
-  const when = formatDateTimeRange(b.startAt.getTime(), b.endAt.getTime(), { locale: r.locale, timeZone: r.timeZone, hour12: r.hour12 });
-  const what = event.change === "location" ? "The location of this booking changed." : "Guests were added to this booking.";
-  return [what, "", b.title, when, `Where: ${bookingLocation(b) ?? "to be announced"}`, "", "The attached invitation replaces the earlier one."].join("\n");
+  const where = bookingLocation(b);
+  return { change: event.change, title: b.title, start: b.startAt.getTime(), end: b.endAt.getTime(), timeZone: r.timeZone, hour12: r.hour12, ...(where && { location: where }) };
 }
+
+/** English words for a worker older than 0.54.6, which can't word a mail itself (it drops new props). */
+const english = () => translator("en", "email");
 
 function recipients(event: BookingEmailEvent, appUrl: string): Recipient[] {
   const { attendees, host, booking: b } = event.details;
@@ -274,12 +282,20 @@ export function buildBookingEmails(event: BookingEmailEvent, appUrl: string, now
         if (viewer && event.addedAttendeeIds.includes(viewer.id)) {
           return { to: r.to, ...reply, template: "booking-scheduled", props: { ...view, ics: invitation, rescheduled: false, manageUrl: r.link, ...privateBits } };
         }
-        // The update has no template of its own (templates are not ours to edit): the plain-text `workflow` one carries it.
+        // The plain-text `workflow` template carries the update; the worker words `update` in the reader's
+        // language, and an older worker sends `subject` and `body`, the same words in English.
+        const update = bookingUpdate(event, r);
         return {
           to: r.to,
           ...reply,
           template: "workflow",
-          props: { subject: `Updated: ${b.title}`.slice(0, 200), body: updateBody(event, r), bookingUrl: r.link, ...(!inHostCalendar && { ics: invitation }) },
+          props: {
+            ...bookingUpdateText(english(), update, { locale: r.locale, invitation: !inHostCalendar }),
+            bookingUrl: r.link,
+            ...(!inHostCalendar && { ics: invitation }),
+            locale: r.locale,
+            update,
+          },
         };
       }
       case "requested":
@@ -312,7 +328,7 @@ export function buildBookingEmails(event: BookingEmailEvent, appUrl: string, now
             cancelledBy: "system" as const,
             handedOverTo: event.details.host.name,
             // English fallback for readers that predate handedOverTo; the template prefers handedOverTo.
-            reason: `Handed over to ${event.details.host.name}.`,
+            reason: english()("reassigned.handedOverTo", { name: event.details.host.name }),
           },
         };
       case "cancelled":

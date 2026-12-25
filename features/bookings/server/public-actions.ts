@@ -170,7 +170,8 @@ export async function sendBookerCodeAction(raw: unknown): Promise<PublicResult> 
   const { code } = await sendBookerCode(target.db, { eventTypeId: eventType.id, email, now: Date.now() });
   const path = await bookingPagePath(target.db, eventType.id, target.host.id);
   const env = getEnv();
-  const t = translator(await requestLocale(), "email");
+  const locale = await requestLocale();
+  const t = translator(locale, "email");
   await enqueue(
     "emailSend",
     sealEmail(cipherFromEnv(env), {
@@ -181,6 +182,8 @@ export async function sendBookerCodeAction(raw: unknown): Promise<PublicResult> 
         body: t("bookerCode.body", { code }),
         // The booking page the code is for; without one, no button (the app's home is not the booker's page).
         ...(path && { bookingUrl: `${await organizationAppUrl()}${path}` }),
+        // Its button in the same language as its words.
+        locale,
       },
     }),
   );

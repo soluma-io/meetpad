@@ -105,6 +105,16 @@
     "subject": "Your event type /{oldSlug} was renamed",
     "body": "Your team’s managed event type now uses /{oldSlug}, so yours was renamed to /{newSlug} and hidden. Nothing was deleted, and existing bookings are unchanged."
   },
+  "bookingUpdated": {
+    "location": "The location of this booking changed.",
+    "guests": "Guests were added to this booking.",
+    "toBeAnnounced": "to be announced",
+    "invitation": "The attached invitation replaces the earlier one."
+  },
+  "calendarEvent": {
+    "join": "Join: {url}",
+    "invitees": "Invitees: {invitees}"
+  },
   "workflow": {
     "cta": "View booking",
     "ctaResponses": "Responses",
