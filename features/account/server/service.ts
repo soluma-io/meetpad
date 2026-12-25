@@ -12,8 +12,10 @@ import type { Cipher } from "@/lib/crypto/encryption";
 import { stableJobId } from "@/lib/jobs/job-id";
 import { sealEmail } from "@/lib/jobs/queues";
 import { errorSummary, logger } from "@/lib/logger";
+import { SYSTEM_REASONS } from "@/features/bookings/event-name";
 
-export const DELETION_REASON = "The host deleted their account.";
+/** Stored in English; each reader gets it in their language (features/bookings/event-name.ts). */
+export const DELETION_REASON = SYSTEM_REASONS.account_deleted;
 
 /**
  * Deletes an account (ADM-006): cancels the user's upcoming bookings first so attendees can be
@@ -128,7 +130,7 @@ async function cancelOne(db: Database, bookingId: string, now: number, options: 
   try {
     await cancelBySystem(db, {
       bookingId,
-      reason: DELETION_REASON,
+      reason: "account_deleted",
       now,
       onCommit: async (tx, row) => {
         // Paid: the full refund commits with the cancellation. Unpaid: its checkout is closed even

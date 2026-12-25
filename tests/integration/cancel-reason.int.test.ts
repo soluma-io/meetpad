@@ -84,7 +84,7 @@ describe("required cancellation reason", () => {
     const created = await setup({ cancellationReasonRequired: "both" });
     expect(await code(cancelByAttendee(db, { uid: created.booking.uid, token: created.token, now: NOW }))).toBe("REASON_REQUIRED");
     expect(await code(cancelByHost(db, { hostId: "host1", bookingId: created.booking.id, now: NOW }))).toBe("REASON_REQUIRED");
-    expect(await code(cancelBySystem(db, { bookingId: created.booking.id, reason: "", now: NOW }))).toBe("OK");
+    expect(await code(cancelBySystem(db, { bookingId: created.booking.id, reason: "account_deleted", now: NOW }))).toBe("OK");
   });
 
   it("asks the booker before cancelling a whole series", async () => {

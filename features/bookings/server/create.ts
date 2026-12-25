@@ -3,7 +3,7 @@ import type { Database, Tx } from "@/db/client";
 import { attendee, booking, bookingHost, privateLink, slotReservation } from "@/db/schema";
 import { hashToken, newId, randomToken } from "@/lib/ids";
 import { durationsOf, type EventTypeView, type PublicHost } from "@/features/event-types/server/service";
-import { bookingTitle } from "../event-name";
+import { madeTitle } from "../event-name";
 import { occurrenceStarts } from "../recurrence";
 import {
   ACTIVE,
@@ -311,11 +311,10 @@ async function insertBookings(
   const seriesId = occurrences.length > 1 ? newId() : null;
   // Seated bookings have no booker-level manage token: each seat gets its own (EVT-012).
   const manageTokenHash = hashToken(seated ? randomToken() : token);
-  // Seats share one booking: its title must never name one attendee (EVT-012).
-  const template = seated ? (et.eventNameTemplate?.includes("{attendee}") ? null : et.eventNameTemplate) ?? "{event} with {host}" : et.eventNameTemplate;
   // Collective bookings name the group (e.g. the team); round robin names the picked host.
   const hostLabel = assignment.hostIds.length > 1 && input.hostsLabel && !assignment.reason ? input.hostsLabel : host.name;
-  const title = bookingTitle(template, { event: et.title, host: hostLabel, attendee: input.booker.name, location: input.location?.value ?? null });
+  // English on the row; the app's own words keep their parts, so each reader gets them in their language.
+  const { title, made } = madeTitle(et.eventNameTemplate ?? null, { event: et.title, host: hostLabel, attendee: input.booker.name, location: input.location?.value ?? null }, { seated });
 
   const rows: BookingRow[] = [];
   const allAttendees: AttendeeRow[] = [];
@@ -333,6 +332,7 @@ async function insertBookings(
         organizerId: host.id,
         status,
         title,
+        wording: made ? { title: made } : null,
         startAt: new Date(o.start),
         endAt: new Date(o.end),
         bufferBeforeMinutes: et.bufferBeforeMinutes,

@@ -364,5 +364,13 @@
     "none": "Sie haben keine Terminart, die Sie für jemanden buchen können. Legen Sie eine unter <link>Terminarten</link> an.",
     "nameRequired": "Geben Sie den Namen der Person ein.",
     "emailRequired": "Geben Sie die E-Mail-Adresse der Person ein."
+  },
+  "made": {
+    "between": "{event} zwischen {host} und {attendee}",
+    "withHost": "{event} mit {host}",
+    "reason": {
+      "accountDeleted": "Der Gastgeber hat sein Konto gelöscht.",
+      "hostRemoved": "Der Gastgeber ist nicht mehr verfügbar."
+    }
   }
 }

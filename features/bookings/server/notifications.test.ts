@@ -18,6 +18,7 @@ const details = (patch: Partial<BookingDetails["booking"]> = {}): BookingDetails
     organizerId: "h1",
     status: "accepted",
     title: "Intro between Ada and Grace",
+    wording: null,
     startAt: new Date("2026-10-05T09:00:00Z"),
     endAt: new Date("2026-10-05T09:30:00Z"),
     bufferBeforeMinutes: 0,

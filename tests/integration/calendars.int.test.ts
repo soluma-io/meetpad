@@ -360,7 +360,7 @@ describe("booking.process job (retries, cancellation races)", () => {
   it("does not create events or send emails for a booking cancelled before the job ran", async () => {
     const s = await setup();
     const created = await book(s, Date.parse("2026-10-05T10:00:00Z"));
-    await cancelBySystem(db, { bookingId: created.booking.id, reason: "test", now });
+    await cancelBySystem(db, { bookingId: created.booking.id, reason: "account_deleted", now });
     const sent: { to: string; id: string }[] = [];
     await handler(sent)([job(created.booking.id)]);
     expect(google.stats.inserts).toBe(0);
@@ -372,7 +372,7 @@ describe("booking.process job (retries, cancellation races)", () => {
     const created = await book(s, Date.parse("2026-10-05T10:00:00Z"));
     const slowFetch: typeof google.fetch = async (url, init) => {
       const res = await google.fetch(url, init);
-      if ((init?.method ?? "GET") === "POST") await cancelBySystem(db, { bookingId: created.booking.id, reason: "race", now });
+      if ((init?.method ?? "GET") === "POST") await cancelBySystem(db, { bookingId: created.booking.id, reason: "account_deleted", now });
       return res;
     };
     const sent: { to: string; id: string }[] = [];
@@ -533,7 +533,7 @@ describe("booking.process job (retries, cancellation races)", () => {
       const created = await book(s, Date.parse("2026-10-05T10:00:00Z"));
       await mails([])([job(created.booking.id)]);
       expect(await db.select().from(bookingReference)).toHaveLength(1);
-      await cancelBySystem(db, { bookingId: created.booking.id, reason: "test", now });
+      await cancelBySystem(db, { bookingId: created.booking.id, reason: "account_deleted", now });
       const box: Mail[] = [];
       await mails(box)([job(created.booking.id, 0, "cancelled")]);
       expect(await db.select().from(bookingReference)).toHaveLength(0);
@@ -545,7 +545,7 @@ describe("booking.process job (retries, cancellation races)", () => {
     it("cancelling a booking that never reached the host's calendar keeps the host's CANCEL", async () => {
       const s = await setup();
       const created = await book(s, Date.parse("2026-10-05T10:00:00Z"));
-      await cancelBySystem(db, { bookingId: created.booking.id, reason: "test", now });
+      await cancelBySystem(db, { bookingId: created.booking.id, reason: "account_deleted", now });
       const box: Mail[] = [];
       await mails(box)([job(created.booking.id, 0, "cancelled")]);
       expect(hostMail(box, "booking-cancelled")!.ics?.method).toBe("CANCEL");
