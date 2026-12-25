@@ -9,6 +9,7 @@ import { stableJobId } from "@/lib/jobs/job-id";
 import type { EmailRequest } from "@/lib/jobs/queues";
 import { errorSummary, logger } from "@/lib/logger";
 import { renderSubject, renderTemplate, type TemplateContext } from "../render";
+import { isDefaultBody } from "../server/defaults";
 import { accountPrefs, answersByKey, attendeePrefs, formEmail, formOwner, nameParts, ownerPrefs, submitterPrefs, templateContext } from "./context";
 import type { StepDeps, StepRunner, StepSubject } from "./types";
 
@@ -130,6 +131,8 @@ async function formRecipients(config: EmailConfig, subject: Extract<StepSubject,
 export const runEmailStep: StepRunner = async (step, subject, run, deps) => {
   const config = step.config as EmailConfig;
   const ctx = templateContext(subject, deps.appUrl);
+  // The app's own text leaves out a fact it has no value for ("Location:" without a place); the person's own renders as written.
+  const dropEmptyFacts = isDefaultBody(config.body);
   const recipients = subject.kind === "booking" ? recipientsFor(config, subject.details, await linksFor(deps, subject.details)) : await formRecipients(config, subject, deps);
   for (const r of recipients) {
     const prefs = { locale: r.locale, timeZone: r.timeZone, hour12: r.hour12 };
@@ -146,7 +149,7 @@ export const runEmailStep: StepRunner = async (step, subject, run, deps) => {
       template: "workflow",
       props: {
         subject: renderSubject(config.subject, mine, prefs),
-        body: renderTemplate(config.body, mine, prefs),
+        body: renderTemplate(config.body, mine, prefs, { dropEmptyFacts }),
         // The mail's own page, or no button: never the app's home, which is no one's page here.
         ...(page ? { bookingUrl: page } : r.responsesUrl && { responsesUrl: r.responsesUrl }),
         ...(ics && { ics }),

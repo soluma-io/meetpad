@@ -135,7 +135,7 @@ export const DEFAULT_REMINDER: WorkflowForm = {
   recipient: "attendees",
   address: null,
   subject: "Reminder: {event_name} on {date}",
-  body: "Hi {attendee_name},\n\nThis is a reminder of {event_name} with {host_name} on {date} at {time} ({timezone}).\n\nLocation: {location}\nDetails: {booking_url}",
+  body: "Hi {attendee_name},\n\nThis is a reminder of {event_name} on {date} at {time} ({timezone}).\n\nHost: {host_name}\nLocation: {location}\nDetails: {booking_url}",
   enabled: true,
 };
 
@@ -153,27 +153,27 @@ export type DefaultMessage = { readonly subject: string; readonly body: string }
  */
 const CONFIRMED_MESSAGE: DefaultMessage = {
   subject: "Confirmed: {event_name} on {date}",
-  body: "Hi {attendee_name},\n\n{event_name} with {host_name} on {date} at {time} ({timezone}) is confirmed.\n\nLocation: {location}\nDetails: {booking_url}",
+  body: "Hi {attendee_name},\n\n{event_name} on {date} at {time} ({timezone}) is confirmed.\n\nHost: {host_name}\nLocation: {location}\nDetails: {booking_url}",
 };
 const UPDATED_MESSAGE: DefaultMessage = {
   subject: "Updated: {event_name} on {date}",
-  body: "Hi {attendee_name},\n\n{event_name} was updated. It is now with {host_name} on {date} at {time} ({timezone}).\n\nLocation: {location}\nDetails: {booking_url}",
+  body: "Hi {attendee_name},\n\n{event_name} was updated. It is now on {date} at {time} ({timezone}).\n\nHost: {host_name}\nLocation: {location}\nDetails: {booking_url}",
 };
 const CANCELLED_MESSAGE: DefaultMessage = {
   subject: "Cancelled: {event_name} on {date}",
-  body: "Hi {attendee_name},\n\n{event_name} with {host_name} on {date} at {time} ({timezone}) was cancelled.",
+  body: "Hi {attendee_name},\n\n{event_name} on {date} at {time} ({timezone}) was cancelled.",
 };
 const DECLINED_MESSAGE: DefaultMessage = {
   subject: "Declined: {event_name} on {date}",
-  body: "Hi {attendee_name},\n\nThe request for {event_name} with {host_name} on {date} at {time} ({timezone}) was declined.",
+  body: "Hi {attendee_name},\n\nThe request for {event_name} on {date} at {time} ({timezone}) was declined.",
 };
 const REQUESTED_MESSAGE: DefaultMessage = {
   subject: "Requested: {event_name} on {date}",
-  body: "Hi {attendee_name},\n\nThe request for {event_name} with {host_name} on {date} at {time} ({timezone}) was received. {host_name} will confirm or decline it.\n\nDetails: {booking_url}",
+  body: "Hi {attendee_name},\n\nThe request for {event_name} on {date} at {time} ({timezone}) was received. {host_name} will confirm or decline it.\n\nDetails: {booking_url}",
 };
 const FOLLOW_UP_MESSAGE: DefaultMessage = {
   subject: "Follow-up: {event_name} on {date}",
-  body: "Hi {attendee_name},\n\nThis is a follow-up to {event_name} with {host_name} on {date} at {time} ({timezone}).",
+  body: "Hi {attendee_name},\n\nThis is a follow-up to {event_name} on {date} at {time} ({timezone}).",
 };
 
 const TRIGGER_MESSAGES: Record<WorkflowTrigger, DefaultMessage> = {
@@ -216,6 +216,23 @@ export function withTrigger<T extends Pick<WorkflowFormInput, "trigger" | "subje
     known[field].includes(form[field]) || DEFAULT_MESSAGES.some((d) => d[field] === form[field] || translate(d[field]) === form[field]);
   const text = (field: "subject" | "body") => (untouched(field) ? translate(next[field]) : form[field]);
   return { ...form, trigger, subject: text("subject"), body: text("body") };
+}
+
+/**
+ * The sheet's When: a new workflow's untouched text follows it (`withTrigger`); a saved one's
+ * subject and message are the person's own and never change. A timed trigger whose offset is 0 (a
+ * workflow saved on a trigger without one stores 0, which can't be saved for a timed one) starts at
+ * a new workflow's first offset; an offset the person set stays.
+ */
+export function changeTrigger<T extends Pick<WorkflowFormInput, "trigger" | "subject" | "body" | "offsetMinutes">>(
+  form: T,
+  trigger: WorkflowTrigger,
+  saved: boolean,
+  translate: (text: string) => string,
+  known?: KnownDefaults,
+): T {
+  const next = saved ? { ...form, trigger } : withTrigger(form, trigger, translate, known);
+  return isTimed(trigger) && next.offsetMinutes === 0 ? { ...next, offsetMinutes: DEFAULT_REMINDER.offsetMinutes } : next;
 }
 
 export const WORKFLOW_STEP_KINDS = ["email", "sms", "webhook", "delay", "filter"] as const;

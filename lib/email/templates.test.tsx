@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_EMAIL_BRANDING } from "@/features/instance/email-branding";
+import { emailContent, type EmailContent } from "@/lib/jobs/queues";
 import { renderEmail } from "./templates";
 
 describe("renderEmail", () => {
@@ -384,6 +385,69 @@ describe("renderEmail", () => {
       const email = await renderEmail({ template: "sign-in-places", props: { organizations: [{ name: "Acme", url: long }], signupUrl: "https://x.test/start", locale: "en" } });
       const [link] = [...email.html.matchAll(/<a\b([^>]*)>([^<]*)<\/a>/g)].filter((m) => m[2] === long);
       expect(link?.[1]).toMatch(/word-break:break-all/);
+    });
+  });
+
+  describe("long words and links wrap on a phone, in every mail", () => {
+    const long = `https://cal.example.com/booking/${"u1".repeat(12)}?token=${"a1B2".repeat(20)}`;
+    const view = {
+      audience: "attendee" as const, title: `Intro ${long}`, start: 0, end: 1_800_000, timeZone: "UTC", locale: "en", hour12: false,
+      hostName: "Ada", attendeeName: "Grace", attendeeEmail: "grace@example.com", location: long, manageUrl: long, answers: [{ label: "Site", value: long }], notes: long,
+    };
+    const ics = { method: "REQUEST" as const, content: "BEGIN:VCALENDAR" };
+    const samples: EmailContent[] = [
+      { template: "verify-email", props: { name: "Ada", url: long } },
+      { template: "reset-password", props: { name: "Ada", url: long } },
+      { template: "magic-link", props: { url: long } },
+      { template: "team-invitation", props: { teamName: "Sales", inviterName: "Ada", role: "member", url: long } },
+      { template: "instance-invitation", props: { inviterName: "Ada", role: "user", url: long } },
+      { template: "impersonation-started", props: { name: "Mo", adminName: "Ada", mode: "read", reason: long, start: 0, end: 3_600_000, timeZone: "UTC", hour12: false, url: long } },
+      { template: "hosted-lifecycle", props: { stage: "welcome", organizationName: "Acme", url: long, date: 0, timeZone: "UTC" } },
+      { template: "signup-code", props: { code: "123456", url: long, locale: "en" } },
+      { template: "sign-in-places", props: { organizations: [{ name: "Acme", url: long }], signupUrl: long, locale: "en" } },
+      { template: "booking-scheduled", props: { ...view, ics, rescheduled: false } },
+      { template: "booking-requested", props: { ...view, audience: "host", acceptUrl: long, rejectUrl: long } },
+      { template: "booking-rejected", props: { ...view, reason: long, rebookUrl: long } },
+      { template: "workflow", props: { subject: `Confirmed: ${long}`, body: `Hi Grace,\n\nDetails: ${long}`, bookingUrl: long } },
+      { template: "event-type-renamed", props: { oldSlug: "a".repeat(60), newSlug: `${"a".repeat(60)}-personal`, url: long } },
+      { template: "integration-error", props: { name: "Ada", provider: "Google", account: long, url: long } },
+      { template: "calendar-unreadable", props: { name: "Ada", provider: "Google", account: long, url: long } },
+      { template: "reschedule-requested", props: { ...view, message: long, rescheduleUrl: long } },
+      { template: "booking-cancelled", props: { ...view, ics, cancelledBy: "host", reason: long, rebookUrl: long } },
+    ];
+
+    it("has a sample of every mail", () => {
+      expect(samples.map((s) => s.template).sort()).toEqual(emailContent.options.map((o) => o.shape.template.value).sort());
+      for (const sample of samples) expect(emailContent.safeParse(sample).success, sample.template).toBe(true);
+    });
+
+    it.each(samples.map((s) => [s.template, s] as const))("%s: every paragraph and heading may break a long word where it must", async (_, sample) => {
+      const { html } = await renderEmail(sample);
+      const blocks = [...html.matchAll(/<(p|h1)\b[^>]*>/g)].map((m) => m[0]);
+      expect(blocks.length).toBeGreaterThan(0);
+      for (const block of blocks) expect(block).toMatch(/overflow-wrap:anywhere/);
+    });
+  });
+
+  describe("a member's event type renamed for a team's managed one", () => {
+    const props = { oldSlug: "intro", newSlug: "intro-personal", url: "https://cal.example.com/event-types/et1" };
+
+    it("reads as before in English, with the app's footer for its own users and the button to the event type", async () => {
+      const en = await renderEmail({ template: "event-type-renamed", props });
+      expect(en.subject).toBe("Your event type /intro was renamed");
+      expect(en.text).toContain("Your team’s managed event type now uses /intro, so yours was renamed to /intro-personal and hidden. Nothing was deleted, and existing bookings are unchanged.");
+      expect(en.text).toContain("Edit event type https://cal.example.com/event-types/et1");
+      expect(en.text).toContain("Sent by MeetPad. If you didn’t request this, you can ignore it.");
+      expect(en.text).not.toContain("on behalf of your host");
+    });
+
+    it("is written in the member's language, subject and text too", async () => {
+      const de = await renderEmail({ template: "event-type-renamed", props }, undefined, { locale: "de" });
+      expect(de.subject).toBe("Ihre Terminart /intro wurde umbenannt");
+      expect(de.text).toContain("/intro-personal");
+      expect(de.text).toContain("Terminart bearbeiten https://cal.example.com/event-types/et1");
+      expect(de.text).toContain("Gesendet von MeetPad.");
+      expect(de.text).not.toMatch(/Your event type|renamed|on behalf/);
     });
   });
 });

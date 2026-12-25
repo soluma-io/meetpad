@@ -148,6 +148,14 @@ export const emailContent = z.discriminatedUnion("template", [
     template: z.literal("workflow"),
     props: z.object({ subject: z.string().max(200), body: z.string().max(20_000), bookingUrl: url.optional(), responsesUrl: url.optional(), eventTypeUrl: url.optional(), ics: calendarPart.optional() }),
   }),
+  /**
+   * A team's managed event type took a member's address: theirs was renamed and hidden. The worker
+   * words it in the member's language. `url`: their event type's editor.
+   */
+  z.object({
+    template: z.literal("event-type-renamed"),
+    props: z.object({ oldSlug: z.string().max(100), newSlug: z.string().max(100), url }),
+  }),
   z.object({
     template: z.literal("integration-error"),
     /** `signInWith`: the connection comes from signing in (INT-017); signing in again with it reconnects. */

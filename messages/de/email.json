@@ -101,6 +101,10 @@
     "help": "Kein passender Termin dabei?",
     "helpLink": "Buchung ansehen oder absagen"
   },
+  "eventTypeRenamed": {
+    "subject": "Ihre Terminart /{oldSlug} wurde umbenannt",
+    "body": "Die verwaltete Terminart Ihres Teams verwendet jetzt /{oldSlug}. Ihre eigene Terminart wurde deshalb in /{newSlug} umbenannt und ausgeblendet. Es wurde nichts gelöscht, und bestehende Buchungen bleiben unverändert."
+  },
   "workflow": {
     "cta": "Buchung ansehen",
     "ctaResponses": "Antworten",

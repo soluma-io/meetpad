@@ -948,5 +948,55 @@
     "file": "features/api/server/ooo.ts",
     "text": "Name a teammate of the person who can still be booked, or null",
     "why": "REST API body or error text: the API speaks English by contract (docs/04-development/i18n.md, Do not translate)"
+  },
+  {
+    "file": "features/workflows/server/defaults.ts",
+    "text": "Hi {attendee_name},\n\nThis is a reminder of {event_name} with {host_name} on {date} at {time} ({timezone}).\n\nLocation: {location}\nDetails: {booking_url}",
+    "why": "a default message an earlier version saved, kept word for word to recognise it in saved workflows; never shown from here"
+  },
+  {
+    "file": "features/workflows/server/defaults.ts",
+    "text": "Hi {attendee_name},\n\n{event_name} with {host_name} on {date} at {time} ({timezone}) is confirmed.\n\nLocation: {location}\nDetails: {booking_url}",
+    "why": "a default message an earlier version saved, kept word for word to recognise it in saved workflows; never shown from here"
+  },
+  {
+    "file": "features/workflows/server/defaults.ts",
+    "text": "Hi {attendee_name},\n\n{event_name} was updated. It is now with {host_name} on {date} at {time} ({timezone}).\n\nLocation: {location}\nDetails: {booking_url}",
+    "why": "a default message an earlier version saved, kept word for word to recognise it in saved workflows; never shown from here"
+  },
+  {
+    "file": "features/workflows/server/defaults.ts",
+    "text": "Guten Tag {attendee_name},\n\nhiermit erinnern wir Sie an {event_name} mit {host_name} am {date} um {time} ({timezone}).\n\nOrt: {location}\nDetails: {booking_url}",
+    "why": "a default message an earlier version saved, kept word for word to recognise it in saved workflows; never shown from here"
+  },
+  {
+    "file": "features/workflows/server/defaults.ts",
+    "text": "Guten Tag {attendee_name},\n\n{event_name} mit {host_name} am {date} um {time} ({timezone}) ist bestätigt.\n\nOrt: {location}\nDetails: {booking_url}",
+    "why": "a default message an earlier version saved, kept word for word to recognise it in saved workflows; never shown from here"
+  },
+  {
+    "file": "features/workflows/server/defaults.ts",
+    "text": "Guten Tag {attendee_name},\n\n{event_name} wurde aktualisiert. Der Termin findet jetzt am {date} um {time} ({timezone}) mit {host_name} statt.\n\nOrt: {location}\nDetails: {booking_url}",
+    "why": "a default message an earlier version saved, kept word for word to recognise it in saved workflows; never shown from here"
+  },
+  {
+    "file": "features/workflows/server/defaults.ts",
+    "text": "Guten Tag {attendee_name},\n\n{event_name} mit {host_name} am {date} um {time} ({timezone}) wurde abgesagt.",
+    "why": "a default message an earlier version saved, kept word for word to recognise it in saved workflows; never shown from here"
+  },
+  {
+    "file": "features/workflows/server/defaults.ts",
+    "text": "Guten Tag {attendee_name},\n\ndie Anfrage zu {event_name} mit {host_name} am {date} um {time} ({timezone}) wurde abgelehnt.",
+    "why": "a default message an earlier version saved, kept word for word to recognise it in saved workflows; never shown from here"
+  },
+  {
+    "file": "features/workflows/server/defaults.ts",
+    "text": "Guten Tag {attendee_name},\n\ndie Anfrage zu {event_name} mit {host_name} am {date} um {time} ({timezone}) ist eingegangen. {host_name} wird sie bestätigen oder ablehnen.\n\nDetails: {booking_url}",
+    "why": "a default message an earlier version saved, kept word for word to recognise it in saved workflows; never shown from here"
+  },
+  {
+    "file": "features/workflows/server/defaults.ts",
+    "text": "Guten Tag {attendee_name},\n\nwir melden uns im Anschluss an {event_name} mit {host_name} am {date} um {time} ({timezone}).",
+    "why": "a default message an earlier version saved, kept word for word to recognise it in saved workflows; never shown from here"
   }
 ]

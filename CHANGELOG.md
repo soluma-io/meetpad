@@ -6,6 +6,17 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.54.5] - 2026-12-25
+
+Workflow emails that read right, also on a phone.
+
+### Fixed
+- A new workflow's message no longer names the host twice ("Intro call between Hana and Bob with Hana"): the host now has a line of their own under the event, next to Location and Details.
+- An email with a long link or word in it, such as a workflow email with its booking link, now wraps on a phone instead of running off the right edge.
+- A workflow message that MeetPad wrote leaves out "Location:" when the booking has no location, instead of showing a dash. Messages you wrote are sent as you wrote them.
+- The email telling a member that their event type was renamed for a team's managed event type is now written in the member's language, and its footer no longer says it was sent on behalf of a host.
+- In a saved workflow, switching When to "Before the event starts" or "After the event ends" now starts at one day (1440 minutes) instead of 0, which could not be saved.
+
 ## [0.54.4] - 2026-12-24
 
 A new workflow's message fits what starts it.

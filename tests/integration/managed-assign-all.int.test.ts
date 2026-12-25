@@ -19,7 +19,7 @@ const { db, close } = testDatabase();
 afterAll(close);
 
 const session = vi.hoisted(() => ({ userId: "ada" }));
-const queued = vi.hoisted(() => ({ jobs: [] as { key: string; payload: { to: string; sealed: string } }[] }));
+const queued = vi.hoisted(() => ({ jobs: [] as { key: string; payload: { to: string; sealed: string; template?: string } }[] }));
 // These suites are not about the audit log (see audit-*.int.test.ts): the actions' audit source is the bare actor.
 vi.mock("@/features/audit/server/request", () => ({ requestAuditSource: async (u: { id: string }) => ({ actor: { id: u.id } }) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ id: session.userId }) }));
@@ -130,11 +130,9 @@ describe("managed event types for every member (TEAM-020)", () => {
     expect(state.status).toBe("success");
     expect(queued.jobs).toHaveLength(1);
     expect(queued.jobs[0].payload.to).toBe("cy@example.com");
-    expect(JSON.parse(queued.jobs[0].payload.sealed)).toMatchObject({
-      subject: "Your event type /intro was renamed",
-      eventTypeUrl: `https://cal.test/event-types/${mine}`,
-    });
-    expect(JSON.parse(queued.jobs[0].payload.sealed)).not.toHaveProperty("bookingUrl");
+    // The worker words it in the member's language; the job carries only the facts and the editor's address.
+    expect(queued.jobs[0].payload.template).toBe("event-type-renamed");
+    expect(JSON.parse(queued.jobs[0].payload.sealed)).toEqual({ oldSlug: "intro", newSlug: "intro-personal", url: `https://cal.test/event-types/${mine}` });
   });
 
   it("a member cannot set assignAll", async () => {
