@@ -468,6 +468,11 @@ test.describe("what the first answer holds", () => {
     await execSql(`INSERT INTO organization_domain (host, organization_id, is_primary) VALUES ($1, $2, true)`, [off.host, off.id]);
   });
 
+  // Its host goes; the organization stays (suspended), since its audit trail cannot be deleted.
+  test.afterAll(async () => {
+    await execSql(`DELETE FROM organization_domain WHERE organization_id = $1`, [off.id]);
+  });
+
   /**
    * The pages whose notice comes whole in the first answer: an address no page has, a suspended
    * organization's pages and the sign-up site's unknown addresses. (A page's own "not found" — a person,

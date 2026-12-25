@@ -69,13 +69,23 @@ function paletteVars(palette: ThemePalette, neutrals: Neutrals): Vars {
   };
 }
 
+/** A document no script has set the look of yet: it follows its `data-scheme` (app/layout.tsx, app/tokens.css). */
+const UNSET = ":not([data-theme-set])";
+
 /**
- * Selectors per scheme: the page root, and any element that forces a scheme with a `.light` or
- * `.dark` class (embeds with `theme=light|dark`), which globals.css would otherwise reset to the
- * built-in palette. The doubled selectors beat globals.css regardless of stylesheet order, while
- * inline brand colors on booking pages (team, user, embed `brand`) still win over both.
+ * Rules per scheme: the page root, and any element that forces a scheme with a `.light` or `.dark`
+ * class (embeds with `theme=light|dark`), which globals.css would otherwise reset to the built-in
+ * palette. Before a script has run (or without scripts) the root takes the scheme of its `data-scheme`:
+ * the instance's default, or the device's. The doubled selectors beat globals.css regardless of
+ * stylesheet order, while inline brand colors on booking pages (team, user, embed `brand`) still win.
  */
-const SELECTORS: Record<Scheme, string> = { light: ":root:not(.dark),.light.light", dark: ".dark.dark" };
+const RULES: Record<Scheme, (body: string) => string> = {
+  light: (body) =>
+    `:root:not(.dark):not([data-scheme]${UNSET}),:root[data-scheme="light"]${UNSET},.light.light{${body}}\n` +
+    `@media (prefers-color-scheme: light){:root[data-scheme="device"]${UNSET}{${body}}}`,
+  dark: (body) =>
+    `.dark.dark,:root[data-scheme="dark"]${UNSET}{${body}}\n` + `@media (prefers-color-scheme: dark){:root[data-scheme="device"]${UNSET}{${body}}}`,
+};
 
 /** Instance theme as a stylesheet overriding the globals.css tokens. */
 export function themeCss(theme: InstanceTheme, radius: Radius | null): string {
@@ -88,7 +98,7 @@ export function themeCss(theme: InstanceTheme, radius: Radius | null): string {
       ...(radius && { "--radius": radius }),
     };
     const declarations = Object.entries(vars).map(([name, value]) => `${name}:${value}`);
-    if (declarations.length) rules.push(`${SELECTORS[scheme]}{${declarations.join(";")}}`);
+    if (declarations.length) rules.push(RULES[scheme](declarations.join(";")));
   }
   return rules.join("\n");
 }

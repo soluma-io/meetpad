@@ -28,11 +28,13 @@ describe("themeCss", () => {
     expect(css).toContain("{--primary:#fde68a;--primary-foreground:#0f172a;--ring:#fde68a}");
   });
 
-  it("reaches the page root and elements that force a scheme, such as embeds with theme=dark", () => {
+  it("reaches the page root, elements that force a scheme (embeds with theme=dark) and a page no script has set the look of", () => {
     const css = themeCss({ light: { primary: "#1d4ed8" }, dark: { primary: "#fde68a" } }, null);
     expect(css).toBe(
-      ":root:not(.dark),.light.light{--primary:#1d4ed8;--primary-foreground:#ffffff;--ring:#1d4ed8}\n" +
-        ".dark.dark{--primary:#fde68a;--primary-foreground:#0f172a;--ring:#fde68a}",
+      ':root:not(.dark):not([data-scheme]:not([data-theme-set])),:root[data-scheme="light"]:not([data-theme-set]),.light.light{--primary:#1d4ed8;--primary-foreground:#ffffff;--ring:#1d4ed8}\n' +
+        '@media (prefers-color-scheme: light){:root[data-scheme="device"]:not([data-theme-set]){--primary:#1d4ed8;--primary-foreground:#ffffff;--ring:#1d4ed8}}\n' +
+        '.dark.dark,:root[data-scheme="dark"]:not([data-theme-set]){--primary:#fde68a;--primary-foreground:#0f172a;--ring:#fde68a}\n' +
+        '@media (prefers-color-scheme: dark){:root[data-scheme="device"]:not([data-theme-set]){--primary:#fde68a;--primary-foreground:#0f172a;--ring:#fde68a}}',
     );
   });
 
@@ -44,8 +46,8 @@ describe("themeCss", () => {
 
   it("applies the radius to both schemes", () => {
     const css = themeCss({}, "1rem");
-    expect(css).toContain(":root:not(.dark),.light.light{--radius:1rem}");
-    expect(css).toContain(".dark.dark{--radius:1rem}");
+    expect(css).toContain(".light.light{--radius:1rem}");
+    expect(css).toContain(':root[data-scheme="dark"]:not([data-theme-set]){--radius:1rem}');
   });
 
   it("sets every neutral token for a neutral base", () => {

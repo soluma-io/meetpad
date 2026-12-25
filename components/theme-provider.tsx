@@ -14,7 +14,8 @@ z.config({ jitless: true });
  * scripts) and there is no flash of the wrong theme. Until a script has run, the document follows
  * `data-scheme` (app/tokens.css): the instance's default look, or the device's. That is what a browser
  * without scripts keeps, and what a document drawn by script shows (Next.js's empty document for a page's
- * own notFound(), whose copy of the theme script never runs) until this provider applies the choice.
+ * own notFound(), whose copy of the theme script never runs) until this provider applies the choice. Both
+ * mark the document `data-theme-set`, after which `data-scheme` counts for nothing.
  */
 
 export type ThemePreference = "system" | "light" | "dark";
@@ -26,7 +27,7 @@ const instanceDefault = (): ThemePreference => {
   return value === "light" || value === "dark" ? value : "system";
 };
 
-export const THEME_SCRIPT = `(function(){try{var r=document.documentElement;var t=localStorage.getItem("${STORAGE_KEY}")||r.getAttribute("data-default-theme")||"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);r.removeAttribute("data-scheme");r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light"}catch(e){}})()`;
+export const THEME_SCRIPT = `(function(){try{var r=document.documentElement;var t=localStorage.getItem("${STORAGE_KEY}")||r.getAttribute("data-default-theme")||"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);r.removeAttribute("data-scheme");r.setAttribute("data-theme-set","");r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light"}catch(e){}})()`;
 
 type ThemeContextValue = {
   theme: ThemePreference;
@@ -41,7 +42,10 @@ const systemDark = () => typeof window !== "undefined" && window.matchMedia("(pr
 function apply(resolved: "light" | "dark") {
   const root = document.documentElement;
   // A document that followed `data-scheme` until now (app/layout.tsx, app/global-error.tsx) follows the choice from here on.
+  // The mark is not React's: when a new instance default re-renders the root layout, React puts `data-scheme` back
+  // (its value changed), and the mark keeps it from taking over (app/tokens.css, features/instance/theme/css.ts).
   delete root.dataset.scheme;
+  root.dataset.themeSet = "";
   root.classList.toggle("dark", resolved === "dark");
   root.style.colorScheme = resolved;
 }
