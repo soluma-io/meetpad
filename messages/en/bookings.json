@@ -243,6 +243,7 @@
       "over-time": "Bookings over time",
       "event-types": "Bookings per event type",
       "members": "Bookings per member",
+      "cancellations": "Cancellation reasons",
       "routing-forms": "Routing: per form",
       "routing-routes": "Routing: per route",
       "routing-hosts": "Routing: per host"
@@ -251,6 +252,7 @@
       "over-time": "One line per day, week or month (by the length of the period): confirmed and cancelled bookings.",
       "event-types": "Confirmed bookings of each event type, the 20 most booked first.",
       "members": "Confirmed bookings and no-shows of each member, with their share.",
+      "cancellations": "The 10 most common reasons given for cancelled bookings, with how often.",
       "routing-forms": "For each form: answers, how many went to an event type and how many were booked.",
       "routing-routes": "The same figures for each route of a form.",
       "routing-hosts": "For each host: answers routed to them and the bookings they took from them."
