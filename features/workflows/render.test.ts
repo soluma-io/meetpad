@@ -30,6 +30,25 @@ describe("workflow templates (NTF-005)", () => {
     expect(text).toBe("Intro with Ada on Monday, October 5, 2026 at 5:00 AM–5:30 AM (America/New_York) —\nCompany: ACME");
   });
 
+  describe("a default text's fact line whose variable is empty", () => {
+    const text = "Hi {attendee_name},\n\nIntro is confirmed.\n\nHost: {host_name}\nLocation: {location}\nDetails: {booking_url}\nAnswers: {answer:missing}";
+    const prefs = { locale: "en", timeZone: "UTC", hour12: false };
+
+    it("is left out: no 'Location: —' without a location", () => {
+      expect(renderTemplate(text, ctx, prefs, { dropEmptyFacts: true })).toBe("Hi Grace,\n\nIntro is confirmed.\n\nHost: Ada\nDetails: https://cal.example.com/booking/U1");
+      expect(renderTemplate(text, { ...ctx, location: "Room 1", bookingUrl: "" }, prefs, { dropEmptyFacts: true })).toBe("Hi Grace,\n\nIntro is confirmed.\n\nHost: Ada\nLocation: Room 1");
+    });
+
+    it("stays in a text the person wrote, as a dash", () => {
+      expect(renderTemplate(text, ctx, prefs)).toContain("Location: —\n");
+      expect(renderTemplate(text, ctx, prefs)).toContain("Answers: —");
+    });
+
+    it("only a label and its one variable: other lines stay whole", () => {
+      expect(renderTemplate("Where: {location} today\n{answers}\nAt {location}: {booking_url}", { ...ctx, answers: [] }, prefs, { dropEmptyFacts: true })).toBe("Where: — today\n—\nAt —: https://cal.example.com/booking/U1");
+    });
+  });
+
   it("fills cancel/reschedule links, or a dash when the recipient has none", () => {
     expect(renderTemplate("{cancel_url} {reschedule_url}", ctx, { locale: "en", timeZone: "UTC", hour12: false })).toBe("https://cal.example.com/booking/U1?token=t —");
   });

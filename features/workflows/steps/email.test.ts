@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { EmailRequest } from "@/lib/jobs/queues";
 import type { WorkflowRow, WorkflowStepRow } from "../server/service";
+import { translateServerText } from "@/lib/i18n/server-text";
+import { defaultMessage } from "../schemas";
 import { runEmailStep } from "./email";
 import type { StepDeps, StepSubject } from "./types";
 
@@ -37,10 +39,10 @@ const subject = (eventType: Record<string, unknown> = {}) =>
 const step = (config: unknown) => ({ id: "s1", workflowId: "w1", position: 0, kind: "email", config }) as WorkflowStepRow;
 const run = { jobId: "job-1", workflow: { id: "w1" } as WorkflowRow };
 
-async function send(recipient: "attendees" | "host", eventType: Record<string, unknown> = {}, attachIcs = false): Promise<EmailRequest[]> {
+async function send(recipient: "attendees" | "host", eventType: Record<string, unknown> = {}, attachIcs = false, body = "See you"): Promise<EmailRequest[]> {
   const sent: EmailRequest[] = [];
   const deps = { db: {}, appUrl: "https://cal.example.com", now: () => START, enqueueEmail: async (email: EmailRequest) => void sent.push(email) } as unknown as StepDeps;
-  await runEmailStep(step({ recipient, address: null, subject: "Reminder", body: "See you", attachIcs }), subject(eventType), run, deps);
+  await runEmailStep(step({ recipient, address: null, subject: "Reminder", body, attachIcs }), subject(eventType), run, deps);
   return sent;
 }
 
@@ -74,5 +76,22 @@ describe("email step invitation", () => {
     expect(hidden).toContain("BEGIN:VEVENT");
     expect(hidden).not.toContain("DESCRIPTION");
     expect(hidden).not.toContain("mobile");
+  });
+});
+
+describe("email step without a location", () => {
+  const body = (emails: EmailRequest[]) => (emails[0].props as { body: string }).body;
+  const REMINDER = "Hi {attendee_name},\n\nThis is a reminder of {event_name} with {host_name} on {date} at {time} ({timezone}).\n\nLocation: {location}\nDetails: {booking_url}";
+
+  it("leaves the default text's Location line out, also in the reminder saved by an earlier version", async () => {
+    for (const text of [REMINDER, defaultMessage("booking_created").body, translateServerText(defaultMessage("booking_created").body, "de")]) {
+      const out = body(await send("attendees", {}, false, text));
+      expect(out).not.toMatch(/Location|Ort:|—/);
+      expect(out).toContain("Details: https://cal.example.com/booking/u1");
+    }
+  });
+
+  it("keeps a text the person wrote as it is, with its dash", async () => {
+    expect(body(await send("attendees", {}, false, `${REMINDER}\nSee you!`))).toContain("Location: —\n");
   });
 });

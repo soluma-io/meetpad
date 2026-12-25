@@ -334,12 +334,8 @@ async function emailTakeovers(takenOver: TakenOver[]): Promise<void> {
         "emailSend",
         sealEmail(cipher, {
           to: member.email,
-          template: "workflow",
-          props: {
-            subject: `Your event type /${t.oldSlug} was renamed`,
-            body: `Your team's managed event type now uses /${t.oldSlug}, so yours was renamed to /${t.newSlug} and hidden. Nothing was deleted, and existing bookings are unchanged.`,
-            eventTypeUrl: `${appUrl}/event-types/${t.eventTypeId}`,
-          },
+          template: "event-type-renamed",
+          props: { oldSlug: t.oldSlug, newSlug: t.newSlug, url: `${appUrl}/event-types/${t.eventTypeId}` },
         }),
       );
     } catch (error) {

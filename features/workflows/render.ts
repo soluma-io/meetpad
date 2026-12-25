@@ -31,7 +31,18 @@ export function splitName(name: string): { first: string; last: string } {
   return { first, last: rest.join(" ") };
 }
 
-export function renderTemplate(template: string, ctx: TemplateContext, prefs: FormatPrefs): string {
+/** A fact line: a label, a colon and one variable, as in "Location: {location}". */
+const FACT_LINE = /^[^{}\n]*:[ \t]*\{(answer:[a-z][a-z0-9_-]{0,39}|[a-z_]+)\}[ \t]*$/;
+
+export type RenderOptions = {
+  /**
+   * Leave out each fact line whose variable has nothing to show (no location, say), instead of a
+   * dash. Only for a text the app wrote (`isDefaultBody`): a text the person wrote renders as written.
+   */
+  dropEmptyFacts?: boolean;
+};
+
+export function renderTemplate(template: string, ctx: TemplateContext, prefs: FormatPrefs, options: RenderOptions = {}): string {
   const values: Record<string, string> = {
     event_name: ctx.eventName,
     host_name: ctx.hostName,
@@ -50,7 +61,25 @@ export function renderTemplate(template: string, ctx: TemplateContext, prefs: Fo
     reschedule_url: ctx.rescheduleUrl || "—",
     answers: ctx.answers.map((a) => `${a.label}: ${a.value}`).join("\n") || "—",
   };
-  return template.replace(/\{(answer:[a-z][a-z0-9_-]{0,39}|[a-z_]+)\}/g, (match, key: string) => {
+  const empty = (key: string): boolean => {
+    if (key.startsWith("answer:")) return !(Object.hasOwn(ctx.answersByKey, key.slice(7)) && ctx.answersByKey[key.slice(7)] !== "");
+    if (key === "location") return !ctx.location;
+    if (key === "cancel_url") return !ctx.cancelUrl;
+    if (key === "reschedule_url") return !ctx.rescheduleUrl;
+    if (key === "answers") return ctx.answers.length === 0;
+    return values[key] === "";
+  };
+  const text = options.dropEmptyFacts
+    ? template
+        .replace(/\r\n/g, "\n")
+        .split("\n")
+        .filter((line) => {
+          const fact = FACT_LINE.exec(line);
+          return !(fact && empty(fact[1]));
+        })
+        .join("\n")
+    : template;
+  return text.replace(/\{(answer:[a-z][a-z0-9_-]{0,39}|[a-z_]+)\}/g, (match, key: string) => {
     if (key.startsWith("answer:")) return Object.hasOwn(ctx.answersByKey, key.slice(7)) && ctx.answersByKey[key.slice(7)] !== "" ? ctx.answersByKey[key.slice(7)] : "—";
     return values[key] ?? match;
   });

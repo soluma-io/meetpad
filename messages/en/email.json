@@ -101,6 +101,10 @@
     "help": "Can’t find a time that works?",
     "helpLink": "View or cancel the booking"
   },
+  "eventTypeRenamed": {
+    "subject": "Your event type /{oldSlug} was renamed",
+    "body": "Your team’s managed event type now uses /{oldSlug}, so yours was renamed to /{newSlug} and hidden. Nothing was deleted, and existing bookings are unchanged."
+  },
   "workflow": {
     "cta": "View booking",
     "ctaResponses": "Responses",

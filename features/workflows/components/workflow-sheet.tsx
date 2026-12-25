@@ -30,7 +30,7 @@ import {
   templateVariables,
   TRIGGER_LABELS,
   WORKFLOW_RECIPIENTS,
-  withTrigger,
+  changeTrigger,
   type WorkflowFormInput,
 } from "../schemas";
 import { deleteTeamWorkflowAction, saveTeamWorkflowAction, toggleTeamWorkflowAction } from "../server/team-actions";
@@ -61,7 +61,7 @@ function WorkflowFields({ scope, initial, id, defaults, onDone }: {
   }, idle);
   const set = (patch: Partial<WorkflowFormInput>) => setForm((f) => ({ ...f, ...patch }));
   // A new workflow's untouched text follows When; a saved one's text is the person's own.
-  const setTrigger = (trigger: WorkflowFormInput["trigger"]) => setForm((f) => (id === null ? withTrigger(f, trigger, serverText, defaults) : { ...f, trigger }));
+  const setTrigger = (trigger: WorkflowFormInput["trigger"]) => setForm((f) => changeTrigger(f, trigger, id !== null, serverText, defaults));
   const errors = Object.fromEntries(Object.entries(state.fieldErrors ?? {}).map(([key, message]) => [key, serverText(message)]));
   const prefix = id ?? "new";
 

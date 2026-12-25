@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { renderTemplate } from "./render";
 import { translateServerText } from "@/lib/i18n/server-text";
-import { knownDefaults } from "./server/defaults";
+import { bookingTitle } from "@/features/bookings/event-name";
+import { isDefaultBody, knownDefaults } from "./server/defaults";
 import {
   allowsTrigger,
+  changeTrigger,
   DEFAULT_FORM_MESSAGE,
   DEFAULT_MESSAGES,
   defaultMessage,
@@ -141,6 +143,29 @@ describe("a booking trigger's first text", () => {
       }
   });
 
+  // {event_name} is the booking's own name, as calendars show it: by default "<event type> between <host> and <attendee>".
+  it.each(bookingTriggers)("%s: names the host once in a sentence, also when the booking's name already does, in English and German", (trigger) => {
+    const at = Date.parse("2026-10-05T10:00:00Z");
+    const ctx = {
+      eventName: "", hostName: "Hana Host", attendeeName: "Bob Booker", attendeeEmail: "bob@example.com", attendeeFirstName: "Bob", attendeeLastName: "Booker",
+      eventSlug: "intro", answersByKey: {}, start: at, end: at + 1_800_000, location: "Room 1", bookingUrl: "https://cal.example.com/booking/u1", cancelUrl: "", rescheduleUrl: "", answers: [],
+    };
+    const titles = [bookingTitle(null, { event: "Intro call", host: "Hana Host", attendee: "Bob Booker", location: null }), bookingTitle("{event}", { event: "Intro call", host: "Hana Host", attendee: "Bob Booker", location: null })];
+    for (const eventName of titles)
+      for (const translate of [english, german])
+        for (const text of [defaultMessage(trigger).subject, defaultMessage(trigger).body]) {
+          const out = renderTemplate(translate(text), { ...ctx, eventName }, { locale: "en", timeZone: "UTC", hour12: false });
+          for (const sentence of out.split(/\n|(?<=[.!?])\s+/)) expect(sentence.split("Hana Host").length - 1, sentence).toBeLessThanOrEqual(1);
+        }
+  });
+
+  it.each(["before_start", "booking_created", "booking_rescheduled", "booking_reassigned", "booking_requested"] as const)(
+    "%s: still names the host when the booking's name is only the event type's",
+    (trigger) => {
+      for (const translate of [english, german]) expect(translate(defaultMessage(trigger).body)).toContain("{host_name}");
+    },
+  );
+
   it.each(["booking_cancelled", "booking_rejected"] as const)("%s: has no link to a booking that is gone", (trigger) => {
     const { subject, body } = defaultMessage(trigger);
     for (const text of [subject, body, german(subject), german(body)]) for (const link of LINKS) expect(text).not.toContain(link);
@@ -204,5 +229,54 @@ describe("knownDefaults", () => {
       }
       expect(known.subject).not.toContain(body);
     }
+  });
+});
+
+describe("isDefaultBody", () => {
+  // The reminder every event type got from 1.0.0, and 0.54.4's confirmation, as saved then.
+  const REMINDER = "Hi {attendee_name},\n\nThis is a reminder of {event_name} with {host_name} on {date} at {time} ({timezone}).\n\nLocation: {location}\nDetails: {booking_url}";
+  const REMINDER_DE = "Guten Tag {attendee_name},\n\nhiermit erinnern wir Sie an {event_name} mit {host_name} am {date} um {time} ({timezone}).\n\nOrt: {location}\nDetails: {booking_url}";
+  const CONFIRMED = "Hi {attendee_name},\n\n{event_name} with {host_name} on {date} at {time} ({timezone}) is confirmed.\n\nLocation: {location}\nDetails: {booking_url}";
+
+  it("knows every message a workflow starts with today, in every language", () => {
+    for (const { body } of DEFAULT_MESSAGES) for (const lang of ["en", "de"] as const) expect(isDefaultBody(translateServerText(body, lang))).toBe(true);
+  });
+
+  it("knows the messages saved by earlier versions, the 24-hour reminder above all", () => {
+    for (const body of [REMINDER, REMINDER_DE, CONFIRMED]) expect(isDefaultBody(body)).toBe(true);
+    expect(isDefaultBody(REMINDER.replace(/\n/g, "\r\n"))).toBe(true);
+  });
+
+  it("never counts a message the person changed", () => {
+    expect(isDefaultBody(`${REMINDER}\nSee you!`)).toBe(false);
+    expect(isDefaultBody(REMINDER.replace("Location", "Where"))).toBe(false);
+    expect(isDefaultBody("Location: {location}")).toBe(false);
+  });
+});
+
+describe("changeTrigger", () => {
+  const english = (text: string) => text;
+  const timed = ["before_start", "after_end"] as const;
+  // A saved workflow on a trigger without an offset is stored with 0 (the form drops it).
+  const savedConfirmed = { ...DEFAULT_REMINDER, trigger: "booking_created" as const, offsetMinutes: 0, subject: "Thanks {attendee_name}", body: "See you" };
+
+  it.each(timed)("a saved workflow moved to %s starts at a new workflow's first offset, not 0, and keeps its words", (trigger) => {
+    expect(changeTrigger(savedConfirmed, trigger, true, english)).toEqual({ ...savedConfirmed, trigger, offsetMinutes: DEFAULT_REMINDER.offsetMinutes });
+  });
+
+  it.each(timed)("an offset the person set stays when moving to %s", (trigger) => {
+    const set = { ...savedConfirmed, trigger: "after_end" as const, offsetMinutes: 90 };
+    expect(changeTrigger(set, trigger, true, english).offsetMinutes).toBe(90);
+    expect(changeTrigger(set, trigger, false, english).offsetMinutes).toBe(90);
+  });
+
+  it("a saved workflow's subject and message never change, whatever When becomes", () => {
+    const savedDefault = { ...DEFAULT_REMINDER, offsetMinutes: 0, trigger: "booking_created" as const, subject: defaultMessage("booking_created").subject, body: defaultMessage("booking_created").body };
+    for (const trigger of WORKFLOW_TRIGGERS) expect(changeTrigger(savedDefault, trigger, true, english)).toMatchObject({ subject: savedDefault.subject, body: savedDefault.body, trigger });
+  });
+
+  it("a new workflow at 0 gets the first offset too, and its untouched text still follows When", () => {
+    const fresh = { ...DEFAULT_REMINDER, trigger: "booking_created" as const, offsetMinutes: 0 };
+    expect(changeTrigger(fresh, "after_end", false, english)).toMatchObject({ offsetMinutes: DEFAULT_REMINDER.offsetMinutes, subject: defaultMessage("after_end").subject });
   });
 });

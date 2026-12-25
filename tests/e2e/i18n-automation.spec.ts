@@ -154,7 +154,7 @@ test("a team's new workflow takes a form's own first text when When is a form tr
   await expect(message).toHaveValue(/is confirmed\.\n\nLocation: \{location\}\nDetails: \{booking_url\}$/);
   await pickOption(page, sheet.locator("#wf-trigger-new"), "When a booking is cancelled");
   await expect(subject).toHaveValue("Cancelled: {event_name} on {date}");
-  await expect(message).toHaveValue("Hi {attendee_name},\n\n{event_name} with {host_name} on {date} at {time} ({timezone}) was cancelled.");
+  await expect(message).toHaveValue("Hi {attendee_name},\n\n{event_name} on {date} at {time} ({timezone}) was cancelled.");
   await pickOption(page, sheet.locator("#wf-trigger-new"), "Before the event starts");
   await expect(subject).toHaveValue("Reminder: {event_name} on {date}");
   await expect(message).toHaveValue(reminder);
@@ -179,4 +179,12 @@ test("a team's new workflow takes a form's own first text when When is a form tr
   await expect(page.getByRole("link", { name: "Lead follow-up" })).toBeVisible();
   const saved = await queryValue<string>("select subject from workflow where name = $1", ["Lead follow-up"]);
   expect(saved).toBe("Response to {event_name} on {date}");
+
+  // Saved without minutes (a form trigger has none): moved to a timed trigger, it starts at a day, never 0. Its words stay.
+  await page.getByRole("link", { name: "Lead follow-up" }).click();
+  await expect(sheet.getByLabel("Name")).toHaveValue("Lead follow-up");
+  await pickOption(page, sheet.locator('[id^="wf-trigger-"]'), "Before the event starts");
+  await expect(sheet.getByLabel("Minutes before")).toHaveValue("1440");
+  await expect(subject).toHaveValue("Response to {event_name} on {date}");
+  await expect(message).toHaveValue("Thanks, {attendee_name}!");
 });

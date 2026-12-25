@@ -31,13 +31,20 @@ function headersFor(input: EmailTemplateInput): Record<string, string> | undefin
 
 type T = ReturnType<typeof translator>;
 
+/**
+ * Every paragraph and heading: a word longer than the line (a link pasted into a workflow's text, a
+ * meeting address, a long name) breaks where it must instead of pushing the mail wider than a phone.
+ * Ordinary words still wrap between words. overflow-wrap for newer mail apps, word-break for the rest.
+ */
+const wrap: CSSProperties = { overflowWrap: "anywhere", wordBreak: "break-word" };
+
 const styles = {
   body: { backgroundColor: "#f6f7f9", fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif" },
   container: { backgroundColor: "#ffffff", borderRadius: 8, margin: "32px auto", maxWidth: 480, padding: 32 },
-  heading: { fontSize: 20, margin: "0 0 16px" },
-  text: { color: "#334155", fontSize: 14, lineHeight: "22px" },
-  muted: { color: "#64748b", fontSize: 12, lineHeight: "18px" },
-  code: { color: "#0f172a", fontSize: 28, fontWeight: 600, letterSpacing: "6px", lineHeight: "36px" },
+  heading: { fontSize: 20, margin: "0 0 16px", ...wrap },
+  text: { color: "#334155", fontSize: 14, lineHeight: "22px", ...wrap },
+  muted: { color: "#64748b", fontSize: 12, lineHeight: "18px", ...wrap },
+  code: { color: "#0f172a", fontSize: 28, fontWeight: 600, letterSpacing: "6px", lineHeight: "36px", ...wrap },
   logo: { height: 32, margin: "0 0 20px", width: "auto" },
   mark: { height: 32, margin: "0 0 20px", width: 32 },
   /**
@@ -368,6 +375,22 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
             ) : (
               <></>
             )}
+          </Layout>
+        ),
+      };
+    }
+    case "event-type-renamed": {
+      // About the member's own event type, so the app's footer for its own users, not the one sent for a host.
+      const { oldSlug, newSlug, url } = input.props;
+      const subject = t("eventTypeRenamed.subject", { oldSlug });
+      return {
+        subject,
+        element: (
+          <Layout branding={b} locale={locale} preview={subject} heading={subject} footer={ACCOUNT_FOOTER}>
+            <Text style={styles.text}>{t("eventTypeRenamed.body", { oldSlug, newSlug })}</Text>
+            <Button href={url} style={button}>
+              {t("workflow.ctaEventType")}
+            </Button>
           </Layout>
         ),
       };
