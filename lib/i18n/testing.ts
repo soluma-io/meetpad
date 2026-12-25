@@ -200,7 +200,8 @@ export function collectOutgoingText(mailFiles: readonly string[], roots: readonl
   for (const file of mailFiles) {
     const visit = (node: ts.Node) => {
       if (ts.isObjectLiteralExpression(node)) {
-        const prop = (name: string) => node.properties.find((p) => (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) && ts.isIdentifier(p.name) && p.name.text === name);
+        const prop = (name: string) =>
+          node.properties.find((p): p is ts.PropertyAssignment | ts.ShorthandPropertyAssignment => (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) && ts.isIdentifier(p.name) && p.name.text === name);
         const template = prop("template");
         const props = prop("props");
         // `template: "x"` or `"x" as const`; `props: {…}` or the shorthand `props`, a name to follow.
