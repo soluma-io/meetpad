@@ -6,6 +6,26 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.55.0] - 2026-12-25
+
+Giving a managed event type to every team member, from its Assignment screen.
+
+### New
+- A managed event type's Assignment screen now has the "Assign all team members" switch that collective and round-robin event types have: every member gets a copy, including people who join later.
+- With the switch on, an attribute filter narrows it to the members whose attributes match, such as everyone in one region, built from conditions like a routing form's rules.
+- Before you save, the Assignment screen says how many members get a copy and how many lose theirs; a copy with upcoming bookings is still kept as a personal event type.
+- A member who was left out because they already use the event type's URL, for example when they joined, is now named on the Assignment screen with the offer to take the URL over.
+- Through the REST API, the hosts of a managed event type can now be set, as for collective and round-robin event types, and reading a team event type now includes its attribute filter.
+
+### Improved
+- Switching "Assign all team members" off keeps today's members ticked, so nobody loses a copy by that click alone.
+- A member already on the event type's URL never stops the save when every team member is assigned; they are named next to their name instead.
+
+### Fixed
+- A member who joined the team while someone was switching "Assign all team members" on could end up without a copy.
+- A member whose attributes change so that they match a managed event type's filter now gets their copy then, instead of only at the next save.
+- The emails saying a calendar needs reconnecting or can't be read now name a single sign-on calendar or a calendar feed in the reader's language.
+
 ## [0.54.7] - 2026-12-25
 
 Assigning a managed event type to a member who already uses its URL.
