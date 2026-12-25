@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { type Browser, expect, type Page, test } from "./fixtures";
 import { guardBrowserErrors } from "./helpers";
+import { de } from "./i18n";
 import { closeWorldPool, type Persona, seed, TZ, type World } from "./world";
 
 /**
@@ -41,9 +42,9 @@ async function pick(page: Page, label: string, option: string) {
   await expect(page.getByRole("listbox")).toHaveCount(0);
 }
 
-async function download(page: Page): Promise<{ name: string; text: string }> {
+async function download(page: Page, button: string | RegExp = /Download/): Promise<{ name: string; text: string }> {
   const file = page.waitForEvent("download");
-  await sheet(page).locator("[data-shell=sheet-foot]").getByRole("button", { name: /Download/ }).click();
+  await sheet(page).locator("[data-shell=sheet-foot]").getByRole("button", { name: button }).click();
   const got = await file;
   return { name: got.suggestedFilename(), text: await readFile((await got.path()) as string, "utf8") };
 }
@@ -55,7 +56,7 @@ test("a member downloads their own bookings, and is offered no team report", asy
   await expect(sheet(page)).toContainText("A CSV file of the bookings you host.");
   // No per-member report of your own bookings: that is you alone.
   await sheet(page).getByLabel("Report", { exact: true }).click();
-  await expect(page.getByRole("option")).toHaveText(["Bookings over time", "Bookings per event type"]);
+  await expect(page.getByRole("option")).toHaveText(["Bookings over time", "Bookings per event type", "Cancellation reasons"]);
   await page.getByRole("option", { name: "Bookings over time", exact: true }).click();
   await expect(page.getByRole("listbox")).toHaveCount(0);
   const { name, text } = await download(page);
@@ -70,6 +71,20 @@ test("a member downloads their own bookings, and is offered no team report", asy
   await expect(sheet(page)).toHaveCount(0);
   // The download itself refuses the team's figures.
   expect((await page.request.get(`/api/insights/over-time?from=2026-01-01&to=2026-01-31&teamId=${world.team}`)).status()).toBe(403);
+  await context.close();
+});
+
+test("the reasons bookings were cancelled are one of the reports, in the reader's language", async ({ browser }) => {
+  const { context, page } = await as(browser, "manager");
+  await page.goto("/bookings?report=1&lang=de");
+  await expect(sheet(page).getByRole("heading", { name: de("bookings", "report.title") })).toBeVisible();
+  await pick(page, de("bookings", "report.kind"), de("bookings", "report.kinds.cancellations"));
+  await expect(sheet(page).getByText(de("bookings", "report.hints.cancellations"))).toBeVisible();
+  // Like the bookings per event type: narrowed to one event type if wanted.
+  await expect(sheet(page).getByLabel(de("bookings", "report.eventType"), { exact: true })).toBeVisible();
+  const { name, text } = await download(page, de("bookings", "report.download"));
+  expect(name).toMatch(/^insights-cancellations-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.csv$/);
+  expect(text.split("\r\n")[0]).toBe("reason,count");
   await context.close();
 });
 

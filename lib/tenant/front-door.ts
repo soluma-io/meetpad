@@ -7,7 +7,8 @@ import { isMultiTenant } from "./mode";
 /**
  * The front door (ADR-0024): where people sign their own organization up, /start on a host of no
  * organization (SELF_SERVE_URL). Nothing behind it can read one: `proxy.ts` lets only the paths
- * below through, marks the request, and answers 404 to everything else on that host.
+ * below through, marks the request, and sends everything else on that host to the app's own not-found
+ * page (404).
  */
 
 /** Set by `proxy.ts` on the front door's requests (a client's copy is always removed). Its pages and handlers answer only with it. */

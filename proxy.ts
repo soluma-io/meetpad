@@ -103,6 +103,12 @@ function isOwnRequestForAnotherHost(request: NextRequest): boolean {
   return forwarded !== null && forwarded !== host;
 }
 
+/**
+ * Where the front door sends an address it does not have. The booking page's route takes it, but no
+ * username has an underscore (and the front door has no organization), so (site)/not-found.tsx answers, with 404.
+ */
+const FRONT_DOOR_NOWHERE = "/front_door/nowhere";
+
 const nothingHere = () =>
   new NextResponse("There is nothing at this address.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 
@@ -124,8 +130,8 @@ export async function proxy(request: NextRequest) {
   // Asked first: no organization's host can take the front door's place.
   const front = SERVER_WIDE_PATHS.test(pathname) ? null : frontDoorFor(request);
   if (front && (pathname === "/" || pathname === "/signup")) return NextResponse.redirect(`${front.url}${search}`, 307);
-  const target = front && frontDoorTarget(pathname);
-  if (front && !target) return nothingHere();
+  // An address the front door does not have gets the app's own "not found" page (404), as on any host.
+  const target = front && (frontDoorTarget(pathname) ?? FRONT_DOOR_NOWHERE);
   const { organizationId, custom } = front ? { organizationId: "", custom: false } : await organizationFor(request);
   if (organizationId === null) return nothingHere();
   const requestHeaders = new Headers(request.headers);

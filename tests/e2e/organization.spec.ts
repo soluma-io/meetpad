@@ -64,7 +64,7 @@ test("a member's menu is only their own things, and admin and team addresses are
   elsewhereId = await createTeamAsAdmin(admin, ELSEWHERE);
   const answer = await member.goto(`/teams/${elsewhereId}`);
   expect(answer?.status()).toBe(404);
-  await expect(member.getByText("This page could not be found.")).toBeVisible();
+  await expect(member.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 
 test("an account's admin address tells a member nothing, not even in the page's title", async () => {
@@ -216,7 +216,7 @@ test("a manager gets the member's page for a team they are only in, and the 404 
   await expect(manager.locator("[data-shell=view-row]")).toBeVisible();
   const answer = await manager.goto(`/teams/${elsewhereId}`);
   expect(answer?.status()).toBe(404);
-  await expect(manager.getByText("This page could not be found.")).toBeVisible();
+  await expect(manager.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 
 test("the admin deletes the team, still without joining it", async () => {

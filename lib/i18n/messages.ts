@@ -29,6 +29,7 @@ import enImpersonation from "../../messages/en/impersonation.json";
 import enSso from "../../messages/en/sso.json";
 import enAudit from "../../messages/en/audit.json";
 import enBilling from "../../messages/en/billing.json";
+import enNotice from "../../messages/en/notice.json";
 import enPayments from "../../messages/en/payments.json";
 import enDomains from "../../messages/en/domains.json";
 import enSignup from "../../messages/en/signup.json";
@@ -63,6 +64,7 @@ import deImpersonation from "../../messages/de/impersonation.json";
 import deSso from "../../messages/de/sso.json";
 import deAudit from "../../messages/de/audit.json";
 import deBilling from "../../messages/de/billing.json";
+import deNotice from "../../messages/de/notice.json";
 import dePayments from "../../messages/de/payments.json";
 import deDomains from "../../messages/de/domains.json";
 import deSignup from "../../messages/de/signup.json";
@@ -99,6 +101,7 @@ const EN = {
   audit: enAudit,
   payments: enPayments,
   billing: enBilling,
+  notice: enNotice,
   domains: enDomains,
   signup: enSignup,
   welcome: enWelcome,
@@ -135,6 +138,7 @@ const DE: Record<Namespace, unknown> = {
   audit: deAudit,
   payments: dePayments,
   billing: deBilling,
+  notice: deNotice,
   domains: deDomains,
   signup: deSignup,
   welcome: deWelcome,

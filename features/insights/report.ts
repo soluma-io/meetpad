@@ -3,8 +3,8 @@ import type { InsightsKind } from "./schemas";
 import { dayCount } from "./range";
 import { MAX_RANGE_DAYS } from "./schemas";
 
-/** The downloads the report sheet offers: bookings by time, event type or member, and routing. */
-export const BOOKING_REPORTS = ["over-time", "event-types", "members"] as const satisfies readonly InsightsKind[];
+/** The downloads the report sheet offers: bookings by time, event type or member, why they were cancelled, and routing. */
+export const BOOKING_REPORTS = ["over-time", "event-types", "members", "cancellations"] as const satisfies readonly InsightsKind[];
 export const ROUTING_REPORTS = ["routing-forms", "routing-routes", "routing-hosts"] as const satisfies readonly InsightsKind[];
 export type ReportKind = (typeof BOOKING_REPORTS)[number] | (typeof ROUTING_REPORTS)[number];
 

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { defaultRange, rangeProblem, reportKinds, reportQuery } from "./report";
 
 describe("reportKinds", () => {
-  it("offers per member only for a team and routing only with forms", () => {
-    expect(reportKinds(false, false)).toEqual(["over-time", "event-types"]);
-    expect(reportKinds(true, false)).toEqual(["over-time", "event-types", "members"]);
-    expect(reportKinds(false, true)).toEqual(["over-time", "event-types", "routing-forms", "routing-routes", "routing-hosts"]);
+  it("offers per member only for a team and routing only with forms; cancellation reasons always", () => {
+    expect(reportKinds(false, false)).toEqual(["over-time", "event-types", "cancellations"]);
+    expect(reportKinds(true, false)).toEqual(["over-time", "event-types", "members", "cancellations"]);
+    expect(reportKinds(false, true)).toEqual(["over-time", "event-types", "cancellations", "routing-forms", "routing-routes", "routing-hosts"]);
   });
 });
 

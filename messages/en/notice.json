@@ -1,0 +1,13 @@
+{
+  "notFound": {
+    "heading": "Page not found",
+    "body": "The link may be mistyped or no longer valid.",
+    "askSender": "Ask whoever sent it for a new one.",
+    "home": "Go to Home"
+  },
+  "error": {
+    "heading": "Something went wrong",
+    "body": "Please try again in a moment.",
+    "retry": "Try again"
+  }
+}

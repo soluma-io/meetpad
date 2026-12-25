@@ -243,6 +243,7 @@
       "over-time": "Buchungen im Zeitverlauf",
       "event-types": "Buchungen je Terminart",
       "members": "Buchungen je Mitglied",
+      "cancellations": "Absagegründe",
       "routing-forms": "Routing: je Formular",
       "routing-routes": "Routing: je Route",
       "routing-hosts": "Routing: je Gastgeber"
@@ -251,6 +252,7 @@
       "over-time": "Eine Zeile je Tag, Woche oder Monat (nach Länge des Zeitraums): bestätigte und abgesagte Buchungen.",
       "event-types": "Bestätigte Buchungen je Terminart, die 20 meistgebuchten zuerst.",
       "members": "Bestätigte Buchungen und Nichterscheinen je Mitglied, mit ihrem Anteil.",
+      "cancellations": "Die 10 häufigsten Gründe für abgesagte Buchungen, mit ihrer Anzahl.",
       "routing-forms": "Je Formular: Antworten, wie viele zu einer Terminart führten und wie viele gebucht wurden.",
       "routing-routes": "Dieselben Zahlen je Route eines Formulars.",
       "routing-hosts": "Je Gastgeber: an ihn weitergeleitete Antworten und die daraus entstandenen Buchungen."

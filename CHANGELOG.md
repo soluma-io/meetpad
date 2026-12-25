@@ -6,6 +6,24 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.56.1] - 2026-12-25
+
+Pages that are gone or fail to load now look like the rest of MeetPad and speak your language.
+
+### Security
+- An event type set to "Private links only", opened without a valid link, no longer gives away its name or its host's name in the page's source.
+
+### New
+- Download a report now offers Cancellation reasons: the 10 most common reasons given for cancelled bookings, with how often.
+
+### Improved
+- A link that leads nowhere (a mistyped address, a booking page or booking that no longer exists, a missing team or form) now shows "Page not found" in MeetPad's look and in your language, in light or dark.
+- Guests are asked to get a new link from whoever sent it; people who are signed in get a way back to Home.
+- Inside the app, a missing event type, team or routing form shows "Page not found" within the usual layout, with the menu still there on phones.
+- An embedded booking page that no longer exists shows the notice inside the embed.
+- When a page fails to load, MeetPad says "Something went wrong" in your language and offers Try again.
+- On the sign-up site, an unknown address now shows the same "Page not found" page instead of a line of plain text.
+
 ## [0.56.0] - 2026-12-25
 
 Booking names and the reasons MeetPad gives when it cancels now read in each person's own language.

@@ -1,0 +1,13 @@
+{
+  "notFound": {
+    "heading": "Seite nicht gefunden",
+    "body": "Der Link ist vielleicht falsch geschrieben oder nicht mehr gültig.",
+    "askSender": "Fragen Sie beim Absender nach einem neuen Link.",
+    "home": "Zur Übersicht"
+  },
+  "error": {
+    "heading": "Etwas ist schiefgelaufen",
+    "body": "Bitte versuchen Sie es gleich noch einmal.",
+    "retry": "Erneut versuchen"
+  }
+}
