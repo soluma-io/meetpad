@@ -151,7 +151,11 @@
     "clash": "{name} hat bereits eine Terminart unter /{slug}.",
     "clashManaged": "{name} hat unter /{slug} bereits eine Kopie der verwalteten Terminart eines anderen Teams; sie kann nicht übernommen werden.",
     "takeOver": "/{slug} übernehmen",
-    "takeOverHint": "Die eigene Terminart wird in /{newSlug} umbenannt und ausgeblendet. Nichts wird gelöscht, bestehende Buchungen bleiben unverändert. {name} erhält dazu eine E-Mail."
+    "takeOverHint": "Die eigene Terminart wird in /{newSlug} umbenannt und ausgeblendet. Nichts wird gelöscht, bestehende Buchungen bleiben unverändert. {name} erhält dazu eine E-Mail.",
+    "filter": "Attributfilter",
+    "filterHint": "Nur Mitglieder, deren Attribute zutreffen, erhalten eine Kopie. Ohne Bedingung erhalten alle im Team eine. Wer nicht mehr zutrifft, behält die Kopie, bis hier erneut gespeichert wird.",
+    "willGet": "{count, plural, one {Beim Speichern erhält # Mitglied eine Kopie.} other {Beim Speichern erhalten # Mitglieder eine Kopie.}}",
+    "willLose": "{count, plural, one {Beim Speichern wird die Kopie von # Mitglied entfernt.} other {Beim Speichern werden die Kopien von # Mitgliedern entfernt.}} Eine Kopie mit anstehenden Buchungen bleibt stattdessen als persönliche Terminart erhalten."
   },
   "lockable": {
     "title": "Titel, Beschreibung und Terminname",

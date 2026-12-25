@@ -15,6 +15,13 @@ const calendarPart = z.object({ method: z.enum(["REQUEST", "CANCEL", "PUBLISH"])
  * English too, for a worker older than 0.54.6 (it drops `checked`).
  */
 const answers = z.array(z.object({ label: z.string().max(200), value: z.string().max(2000), checked: z.boolean().optional() })).max(30);
+/**
+ * A calendar connection that stopped working. `providerKind`: a calendar from signing in (named by
+ * `signInWith`, when the mail has it) or an ICS feed, whose name the worker words in the reader's
+ * language; a brand (Google, Microsoft, a CalDAV host) has none and keeps `provider`. `provider`
+ * holds the name in English too, for a worker that doesn't know `providerKind` (it drops it).
+ */
+const calendarProblem = { provider: z.string().max(100), account: z.string().max(300), url, providerKind: z.enum(["signIn", "feed"]).optional() };
 const occurrences = z.array(z.object({ start: z.number().int(), end: z.number().int() })).max(52);
 /** Minor units (cents) of an ISO 4217 currency (PAY-002). */
 const money = z.number().int().min(0).max(1_000_000_000);
@@ -188,12 +195,13 @@ export const emailContent = z.discriminatedUnion("template", [
   z.object({
     template: z.literal("integration-error"),
     /** `signInWith`: the connection comes from signing in (INT-017); signing in again with it reconnects. */
-    props: z.object({ name, provider: z.string().max(100), account: z.string().max(300), url, signInWith: name.optional() }),
+    props: z.object({ name, ...calendarProblem, signInWith: name.optional() }),
   }),
   z.object({
     /** INT-012: every read of a calendar has failed for a while; its times count as busy until one works. */
     template: z.literal("calendar-unreadable"),
-    props: z.object({ name, provider: z.string().max(100), account: z.string().max(300), url }),
+    /** `signInWith`: the sign-in provider the calendar comes from (INT-017), for its name. */
+    props: z.object({ name, ...calendarProblem, signInWith: name.optional() }),
   }),
   z.object({
     /** BKG-010: the host asks the booker to pick a new time; the booking stays until they do. */

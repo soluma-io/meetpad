@@ -3,6 +3,7 @@ import type { Database, DbOrTx } from "@/db/client";
 import { attribute, attributeOption, membership, memberAttribute, team, user } from "@/db/schema";
 import { TeamError } from "@/features/teams/server/access";
 import { type TeamActor, requireTeamFor } from "@/features/teams/server/actor";
+import { assignNewlyMatching } from "@/features/teams/server/event-types";
 import { newId } from "@/lib/ids";
 import { attributesToCsv, parseAttributesCsv } from "../csv";
 import type { AttributeCatalog, MemberAttributes } from "../match";
@@ -88,6 +89,8 @@ export async function saveAttribute(
         if (p.existing) await tx.update(attributeOption).set({ value: p.value, position: p.position }).where(eq(attributeOption.id, p.id));
         else await tx.insert(attributeOption).values({ id: p.id, attributeId: attributeId as string, value: p.value, position: p.position });
       }
+      // A removed option takes members' values with it, which can make a managed type's filter match them.
+      if (id !== null) await assignNewlyMatching(tx, teamId);
       return attributeId as string;
     });
   } catch (error) {
@@ -107,8 +110,12 @@ function isUniqueViolation(error: unknown, constraint: string): boolean {
 
 export async function deleteAttribute(db: Database, actor: TeamActor, teamId: string, id: string): Promise<void> {
   await requireTeamFor(db, actor, teamId, "manage");
-  const deleted = await db.delete(attribute).where(and(eq(attribute.id, id), eq(attribute.teamId, teamId))).returning({ id: attribute.id });
-  if (!deleted.length) throw new AttributeError("NOT_FOUND");
+  await db.transaction(async (tx) => {
+    const deleted = await tx.delete(attribute).where(and(eq(attribute.id, id), eq(attribute.teamId, teamId))).returning({ id: attribute.id });
+    if (!deleted.length) throw new AttributeError("NOT_FOUND");
+    // A filter's condition on it no longer holds ("is not one of" then holds for everyone).
+    await assignNewlyMatching(tx, teamId);
+  });
 }
 
 /** Internal reader for routing and managed types: the team's attributes and their options. */
@@ -221,6 +228,8 @@ export async function setMemberAttributes(
     await requireMember(tx, teamId, userId);
     validateValues(await loadCatalog(tx, teamId), values);
     await replaceValues(tx, teamId, userId, values);
+    // "Every team member who matches the filter gets a copy": also one who comes to match now.
+    await assignNewlyMatching(tx, teamId);
   });
 }
 
@@ -274,6 +283,7 @@ export async function importAttributesCsv(
       await replaceValues(tx, teamId, userId, row.values, [...new Set([...row.values.map((v) => v.attributeId), ...row.cleared])]);
       updated++;
     }
+    if (updated) await assignNewlyMatching(tx, teamId);
   });
   return { updated, failed: failed.sort((a, b) => a.line - b.line) };
 }

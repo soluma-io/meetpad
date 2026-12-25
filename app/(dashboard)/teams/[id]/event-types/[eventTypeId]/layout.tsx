@@ -11,11 +11,13 @@ import { eventTypeToForm } from "@/features/event-types/form-input";
 import { durationsOf } from "@/features/event-types/server/service";
 import { teamEventTypeTarget } from "@/features/embed/targets";
 import { HostsPanel } from "@/features/teams/components/hosts-panel";
-import { ManagedPanel } from "@/features/teams/components/managed-panel";
+import { ManagedPanel, type MemberValuesById } from "@/features/teams/components/managed-panel";
 import { teamTabHref } from "@/features/teams/components/team-tabs";
 import { LOCKABLE_FIELDS, type LockableField } from "@/features/teams/schemas";
 import { deleteTeamEventTypeAction, saveHostsAction, saveManagedAction, saveTeamEventTypeAction } from "@/features/teams/server/actions";
 import { sessionActor } from "@/features/teams/server/actor";
+import { managedAssignment } from "@/features/teams/server/event-types";
+import { listAttributes, loadMemberAttributes } from "@/features/attributes/server/service";
 import { listMembers } from "@/features/teams/server/service";
 import { organizationEnv } from "@/features/instance/server/service";
 import { getEnv } from "@/lib/env";
@@ -38,6 +40,8 @@ export default async function TeamEventTypeEditorLayout({ params, children }: La
   const kind = { kind: "team", managed } as const;
   const base = editorBase({ kind: "team", teamId: id, id: eventTypeId });
   const members = (await listMembers(getDb(), sessionActor(user), id)).map((m) => ({ userId: m.userId, name: m.name }));
+  // The Assignment screen: who has a copy, who is in the way of its address, and what the attribute filter reads.
+  const assignment = managed ? await managedAssignmentData(user, id, eventTypeId) : null;
   const embed = teamEventTypeTarget(team.slug, { slug: et.slug, title: et.title, durations: durationsOf(et), schedulingType: et.schedulingType });
   return (
     <EditorStateProvider
@@ -89,7 +93,8 @@ export default async function TeamEventTypeEditorLayout({ params, children }: La
               members={members}
               assignees={et.hosts.map((h) => h.userId)}
               assignAll={et.assignAllTeamMembers}
-              filtered={et.assigneeFilter != null}
+              filter={et.assigneeFilter}
+              {...assignment}
               lockedFields={et.lockedFields.filter((f): f is LockableField => f in LOCKABLE_FIELDS)}
               action={saveManagedAction.bind(null, id, eventTypeId)}
             />
@@ -111,4 +116,21 @@ export default async function TeamEventTypeEditorLayout({ params, children }: La
       </EditorFrame>
     </EditorStateProvider>
   );
+}
+
+async function managedAssignmentData(user: Parameters<typeof sessionActor>[0], teamId: string, id: string) {
+  const db = getDb();
+  const actor = sessionActor(user);
+  const [{ copies, clashes }, attributes, values] = [
+    await managedAssignment(db, actor, teamId, id),
+    await listAttributes(db, actor, teamId),
+    await loadMemberAttributes(db, teamId),
+  ];
+  const memberValues: MemberValuesById = Object.fromEntries(
+    [...values].map(([userId, byAttribute]) => [
+      userId,
+      Object.fromEntries([...byAttribute].map(([attributeId, v]) => [attributeId, { optionIds: v.optionIds, value: v.value }])),
+    ]),
+  );
+  return { copies, clashes, attributes: attributes.map((a) => ({ id: a.id, name: a.name, type: a.type, options: a.options })), memberValues };
 }

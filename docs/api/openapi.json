@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MeetPad API",
-    "version": "0.54.7"
+    "version": "0.55.0"
   },
   "servers": [
     {
@@ -23247,7 +23247,130 @@
                             ]
                           },
                           "assignAllTeamMembers": {
-                            "type": "boolean"
+                            "type": "boolean",
+                            "description": "Every team member is a host (managed: has a copy), including people who join later"
+                          },
+                          "assigneeFilter": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "match": {
+                                    "type": "string",
+                                    "enum": [
+                                      "all",
+                                      "any"
+                                    ]
+                                  },
+                                  "conditions": {
+                                    "minItems": 1,
+                                    "maxItems": 10,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "attributeId": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64
+                                        },
+                                        "operator": {
+                                          "type": "string",
+                                          "enum": [
+                                            "in",
+                                            "not_in",
+                                            "equals",
+                                            "not_equals",
+                                            "contains",
+                                            "gt",
+                                            "lt"
+                                          ]
+                                        },
+                                        "value": {
+                                          "oneOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "type": "string",
+                                                  "const": "options"
+                                                },
+                                                "optionIds": {
+                                                  "minItems": 1,
+                                                  "maxItems": 50,
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 64
+                                                  }
+                                                }
+                                              },
+                                              "required": [
+                                                "kind",
+                                                "optionIds"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "type": "string",
+                                                  "const": "text"
+                                                },
+                                                "value": {
+                                                  "type": "string",
+                                                  "maxLength": 200
+                                                }
+                                              },
+                                              "required": [
+                                                "kind",
+                                                "value"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "type": "string",
+                                                  "const": "field"
+                                                },
+                                                "fieldKey": {
+                                                  "type": "string",
+                                                  "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                                                }
+                                              },
+                                              "required": [
+                                                "kind",
+                                                "fieldKey"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "attributeId",
+                                        "operator",
+                                        "value"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "match",
+                                  "conditions"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Managed: the member attributes that narrow every team member to those who get a copy; null when none, for the other kinds, and unless you manage the team"
                           },
                           "rescheduleWithSameHost": {
                             "type": "boolean"
@@ -23407,6 +23530,7 @@
                           "teamId",
                           "schedulingType",
                           "assignAllTeamMembers",
+                          "assigneeFilter",
                           "rescheduleWithSameHost",
                           "allowSelectiveHosts",
                           "roundRobinWindowDays",
@@ -25143,7 +25267,130 @@
                           ]
                         },
                         "assignAllTeamMembers": {
-                          "type": "boolean"
+                          "type": "boolean",
+                          "description": "Every team member is a host (managed: has a copy), including people who join later"
+                        },
+                        "assigneeFilter": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "match": {
+                                  "type": "string",
+                                  "enum": [
+                                    "all",
+                                    "any"
+                                  ]
+                                },
+                                "conditions": {
+                                  "minItems": 1,
+                                  "maxItems": 10,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "attributeId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 64
+                                      },
+                                      "operator": {
+                                        "type": "string",
+                                        "enum": [
+                                          "in",
+                                          "not_in",
+                                          "equals",
+                                          "not_equals",
+                                          "contains",
+                                          "gt",
+                                          "lt"
+                                        ]
+                                      },
+                                      "value": {
+                                        "oneOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "options"
+                                              },
+                                              "optionIds": {
+                                                "minItems": 1,
+                                                "maxItems": 50,
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "minLength": 1,
+                                                  "maxLength": 64
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "optionIds"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "text"
+                                              },
+                                              "value": {
+                                                "type": "string",
+                                                "maxLength": 200
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "value"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "field"
+                                              },
+                                              "fieldKey": {
+                                                "type": "string",
+                                                "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "fieldKey"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "attributeId",
+                                      "operator",
+                                      "value"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "match",
+                                "conditions"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Managed: the member attributes that narrow every team member to those who get a copy; null when none, for the other kinds, and unless you manage the team"
                         },
                         "rescheduleWithSameHost": {
                           "type": "boolean"
@@ -25303,6 +25550,7 @@
                         "teamId",
                         "schedulingType",
                         "assignAllTeamMembers",
+                        "assigneeFilter",
                         "rescheduleWithSameHost",
                         "allowSelectiveHosts",
                         "roundRobinWindowDays",
@@ -26402,7 +26650,130 @@
                           ]
                         },
                         "assignAllTeamMembers": {
-                          "type": "boolean"
+                          "type": "boolean",
+                          "description": "Every team member is a host (managed: has a copy), including people who join later"
+                        },
+                        "assigneeFilter": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "match": {
+                                  "type": "string",
+                                  "enum": [
+                                    "all",
+                                    "any"
+                                  ]
+                                },
+                                "conditions": {
+                                  "minItems": 1,
+                                  "maxItems": 10,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "attributeId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 64
+                                      },
+                                      "operator": {
+                                        "type": "string",
+                                        "enum": [
+                                          "in",
+                                          "not_in",
+                                          "equals",
+                                          "not_equals",
+                                          "contains",
+                                          "gt",
+                                          "lt"
+                                        ]
+                                      },
+                                      "value": {
+                                        "oneOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "options"
+                                              },
+                                              "optionIds": {
+                                                "minItems": 1,
+                                                "maxItems": 50,
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "minLength": 1,
+                                                  "maxLength": 64
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "optionIds"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "text"
+                                              },
+                                              "value": {
+                                                "type": "string",
+                                                "maxLength": 200
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "value"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "field"
+                                              },
+                                              "fieldKey": {
+                                                "type": "string",
+                                                "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "fieldKey"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "attributeId",
+                                      "operator",
+                                      "value"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "match",
+                                "conditions"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Managed: the member attributes that narrow every team member to those who get a copy; null when none, for the other kinds, and unless you manage the team"
                         },
                         "rescheduleWithSameHost": {
                           "type": "boolean"
@@ -26562,6 +26933,7 @@
                         "teamId",
                         "schedulingType",
                         "assignAllTeamMembers",
+                        "assigneeFilter",
                         "rescheduleWithSameHost",
                         "allowSelectiveHosts",
                         "roundRobinWindowDays",
@@ -28294,7 +28666,130 @@
                           ]
                         },
                         "assignAllTeamMembers": {
-                          "type": "boolean"
+                          "type": "boolean",
+                          "description": "Every team member is a host (managed: has a copy), including people who join later"
+                        },
+                        "assigneeFilter": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "match": {
+                                  "type": "string",
+                                  "enum": [
+                                    "all",
+                                    "any"
+                                  ]
+                                },
+                                "conditions": {
+                                  "minItems": 1,
+                                  "maxItems": 10,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "attributeId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 64
+                                      },
+                                      "operator": {
+                                        "type": "string",
+                                        "enum": [
+                                          "in",
+                                          "not_in",
+                                          "equals",
+                                          "not_equals",
+                                          "contains",
+                                          "gt",
+                                          "lt"
+                                        ]
+                                      },
+                                      "value": {
+                                        "oneOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "options"
+                                              },
+                                              "optionIds": {
+                                                "minItems": 1,
+                                                "maxItems": 50,
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "minLength": 1,
+                                                  "maxLength": 64
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "optionIds"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "text"
+                                              },
+                                              "value": {
+                                                "type": "string",
+                                                "maxLength": 200
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "value"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "field"
+                                              },
+                                              "fieldKey": {
+                                                "type": "string",
+                                                "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "fieldKey"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "attributeId",
+                                      "operator",
+                                      "value"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "match",
+                                "conditions"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Managed: the member attributes that narrow every team member to those who get a copy; null when none, for the other kinds, and unless you manage the team"
                         },
                         "rescheduleWithSameHost": {
                           "type": "boolean"
@@ -28454,6 +28949,7 @@
                         "teamId",
                         "schedulingType",
                         "assignAllTeamMembers",
+                        "assigneeFilter",
                         "rescheduleWithSameHost",
                         "allowSelectiveHosts",
                         "roundRobinWindowDays",
@@ -29391,7 +29887,7 @@
         "tags": [
           "Event types"
         ],
-        "description": "Requires the `event_types:write` scope.",
+        "description": "Requires the `event_types:write` scope. For the team's managers. On a managed event type the hosts are the members who get a copy (only `userId` counts) and `assignAll` gives one to every member; a member who already has an event type at its address is a conflict, each named in `details`, and with `assignAll` is left out instead.",
         "security": [
           {
             "bearerAuth": []
@@ -30189,7 +30685,130 @@
                           ]
                         },
                         "assignAllTeamMembers": {
-                          "type": "boolean"
+                          "type": "boolean",
+                          "description": "Every team member is a host (managed: has a copy), including people who join later"
+                        },
+                        "assigneeFilter": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "match": {
+                                  "type": "string",
+                                  "enum": [
+                                    "all",
+                                    "any"
+                                  ]
+                                },
+                                "conditions": {
+                                  "minItems": 1,
+                                  "maxItems": 10,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "attributeId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 64
+                                      },
+                                      "operator": {
+                                        "type": "string",
+                                        "enum": [
+                                          "in",
+                                          "not_in",
+                                          "equals",
+                                          "not_equals",
+                                          "contains",
+                                          "gt",
+                                          "lt"
+                                        ]
+                                      },
+                                      "value": {
+                                        "oneOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "options"
+                                              },
+                                              "optionIds": {
+                                                "minItems": 1,
+                                                "maxItems": 50,
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "minLength": 1,
+                                                  "maxLength": 64
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "optionIds"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "text"
+                                              },
+                                              "value": {
+                                                "type": "string",
+                                                "maxLength": 200
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "value"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "field"
+                                              },
+                                              "fieldKey": {
+                                                "type": "string",
+                                                "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "fieldKey"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "attributeId",
+                                      "operator",
+                                      "value"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "match",
+                                "conditions"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Managed: the member attributes that narrow every team member to those who get a copy; null when none, for the other kinds, and unless you manage the team"
                         },
                         "rescheduleWithSameHost": {
                           "type": "boolean"
@@ -30349,6 +30968,7 @@
                         "teamId",
                         "schedulingType",
                         "assignAllTeamMembers",
+                        "assigneeFilter",
                         "rescheduleWithSameHost",
                         "allowSelectiveHosts",
                         "roundRobinWindowDays",

@@ -9,7 +9,9 @@ import {
   getTeamEventType,
   listTeamEventTypes,
   setHosts,
+  setManaged,
   setTeamEventTypeEnabled,
+  SlugClash,
   type TeamEventTypeView,
   updateTeamEventType,
 } from "@/features/teams/server/event-types";
@@ -20,7 +22,11 @@ import { type ApiResult, bad, createForm, currentForm, eventTypeView, good, inva
 /** The body of `POST /api/v1/teams/{id}/event-types`: the editor's fields and the kind of team event type. */
 export const createTeamEventTypeInput = z.object({ schedulingType: z.enum(SCHEDULING_TYPES) });
 
-/** What a team event type adds to the personal view: its kind, its host settings and its hosts. */
+/**
+ * What a team event type adds to the personal view: its kind, its host settings and its hosts. A managed type's hosts
+ * are its assigned members; `assigneeFilter` narrows "every team member" (null when none, and for the other kinds).
+ * Whether the template takes members' addresses over is not shown: nothing outside the service sets it.
+ */
 export function teamEventTypeView(et: TeamEventTypeView) {
   return {
     // A team event type is booked through the team page, so the personal `url` stays null.
@@ -28,6 +34,7 @@ export function teamEventTypeView(et: TeamEventTypeView) {
     teamId: et.teamId,
     schedulingType: et.schedulingType,
     assignAllTeamMembers: et.assignAllTeamMembers,
+    assigneeFilter: et.schedulingType === "managed" ? (et.assigneeFilter ?? null) : null,
     rescheduleWithSameHost: et.rescheduleWithSameHost,
     allowSelectiveHosts: et.allowSelectiveHosts,
     roundRobinWindowDays: et.roundRobinWindowDays,
@@ -51,9 +58,15 @@ function teamFailure(error: unknown): ApiResult<never> {
       return bad("not_found", "No such team or event type.");
     case "FORBIDDEN":
       if (error.detail === "has_upcoming_bookings") return bad("conflict", "This event type has upcoming bookings. Cancel them or turn it off instead.");
-      if (error.detail === "managed") return bad("validation_failed", "Use the managed assignees for managed event types.");
       return bad("forbidden", "Your role in this team doesn't allow that.");
     case "SLUG_TAKEN":
+      if (error instanceof SlugClash) {
+        return bad(
+          "conflict",
+          "A member already has an event type at this event type's address.",
+          error.clashes.map((c) => ({ path: `hosts.${c.userId}`, issue: `Already has an event type at /${c.slug}` })),
+        );
+      }
       return bad("conflict", "The team already has an event type with that slug.");
     case "NOT_A_HOST":
       return bad("validation_failed", "Hosts must be members of the team.", [{ path: "hosts", issue: "Not a member of the team" }]);
@@ -155,6 +168,12 @@ export async function deleteApiTeamEventType(
   });
 }
 
+/**
+ * Collective and round-robin: the hosts and the distribution options. Managed: `hosts[].userId` are the members who get
+ * a copy (their other host fields are ignored) and `assignAll` gives one to every member; the locked fields, the
+ * assignee filter and the address take-over stay as stored, and a member already on the template's address is refused
+ * (409, each one named) rather than taken over. With `assignAll`, such a member is left out instead, as when they join.
+ */
 export async function putApiHosts(
   db: Database,
   actor: TeamActor,
@@ -166,7 +185,13 @@ export async function putApiHosts(
   const parsed = hostsSchema.safeParse(body);
   if (!parsed.success) return invalid(parsed.error);
   return writing(db, actor, teamId, async () => {
-    await setHosts(db, actor, teamId, id, { ...parsed.data, now });
+    const et = await getTeamEventType(db, actor, teamId, id);
+    if (et.schedulingType === "managed") {
+      const { hosts, assignAll } = parsed.data;
+      await setManaged(db, actor, teamId, id, { lockedFields: et.lockedFields, assignees: hosts.map((h) => h.userId), assignAll, now });
+    } else {
+      await setHosts(db, actor, teamId, id, { ...parsed.data, now });
+    }
     return managerView(db, actor, teamId, id);
   });
 }

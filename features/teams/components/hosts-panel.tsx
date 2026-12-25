@@ -13,6 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import type { ActionState } from "@/lib/actions";
 import { PRIORITY_LABELS } from "@/lib/availability/round-robin";
 import type { HostForm } from "../schemas";
+import { AssignAllSwitch } from "./assign-all-switch";
 import { PayloadForm } from "./payload-form";
 
 type Member = { userId: string; name: string };
@@ -80,15 +81,11 @@ export function HostsPanel({
       <PayloadForm action={action} payload={{ hosts, roundRobinWindowDays: rrWindow, assignAll }} submitLabel={t("save")} editorExtra={inEditor}>
         {(errors) => (
           <>
-            <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-3">
-              <Switch id="assign-all" checked={assignAll} onCheckedChange={switchAssignAll} aria-describedby="assign-all-hint" />
-              <div className="flex flex-col gap-0.5">
-                <Label htmlFor="assign-all">{t("assignAll")}</Label>
-                <span id="assign-all-hint" className="text-[13px] text-muted-foreground">
-                  {roundRobin ? t("assignAllHintRoundRobin") : t("assignAllHintCollective")}
-                </span>
-              </div>
-            </div>
+            <AssignAllSwitch
+              checked={assignAll}
+              onCheckedChange={switchAssignAll}
+              hint={roundRobin ? t("assignAllHintRoundRobin") : t("assignAllHintCollective")}
+            />
             <ul data-pick-list className="flex flex-col gap-2">
               {members.map((m) => {
                 const host = byId.get(m.userId);

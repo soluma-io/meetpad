@@ -11,9 +11,9 @@ import {
   putApiHosts,
 } from "@/features/api/server/team-event-types";
 import { createBooking } from "@/features/bookings/server/service";
-import { findPublicEventType, findPublicHost } from "@/features/event-types/server/service";
+import { createEventType, findPublicEventType, findPublicHost } from "@/features/event-types/server/service";
 import { createTeamEventType, setHosts, setManaged } from "@/features/teams/server/event-types";
-import { updateTeam } from "@/features/teams/server/service";
+import { createTeam, updateTeam } from "@/features/teams/server/service";
 import { authenticate, resetApiRates } from "@/lib/api/auth";
 import { testDatabase } from "./helpers";
 import { adminActor, apiAuth, booker, form, manager, MON, NOW, world } from "./team-fixtures";
@@ -246,18 +246,87 @@ describe("team event types (API-009)", () => {
     expect(all.hosts.map((h) => h.userId).sort()).toEqual(["bob", "cy", "dee"]);
     expect(data(await getApiTeamEventType(db, admin, teamId, id)).hosts).toHaveLength(3);
   });
+});
 
-  it("refuses hosts on a managed type", async () => {
+describe("managed team event types (API-009)", () => {
+  const host = (userId: string) => ({ userId, isFixed: false, weight: 7, priority: 0 });
+  /** The members with a copy of the template. */
+  const copies = async (id: string) =>
+    (await db.select({ owner: eventType.ownerUserId }).from(eventType).where(eq(eventType.parentId, id))).map((r) => r.owner).sort();
+  const filter = { match: "all" as const, conditions: [{ attributeId: "a1", operator: "in" as const, value: { kind: "options" as const, optionIds: ["o1"] } }] };
+
+  it("reads a managed type's assignee filter and locked fields, and gives other kinds none", async () => {
     const created = data(await createApiTeamEventType(db, who("bob"), teamId, body({ schedulingType: "managed" })));
-    const result = await putApiHosts(
-      db,
-      who("bob"),
-      teamId,
-      created.id,
-      { hosts: [{ userId: "cy", isFixed: false, weight: 100, priority: 2 }], roundRobinWindowDays: 30 },
-      NOW,
-    );
-    expect(failure(result).code).toBe("validation_failed");
+    await db.update(eventType).set({ lockedFields: ["title"], assignAllTeamMembers: true, assigneeFilter: filter }).where(eq(eventType.id, created.id));
+
+    for (const read of [
+      data(await getApiTeamEventType(db, who("bob"), teamId, created.id)),
+      data(await listApiTeamEventTypes(db, who("bob"), teamId)).find((v) => v.id === created.id)!,
+    ]) {
+      expect(read).toMatchObject({ schedulingType: "managed", assignAllTeamMembers: true, assigneeFilter: filter, lockedFields: ["title"] });
+      expect(read).not.toHaveProperty("managedSlugTakeover");
+    }
+    const other = data(await createApiTeamEventType(db, who("bob"), teamId, body({ slug: "rr", schedulingType: "round_robin" })));
+    expect(other).toMatchObject({ assigneeFilter: null, lockedFields: [] });
+  });
+
+  it("assigns members through the hosts, keeps the locked fields, and turns every team member on and off", async () => {
+    const created = data(await createApiTeamEventType(db, who("bob"), teamId, body({ schedulingType: "managed" })));
+    await setManaged(db, admin, teamId, created.id, { lockedFields: ["title"], assignees: [], now: NOW });
+
+    const put = data(await putApiHosts(db, who("bob"), teamId, created.id, { hosts: [host("cy"), host("dee")] }, NOW));
+    expect(put.hosts.map((h) => h.userId).sort()).toEqual(["cy", "dee"]);
+    expect(put).toMatchObject({ assignAllTeamMembers: false, lockedFields: ["title"] });
+    expect(await copies(created.id)).toEqual(["cy", "dee"]);
+
+    const members = (await db.select({ userId: membership.userId }).from(membership).where(eq(membership.teamId, teamId))).map((m) => m.userId).sort();
+    const all = data(await putApiHosts(db, who("bob"), teamId, created.id, { hosts: [], assignAll: true }, NOW));
+    expect(all.assignAllTeamMembers).toBe(true);
+    expect(all.hosts.map((h) => h.userId).sort()).toEqual(members);
+    expect(await copies(created.id)).toEqual(members);
+
+    // Turning "every team member" off keeps only the members sent, and no filter stays behind.
+    await db.update(eventType).set({ assigneeFilter: filter }).where(eq(eventType.id, created.id));
+    const off = data(await putApiHosts(db, who("bob"), teamId, created.id, { hosts: [host("dee")], assignAll: false }, NOW));
+    expect(off).toMatchObject({ assignAllTeamMembers: false, assigneeFilter: null, lockedFields: ["title"] });
+    expect(off.hosts.map((h) => h.userId)).toEqual(["dee"]);
+    expect(await copies(created.id)).toEqual(["dee"]);
+  });
+
+  it("names each member who already has an event type on the template's address, and changes nothing", async () => {
+    const created = data(await createApiTeamEventType(db, who("bob"), teamId, body({ schedulingType: "managed" })));
+    data(await putApiHosts(db, who("bob"), teamId, created.id, { hosts: [host("bob")] }, NOW));
+    await createEventType(db, "cy", form({ title: "Mine", slug: "intro" }));
+    await createEventType(db, "dee", form({ title: "Mine too", slug: "intro" }));
+
+    const result = await putApiHosts(db, who("bob"), teamId, created.id, { hosts: [host("bob"), host("cy"), host("dee")] }, NOW);
+    expect(result).toMatchObject({
+      ok: false,
+      code: "conflict",
+      details: [
+        { path: "hosts.cy", issue: "Already has an event type at /intro" },
+        { path: "hosts.dee", issue: "Already has an event type at /intro" },
+      ],
+    });
+    expect(await copies(created.id)).toEqual(["bob"]);
+    expect(data(await getApiTeamEventType(db, who("bob"), teamId, created.id)).hosts.map((h) => h.userId)).toEqual(["bob"]);
+  });
+
+  it("lets a plain member read but not assign or see the filter, and keeps another team's manager out", async () => {
+    const created = data(await createApiTeamEventType(db, who("bob"), teamId, body({ schedulingType: "managed" })));
+    expect(failure(await putApiHosts(db, who("cy"), teamId, created.id, { hosts: [host("cy")] }, NOW)).code).toBe("forbidden");
+    // A member with a copy reads the template, but not its filter: members' attributes are for managers.
+    data(await putApiHosts(db, who("bob"), teamId, created.id, { hosts: [host("cy")] }, NOW));
+    await db.update(eventType).set({ assigneeFilter: filter }).where(eq(eventType.id, created.id));
+    expect(data(await getApiTeamEventType(db, who("cy"), teamId, created.id)).assigneeFilter).toBeNull();
+    expect(data(await listApiTeamEventTypes(db, who("cy"), teamId)).find((v) => v.id === created.id)?.assigneeFilter).toBeNull();
+    expect(data(await getApiTeamEventType(db, who("bob"), teamId, created.id)).assigneeFilter).toEqual(filter);
+
+    const otherTeam = await createTeam(db, "ada", { name: "Other", slug: "other", logoUrl: null, brandColor: null });
+    await manager(db, otherTeam, "eve");
+    expect(failure(await putApiHosts(db, who("eve"), teamId, created.id, { hosts: [host("eve")] }, NOW)).code).toBe("not_found");
+    expect(failure(await putApiHosts(db, who("eve"), otherTeam, created.id, { hosts: [host("eve")] }, NOW)).code).toBe("not_found");
+    expect(await copies(created.id)).toEqual(["cy"]);
   });
 });
 

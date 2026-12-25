@@ -124,7 +124,7 @@ export const takeOverForSchema = z.array(z.string().min(1).max(64)).max(200).tra
 export const managedSchema = z.object({
   lockedFields: z.array(z.enum(Object.keys(LOCKABLE_FIELDS) as [LockableField, ...LockableField[]])).max(20).transform((v) => [...new Set(v)]),
   assignees: z.array(z.string().min(1).max(64)).max(200).transform((v) => [...new Set(v)]),
-  // Left out, these three stay as stored: the Assignment screen shows none of them, so its save must not change them.
+  // Left out, these stay as stored. The Assignment screen sends assignAll and assigneeFilter; it never sends takeOverSlugs.
   assignAll: z.boolean().optional(),
   takeOverSlugs: z.boolean().optional(),
   assigneeFilter: attributeFilterSchema.nullable().optional(),

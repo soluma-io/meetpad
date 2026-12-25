@@ -131,7 +131,7 @@ answers. In short:
 | Teams | `GET /teams` (the teams the person manages); `GET /teams/{id}`, `/teams/{id}/memberships` | `teams:members:read` |
 | | `PATCH /teams/{id}`: a manager may send the limits; any other field is the team's identity and needs an admin | `schedules:write` |
 | | `POST /teams`, `DELETE /teams/{id}`, `GET, POST /teams/{id}/invitations`, `DELETE /teams/{id}/invitations/{id}`, `PATCH, DELETE /teams/{id}/memberships/{userId}` | admin only: 403 through an app |
-| Team event types | `GET /teams/{id}/event-types`, `GET .../{eventTypeId}` (managers, or a host for the ones they host); `POST`, `PATCH`, `DELETE`, `PUT .../hosts` (managers; hosts must be in the team) | `teams:members:read`; `event_types:write` |
+| Team event types | `GET /teams/{id}/event-types`, `GET .../{eventTypeId}` (managers, or a host for the ones they host); `POST`, `PATCH`, `DELETE`, `PUT .../hosts` (managers; hosts must be in the team; on a managed type they are the members who get a copy, and one already on its address is a `conflict`) | `teams:members:read`; `event_types:write` |
 | Team bookings | `GET /teams/{id}/bookings` (`member` narrows to one host) | `teams:read` |
 | Routing forms | `GET /routing-forms`, `/routing-forms/{id}`, `/routing-forms/{id}/responses` | `routing_forms:read` |
 | Workflows | `GET /workflows` | `workflows:read` |

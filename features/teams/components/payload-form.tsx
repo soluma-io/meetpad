@@ -44,6 +44,11 @@ type Props<S extends ActionState> = {
    * and the editor's Save sends it too while it has changes (`data-editor-extra`, `data-dirty`).
    */
   editorExtra?: boolean;
+  /**
+   * With `editorExtra`: a save still has work to do though the payload is unchanged (a take-over agreed, copies the
+   * stored settings no longer match), so the editor's Save sends it too.
+   */
+  owed?: boolean;
 };
 
 /** A form that posts its state as the JSON `payload` field (see `parsePayload`), with feedback. */
@@ -60,6 +65,7 @@ export function PayloadForm<S extends ActionState = ActionState>({
   formId,
   icon,
   editorExtra,
+  owed,
 }: Props<S>) {
   const t = useTranslations("teams.payload");
   const st = useServerText();
@@ -76,7 +82,7 @@ export function PayloadForm<S extends ActionState = ActionState>({
     setSeen(state);
     if (state.status === "success") setBaseline(sent);
   }
-  const dirty = Boolean(editorExtra) && json !== baseline;
+  const dirty = Boolean(editorExtra) && (json !== baseline || Boolean(owed));
   useReportEditorDirty(editorExtra ? dirty : null);
   const errors = Object.fromEntries(Object.entries(state.fieldErrors ?? {}).map(([key, message]) => [key, st(message)]));
   return (

@@ -341,7 +341,12 @@
   },
   {
     "file": "features/api/server/team-event-types.ts",
-    "text": "Use the managed assignees for managed event types.",
+    "text": "A member already has an event type at this event type's address.",
+    "why": "REST API body or error text: the API speaks English by contract (docs/04-development/i18n.md, Do not translate)"
+  },
+  {
+    "file": "features/api/server/team-event-types.ts",
+    "text": "Already has an event type at /{0}",
     "why": "REST API body or error text: the API speaks English by contract (docs/04-development/i18n.md, Do not translate)"
   },
   {
