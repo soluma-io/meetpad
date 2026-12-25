@@ -4,7 +4,6 @@ import { booking, eventType, eventTypeHost } from "@/db/schema";
 import { createBooking } from "@/features/bookings/server/service";
 import { resolveBookingTarget } from "@/features/bookings/server/targets";
 import { createEventType } from "@/features/event-types/server/service";
-import { managedSchema } from "@/features/teams/schemas";
 import { createTeamEventType, setManaged } from "@/features/teams/server/event-types";
 import { acceptInvitation, inviteMember, listMyInvitations } from "@/features/teams/server/service";
 import { adminActor, booker, code, form, manager, MON, NOW, world } from "./team-fixtures";
@@ -138,9 +137,5 @@ describe("managed event types for every member (TEAM-020)", () => {
   it("a member cannot set assignAll", async () => {
     const id = await template();
     expect(await code(setManaged(db, who("cy"), teamId, id, { ...base, assignAll: true }))).toBe("FORBIDDEN");
-  });
-
-  it("the schema defaults both flags to false", () => {
-    expect(managedSchema.parse({ lockedFields: [], assignees: [] })).toMatchObject({ assignAll: false, takeOverSlugs: false });
   });
 });

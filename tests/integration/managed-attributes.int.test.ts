@@ -123,7 +123,20 @@ describe("managed event types filtered by attributes (TEAM-023)", () => {
     expect(managedSchema.safeParse({ ...payload, assignAll: true, assigneeFilter: filter }).success).toBe(true);
     const field = { match: "all", conditions: [{ attributeId: deptId, operator: "in", value: { kind: "field", fieldKey: "team" } }] };
     expect(managedSchema.safeParse({ ...payload, assignAll: true, assigneeFilter: field }).success).toBe(false);
-    expect(managedSchema.parse(payload).assigneeFilter).toBeNull();
+    // Not sent is not "none": the service keeps what is stored (the Assignment screen never sends one).
+    expect(managedSchema.parse(payload).assigneeFilter).toBeUndefined();
+  });
+
+  it("a save of the Assignment screen, which shows no filter, keeps it and its everyone assignment", async () => {
+    const id = await template();
+    await setManaged(db, who("ada"), teamId, id, { ...base, assigneeFilter: filterOf("in", sales) });
+    const data = new FormData();
+    data.set("payload", JSON.stringify({ lockedFields: ["title", "locations"], assignees: ["bob", "dee"] }));
+    const state = await saveManagedAction(teamId, id, { status: "idle" } as never, data);
+    expect(state).toMatchObject({ status: "success" });
+    const [row] = await db.select().from(eventType).where(eq(eventType.id, id));
+    expect(row).toMatchObject({ assignAllTeamMembers: true, assigneeFilter: filterOf("in", sales), lockedFields: ["title", "locations"] });
+    expect(await owners(id)).toEqual(["bob", "dee"]);
   });
 
   it("with assignAll off the service stores no filter", async () => {

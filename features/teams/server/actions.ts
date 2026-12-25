@@ -19,11 +19,11 @@ import { sealEmail } from "@/lib/jobs/queues";
 import { logger } from "@/lib/logger";
 import { z } from "zod";
 import { periodLimitsSchema } from "@/features/settings/schemas";
-import { hostsSchema, managedSchema, removeMemberSchema, SCHEDULING_TYPES, type SchedulingType, teamFormSchema } from "../schemas";
+import { hostsSchema, managedSchema, removeMemberSchema, SCHEDULING_TYPES, type SchedulingType, takeOverForSchema, teamFormSchema, type ManagedState } from "../schemas";
 import { TeamError } from "./access";
 import { isAdmin, sessionActor } from "./actor";
 import { audited } from "./audited";
-import { createTeamEventType, type TakenOver, deleteTeamEventType, setHosts, setManaged, setTeamEventTypeEnabled, updateTeamEventType } from "./event-types";
+import { createTeamEventType, type TakenOver, deleteTeamEventType, setHosts, setManaged, setTeamEventTypeEnabled, SlugClash, type SlugClashItem, updateTeamEventType } from "./event-types";
 import { invitationEmail } from "./invitation-email";
 import { leaveTeam, rehearseLeave, removeMember } from "./removal";
 import { hitAccountLimit } from "@/lib/auth/lockout";
@@ -300,46 +300,66 @@ export async function saveHostsAction(teamId: string, id: string, _prev: ActionS
   return state;
 }
 
-export async function saveManagedAction(teamId: string, id: string, _prev: ActionState, formData: FormData): Promise<ActionState & { matched?: number }> {
+/** "Saved." with how many copies stayed for their upcoming bookings, in the singular or the plural. */
+const copiesKept = (count: number) =>
+  count === 1
+    ? `Saved. ${count} member copy with upcoming bookings was kept as a personal event type.`
+    : `Saved. ${count} member copies with upcoming bookings were kept as personal event types.`;
+
+export async function saveManagedAction(teamId: string, id: string, _prev: ActionState, formData: FormData): Promise<ManagedState> {
   const user = await requireUser();
   const parsed = parsePayload(formData, managedSchema);
   if (!parsed.ok) return parsed.state;
+  // The person's answer for this save only (see takeOverForSchema); a form posted without it takes nothing over.
+  const agreed = takeOverForSchema.safeParse(formData.getAll("takeOverFor"));
+  if (!agreed.success) return { status: "error", message: "The form could not be read. Please reload and try again." };
   let detached: string[] = [];
-  let takenOver: TakenOver[] = [];
   let matched = 0;
+  let clashes: SlugClashItem[] = [];
+  let leftOut: SlugClashItem[] = [];
+  // Read before the save's transaction, which holds the template's lock while it queues the mails.
+  const mail = { cipher: cipherFromEnv(getEnv()), appUrl: await organizationAppUrl() };
   const state = await run(async () => {
-    ({ detached, takenOver, matched } = await setManaged(getDb(), sessionActor(user), teamId, id, { ...parsed.data, now: Date.now() }));
+    try {
+      ({ detached, matched, leftOut } = await setManaged(getDb(), sessionActor(user), teamId, id, {
+        ...parsed.data,
+        takeOverFor: agreed.data,
+        onTakeOver: (tx, takenOver) => emailTakeovers(tx, takenOver, mail),
+        now: Date.now(),
+      }));
+    } catch (error) {
+      if (error instanceof SlugClash) clashes = error.clashes;
+      throw error;
+    }
   }, "Assignments saved.");
-  if (state.status === "success") await emailTakeovers(takenOver);
   invalidatePublicContext();
   revalidatePath(`${teamPath(teamId)}/event-types/${id}`, "layout");
-  if (state.status === "success" && detached.length) {
-    return { status: "success", message: `Saved. ${detached.length} member copy(ies) with upcoming bookings were kept as personal event types.`, matched };
+  if (clashes.length) {
+    // Beside each of them in the list (the screen words it from `clashes`); the API's word for the field.
+    return { status: "error", message: FAILED, fieldErrors: Object.fromEntries(clashes.map((c) => [`assignees.${c.userId}`, "This URL is already taken"])), clashes };
   }
-  return state.status === "success" ? { ...state, matched } : state;
+  if (state.status !== "success") return state;
+  // Members "every team member" left out, as when they joined: named in the list with the offer, the rest saved.
+  const named = leftOut.length ? { clashes: leftOut } : {};
+  return detached.length ? { status: "success", message: copiesKept(detached.length), matched, ...named } : { ...state, matched, ...named };
 }
 
-/** One email per member whose event type was renamed for a managed template; failures are logged, not fatal. */
-async function emailTakeovers(takenOver: TakenOver[]): Promise<void> {
-  if (!takenOver.length) return;
-  const db = getDb();
-  const env = getEnv();
-  const cipher = cipherFromEnv(env);
-  const appUrl = await organizationAppUrl();
+/**
+ * One email per member whose event type was renamed for a managed template, queued in the save's transaction:
+ * the rename and its mail are kept or dropped together.
+ */
+async function emailTakeovers(tx: Tx, takenOver: TakenOver[], { cipher, appUrl }: { cipher: ReturnType<typeof cipherFromEnv>; appUrl: string }): Promise<void> {
   for (const t of takenOver) {
-    try {
-      const [member] = await db.select({ email: userTable.email }).from(userTable).where(eq(userTable.id, t.userId));
-      if (!member) continue;
-      await enqueue(
-        "emailSend",
-        sealEmail(cipher, {
-          to: member.email,
-          template: "event-type-renamed",
-          props: { oldSlug: t.oldSlug, newSlug: t.newSlug, url: `${appUrl}/event-types/${t.eventTypeId}` },
-        }),
-      );
-    } catch (error) {
-      logger.error("managed.takeover_email_failed", { eventTypeId: t.eventTypeId, error: error instanceof Error ? error.message : String(error) });
-    }
+    const [member] = await tx.select({ email: userTable.email }).from(userTable).where(eq(userTable.id, t.userId));
+    if (!member) continue;
+    await enqueue(
+      "emailSend",
+      sealEmail(cipher, {
+        to: member.email,
+        template: "event-type-renamed",
+        props: { oldSlug: t.oldSlug, newSlug: t.newSlug, url: `${appUrl}/event-types/${t.eventTypeId}` },
+      }),
+      { db: fromDrizzle(tx, sql) },
+    );
   }
 }

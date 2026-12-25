@@ -21,11 +21,12 @@ import { useReportEditorDirty } from "@/features/event-types/editor/extra-dirty"
 import { useServerText } from "@/lib/i18n/server-text-client";
 import { submitWithoutReset } from "@/lib/submit-without-reset";
 
-type Props = {
-  action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
+type Props<S extends ActionState> = {
+  action: (prev: S, formData: FormData) => Promise<S>;
   payload: unknown;
   submitLabel: string;
-  children?: (errors: Partial<Record<string, string>>) => ReactNode;
+  /** The form's fields, given the field errors of the last answer (translated) and that answer itself. */
+  children?: (errors: Partial<Record<string, string>>, state: S) => ReactNode;
   variant?: ComponentProps<typeof Button>["variant"];
   className?: string;
   /** Extra classes for the submit button itself (e.g. an outline button in the destructive colour). */
@@ -46,7 +47,7 @@ type Props = {
 };
 
 /** A form that posts its state as the JSON `payload` field (see `parsePayload`), with feedback. */
-export function PayloadForm({
+export function PayloadForm<S extends ActionState = ActionState>({
   action,
   payload,
   submitLabel,
@@ -59,10 +60,12 @@ export function PayloadForm({
   formId,
   icon,
   editorExtra,
-}: Props) {
+}: Props<S>) {
   const t = useTranslations("teams.payload");
   const st = useServerText();
-  const [state, formAction, pending] = useActionState(action, idle);
+  // S only adds fields to ActionState (React can't see through `Awaited<S>` of a type parameter).
+  const [answer, formAction, pending] = useActionState(action as unknown as (prev: ActionState, formData: FormData) => Promise<ActionState>, idle);
+  const state = answer as S;
   const formRef = useRef<HTMLFormElement>(null);
   const json = JSON.stringify(payload);
   // Changes since the last successful save (what the editor's Save sends along).
@@ -90,7 +93,7 @@ export function PayloadForm({
       className={className ?? "flex flex-col gap-3"}
     >
       <input type="hidden" name="payload" value={json} />
-      {children?.(errors)}
+      {children?.(errors, state)}
       <div className="flex flex-wrap items-center gap-3">
         {formId || editorExtra ? null : confirm ? (
           <AlertDialog>

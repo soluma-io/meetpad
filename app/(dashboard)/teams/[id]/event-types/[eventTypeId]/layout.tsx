@@ -88,6 +88,8 @@ export default async function TeamEventTypeEditorLayout({ params, children }: La
               inEditor
               members={members}
               assignees={et.hosts.map((h) => h.userId)}
+              assignAll={et.assignAllTeamMembers}
+              filtered={et.assigneeFilter != null}
               lockedFields={et.lockedFields.filter((f): f is LockableField => f in LOCKABLE_FIELDS)}
               action={saveManagedAction.bind(null, id, eventTypeId)}
             />

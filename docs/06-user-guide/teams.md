@@ -219,6 +219,10 @@ A template that is copied to each assigned member. The team's managers and admin
 
 A member can turn their copy off and on, but not delete or duplicate it: in its ⋮, **Duplicate** and **Delete** are off, with a line saying the team set it up and only its managers can. The team's managers take a copy away by unticking the member under **Assigned members**. A manager of the team, and an administrator, can still delete or duplicate their own copy. Once the member leaves the team or is removed from it, the copy is their own again, to delete or duplicate.
 
+If a member you tick already has an event type of their own at the template's URL, saving stops and says so next to them ("Cy already has an event type at /intro."), and nothing is saved. Right below it, **Take over /intro** says what happens to theirs: it is renamed (to `/intro-personal`) and hidden, nothing is deleted, its bookings stay, and the member gets an email. Tick it and save again. The answer counts for that save only. A member's copy of another team's managed event type is never taken over: change this template's URL, or leave that member out.
+
+When every team member is assigned to a managed event type (set up outside this screen), **Assigned members** says so and its boxes can't be changed; saving the screen keeps that setting. A member who already uses the URL is left out, as when they joined, and named in the list with the same offer, so the rest still saves.
+
 When you update the template, the locked fields are pushed to all copies.
 
 **Limitation:** Team event types have no seats, recurring series, or single-use links (these are personal-only features).

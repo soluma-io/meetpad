@@ -145,7 +145,13 @@
     "intro": "Each assigned member gets their own copy at their own URL. Locked fields always follow this template; members can change the rest.",
     "save": "Save assignments",
     "assigned": "Assigned members",
-    "locked": "Locked fields"
+    "locked": "Locked fields",
+    "assignAll": "Every team member gets a copy, including people who join later.",
+    "assignAllFiltered": "Every team member who matches the filter gets a copy, including people who join later.",
+    "clash": "{name} already has an event type at /{slug}.",
+    "clashManaged": "{name} already has a copy of another team’s managed event type at /{slug}, which can’t be taken over.",
+    "takeOver": "Take over /{slug}",
+    "takeOverHint": "Theirs is renamed to /{newSlug} and hidden. Nothing is deleted, and existing bookings are unchanged. {name} gets an email about it."
   },
   "lockable": {
     "title": "Title, description and event name",
@@ -198,6 +204,7 @@
     "lockPolicies": "Cancellation and redirect policies",
     "filterNeedsAssignAll": "A filter needs assigning all team members.",
     "filterNoFormFields": "A filter cannot use form fields.",
+    "formUnreadable": "The form could not be read. Please reload and try again.",
     "fixFields": "Please fix the highlighted fields.",
     "notFound": "This team or item no longer exists.",
     "forbidden": "Your role in this team doesn't allow that.",
@@ -223,7 +230,8 @@
     "eventTypeSaved": "Event type saved.",
     "hostsSaved": "Hosts saved.",
     "assignmentsSaved": "Assignments saved.",
-    "copiesKept": "Saved. {count} member copy(ies) with upcoming bookings were kept as personal event types.",
+    "copiesKeptOne": "Saved. {count} member copy with upcoming bookings was kept as a personal event type.",
+    "copiesKeptMany": "Saved. {count} member copies with upcoming bookings were kept as personal event types.",
     "renamedTitle": "Your event type /{slug} was renamed",
     "renamedBody": "Your team's managed event type now uses /{slug}, so yours was renamed to /{renamed} and hidden. Nothing was deleted, and existing bookings are unchanged.",
     "alreadyMemberYou": "You are already a member of this team.",
