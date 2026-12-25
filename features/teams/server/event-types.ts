@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNull, max, ne, or } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, max, ne } from "drizzle-orm";
 import type { Database, Tx } from "@/db/client";
 import type { AttributeFilter } from "@/db/schema/attributes";
 import { booking, eventType, eventTypeHost, eventTypeHostGroup, membership, schedule, team, user } from "@/db/schema";
@@ -13,8 +13,9 @@ import { lockedValues, takeoverSlug, templateForm } from "../managed";
 import type { HostForm, HostsInput, SchedulingType, SlugClashItem } from "../schemas";
 import { TeamError } from "./access";
 import { type TeamActor, mayTeam, requireTeamFor } from "./actor";
+import { mailTakeovers, type TakenOver } from "./takeover-mail";
 
-export type { SlugClashItem };
+export type { SlugClashItem, TakenOver };
 
 /**
  * Team event types (TEAM-004…008). Admins and the team's managers manage them; hosts must be team members. Team event
@@ -237,6 +238,9 @@ export async function setHosts(
   if (et.schedulingType === "managed") throw new TeamError("FORBIDDEN", "managed");
   const collective = et.schedulingType === "collective";
   await db.transaction(async (tx) => {
+    // Its row first (one of the team's lock, `lockTeamTypes`): a join or a removal meanwhile waits, then sees this save;
+    // the members are read after it, so one who joined before is included and one who left is not.
+    await tx.select({ id: eventType.id }).from(eventType).where(eq(eventType.id, id)).for("no key update");
     const chosen = input.assignAll
       ? (await teamMemberIds(tx, teamId)).map((userId) => input.hosts.find((h) => h.userId === userId) ?? defaultHost(userId, collective))
       : input.hosts;
@@ -293,52 +297,69 @@ export async function setHosts(
 }
 
 /**
- * The team's event types a member may join, locked: every managed template (whether or not it is stored for every team
- * member: a save that is switching it on holds the row, and the join must wait to see that) and the collective and
- * round-robin ones assigned to everyone. A save of a template (setManaged) takes the same lock first.
+ * The team's lock: every event type of the team(s), FOR NO KEY UPDATE, in id order. It is the first lock of every write
+ * that changes who is in a team, or who hosts or holds a copy of its event types: a join (`joinTeam`), a removal or a
+ * leave (removal.ts), an account's deletion (every team of the account), an attribute write
+ * (`beforeAttributesChange`), and, on their own row, a host save (`setHosts`) and a managed save (`setManaged`). So
+ * these run one after the other per team: a member who joins during a save that switches "every team member" on is
+ * seen by it, or sees it, and a member who leaves is never handed a copy or a host row after their removal read them.
+ * Bookings only take FOR KEY SHARE on these rows, which this does not block. After it: copies, members' own event
+ * types, then host and booking locks.
  */
-async function lockAssignAllTypes(tx: Tx, teamId: string) {
+export async function lockTeamTypes(tx: Tx, teamIds: string | readonly string[]) {
+  const ids = typeof teamIds === "string" ? [teamIds] : [...teamIds];
+  if (!ids.length) return [];
   return tx
     .select({ id: eventType.id, schedulingType: eventType.schedulingType, assignAll: eventType.assignAllTeamMembers, takeOver: eventType.managedSlugTakeover, filter: eventType.assigneeFilter })
     .from(eventType)
-    .where(and(eq(eventType.teamId, teamId), or(eq(eventType.assignAllTeamMembers, true), eq(eventType.schedulingType, "managed"))))
+    .where(inArray(eventType.teamId, ids))
     .orderBy(asc(eventType.id))
     .for("no key update");
 }
 
-type AssignAllType = Awaited<ReturnType<typeof lockAssignAllTypes>>[number];
+/** `lockTeamTypes` for every team the person is in (an account's deletion, before its other locks). */
+export async function lockTeamTypesOf(tx: Tx, userId: string) {
+  const teams = await tx.select({ teamId: membership.teamId }).from(membership).where(eq(membership.userId, userId));
+  return lockTeamTypes(tx, teams.map((t) => t.teamId));
+}
+
+type TeamType = Awaited<ReturnType<typeof lockTeamTypes>>[number];
 
 /**
  * Gives a member their copy of an "every team member" managed template, as when they join, unless they already use its
- * address: then they are left out (the Assignment screen names them, with the take-over), unless the template takes
- * addresses over. Another team's managed copy is never taken over (its template would put its address back).
+ * address: then they are left out (the Assignment screen names them, with the take-over; `logClash` writes it to the
+ * log), unless the template takes addresses over: then theirs is renamed and they are mailed. Another team's managed
+ * copy is never taken over (its template would put its address back).
  */
-async function giveCopy(tx: Tx, teamId: string, et: AssignAllType, userId: string, why: "joined" | "attributes"): Promise<void> {
+async function giveCopy(tx: Tx, teamId: string, et: TeamType, userId: string, why: "joined" | "attributes", logClash: boolean): Promise<void> {
   const template = await templateView(tx, et.id);
   const clash = await personalWithSlug(tx, userId, templateForm(template).slug);
   if (clash && (!et.takeOver || clash.parentId)) {
-    logger.info("managed.slug_clash", { teamId, eventTypeId: et.id, userId, why });
+    if (logClash) logger.info("managed.slug_clash", { teamId, eventTypeId: et.id, userId, why });
     return;
   }
   const taken = await createManagedCopy(tx, template, userId, et.takeOver);
-  if (taken) logger.info("managed.slug_takeover", { teamId, eventTypeId: et.id, userId, oldSlug: taken.oldSlug, newSlug: taken.newSlug });
+  if (taken) {
+    logger.info("managed.slug_takeover", { teamId, eventTypeId: et.id, userId, oldSlug: taken.oldSlug, newSlug: taken.newSlug });
+    await mailTakeovers(tx, [taken]);
+  }
   const [{ value }] = await tx.select({ value: max(eventTypeHost.position) }).from(eventTypeHost).where(eq(eventTypeHost.eventTypeId, et.id));
   await tx.insert(eventTypeHost).values({ eventTypeId: et.id, userId, position: (value ?? -1) + 1, isFixed: true }).onConflictDoNothing();
 }
 
 /**
- * A member joined: make them a host of the team's "assign all team members" event types
- * (inside the joining transaction). Removal already drops their host rows (removal.ts).
+ * A member joined: make them a host of the team's "assign all team members" event types (inside the joining
+ * transaction, which took the team's lock before adding the membership). Removal drops their host rows (removal.ts).
  */
 export async function addToAssignAllEventTypes(tx: Tx, teamId: string, userId: string): Promise<void> {
-  for (const et of await lockAssignAllTypes(tx, teamId)) {
+  for (const et of await lockTeamTypes(tx, teamId)) {
     if (!et.assignAll) continue;
     if (et.schedulingType === "managed") {
       if (et.filter && !(await matchingMembers(tx, teamId, et.filter, [userId])).includes(userId)) {
         logger.info("managed.filtered_out", { teamId, eventTypeId: et.id, userId });
         continue;
       }
-      await giveCopy(tx, teamId, et, userId, "joined");
+      await giveCopy(tx, teamId, et, userId, "joined", true);
       continue;
     }
     const [{ value }] = await tx.select({ value: max(eventTypeHost.position) }).from(eventTypeHost).where(eq(eventTypeHost.eventTypeId, et.id));
@@ -350,21 +371,28 @@ export async function addToAssignAllEventTypes(tx: Tx, teamId: string, userId: s
 }
 
 /**
- * Members' attributes changed (their values, an attribute's options, or an attribute deleted), inside that change's
- * transaction: every member who now matches the filter of an "every team member" managed template and has no copy
- * gets one, as when they join. A member who no longer matches keeps theirs until the template's next save, which
- * takes it away (the Assignment screen says so before saving); taking a copy away settles its bookings' payments,
- * which never runs inside an attribute save.
+ * Members' attributes are about to change (their values, an attribute's options, or an attribute deleted), inside that
+ * change's transaction, before anything is written: takes the team's lock (`lockTeamTypes`) and notes whom the filter
+ * of each "every team member" managed template matches now. Run the returned step after the change: every member who
+ * now matches and has no copy gets one, as when they join; one in the way of the address is logged only when they came
+ * to match in this change (the Assignment screen names them all). A member who no longer matches keeps theirs until the
+ * template's next save, which takes it away (the Assignment screen says so before saving); taking a copy away settles
+ * its bookings' payments, which never runs inside an attribute save. Under the lock nobody joins or leaves meanwhile.
  */
-export async function assignNewlyMatching(tx: Tx, teamId: string): Promise<void> {
-  const types = (await lockAssignAllTypes(tx, teamId)).filter((et) => et.schedulingType === "managed" && et.assignAll && et.filter);
-  if (!types.length) return;
+export async function beforeAttributesChange(tx: Tx, teamId: string): Promise<() => Promise<void>> {
+  const types = (await lockTeamTypes(tx, teamId)).filter((et) => et.schedulingType === "managed" && et.assignAll && et.filter);
+  if (!types.length) return async () => {};
   const everyone = await teamMemberIds(tx, teamId);
-  for (const et of types) {
-    const matching = await matchingMembers(tx, teamId, et.filter!, everyone);
-    const have = new Set((await tx.select({ owner: eventType.ownerUserId }).from(eventType).where(eq(eventType.parentId, et.id))).map((c) => c.owner));
-    for (const userId of matching.filter((u) => !have.has(u))) await giveCopy(tx, teamId, et, userId, "attributes");
-  }
+  const before = new Map<string, Set<string>>();
+  for (const et of types) before.set(et.id, new Set(await matchingMembers(tx, teamId, et.filter!, everyone)));
+  return async () => {
+    for (const et of types) {
+      const matching = await matchingMembers(tx, teamId, et.filter!, everyone);
+      const have = new Set((await tx.select({ owner: eventType.ownerUserId }).from(eventType).where(eq(eventType.parentId, et.id))).map((c) => c.owner));
+      const matchedBefore = before.get(et.id)!;
+      for (const userId of matching.filter((u) => !have.has(u))) await giveCopy(tx, teamId, et, userId, "attributes", !matchedBefore.has(userId));
+    }
+  };
 }
 
 // ---------------------------------------------------------------------------- managed (TEAM-008)
@@ -374,8 +402,6 @@ async function templateView(db: Database | Tx, id: string): Promise<EventTypeVie
   if (!view) throw new TeamError("NOT_FOUND");
   return view;
 }
-
-export type TakenOver = { userId: string; eventTypeId: string; oldSlug: string; newSlug: string };
 
 /** SLUG_TAKEN for a managed template's assignees: every member in the way, in the order they were assigned. */
 export class SlugClash extends TeamError {
@@ -465,13 +491,14 @@ export async function detachCopies(tx: Tx, where: ReturnType<typeof and>): Promi
  * `assignAll`, `assigneeFilter` and `takeOverSlugs` left out keep what is stored. A new assignee who already has an
  * event type on the template's address is refused (`SlugClash`, naming every such member; nothing is saved) unless
  * the template takes addresses over (`takeOverSlugs`) or they are in `takeOverFor`: the person's answer for this save
- * only, never stored. Then theirs is renamed and hidden, and `onTakeOver` runs in the same transaction (the
- * Assignment screen queues the member's mail there, so a rename never goes without it). Another team's managed copy
+ * only, never stored. Then theirs is renamed and hidden, and the member's mail is queued in the same transaction
+ * (`mailTakeovers`, on every path, the API's included), so a rename never goes without it. Another team's managed copy
  * is never taken over. With "every team member", such a member is left out instead, as when they joined
  * (`leftOut`), so they never block a save.
  *
- * The template's row is locked first, then its copies, then the members' own event types: two saves of one
- * template run one after the other, and the second finds the copies the first made.
+ * The template's row is locked first (its part of the team's lock, `lockTeamTypes`), then its copies, then the members'
+ * own event types: two saves of one template run one after the other, and the second finds the copies the first made;
+ * a join or a removal meanwhile waits for the save, or the save for it, and the members are read after the lock.
  */
 export async function setManaged(
   db: Database,
@@ -485,7 +512,6 @@ export async function setManaged(
     takeOverSlugs?: boolean;
     assigneeFilter?: AttributeFilter | null;
     takeOverFor?: string[];
-    onTakeOver?: (tx: Tx, takenOver: TakenOver[]) => Promise<void>;
     now: number;
   },
   payments?: DeletionPayments,
@@ -558,7 +584,7 @@ export async function setManaged(
       await tx.delete(eventTypeHost).where(eq(eventTypeHost.eventTypeId, id));
       if (assignees.length) await tx.insert(eventTypeHost).values(assignees.map((userId, position) => ({ eventTypeId: id, userId, position, isFixed: true })));
       await propagate(tx, id);
-      if (takenOver.length && input.onTakeOver) await input.onTakeOver(tx, takenOver);
+      await mailTakeovers(tx, takenOver);
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw new TeamError("SLUG_TAKEN");

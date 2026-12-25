@@ -6,6 +6,7 @@ import { BookingFailure, bookingDetails, cancelBySystem, listFutureActiveBooking
 import { type DeletionPayments, settleBeforeDelete } from "@/features/payments/server/deletion";
 import { markRefundTold, refundDecidedJobId } from "@/features/payments/server/refund-notice";
 import { closeUnpaidCheckout, decideRefundIn, PAID_STATES, type TxEnqueue } from "@/features/payments/server/service";
+import { lockTeamTypesOf } from "@/features/teams/server/event-types";
 import { ADMIN_ROLE_LOCK } from "@/lib/auth/admin";
 import type { Cipher } from "@/lib/crypto/encryption";
 import { stableJobId } from "@/lib/jobs/job-id";
@@ -334,7 +335,10 @@ export async function deleteAccount(db: Database, userId: string, now: number, o
     throw new AccountDeletionStopped("provider_failed", unsettled, cancelled);
   }
   const lastAdmin = await db.transaction(async (tx) => {
-    // The administrators' lock first, and the first step's check again: since then this account may
+    // The lock of every team the person is in (lockTeamTypes) before any other, as on every way out of a team: a save,
+    // a join or an attribute change that would hand them a copy or a host row runs wholly before this or after it.
+    await lockTeamTypesOf(tx, userId);
+    // Then the administrators' lock, and the first step's check again: since then this account may
     // have been switched back on and the other administrator gone. Then it stays, as it was.
     await tx.execute(ADMIN_ROLE_LOCK);
     const [row] = await tx.select({ role: user.role }).from(user).where(eq(user.id, userId));

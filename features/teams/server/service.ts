@@ -14,7 +14,7 @@ import { TeamError } from "./access";
 import { type TeamActor, requireTeamFor } from "./actor";
 import { hitAccountLimit } from "@/lib/auth/lockout";
 import { closeAfterDelete, type DeletionPayments, deletionPaymentsFor, NOTHING_SETTLED, settleBeforeDelete } from "@/features/payments/server/deletion";
-import { addToAssignAllEventTypes, detachCopies } from "./event-types";
+import { addToAssignAllEventTypes, detachCopies, lockTeamTypes } from "./event-types";
 import { changedKeys, personLabel, recordTeamEvent } from "./audit";
 
 /**
@@ -107,7 +107,7 @@ export async function updateTeamLimits(
 export async function deleteTeam(db: Database, actor: TeamActor, teamId: string, now: number, payments?: DeletionPayments): Promise<void> {
   await requireTeamFor(db, actor, teamId, "admin");
   const settled = await db.transaction(async (tx) => {
-    // In id order, as every other path that locks several of a team's event types (lockAssignAllTypes).
+    // In id order, as every other path that locks several of a team's event types (lockTeamTypes).
     const types = await tx.select({ id: eventType.id }).from(eventType).where(eq(eventType.teamId, teamId)).orderBy(asc(eventType.id)).for("update");
     const ids = types.map((t) => t.id);
     let done = NOTHING_SETTLED;
@@ -364,9 +364,10 @@ export async function acceptInvitation(db: Database, invitee: Invitee, invitatio
 
 /**
  * Adds the membership; event types set to "assign all team members" take the new member on as host
- * at once.
+ * at once. The team's lock (`lockTeamTypes`) comes first, before the membership row, as on every way in or out.
  */
 export async function joinTeam(tx: Tx, teamId: string, userId: string, options: { isManager?: boolean } = {}): Promise<void> {
+  await lockTeamTypes(tx, teamId);
   await tx.insert(membership).values({ teamId, userId, isManager: Boolean(options.isManager) }).onConflictDoNothing();
   await addToAssignAllEventTypes(tx, teamId, userId);
 }

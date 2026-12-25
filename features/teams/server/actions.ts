@@ -1,11 +1,10 @@
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fromDrizzle } from "pg-boss";
 import { getDb, type Tx } from "@/db/client";
-import { user as userTable } from "@/db/schema";
 import { requestAuditSource } from "@/features/audit/server/request";
 import { invalidatePublicContext } from "@/features/bookings/server/public-context";
 import { eventTypeFormSchema } from "@/features/event-types/schemas";
@@ -23,7 +22,7 @@ import { hostsSchema, managedSchema, removeMemberSchema, SCHEDULING_TYPES, type 
 import { TeamError } from "./access";
 import { isAdmin, sessionActor } from "./actor";
 import { audited } from "./audited";
-import { createTeamEventType, type TakenOver, deleteTeamEventType, setHosts, setManaged, setTeamEventTypeEnabled, SlugClash, type SlugClashItem, updateTeamEventType } from "./event-types";
+import { createTeamEventType, deleteTeamEventType, setHosts, setManaged, setTeamEventTypeEnabled, SlugClash, type SlugClashItem, updateTeamEventType } from "./event-types";
 import { invitationEmail } from "./invitation-email";
 import { leaveTeam, rehearseLeave, removeMember } from "./removal";
 import { hitAccountLimit } from "@/lib/auth/lockout";
@@ -317,14 +316,11 @@ export async function saveManagedAction(teamId: string, id: string, _prev: Actio
   let matched = 0;
   let clashes: SlugClashItem[] = [];
   let leftOut: SlugClashItem[] = [];
-  // Read before the save's transaction, which holds the template's lock while it queues the mails.
-  const mail = { cipher: cipherFromEnv(getEnv()), appUrl: await organizationAppUrl() };
   const state = await run(async () => {
     try {
       ({ detached, matched, leftOut } = await setManaged(getDb(), sessionActor(user), teamId, id, {
         ...parsed.data,
         takeOverFor: agreed.data,
-        onTakeOver: (tx, takenOver) => emailTakeovers(tx, takenOver, mail),
         now: Date.now(),
       }));
     } catch (error) {
@@ -342,24 +338,4 @@ export async function saveManagedAction(teamId: string, id: string, _prev: Actio
   // Members "every team member" left out, as when they joined: named in the list with the offer, the rest saved.
   const named = leftOut.length ? { clashes: leftOut } : {};
   return detached.length ? { status: "success", message: copiesKept(detached.length), matched, ...named } : { ...state, matched, ...named };
-}
-
-/**
- * One email per member whose event type was renamed for a managed template, queued in the save's transaction:
- * the rename and its mail are kept or dropped together.
- */
-async function emailTakeovers(tx: Tx, takenOver: TakenOver[], { cipher, appUrl }: { cipher: ReturnType<typeof cipherFromEnv>; appUrl: string }): Promise<void> {
-  for (const t of takenOver) {
-    const [member] = await tx.select({ email: userTable.email }).from(userTable).where(eq(userTable.id, t.userId));
-    if (!member) continue;
-    await enqueue(
-      "emailSend",
-      sealEmail(cipher, {
-        to: member.email,
-        template: "event-type-renamed",
-        props: { oldSlug: t.oldSlug, newSlug: t.newSlug, url: `${appUrl}/event-types/${t.eventTypeId}` },
-      }),
-      { db: fromDrizzle(tx, sql) },
-    );
-  }
 }

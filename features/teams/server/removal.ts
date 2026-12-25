@@ -8,7 +8,7 @@ import { requireTeam, TeamError } from "./access";
 import { type AuditSource, teamAuditSource } from "@/features/audit/server/source";
 import { type TeamActor } from "./actor";
 import { personLabel, recordTeamEvent } from "./audit";
-import { detachCopies } from "./event-types";
+import { detachCopies, lockTeamTypes } from "./event-types";
 
 /**
  * Removing a member (TEAM-002, TEAM-003): admins only; a person may also leave on their own
@@ -100,7 +100,9 @@ async function reassignOne(tx: Tx, row: BookingRow, leaving: string, actorId: st
  * What taking someone out of the team does, the same whoever asks: their future bookings of the team's
  * event types (reassigned or cancelled, as `futureBookings` says), their host rows, their own workflows on
  * the team's event types, their copies of its managed event types (kept as their own), then the membership.
- * The caller has checked who may ask and locked the membership row.
+ * The caller has checked who may ask, then taken the team's lock (`lockTeamTypes`: a save, a join or an attribute
+ * change that would hand them a copy or a host row runs wholly before this or after it, and then finds them gone),
+ * then locked the membership row.
  */
 type TakeOut = { teamId: string; userId: string; by: string; futureBookings: "reassign" | "cancel"; now: number; source: AuditSource };
 
@@ -148,6 +150,7 @@ export async function removeMember(
   const source = teamAuditSource(actor);
   return refreshDisplay(db.transaction(async (tx) => {
     await requireTeam(tx, actor, input.teamId, "admin");
+    await lockTeamTypes(tx, input.teamId);
     // The membership row is locked, so two removals of the same person can't both run.
     const [target] = await tx
       .select({ userId: membership.userId })
@@ -176,7 +179,8 @@ export async function removeMember(
  * LAST_MANAGER for its last manager.
  *
  * Locks, in this order: the team's leave lock (an advisory lock, so two people leaving the same team go
- * one after the other and the second counts what the first left), the leaver's own membership row (as a
+ * one after the other and the second counts what the first left), the team's lock (`lockTeamTypes`, before the
+ * membership rows, as a removal takes it; not in the preview, `rehearseLeave`), the leaver's own membership row (as a
  * removal locks it, so a removal and a leave of the same person can't both run), the other managers'
  * rows FOR SHARE (a concurrent demotion or removal of one of them waits, or is seen), then the hosts as
  * a removal takes them. Someone not in the team is refused before any lock.
@@ -185,7 +189,7 @@ export async function leaveTeam(db: Database, input: { actor: TeamActor; teamId:
   await mustBeIn(db, input.actor.id, input.teamId);
   const source = teamAuditSource(input.actor);
   return refreshDisplay(db.transaction(async (tx) => {
-    await mayLeave(tx, input.actor.id, input.teamId);
+    await mayLeave(tx, input.actor.id, input.teamId, { lockTeam: true });
     const result = await takeOut(tx, { teamId: input.teamId, userId: input.actor.id, by: input.actor.id, futureBookings: "reassign", now: input.now, source }, hooks);
     await recordTeamEvent(tx, source, "team.member_left", { id: input.teamId }, { userId: input.actor.id, label: await personLabel(tx, input.actor.id), futureBookings: "reassign", ...result });
     return result;
@@ -199,8 +203,9 @@ async function mustBeIn(db: Database | Tx, userId: string, teamId: string): Prom
 }
 
 /** Under the locks named on `leaveTeam`: still in the team, and not its last manager who can act. */
-async function mayLeave(tx: Tx, me: string, teamId: string): Promise<void> {
+async function mayLeave(tx: Tx, me: string, teamId: string, options: { lockTeam?: boolean } = {}): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`team-leave:${teamId}`}))`);
+  if (options.lockTeam) await lockTeamTypes(tx, teamId);
   const [mine] = await tx
     .select({ isManager: membership.isManager })
     .from(membership)
