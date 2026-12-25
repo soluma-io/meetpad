@@ -6,6 +6,19 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.54.6] - 2026-12-25
+
+Booking emails in the reader's language, line by line.
+
+### Fixed
+- The email sent when a booking's location changes or guests are added is now written in each reader's language, the host's and each attendee's apart, with its date, time and "to be announced" too. English readers get the same words as before.
+- The organizer whose calendar already holds the booking no longer reads "The attached invitation replaces the earlier one." in that email, since nothing is attached for them.
+- Yes and no answers to a booking question now read in the reader's language, such as "Ja" and "Nein" in German, in booking emails and in workflow messages.
+- A workflow email's button, such as "View booking", is now in the attendee's language.
+- The plain-text part of every email keeps its line breaks, so "Host:" and "Details:" each stay on their own line, and a long link stays whole.
+- The booking code email is in the language of the page it was asked for on.
+- The "Join:" line of an event MeetPad writes to the host's calendar, and the "Invitees:" line Outlook shows, are in the host's language.
+
 ## [0.54.5] - 2026-12-25
 
 Workflow emails that read right, also on a phone.
