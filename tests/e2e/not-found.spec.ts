@@ -395,7 +395,7 @@ test.describe("when the server fails", () => {
     const seen: Record<string, Awaited<ReturnType<typeof visit>>> = { inline: await visit(inline, inline) };
 
     await reset();
-    await host.evaluate(() => (window as unknown as { Meetpad: { popup: (o: object) => void } }).Meetpad.popup({ calLink: "errhost" }));
+    await host.evaluate('Meetpad.popup({ calLink: "errhost" })');
     const dialog = host.getByRole("dialog");
     seen.popup = await visit(dialog.locator("iframe"), dialog);
     await host.keyboard.press("Escape");
