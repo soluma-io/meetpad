@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { type Browser, expect, type Page, test } from "./fixtures";
-import { addMemberAsAdmin, configureProfile, createTeamAsAdmin, expectAccessible, expectTopBar, firstSlotButton, guardBrowserErrors, pickDate, pickFirstAvailableDay, pickOption, queryValue, saveFromFooter, sectionAdd, signUpAs, waitForHydration } from "./helpers";
+import { addMemberAsAdmin, configureProfile, createTeamAsAdmin, execSql, expectAccessible, expectTopBar, firstSlotButton, guardBrowserErrors, pickDate, pickFirstAvailableDay, pickOption, queryValue, saveFromFooter, sectionAdd, signUpAs, waitForHydration } from "./helpers";
 import { uniqueEmail, waitForEmail } from "./mailpit";
 
 /**
@@ -484,4 +485,53 @@ test.describe("a team's schedules on Availability and its attributes in Settings
     await expect(manager.locator("[data-shell=top-bar] [data-primary-action]")).toHaveCount(0);
     await onOneLine("Member attributes", "Attribute");
   });
+});
+
+test("a managed event type assigned to a member who already uses its address: named beside them, taken over once agreed (TEAM-008)", async ({ browser }) => {
+  const stamp = Date.now().toString(36);
+  const cy = await (await browser.newContext()).newPage();
+  const cyEmail = await signUpAs(cy, "user", "Cy Clash", "takeovercy");
+  const admin = await (await browser.newContext()).newPage();
+  const adminEmail = await signUpAs(admin, "admin", "Ari Admin", "takeoveradmin");
+  const teamId = await createTeamAsAdmin(admin, `Takeover ${stamp}`);
+  await addMemberAsAdmin(admin, teamId, cyEmail);
+  // Cy's own event type, and the team's managed one on the same address.
+  const slug = `intro-${stamp}`;
+  const [mine, template] = [randomUUID(), randomUUID()];
+  await execSql(`INSERT INTO event_type (id, owner_user_id, title, slug, duration_minutes) VALUES ($1, (SELECT id FROM "user" WHERE email = $2), 'My intro', $3, 30)`, [mine, cyEmail, slug]);
+  await execSql(
+    `INSERT INTO event_type (id, owner_user_id, team_id, scheduling_type, title, slug, duration_minutes) VALUES ($1, (SELECT id FROM "user" WHERE email = $2), $3, 'managed', 'Team intro', $4, 30)`,
+    [template, adminEmail, teamId, slug],
+  );
+
+  await admin.goto(`/teams/${teamId}/event-types/${template}/assignment`);
+  await waitForHydration(admin);
+  const member = admin.getByRole("checkbox", { name: "Cy Clash", exact: true });
+  const save = admin.locator("[data-shell=save-footer]").getByRole("button", { name: /^Save/ });
+  const clash = admin.locator("[data-clash]");
+  await expect(admin.getByRole("checkbox", { name: /^Take over/ })).toHaveCount(0);
+  await member.check();
+  await save.click();
+  // Named beside Cy, with the address; the offer says what happens to theirs before anyone agrees.
+  await expect(clash).toContainText(`Cy Clash already has an event type at /${slug}.`);
+  await expect(member).toHaveAttribute("aria-invalid", "true");
+  await expect(member).toHaveAccessibleDescription(`Cy Clash already has an event type at /${slug}.`);
+  const takeOver = admin.getByRole("checkbox", { name: `Take over /${slug}` });
+  await expect(takeOver).not.toBeChecked();
+  await expect(takeOver).toHaveAccessibleDescription(
+    `Theirs is renamed to /${slug}-personal and hidden. Nothing is deleted, and existing bookings are unchanged. Cy Clash gets an email about it.`,
+  );
+  await expect(admin.getByText("Please fix the highlighted fields.")).toBeVisible();
+
+  // Agreed: saved, Cy's own moved and Cy told; the question is gone with that save.
+  await takeOver.check();
+  await save.click();
+  await expect(admin.getByText("Assignments saved.")).toBeVisible();
+  await expect(clash).toHaveCount(0);
+  const mail = await waitForEmail(cyEmail, new RegExp(`/${slug} was renamed`));
+  expect(mail.text).toContain(`/${slug}-personal`);
+  await admin.reload();
+  await waitForHydration(admin);
+  await expect(member).toBeChecked();
+  await expect(admin.getByRole("checkbox", { name: /^Take over/ })).toHaveCount(0);
 });
