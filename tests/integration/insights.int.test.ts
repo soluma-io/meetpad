@@ -366,6 +366,16 @@ describe("GET /api/insights/{kind} (INS-004)", () => {
     }
   });
 
+  it("writes a typed reason with its count, safe for a spreadsheet: comma, quote, line break and a leading =", async () => {
+    for (const at of ["2026-10-06T09:00", "2026-10-06T10:00", "2026-10-06T11:00"])
+      await put({ et: rr, org: "cy", at, status: "cancelled", by: "attendee", reason: '=Late, "really"\nSorry ' });
+    session.userId = "bob";
+    const res = await get("cancellations", { teamId });
+    expect(res.status).toBe(200);
+    // Grouped like every typed reason (trimmed, lower-cased); quoted per RFC 4180, the = made plain text.
+    expect(await res.text()).toBe('reason,count\r\n"\'=late, ""really""\nsorry",3\r\nsick,2\r\n');
+  });
+
   it("enforces the scope rules", async () => {
     session.userId = "cy";
     expect((await get("kpis", { teamId })).status).toBe(403);

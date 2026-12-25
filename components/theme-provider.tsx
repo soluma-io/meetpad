@@ -37,6 +37,8 @@ const systemDark = () => typeof window !== "undefined" && window.matchMedia("(pr
 
 function apply(resolved: "light" | "dark") {
   const root = document.documentElement;
+  // A document that followed the device until now (app/global-error.tsx) follows the choice from here on.
+  delete root.dataset.scheme;
   root.classList.toggle("dark", resolved === "dark");
   root.style.colorScheme = resolved;
 }
@@ -44,6 +46,9 @@ function apply(resolved: "light" | "dark") {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemePreference>("system");
   const [prefersDark, setPrefersDark] = useState(false);
+  // Whether the stored choice and the device have been read: until then the look the page was drawn with
+  // (the theme script's, or the device's, see app/global-error.tsx) stays, rather than a guess.
+  const [known, setKnown] = useState(false);
 
   useEffect(() => {
     let stored: ThemePreference = instanceDefault();
@@ -58,6 +63,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     /* eslint-disable react-hooks/set-state-in-effect -- one-time sync from browser storage */
     setThemeState(stored);
     setPrefersDark(systemDark());
+    setKnown(true);
     /* eslint-enable react-hooks/set-state-in-effect */
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
@@ -65,7 +71,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const resolvedTheme: "light" | "dark" = theme === "system" ? (prefersDark ? "dark" : "light") : theme;
 
-  useEffect(() => apply(resolvedTheme), [resolvedTheme]);
+  useEffect(() => {
+    if (known) apply(resolvedTheme);
+  }, [known, resolvedTheme]);
 
   const setTheme = useCallback((next: ThemePreference) => {
     setThemeState(next);

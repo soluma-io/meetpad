@@ -26,9 +26,11 @@ const noChange = () => () => {};
 
 /**
  * The outermost error: the root layout itself failed (its settings could not be read, say), so this
- * page brings its own document, typefaces and styles, and the light or dark look once the browser runs
- * it. The same notice as every other error page; its words in the browser's language (English until
- * the browser is asked). Next.js answers 500.
+ * page brings its own document, typefaces and styles. Its look follows the device from the first paint
+ * (`data-scheme="device"`, app/tokens.css): no script may run before it, since the theme script needs
+ * the request's nonce, which a Client Component never sees; once scripts run, the theme provider applies
+ * the person's own choice. The same notice as every other error page; its words in the browser's
+ * language (English until the browser is asked). Next.js answers 500.
  */
 export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
   const locale = useSyncExternalStore(noChange, browserLocale, () => FALLBACK_LOCALE);
@@ -36,6 +38,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
     <html
       lang={locale}
       suppressHydrationWarning
+      data-scheme="device"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
