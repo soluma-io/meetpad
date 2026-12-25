@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { oneTimeLinkInput } from "@/features/api/server/event-types";
+import { attributeFilterSchema } from "@/features/attributes/schemas";
 import { eventTypeFormSchema } from "@/features/event-types/schemas";
 import { hostsSchema, SCHEDULING_TYPES } from "@/features/teams/schemas";
 import type { OpenApiFragment } from "@/lib/api/openapi";
@@ -71,7 +72,10 @@ const hostView = z.object({
 export const teamEventTypeResponse = eventTypeResponse.extend({
   teamId: z.string().nullable(),
   schedulingType: z.enum(SCHEDULING_TYPES).nullable(),
-  assignAllTeamMembers: z.boolean(),
+  assignAllTeamMembers: z.boolean().describe("Every team member is a host (managed: has a copy), including people who join later"),
+  assigneeFilter: attributeFilterSchema
+    .nullable()
+    .describe("Managed: the member attributes that narrow every team member to those who get a copy; null when none, for the other kinds, and unless you manage the team"),
   rescheduleWithSameHost: z.boolean(),
   allowSelectiveHosts: z.boolean(),
   roundRobinWindowDays: z.number().int(),
@@ -126,7 +130,15 @@ export const fragment: OpenApiFragment = {
       delete: { summary: "Delete a team event type", scope: "event_types:write", params: teamParams, response: z.null(), errors: [...writeErrors] },
     },
     "/api/v1/teams/{id}/event-types/{eventTypeId}/hosts": {
-      put: { summary: "Set a team event type's hosts", scope: "event_types:write", params: teamParams, body: hostsSchema, response: teamEventTypeResponse, errors: [...writeErrors] },
+      put: {
+        summary: "Set a team event type's hosts",
+        scope: "event_types:write",
+        note: "For the team's managers. On a managed event type the hosts are the members who get a copy (only `userId` counts) and `assignAll` gives one to every member; a member who already has an event type at its address is a conflict, each named in `details`, and with `assignAll` is left out instead.",
+        params: teamParams,
+        body: hostsSchema,
+        response: teamEventTypeResponse,
+        errors: [...writeErrors],
+      },
     },
   },
 };

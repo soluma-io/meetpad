@@ -97,5 +97,34 @@ describe("event type OpenAPI fragment", () => {
     expect(parsed.hosts).toEqual([{ userId: "u2", name: "Cy", email: "cy@example.com", isFixed: false, weight: 100, priority: 2, scheduleId: null, groupId: null }]);
     expect(parsed.otherHostCount).toBe(2);
     expect(parsed.url).toBeNull();
+    expect(parsed.assigneeFilter).toBeNull();
+  });
+
+  it("describes a managed view with its assignee filter and locked fields", () => {
+    const filter = { match: "any", conditions: [{ attributeId: "a1", operator: "in", value: { kind: "options", optionIds: ["o1"] } }] };
+    const managed = {
+      ...stored(),
+      teamId: "t1",
+      schedulingType: "managed",
+      assignAllTeamMembers: true,
+      assigneeFilter: filter,
+      managedSlugTakeover: true,
+      lockedFields: ["title"],
+      rescheduleWithSameHost: false,
+      allowSelectiveHosts: false,
+      roundRobinWindowDays: 30,
+      roundRobinOrdering: "weighted_load",
+      roundRobinWeightsEnabled: true,
+      roundRobinReset: "rolling",
+      roundRobinBasis: "start",
+      roundRobinIncludeNoShows: true,
+      roundRobinAdjustNewHosts: false,
+      roundRobinMaxLead: null,
+      hosts: [],
+    } as unknown as TeamEventTypeView;
+    const view = teamEventTypeView(managed);
+    expect(view).not.toHaveProperty("managedSlugTakeover");
+    const parsed = teamEventTypeResponse.parse(view);
+    expect(parsed).toMatchObject({ assignAllTeamMembers: true, assigneeFilter: filter, lockedFields: ["title"] });
   });
 });
