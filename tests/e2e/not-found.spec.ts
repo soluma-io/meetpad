@@ -282,27 +282,55 @@ test.describe("when the server fails", () => {
           const card = main.querySelector("[data-notice]")!;
           return [main, card, card.querySelector("h1")!].map((el) => getComputedStyle(el)).map((s) => [s.backgroundColor, s.color]);
         };
-        (window as unknown as { __look: () => string[][] }).__look = look;
+        const w = window as unknown as { __look: () => string[][]; __looks: string[][][] };
+        w.__look = look;
+        w.__looks = [];
+        // From the moment it is drawn, the notice's look in every frame the browser paints, for a second.
         new MutationObserver((_, observer) => {
           if (!document.querySelector("main [data-notice] h1")) return;
           observer.disconnect();
-          (window as unknown as { __firstLook: string[][] }).__firstLook = look();
+          w.__looks.push(look());
+          const until = performance.now() + 1000;
+          const sample = () => {
+            w.__looks.push(look());
+            if (performance.now() < until) requestAnimationFrame(sample);
+          };
+          requestAnimationFrame(sample);
         }).observe(document, { childList: true, subtree: true });
       });
       const page = await context.newPage();
       const answer = await page.goto(at(root.host, "/errhost"));
       expect(answer?.status()).toBe(500);
       await expect(page.getByRole("heading", { name: EN.error })).toBeVisible();
-      // Once the theme has been applied by script, the look is final.
+      // Once the theme has been applied by script and the second of frames is over, the look is final.
       await expect(page.locator("html")).toHaveClass(scheme === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b)/);
-      const [first, last] = await page.evaluate(() => {
-        const w = window as unknown as { __firstLook: string[][]; __look: () => string[][] };
-        return [w.__firstLook, w.__look()];
+      await page.waitForTimeout(1200);
+      const { looks, last } = await page.evaluate(() => {
+        const w = window as unknown as { __looks: string[][][]; __look: () => string[][] };
+        return { looks: w.__looks, last: w.__look() };
       });
-      expect(first).toEqual(last);
+      expect(looks.length).toBeGreaterThan(10);
+      // Every frame looks like the last: no other look in between.
+      expect(looks.filter((l) => JSON.stringify(l) !== JSON.stringify(last))).toEqual([]);
       await context.close();
     });
   }
+
+  test("the app around it failing keeps a person's own choice of look over the device's", async ({ browser }) => {
+    const look = async (colorScheme: "light" | "dark", stored?: string) => {
+      const context = await browser.newContext({ colorScheme, locale: "en-US" });
+      if (stored) await context.addInitScript((t) => localStorage.setItem("theme", t), stored);
+      const page = await context.newPage();
+      await page.goto(at(root.host, "/errhost"));
+      await expect(page.getByRole("heading", { name: EN.error })).toBeVisible();
+      await expect(page.locator("html")).not.toHaveAttribute("data-scheme", "device");
+      const colours = await page.locator("main").evaluate((main) => getComputedStyle(main).backgroundColor);
+      await context.close();
+      return colours;
+    };
+    expect(await look("dark", "light")).toBe(await look("light"));
+    expect(await look("light", "dark")).toBe(await look("dark"));
+  });
 
   test("a booking page that fails inside an embed says so in the embed's frame and tells the page it is there, nothing more", async ({
     browser,
