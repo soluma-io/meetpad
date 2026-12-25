@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { getLocale } from "next-intl/server";
 import { THEME_SCRIPT, ThemeProvider } from "@/components/theme-provider";
@@ -7,11 +6,11 @@ import { getDb } from "@/db/client";
 import { brandIcons } from "@/features/instance/icons";
 import { getInstanceSettings } from "@/features/instance/server/service";
 import { themeCss } from "@/features/instance/theme/css";
+import { ROOT_NAMESPACES } from "@/lib/i18n/config";
+import { I18nProvider } from "@/lib/i18n/provider";
 import { frontDoorHref, frontDoorOf } from "@/lib/tenant/front-door";
+import { geistMono, geistSans } from "./fonts";
 import "./globals.css";
-
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 /** Title, description and icons come from the instance branding (ADM-011). */
 export async function generateMetadata(): Promise<Metadata> {
@@ -44,7 +43,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {instanceTheme && <style id="instance-theme" nonce={nonce} dangerouslySetInnerHTML={{ __html: instanceTheme }} />}
       </head>
       <body className="flex min-h-full flex-col font-sans">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          {/* The words of app/error.tsx, which stands between this layout and the groups' own providers. */}
+          <I18nProvider namespaces={ROOT_NAMESPACES}>{children}</I18nProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

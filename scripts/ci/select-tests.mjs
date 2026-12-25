@@ -65,6 +65,8 @@ export const AREAS = {
   api: { specs: ["admin-security", "platform"] },
   instance: { specs: ["admin", "system-rules", "i18n-admin", "foundation"] },
   health: { specs: ["foundation"] },
+  // The page that stands in a page's place: nothing there, an error, an organization turned off, booking paused.
+  notices: { specs: ["not-found", "organization", "access-map", "platform", "self-serve"] },
 };
 
 /**
@@ -125,6 +127,8 @@ export const RULES = [
   [/^app\/api\/(v1|metrics)\//, { areas: ["api"] }],
   [/^app\/api\/(signup|billing)\//, { areas: ["self-serve"] }],
   [/^app\/api\/sms\//, { areas: ["automation"] }],
+  // The not-found and error pages and the notice they share (also the turned-off and paused notices).
+  [/^app\/(\((site|auth|dashboard)\)\/)?(not-found|error)\.tsx$|^app\/global-error\.tsx$|^components\/(notice|not-found-notice|error-notice)\.tsx$/, { areas: ["notices"] }],
   // Features, by directory.
   // A person's limits are a view of Availability; the tab row of the four views is on Calendars too.
   [/^features\/settings\/components\/personal-limits\.tsx$/, { areas: ["availability"] }],
@@ -212,6 +216,7 @@ export const MESSAGE_AREAS = {
   "team-schedules": ["teams", "availability"],
   teams: ["teams"],
   "two-factor": ["security"],
+  notice: ["notices"],
   welcome: ["self-serve"],
 };
 

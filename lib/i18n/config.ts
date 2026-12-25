@@ -45,6 +45,7 @@ export const NAMESPACES = [
   "signup",
   "welcome",
   "billing",
+  "notice",
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
@@ -82,8 +83,11 @@ export const NAMESPACE_FILES: Record<Namespace, string> = {
   signup: "signup",
   welcome: "welcome",
   billing: "billing",
+  notice: "notice",
 };
 
-export const AUTH_NAMESPACES: readonly Namespace[] = ["common", "ui", "auth", "twoFactor", "signup"];
-export const SITE_NAMESPACES: readonly Namespace[] = ["common", "ui", "booking", "manage", "decision"];
+/** Around every page (app/layout.tsx): what app/error.tsx says. The groups' own providers replace it. */
+export const ROOT_NAMESPACES: readonly Namespace[] = ["notice"];
+export const AUTH_NAMESPACES: readonly Namespace[] = ["common", "ui", "auth", "twoFactor", "signup", "notice"];
+export const SITE_NAMESPACES: readonly Namespace[] = ["common", "ui", "booking", "manage", "decision", "notice"];
 export const DASHBOARD_NAMESPACES: readonly Namespace[] = NAMESPACES.filter((ns) => ns !== "auth" && ns !== "email" && ns !== "signup" && ns !== "welcome");

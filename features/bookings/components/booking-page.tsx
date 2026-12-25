@@ -37,21 +37,16 @@ async function hostWeekStart(db: Database, userId: string): Promise<number | und
 }
 
 /**
- * Public booking page body (BKG-002/003) for any target: a personal event type, a team event type
- * (TEAM-001) or a dynamic group (TEAM-009). `?reschedule=<uid>&token=<t>` books a new time
- * (BKG-009), `?link=<token>` is a single-use link (EVT-015), `?routing=<id>` links a routing-form
- * response (RTE-004), other parameters prefill the form (BKG-014), `?embed=1` renders the
- * compact embed variant (EMB-004), and the booking-link parameters `date`, `duration`, `slot` and
- * `layout` (features/embed/target.ts) pick the day, duration, time and calendar layout.
+ * Whether a booking page opens for this request, and as what: as the new time of one of its bookings
+ * (`?reschedule=<uid>&token=<t>`, BKG-009), or plainly. A link-only type (EVT-015) opens only with a
+ * usable single-use link or as such a new time; otherwise it is null, and the page answers exactly as
+ * one that does not exist: its title (generateMetadata) asks this too, so not even the page's source
+ * names the event type or its host.
  */
-export async function BookingPageView({ target, query }: { target: BookingTarget; query: Query }) {
-  const db = getDb();
-  const { eventType } = target;
+export async function openBookingPage(db: Database, eventType: BookingTarget["eventType"], query: Query) {
   const reschedule = one(query.reschedule);
   const token = one(query.token);
   const link = one(query.link);
-  const lang = one(query.lang);
-
   let rescheduleProps;
   if (reschedule && token) {
     const manage = await findBookingForManage(db, reschedule, token);
@@ -70,8 +65,27 @@ export async function BookingPageView({ target, query }: { target: BookingTarget
       };
     }
   }
-  if (eventType.linkOnly && !rescheduleProps && !(await isUsablePrivateLink(db, eventType.id, link, requestTime())))
-    notFound();
+  if (eventType.linkOnly && !rescheduleProps && !(await isUsablePrivateLink(db, eventType.id, link, requestTime()))) return null;
+  return { reschedule: rescheduleProps };
+}
+
+/**
+ * Public booking page body (BKG-002/003) for any target: a personal event type, a team event type
+ * (TEAM-001) or a dynamic group (TEAM-009). `?reschedule=<uid>&token=<t>` books a new time
+ * (BKG-009), `?link=<token>` is a single-use link (EVT-015), `?routing=<id>` links a routing-form
+ * response (RTE-004), other parameters prefill the form (BKG-014), `?embed=1` renders the
+ * compact embed variant (EMB-004), and the booking-link parameters `date`, `duration`, `slot` and
+ * `layout` (features/embed/target.ts) pick the day, duration, time and calendar layout.
+ */
+export async function BookingPageView({ target, query }: { target: BookingTarget; query: Query }) {
+  const db = getDb();
+  const { eventType } = target;
+  const link = one(query.link);
+  const lang = one(query.lang);
+
+  const opening = await openBookingPage(db, eventType, query);
+  if (!opening) notFound();
+  const rescheduleProps = opening.reschedule;
 
   const embed = parseEmbedOptions(query);
   if (await bookingPaused(db)) return <BookingPaused embed={embed} />;
