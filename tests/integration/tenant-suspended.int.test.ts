@@ -83,10 +83,11 @@ const rewrittenTo = (res: Response) => res.headers.get("x-middleware-rewrite");
 const passedOn = (res: Response, name: string) => res.headers.get(`x-middleware-request-${name}`);
 
 describe("the proxy", () => {
-  it("shows a suspended organization's notice in place of any page, with the usual headers", async () => {
+  it("shows a suspended organization's notice in place of any page, with 403 and the usual headers", async () => {
     for (const path of ["/maya", "/login", "/bookings", "/"]) {
       const res = await callProxy(request("b.meet.test", path));
-      expect(res.status, path).toBe(200);
+      // The rewrite carries the status, so the page renders the notice instead of throwing forbidden().
+      expect(res.status, path).toBe(403);
       expect(new URL(rewrittenTo(res) ?? "").pathname, path).toBe("/organization_unavailable");
       expect(passedOn(res, UNAVAILABLE_HEADER), path).toBe("1");
       expect(passedOn(res, "x-nonce"), path).toBeTruthy();

@@ -56,8 +56,9 @@
 }
 
 /* The dark palette, written once: an element with `.dark` (the theme script, an embed's theme=dark), and
-   a document that follows the device (`data-scheme="device"`, app/global-error.tsx) on a dark device,
-   painted before any script can run; the theme script takes over once it does (components/theme-provider.tsx). */
+   a document whose look before any script is the device's (`data-scheme="device"`, app/layout.tsx and
+   app/global-error.tsx) on a dark device, or dark (`data-scheme="dark"`); the theme script takes over once
+   it runs and marks the document `data-theme-set` (components/theme-provider.tsx). */
 @utility palette-dark {
   --background: #131416;
   --foreground: #f6f0e6;
@@ -107,10 +108,17 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root[data-scheme="device"] {
+  :root[data-scheme="device"]:not([data-theme-set]) {
     @apply palette-dark;
     color-scheme: dark;
   }
+}
+
+/* An instance whose default look is dark (app/layout.tsx), until a script applies the visitor's choice and marks
+   the document `data-theme-set` (React may put `data-scheme` back when the default changes; the mark outlasts it). */
+:root[data-scheme="dark"]:not([data-theme-set]) {
+  @apply palette-dark;
+  color-scheme: dark;
 }
 
 :root {

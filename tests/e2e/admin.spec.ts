@@ -202,6 +202,24 @@ test("theme colors apply everywhere and unreadable ones are refused (ADM-011)", 
   expect(primary).toBe("#1d4ed8");
 });
 
+test("a new default color mode leaves a person's own choice alone in the pages they have open (ADM-011)", async () => {
+  await admin.goto("/settings/branding?tab=theme");
+  await admin.evaluate(() => localStorage.setItem("theme", "light"));
+  await admin.reload();
+  await waitForHydration(admin);
+  const ground = () => admin.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor);
+  const before = await ground();
+  await pickOption(admin, admin.getByLabel("Default color mode", { exact: true }), "Dark");
+  await save(admin);
+  // The page has taken the new default from the server, and still has the look its reader chose.
+  await expect(admin.locator("html")).toHaveAttribute("data-default-theme", "dark");
+  await admin.waitForTimeout(300);
+  expect(await ground()).toBe(before);
+  await pickOption(admin, admin.getByLabel("Default color mode", { exact: true }), "Follow the device");
+  await save(admin);
+  await expect(admin.locator("html")).toHaveAttribute("data-default-theme", "system");
+});
+
 test("surfaces follow the neutral base, background and sidebar colors, embeds included (ADM-011)", async ({ browser }) => {
   const username = `ada${Date.now().toString(36)}`;
   await configureProfile(admin, username, "UTC");
@@ -248,6 +266,13 @@ test("surfaces follow the neutral base, background and sidebar colors, embeds in
   await expect(night.locator("section[aria-label='Choose a date']")).toHaveAttribute("aria-busy", "false", { timeout: 15_000 });
   await expectAccessible(night);
   await dark.close();
+
+  // Without scripts, a dark device gets the instance's dark surfaces too, not its light ones.
+  const unscripted = await browser.newContext({ colorScheme: "dark", javaScriptEnabled: false });
+  const plain = await unscripted.newPage();
+  await plain.goto("/login");
+  await expect(plain.locator("body")).toHaveCSS("background-color", GRAPHITE);
+  await unscripted.close();
 });
 
 test("emails carry the instance name and footer (ADM-011)", async ({ browser }) => {

@@ -6,6 +6,16 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.56.3] - 2026-12-25
+
+"Not available" and "Page not found" pages now show in the right look from the start.
+
+### Fixed
+- When an organization is turned off, its "Not available" page now shows at once, also with JavaScript turned off, instead of starting blank.
+- An unknown address on the sign-up site now shows "Page not found" at once, also with JavaScript turned off.
+- With JavaScript turned off, pages follow your device's light or dark setting, or the server's default look, instead of always being light.
+- "Page not found" for a missing person, event type, team, form or booking now appears in your device's look, or the look you chose, without flashing the other one first. It is still blank for a moment before it appears, and stays blank with JavaScript turned off.
+
 ## [0.56.2] - 2026-12-25
 
 Embedded booking pages that fail to load now behave like the rest of the embed.
