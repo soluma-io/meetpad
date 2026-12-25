@@ -2,7 +2,7 @@ import { z } from "zod";
 import { oneTimeLinkInput } from "@/features/api/server/event-types";
 import { attributeFilterSchema } from "@/features/attributes/schemas";
 import { eventTypeFormSchema } from "@/features/event-types/schemas";
-import { hostsSchema, SCHEDULING_TYPES } from "@/features/teams/schemas";
+import { managedHostsSchema, MAX_ASSIGNEES, MAX_HOSTS, SCHEDULING_TYPES } from "@/features/teams/schemas";
 import type { OpenApiFragment } from "@/lib/api/openapi";
 import { CURRENCY_CODES, type Currency } from "@/lib/payments/money";
 
@@ -133,9 +133,9 @@ export const fragment: OpenApiFragment = {
       put: {
         summary: "Set a team event type's hosts",
         scope: "event_types:write",
-        note: "For the team's managers. On a managed event type the hosts are the members who get a copy (only `userId` counts) and `assignAll` gives one to every member; a member who already has an event type at its address is a conflict, each named in `details`, and with `assignAll` is left out instead.",
+        note: `For the team's managers. At most ${MAX_HOSTS} hosts on a collective or round-robin event type and ${MAX_ASSIGNEES} on a managed one. On a managed event type the hosts are the members who get a copy (only \`userId\` counts) and \`assignAll\` gives one to every member; a member who already has an event type at its address is a conflict, each named in \`details\`, and with \`assignAll\` is left out instead.`,
         params: teamParams,
-        body: hostsSchema,
+        body: managedHostsSchema,
         response: teamEventTypeResponse,
         errors: [...writeErrors],
       },

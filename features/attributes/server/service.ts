@@ -3,7 +3,7 @@ import type { Database, DbOrTx } from "@/db/client";
 import { attribute, attributeOption, membership, memberAttribute, team, user } from "@/db/schema";
 import { TeamError } from "@/features/teams/server/access";
 import { type TeamActor, requireTeamFor } from "@/features/teams/server/actor";
-import { assignNewlyMatching } from "@/features/teams/server/event-types";
+import { beforeAttributesChange } from "@/features/teams/server/event-types";
 import { newId } from "@/lib/ids";
 import { attributesToCsv, parseAttributesCsv } from "../csv";
 import type { AttributeCatalog, MemberAttributes } from "../match";
@@ -57,6 +57,8 @@ export async function saveAttribute(
   await requireTeamFor(db, actor, teamId, "manage");
   try {
     return await db.transaction(async (tx) => {
+      // The team's lock first (a new attribute changes nobody's values, so it needs none).
+      const assign = id === null ? null : await beforeAttributesChange(tx, teamId);
       let attributeId = id;
       if (id === null) {
         attributeId = newId();
@@ -90,7 +92,7 @@ export async function saveAttribute(
         else await tx.insert(attributeOption).values({ id: p.id, attributeId: attributeId as string, value: p.value, position: p.position });
       }
       // A removed option takes members' values with it, which can make a managed type's filter match them.
-      if (id !== null) await assignNewlyMatching(tx, teamId);
+      await assign?.();
       return attributeId as string;
     });
   } catch (error) {
@@ -111,10 +113,11 @@ function isUniqueViolation(error: unknown, constraint: string): boolean {
 export async function deleteAttribute(db: Database, actor: TeamActor, teamId: string, id: string): Promise<void> {
   await requireTeamFor(db, actor, teamId, "manage");
   await db.transaction(async (tx) => {
+    const assign = await beforeAttributesChange(tx, teamId);
     const deleted = await tx.delete(attribute).where(and(eq(attribute.id, id), eq(attribute.teamId, teamId))).returning({ id: attribute.id });
     if (!deleted.length) throw new AttributeError("NOT_FOUND");
     // A filter's condition on it no longer holds ("is not one of" then holds for everyone).
-    await assignNewlyMatching(tx, teamId);
+    await assign();
   });
 }
 
@@ -225,11 +228,13 @@ export async function setMemberAttributes(
 ): Promise<void> {
   await requireTeamFor(db, actor, teamId, "manage");
   await db.transaction(async (tx) => {
+    // The team's lock first: the member can't leave between this check and the copy they may be given.
+    const assign = await beforeAttributesChange(tx, teamId);
     await requireMember(tx, teamId, userId);
     validateValues(await loadCatalog(tx, teamId), values);
     await replaceValues(tx, teamId, userId, values);
     // "Every team member who matches the filter gets a copy": also one who comes to match now.
-    await assignNewlyMatching(tx, teamId);
+    await assign();
   });
 }
 
@@ -257,15 +262,17 @@ export async function importAttributesCsv(
   const attributes = await viewsOf(db, teamId);
   const parsed = parseAttributesCsv(csv, attributes);
   const failed = [...parsed.errors];
-  const members = await db
-    .select({ userId: membership.userId, email: user.email })
-    .from(membership)
-    .innerJoin(user, eq(user.id, membership.userId))
-    .where(eq(membership.teamId, teamId));
-  const byEmail = new Map(members.map((m) => [m.email.toLowerCase(), m.userId]));
 
   let updated = 0;
   await db.transaction(async (tx) => {
+    const assign = await beforeAttributesChange(tx, teamId);
+    // Read under the team's lock: someone removed meanwhile is "not a member", never a failed import.
+    const members = await tx
+      .select({ userId: membership.userId, email: user.email })
+      .from(membership)
+      .innerJoin(user, eq(user.id, membership.userId))
+      .where(eq(membership.teamId, teamId));
+    const byEmail = new Map(members.map((m) => [m.email.toLowerCase(), m.userId]));
     const catalog = await loadCatalog(tx, teamId);
     for (const row of parsed.rows) {
       const userId = byEmail.get(row.email);
@@ -283,7 +290,7 @@ export async function importAttributesCsv(
       await replaceValues(tx, teamId, userId, row.values, [...new Set([...row.values.map((v) => v.attributeId), ...row.cleared])]);
       updated++;
     }
-    if (updated) await assignNewlyMatching(tx, teamId);
+    if (updated) await assign();
   });
   return { updated, failed: failed.sort((a, b) => a.line - b.line) };
 }

@@ -102,6 +102,8 @@
   },
   "filter": {
     "attribute": "Attribut",
-    "notIn": "ist keiner von"
+    "notIn": "ist keiner von",
+    "deleted": "Diese Bedingung verwendet ein Attribut, das gelöscht wurde. Entfernen Sie sie.",
+    "deletedPickAnother": "Diese Bedingung verwendet ein Attribut, das gelöscht wurde. Entfernen Sie sie oder wählen Sie ein anderes Attribut."
   }
 }

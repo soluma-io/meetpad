@@ -87,7 +87,7 @@ describe("managed event types for every member (TEAM-020)", () => {
     expect(await personal("eve", "intro")).toHaveLength(1);
   });
 
-  it("a joiner's clashing event type is renamed and hidden, without email, when the template opted in", async () => {
+  it("a joiner's clashing event type is renamed and hidden, and she is mailed, when the template opted in", async () => {
     const id = await template();
     await setManaged(db, who("ada"), teamId, id, { ...base, assignAll: true, takeOverSlugs: true });
     await createEventType(db, "eve", form({ slug: "intro" }));
@@ -95,7 +95,7 @@ describe("managed event types for every member (TEAM-020)", () => {
     expect(await owners(id)).toContain("eve");
     const [renamed] = await personal("eve", "intro-personal");
     expect(renamed.hidden).toBe(true);
-    expect(queued.jobs).toEqual([]);
+    expect(queued.jobs.map((j) => [j.payload.to, j.payload.template])).toEqual([["eve@example.com", "event-type-renamed"]]);
   });
 
   it("without takeOverSlugs a clashing slug still fails and saves nothing", async () => {

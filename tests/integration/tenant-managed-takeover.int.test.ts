@@ -22,6 +22,11 @@ let app: { db: Database; close: () => Promise<void> };
 let db: Database;
 
 vi.mock("@/db/client", async (orig) => ({ ...(await orig<typeof import("@/db/client")>()), getDb: () => db }));
+/** The take-over mail, queued in the save's transaction: who it goes to. */
+const mailed = vi.hoisted(() => [] as string[]);
+vi.mock("@/lib/env", async (orig) => ({ ...(await orig<typeof import("@/lib/env")>()), getEnv: () => ({ APP_URL: "https://cal.test", meetingServer: null }) }));
+vi.mock("@/lib/crypto/encryption", async (orig) => ({ ...(await orig<typeof import("@/lib/crypto/encryption")>()), cipherFromEnv: () => ({ encrypt: (s: string) => s, decrypt: (s: string) => s }) }));
+vi.mock("@/lib/jobs/enqueue", () => ({ enqueue: async (_key: string, payload: { to: string }) => void mailed.push(payload.to) }));
 
 beforeAll(async () => {
   owner = testDatabase();
@@ -70,6 +75,7 @@ describe("another organization's member's address", () => {
     const own = { lockedFields: [], assignees: [`${B}_cy`], takeOverFor: [`${B}_cy`], now: NOW };
     const result = await asB(() => setManaged(db, bAdmin, `${B}_team`, `${B}_tpl`, own));
     expect(result.takenOver.map((t) => t.userId)).toEqual([`${B}_cy`]);
+    expect(mailed).toEqual(["cy@example.com"]);
     expect(await mine(B)).toEqual({ slug: "intro-personal", hidden: true });
     expect(await mine(A)).toEqual({ slug: "intro", hidden: false });
   });

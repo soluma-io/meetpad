@@ -102,6 +102,8 @@
   },
   "filter": {
     "attribute": "Attribute",
-    "notIn": "is not one of"
+    "notIn": "is not one of",
+    "deleted": "This condition uses an attribute that was deleted. Remove it.",
+    "deletedPickAnother": "This condition uses an attribute that was deleted. Remove it, or pick another attribute."
   }
 }

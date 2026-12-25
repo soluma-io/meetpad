@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Database } from "@/db/client";
 import { eventTypeFormSchema } from "@/features/event-types/schemas";
-import { hostsSchema, SCHEDULING_TYPES } from "@/features/teams/schemas";
+import { hostsSchema, managedHostsSchema, SCHEDULING_TYPES } from "@/features/teams/schemas";
 import { requireTeam, TeamError, type TeamActor } from "@/features/teams/server/access";
 import {
   createTeamEventType,
@@ -173,6 +173,8 @@ export async function deleteApiTeamEventType(
  * a copy (their other host fields are ignored) and `assignAll` gives one to every member; the locked fields, the
  * assignee filter and the address take-over stay as stored, and a member already on the template's address is refused
  * (409, each one named) rather than taken over. With `assignAll`, such a member is left out instead, as when they join.
+ * As many as the screens take: 50 hosts for collective and round robin, 200 members for managed (MAX_HOSTS,
+ * MAX_ASSIGNEES); the larger is checked first, the kind's own once the event type is found.
  */
 export async function putApiHosts(
   db: Database,
@@ -182,7 +184,7 @@ export async function putApiHosts(
   body: unknown,
   now: number,
 ) {
-  const parsed = hostsSchema.safeParse(body);
+  const parsed = managedHostsSchema.safeParse(body);
   if (!parsed.success) return invalid(parsed.error);
   return writing(db, actor, teamId, async () => {
     const et = await getTeamEventType(db, actor, teamId, id);
@@ -190,7 +192,9 @@ export async function putApiHosts(
       const { hosts, assignAll } = parsed.data;
       await setManaged(db, actor, teamId, id, { lockedFields: et.lockedFields, assignees: hosts.map((h) => h.userId), assignAll, now });
     } else {
-      await setHosts(db, actor, teamId, id, { ...parsed.data, now });
+      const hosts = hostsSchema.safeParse(body);
+      if (!hosts.success) return invalid(hosts.error);
+      await setHosts(db, actor, teamId, id, { ...hosts.data, now });
     }
     return managerView(db, actor, teamId, id);
   });

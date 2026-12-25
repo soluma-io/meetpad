@@ -8,6 +8,7 @@ import { hitAccountLimit } from "@/lib/auth/lockout";
 import { parseInviteCsv } from "../invites";
 import { TeamError } from "./access";
 import { type TeamActor, requireTeamFor } from "./actor";
+import { lockTeamTypes } from "./event-types";
 import { personLabel, recordTeamEvent } from "./audit";
 import { createInvitation, ensureScheduleFor, joinTeam } from "./service";
 import { organizationAppUrl } from "@/lib/tenant/origin";
@@ -162,6 +163,9 @@ export async function joinByLink(
 ): Promise<{ teamId: string }> {
   if (await hitAccountLimit(db, { key: `team-join-link:${joiner.id}`, ...JOIN_LINK_LIMIT, now: new Date(now) })) throw new TeamError("RATE_LIMITED");
   const teamId = await db.transaction(async (tx) => {
+    // The team's lock before the link's row, as a team's deletion takes them (its event types, then its links).
+    const [seen] = await tx.select({ teamId: teamInviteLink.teamId }).from(teamInviteLink).where(eq(teamInviteLink.tokenHash, hashToken(token)));
+    if (seen) await lockTeamTypes(tx, seen.teamId);
     const [link] = await tx.select().from(teamInviteLink).where(eq(teamInviteLink.tokenHash, hashToken(token))).for("update");
     if (!link || link.expiresAt.getTime() <= now || (link.maxUses !== null && link.uses >= link.maxUses)) throw new TeamError("INVITATION_NOT_FOUND");
     if (!joiner.emailVerified) throw new TeamError("EMAIL_NOT_VERIFIED");

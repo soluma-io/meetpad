@@ -197,6 +197,42 @@ describe("the switch and its filter on the Assignment screen", () => {
     expect(html).toContain("Saving gives 1 member a copy.");
   });
 
+  describe("when the attributes the stored filter names were deleted", () => {
+    const payloadOf = (html: string) =>
+      JSON.parse((html.match(/name="payload" value="([^"]*)"/)?.[1] ?? "").replace(/&quot;/g, '"').replace(/&amp;/g, "&")) as {
+        assigneeFilter: unknown;
+      };
+    const onGone = { match: "all" as const, conditions: [{ attributeId: "gone", operator: "in" as const, value: { kind: "options" as const, optionIds: ["x"] } }] };
+
+    it("with none left, still shows the filter, says the condition's attribute was deleted, and offers to remove it", () => {
+      const html = panel({ assignAll: true, attributes: [], filter: onGone });
+      expect(html).toContain("Attribute filter");
+      expect(html).toContain("This condition uses an attribute that was deleted. Remove it.");
+      expect(html).not.toContain("pick another attribute");
+      expect(html).toMatch(/<button[^>]*>(<svg[^]*?<\/svg>)?Remove condition<\/button>/);
+      expect(html).not.toContain("Add condition");
+      // Until it is removed, a save sends it as it is.
+      expect(payloadOf(html).assigneeFilter).toEqual(onGone);
+    });
+
+    it("removed (the editor's Remove condition gives no filter), the section goes and a save sends no filter", () => {
+      const html = panel({ assignAll: true, attributes: [], filter: null });
+      expect(html).not.toContain("Attribute filter");
+      expect(html).not.toContain("was deleted");
+      expect(html).not.toContain("Add condition");
+      expect(payloadOf(html).assigneeFilter).toBeNull();
+    });
+
+    it("with another left, says so only on the condition that names the deleted one", () => {
+      const html = panel({ assignAll: true, attributes, filter: { match: "all", conditions: [...filter.conditions, ...onGone.conditions] } });
+      expect(html.match(/was deleted/g) ?? []).toHaveLength(1);
+      expect(html).toContain("This condition uses an attribute that was deleted. Remove it, or pick another attribute.");
+      const deleted = html.indexOf("was deleted");
+      expect(html.indexOf('id="assignee-filter-c1-attribute"')).toBeLessThan(deleted);
+      expect(html.indexOf('id="assignee-filter-c0-attribute"')).toBeLessThan(html.indexOf('id="assignee-filter-c1-attribute"'));
+    });
+  });
+
   it("in German", () => {
     const html = panel({ assignAll: true, attributes, filter }, "de");
     expect(html).toContain("Alle Teammitglieder zuweisen");
