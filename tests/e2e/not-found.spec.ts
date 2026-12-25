@@ -57,12 +57,21 @@ test.beforeAll(async () => {
     `INSERT INTO event_type (id, organization_id, owner_user_id, title, slug, duration_minutes, link_only) VALUES ($1, 'default', $2, 'Secret call', 'secret', 30, true)`,
     [randomUUID(), userId],
   );
-  // A team with one event type that only opens with its link.
+  // A team (the host a member) with one event type, hosted by her, that only opens with its link.
   await execSql(`INSERT INTO team (id, organization_id, name, slug) VALUES ($1, 'default', 'Nora Team', $1)`, [teamSlug]);
+  await execSql(`INSERT INTO membership (organization_id, team_id, user_id) VALUES ('default', $1, $2)`, [
+    teamSlug,
+    userId,
+  ]);
+  const teamTypeId = randomUUID();
   await execSql(
     `INSERT INTO event_type (id, organization_id, owner_user_id, team_id, scheduling_type, title, slug, duration_minutes, link_only) VALUES ($1, 'default', $2, $3, 'collective', 'Secret team call', 'secret', 30, true)`,
-    [randomUUID(), userId, teamSlug],
+    [teamTypeId, userId, teamSlug],
   );
+  await execSql(`INSERT INTO event_type_host (organization_id, event_type_id, user_id) VALUES ('default', $1, $2)`, [
+    teamTypeId,
+    userId,
+  ]);
 });
 
 /** Every way a guest meets "nothing here" (a deleted host's booking link is a booking that is gone). */
