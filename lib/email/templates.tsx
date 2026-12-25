@@ -188,6 +188,19 @@ function refundLine(refund: { refunded: number; currency: string }, audience: "a
   return refund.refunded > 0 ? t("cancelled.refund", { amount }) : t("cancelled.noRefund");
 }
 
+/**
+ * The name of a calendar connection that stopped working. A sign-in calendar's or a feed's is worded
+ * here, in the reader's language, and already says what it is ("Acme ID calendar"), so `named`
+ * picks the sentences that don't add "calendar" or "account" after it. A brand keeps its own name.
+ * A sign-in mail from an older sender has `signInWith` but no `providerKind`: that names it too.
+ */
+function connectionName(t: T, p: { provider: string; providerKind?: "signIn" | "feed"; signInWith?: string }): { provider: string; named: boolean } {
+  const kind = p.providerKind ?? (p.signInWith ? "signIn" : undefined);
+  if (kind === "feed") return { provider: t("calendarName.feed"), named: true };
+  if (kind === "signIn") return { provider: p.signInWith ? t("calendarName.signIn", { name: p.signInWith }) : t("calendarName.signInUnnamed"), named: true };
+  return { provider: p.provider, named: false };
+}
+
 function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { subject: string; element: ReactElement; calendar?: CalendarPart } {
   const button = buttonStyle(b);
   const t = translator(locale, "email");
@@ -409,7 +422,8 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
       };
     }
     case "integration-error": {
-      const { provider, account, signInWith } = input.props;
+      const { account, signInWith } = input.props;
+      const { provider, named } = connectionName(t, input.props);
       return {
         subject: signInWith ? t("integrationError.subjectSignIn", { provider }) : t("integrationError.subject", { provider }),
         element: (
@@ -417,7 +431,11 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
             {...action}
             preview={t("integrationError.preview", { provider })}
             heading={t("integrationError.heading", { name: input.props.name })}
-            intro={signInWith ? t("integrationError.introSignIn", { appName: b.appName, provider, account, signInWith }) : t("integrationError.intro", { appName: b.appName, provider, account })}
+            intro={
+              signInWith
+                ? t(named ? "integrationError.introSignInCalendar" : "integrationError.introSignIn", { appName: b.appName, provider, account, signInWith })
+                : t(named ? "integrationError.introCalendar" : "integrationError.intro", { appName: b.appName, provider, account })
+            }
             cta={t("integrationError.cta")}
             url={input.props.url}
             note={t("integrationError.note")}
@@ -426,7 +444,8 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
       };
     }
     case "calendar-unreadable": {
-      const { provider, account } = input.props;
+      const { account } = input.props;
+      const { provider, named } = connectionName(t, input.props);
       return {
         subject: t("calendarUnreadable.subject", { provider }),
         element: (
@@ -434,7 +453,7 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
             {...action}
             preview={t("calendarUnreadable.preview", { provider })}
             heading={t("calendarUnreadable.heading", { name: input.props.name })}
-            intro={t("calendarUnreadable.intro", { appName: b.appName, provider, account })}
+            intro={t(named ? "calendarUnreadable.introCalendar" : "calendarUnreadable.intro", { appName: b.appName, provider, account })}
             cta={t("calendarUnreadable.cta")}
             url={input.props.url}
             note={t("calendarUnreadable.note")}

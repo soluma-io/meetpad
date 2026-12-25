@@ -76,6 +76,72 @@ describe("renderEmail", () => {
     expect(de.subject).toContain("kann nicht gelesen werden");
   });
 
+  describe("a sign-in calendar's or a feed's name in the reader's language", () => {
+    const base = { name: "Ada", url: "https://x.test/availability/calendars" };
+    // `provider` stays the English name: a worker that doesn't know `providerKind` drops it and words the mail with that.
+    const signIn = { ...base, provider: "Acme ID calendar", account: "ada@acme.test", providerKind: "signIn" as const, signInWith: "Acme ID" };
+    const unnamed = { ...base, provider: "Single sign-on calendar", account: "ada@acme.test", providerKind: "signIn" as const };
+    const feed = { ...base, provider: "ICS feed (read-only)", account: "example.org · abcdef12", providerKind: "feed" as const };
+    const de = (email: EmailContent) => renderEmail(email, undefined, { locale: "de" });
+
+    it("the queue keeps the kind and the sign-in name for both mails", () => {
+      for (const template of ["integration-error", "calendar-unreadable"] as const) {
+        expect(emailContent.parse({ template, props: signIn }).props).toMatchObject({ providerKind: "signIn", signInWith: "Acme ID" });
+        expect(emailContent.parse({ template, props: feed }).props).toMatchObject({ providerKind: "feed" });
+      }
+    });
+
+    it("integration-error in German, for each kind", async () => {
+      const a = await de({ template: "integration-error", props: signIn });
+      expect(a.subject).toBe("Erneut anmelden, um Acme ID-Kalender wieder zu verbinden");
+      expect(a.text).toContain("MeetPad kann nicht mehr auf Ihren Acme ID-Kalender (ada@acme.test) zugreifen. Bis Sie ihn erneut verbinden,");
+      expect(a.text).toContain("Wenn Sie sich erneut mit Acme ID bei MeetPad anmelden, wird er wieder verbunden.");
+      const b = await de({ template: "integration-error", props: unnamed });
+      expect(b.subject).toBe("Single-Sign-On-Kalender erneut verbinden, damit Ihr Kalender synchron bleibt");
+      expect(b.text).toContain("MeetPad kann nicht mehr auf Ihren Single-Sign-On-Kalender (ada@acme.test) zugreifen.");
+      const c = await de({ template: "integration-error", props: feed });
+      expect(c.subject).toBe("ICS-Feed erneut verbinden, damit Ihr Kalender synchron bleibt");
+      expect(c.text).toContain("MeetPad kann nicht mehr auf Ihren ICS-Feed (example.org · abcdef12) zugreifen.");
+      for (const { subject, text } of [a, b, c]) expect(`${subject}\n${text}`).not.toMatch(/\bcalendar\b|Single sign-on|read-only|-Konto/);
+    });
+
+    it("calendar-unreadable in German, for each kind", async () => {
+      const a = await de({ template: "calendar-unreadable", props: signIn });
+      expect(a.subject).toBe("Acme ID-Kalender kann nicht gelesen werden: Ihre Zeiten dort gelten als belegt");
+      expect(a.text).toContain("MeetPad kann Ihren Acme ID-Kalender (ada@acme.test) seit einiger Zeit nicht lesen.");
+      const b = await de({ template: "calendar-unreadable", props: unnamed });
+      expect(b.subject).toBe("Single-Sign-On-Kalender kann nicht gelesen werden: Ihre Zeiten dort gelten als belegt");
+      expect(b.text).toContain("MeetPad kann Ihren Single-Sign-On-Kalender (ada@acme.test) seit einiger Zeit nicht lesen.");
+      const c = await de({ template: "calendar-unreadable", props: feed });
+      expect(c.subject).toBe("ICS-Feed kann nicht gelesen werden: Ihre Zeiten dort gelten als belegt");
+      expect(c.text).toContain("MeetPad kann Ihren ICS-Feed (example.org · abcdef12) seit einiger Zeit nicht lesen.");
+      for (const { subject, text } of [a, b, c]) expect(`${subject}\n${text}`).not.toMatch(/\bcalendar\b|Single sign-on|read-only|Kalender-Kalender/);
+    });
+
+    it("in English the name isn't followed by a second 'calendar' or 'account'", async () => {
+      const a = await renderEmail({ template: "calendar-unreadable", props: signIn });
+      expect(a.text).toContain("MeetPad hasn’t been able to read your Acme ID calendar (ada@acme.test) for a while.");
+      const b = await renderEmail({ template: "calendar-unreadable", props: feed });
+      expect(b.subject).toBe("ICS feed can’t be read: your times there count as busy");
+      expect(b.text).toContain("MeetPad hasn’t been able to read your ICS feed (example.org · abcdef12) for a while.");
+      const c = await renderEmail({ template: "integration-error", props: signIn });
+      expect(c.text).toContain("MeetPad can no longer access your Acme ID calendar (ada@acme.test). Until you reconnect it,");
+      const d = await renderEmail({ template: "integration-error", props: unnamed });
+      expect(d.subject).toBe("Reconnect Single sign-on calendar to keep your calendar in sync");
+    });
+
+    it("a brand keeps its name, and a mail without the kind (from an older sender) still reads", async () => {
+      const google = { ...base, provider: "Google Calendar", account: "ada@gmail.com" };
+      expect((await de({ template: "integration-error", props: google })).text).toContain("auf Ihr Google Calendar-Konto (ada@gmail.com) zugreifen");
+      expect((await de({ template: "calendar-unreadable", props: google })).text).toContain("kann Ihren Google Calendar-Kalender (ada@gmail.com)");
+      const old = await de({ template: "calendar-unreadable", props: { ...base, provider: "ICS feed (read-only)", account: "example.org · abcdef12" } });
+      expect(old.subject).toBe("ICS feed (read-only) kann nicht gelesen werden: Ihre Zeiten dort gelten als belegt");
+      // An older sender's sign-in mail names its provider: that is enough to word the calendar's name.
+      const { providerKind: _, ...oldSignIn } = signIn;
+      expect((await de({ template: "integration-error", props: oldSignIn })).subject).toBe("Erneut anmelden, um Acme ID-Kalender wieder zu verbinden");
+    });
+  });
+
   it("escapes user-controlled names", async () => {
     const email = await renderEmail({
       template: "verify-email",

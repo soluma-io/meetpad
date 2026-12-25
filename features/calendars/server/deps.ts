@@ -4,10 +4,24 @@ import { user } from "@/db/schema";
 import type { Cipher } from "@/lib/crypto/encryption";
 import type { Env } from "@/lib/env";
 import { providerDisplayName } from "@/lib/integrations/registry";
+import type { ProviderDefinition } from "@/lib/integrations/types";
 import { organizationAppUrl } from "@/lib/tenant/origin";
 import type { EmailRequest } from "@/lib/jobs/queues";
 import { CALENDARS_PATH } from "../components/display";
 import { defaultFetchFor, type IntegrationDeps } from "./credentials";
+
+/**
+ * How a calendar problem mail names the connection. `provider` is the English name, which a worker
+ * that doesn't know `providerKind` uses; a sign-in calendar (with its sign-in provider's name, when
+ * sign-in is still set up) or an ICS feed also says its kind, so the worker words the name in the
+ * reader's language. A brand (Google, Microsoft, CalDAV) keeps its name.
+ */
+function connectionNaming(provider: ProviderDefinition<unknown>, env: Env) {
+  const named = { provider: providerDisplayName(provider, env) };
+  if (provider.viaSignIn) return { ...named, providerKind: "signIn" as const, ...(env.oidc?.name && { signInWith: env.oidc.name }) };
+  if (provider.id === "ics_feed") return { ...named, providerKind: "feed" as const };
+  return named;
+}
 
 /**
  * Production wiring of the integration layer. `sendEmail` queues an email (sealed by the caller's
@@ -35,23 +49,16 @@ export function createIntegrationDeps(input: {
       await input.sendEmail({
         to: owner.email,
         template: "calendar-unreadable",
-        props: { name: owner.name, provider: providerDisplayName(provider, input.env), account: label, url: `${await appUrl()}${CALENDARS_PATH}` },
+        props: { name: owner.name, ...connectionNaming(provider, input.env), account: label, url: `${await appUrl()}${CALENDARS_PATH}` },
       });
     },
     async onCredentialInvalid({ userId, provider, label }) {
       const [owner] = await input.db.select({ name: user.name, email: user.email }).from(user).where(eq(user.id, userId));
       if (!owner) return;
-      const signInWith = provider.viaSignIn ? input.env.oidc?.name : undefined;
       await input.sendEmail({
         to: owner.email,
         template: "integration-error",
-        props: {
-          name: owner.name,
-          provider: providerDisplayName(provider, input.env),
-          account: label,
-          url: `${await appUrl()}${CALENDARS_PATH}`,
-          ...(signInWith && { signInWith }),
-        },
+        props: { name: owner.name, ...connectionNaming(provider, input.env), account: label, url: `${await appUrl()}${CALENDARS_PATH}` },
       });
     },
   };

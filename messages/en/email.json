@@ -120,13 +120,20 @@
     "ctaResponses": "Responses",
     "ctaEventType": "Edit event type"
   },
+  "calendarName": {
+    "signIn": "{name} calendar",
+    "signInUnnamed": "Single sign-on calendar",
+    "feed": "ICS feed"
+  },
   "integrationError": {
     "subject": "Reconnect {provider} to keep your calendar in sync",
     "subjectSignIn": "Sign in again to reconnect {provider}",
     "preview": "{provider} stopped working",
     "heading": "Hi {name}",
     "intro": "{appName} can no longer access your {provider} account ({account}). Until you reconnect it, new bookings won’t appear in that calendar and it isn’t checked for conflicts, so people can book you at times it shows you busy.",
+    "introCalendar": "{appName} can no longer access your {provider} ({account}). Until you reconnect it, new bookings won’t appear in that calendar and it isn’t checked for conflicts, so people can book you at times it shows you busy.",
     "introSignIn": "{appName} can no longer access your {provider} account ({account}). Until you reconnect it, new bookings won’t appear in that calendar and it isn’t checked for conflicts, so people can book you at times it shows you busy. Signing in to {appName} with {signInWith} again reconnects it.",
+    "introSignInCalendar": "{appName} can no longer access your {provider} ({account}). Until you reconnect it, new bookings won’t appear in that calendar and it isn’t checked for conflicts, so people can book you at times it shows you busy. Signing in to {appName} with {signInWith} again reconnects it.",
     "cta": "Reconnect",
     "note": "Bookings keep working in the meantime, without that calendar."
   },
@@ -135,6 +142,7 @@
     "preview": "{provider} can’t be read",
     "heading": "Hi {name}",
     "intro": "{appName} hasn’t been able to read your {provider} calendar ({account}) for a while. Until it can, your event types that check it for conflicts show you as busy, so people can’t book you.",
+    "introCalendar": "{appName} hasn’t been able to read your {provider} ({account}) for a while. Until it can, your event types that check it for conflicts show you as busy, so people can’t book you.",
     "cta": "Open your calendars",
     "note": "You can check the connection there, connect it again, or stop checking that calendar for conflicts. We’ll write again only if it fails again after working."
   },
