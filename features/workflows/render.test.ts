@@ -81,3 +81,26 @@ describe("workflow templates (NTF-005)", () => {
     for (const v of ["{attendee_first_name}", "{attendee_last_name}", "{event_slug}", "{answer:<key>}"]) expect(TEMPLATE_VARIABLES).toContain(v);
   });
 });
+
+describe("yes/no answers in the reader's language (NTF-008)", () => {
+  const answered: TemplateContext = {
+    ...ctx,
+    answers: [{ label: "Newsletter", value: "Yes", checked: true }, { label: "NDA", value: "No", checked: false }],
+    answersByKey: { newsletter: true, nda: false, company: "ACME" },
+  };
+  const prefs = (locale: string) => ({ locale, timeZone: "Europe/Berlin", hour12: false });
+
+  it("words {answers} and {answer:key} for a German reader", () => {
+    expect(renderTemplate("{answers}\n{answer:newsletter} {answer:nda} {answer:company}", answered, prefs("de-DE"))).toBe("Newsletter: Ja\nNDA: Nein\nJa Nein ACME");
+  });
+
+  it("keeps Yes and No for an English reader, and one MeetPad doesn't speak", () => {
+    expect(renderTemplate("{answers}\n{answer:newsletter}", answered, prefs("en-GB"))).toBe("Newsletter: Yes\nNDA: No\nYes");
+    expect(renderTemplate("{answer:nda}", answered, prefs("tr"))).toBe("No");
+  });
+
+  it("a false answer is an answer, not an empty fact", () => {
+    expect(renderTemplate("NDA: {answer:nda}", answered, prefs("de"), { dropEmptyFacts: true })).toBe("NDA: Nein");
+  });
+});
+

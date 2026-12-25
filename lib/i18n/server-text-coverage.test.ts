@@ -1,10 +1,10 @@
-import { globSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { NAMESPACES } from "./config";
 import { SOURCE } from "./messages";
 import { hasServerText, translateServerText, type ServerTextTable } from "./server-text";
-import { collectServerText } from "./testing";
+import { collectOutgoingText, collectServerText } from "./testing";
 
 // Every sentence a server module can hand to the UI must be cataloged under some namespace's
 // `server` subtree (or listed with its file in server-text-ignore.json). I18N-002.
@@ -40,6 +40,42 @@ describe("server text coverage", () => {
       }
     }
     expect(missing, `Not cataloged and not ignored:\n${missing.join("\n")}`).toEqual([]);
+  });
+});
+
+// What a reader gets outside the app's pages: a mail, a calendar event, a text message. The code that
+// builds it words it in the reader's language from the catalogs, so fixed English there is a German
+// reader's English. A catalog entry doesn't excuse it (the server table translates pages, not mail),
+// and neither does a TRACKED GAP: only an ignore entry that says why no reader sees the words.
+// Mails are found by their shape, so a new one is checked without being listed here.
+const OUTGOING_ROOTS = [
+  // The event MeetPad writes into a host's own calendar, and each provider's body for it.
+  "features/calendars/server/sync.ts#eventInput",
+  "lib/integrations/google.ts#eventBody",
+  "lib/integrations/microsoft.ts#eventBody",
+  "lib/integrations/caldav.ts#toIcs",
+  // The invitation attached to a mail or downloaded from the booking page.
+  "features/bookings/server/notifications.ts#bookingIcs",
+  // A workflow's text message.
+  "features/workflows/steps/sms.ts#runSmsStep",
+];
+
+function codeFiles(): string[] {
+  return ["app", "features", "lib", "jobs"]
+    .flatMap((dir) => globSync(`${dir}/**/*.{ts,tsx}`))
+    .filter((file) => !/\.(test|spec)\.tsx?$/.test(file) && !file.includes("/fixtures/") && readFileSync(file, "utf8").includes("template:"))
+    .sort();
+}
+
+describe("outgoing text in the reader's language", () => {
+  it("finds the mails", () => {
+    const files = codeFiles();
+    for (const file of ["features/bookings/server/notifications.ts", "features/workflows/steps/email.ts", "features/bookings/server/public-actions.ts"]) expect(files).toContain(file);
+  });
+
+  it("has no fixed English in a mail, a calendar event or a text message", () => {
+    const found = collectOutgoingText(codeFiles(), OUTGOING_ROOTS).map(({ file, line, text }) => `${file}:${line}  ${JSON.stringify(text)}`);
+    expect(found, `Fixed English a reader in another language gets (word it with translator(locale, …), or list it in server-text-ignore.json with why no reader sees it):\n${found.join("\n")}`).toEqual([]);
   });
 });
 

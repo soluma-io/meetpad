@@ -94,7 +94,8 @@ describe("booker email verification (EVT-022)", () => {
     const mail = queued.find((q) => q.queue === "emailSend")!;
     expect(mail.payload.to).toBe("b1@example.com");
     const emailCode = sentCode();
-    expect(JSON.parse(mail.payload.sealed!)).toMatchObject({ bookingUrl: "https://cal.test/ada/intro" });
+    // The button speaks the language the code's words were written in (the page's; English outside a request).
+    expect(JSON.parse(mail.payload.sealed!)).toMatchObject({ bookingUrl: "https://cal.test/ada/intro", locale: "en" });
 
     expect((await attempt({ emailCode })).ok).toBe(true);
     const again = await attempt({ emailCode, start: MON("11:00") });

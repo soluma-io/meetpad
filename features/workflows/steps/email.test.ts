@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { EmailRequest } from "@/lib/jobs/queues";
+import { renderEmail } from "@/lib/email/templates";
+import { emailContent, type EmailRequest } from "@/lib/jobs/queues";
 import type { WorkflowRow, WorkflowStepRow } from "../server/service";
 import { translateServerText } from "@/lib/i18n/server-text";
 import { defaultMessage } from "../schemas";
@@ -95,3 +96,29 @@ describe("email step without a location", () => {
     expect(body(await send("attendees", {}, false, `${REMINDER}\nSee you!`))).toContain("Location: —\n");
   });
 });
+
+describe("email step in the reader's language (NTF-008)", () => {
+  it("the button speaks the attendee's language, not the instance's", async () => {
+    const german = { ...subject(), details: { ...(subject() as { details: object }).details } } as unknown as { details: { attendees: { locale: string }[] } };
+    german.details.attendees = german.details.attendees.map((a) => ({ ...a, locale: "de-DE" }));
+    const sent: EmailRequest[] = [];
+    const deps = { db: {}, appUrl: "https://cal.example.com", now: () => START, enqueueEmail: async (email: EmailRequest) => void sent.push(email) } as unknown as StepDeps;
+    await runEmailStep(step({ recipient: "attendees", address: null, subject: "Reminder", body: "See you", attachIcs: false }), german as unknown as StepSubject, run, deps);
+    expect(sent.map((e) => (e.props as { locale?: string }).locale)).toEqual(["de-DE", "de-DE"]);
+    const mail = await renderEmail(emailContent.parse(sent[0]), undefined, { locale: "en" });
+    expect(mail.text).toContain("Buchung ansehen");
+  });
+
+  it("the host's mail carries the host's language", async () => {
+    expect((await send("host")).map((e) => (e.props as { locale?: string }).locale)).toEqual(["en"]);
+  });
+
+  it("a fixed address has no language of its own here: the worker finds its account's, or the instance's", async () => {
+    const sent: EmailRequest[] = [];
+    const deps = { db: {}, appUrl: "https://cal.example.com", now: () => START, enqueueEmail: async (email: EmailRequest) => void sent.push(email) } as unknown as StepDeps;
+    await runEmailStep(step({ recipient: "address", address: "desk@example.com", subject: "Reminder", body: "See you", attachIcs: false }), subject(), run, deps);
+    expect(sent).toHaveLength(1);
+    expect((sent[0].props as { locale?: string }).locale).toBeUndefined();
+  });
+});
+

@@ -105,6 +105,16 @@
     "subject": "Ihre Terminart /{oldSlug} wurde umbenannt",
     "body": "Die verwaltete Terminart Ihres Teams verwendet jetzt /{oldSlug}. Ihre eigene Terminart wurde deshalb in /{newSlug} umbenannt und ausgeblendet. Es wurde nichts gelöscht, und bestehende Buchungen bleiben unverändert."
   },
+  "bookingUpdated": {
+    "location": "Der Ort dieser Buchung hat sich geändert.",
+    "guests": "Zu dieser Buchung wurden Gäste hinzugefügt.",
+    "toBeAnnounced": "noch offen",
+    "invitation": "Die angehängte Einladung ersetzt die vorherige."
+  },
+  "calendarEvent": {
+    "join": "Beitreten: {url}",
+    "invitees": "Teilnehmer: {invitees}"
+  },
   "workflow": {
     "cta": "Buchung ansehen",
     "ctaResponses": "Antworten",

@@ -1,4 +1,5 @@
 import { formatDateLong, formatTime, type FormatPrefs } from "@/lib/format";
+import { yesNo } from "@/lib/i18n/translator";
 
 /**
  * Renders workflow templates (NTF-005). Output is plain text; the email template escapes it, so
@@ -17,12 +18,13 @@ export type TemplateContext = {
   /** The recipient's own links: tokenized for the booker, the dashboard for hosts, "" otherwise. */
   cancelUrl: string;
   rescheduleUrl: string;
-  answers: readonly { label: string; value: string }[];
+  /** `checked`: a yes/no answer, worded in the reader's language (`value` holds it in English). */
+  answers: readonly { label: string; value: string; checked?: boolean }[];
   attendeeFirstName: string;
   attendeeLastName: string;
   eventSlug: string;
-  /** Booking-question or form-field answers by key, for `{answer:<key>}`. */
-  answersByKey: Record<string, string>;
+  /** Booking-question or form-field answers by key, for `{answer:<key>}`; a yes/no answer is a boolean. */
+  answersByKey: Record<string, string | boolean>;
 };
 
 /** Splits a full name at its first whitespace run; the last name is "" for a single word. */
@@ -43,6 +45,7 @@ export type RenderOptions = {
 };
 
 export function renderTemplate(template: string, ctx: TemplateContext, prefs: FormatPrefs, options: RenderOptions = {}): string {
+  const answer = (v: string | boolean) => (typeof v === "boolean" ? yesNo(prefs.locale, v) : v);
   const values: Record<string, string> = {
     event_name: ctx.eventName,
     host_name: ctx.hostName,
@@ -59,7 +62,7 @@ export function renderTemplate(template: string, ctx: TemplateContext, prefs: Fo
     booking_url: ctx.bookingUrl,
     cancel_url: ctx.cancelUrl || "—",
     reschedule_url: ctx.rescheduleUrl || "—",
-    answers: ctx.answers.map((a) => `${a.label}: ${a.value}`).join("\n") || "—",
+    answers: ctx.answers.map((a) => `${a.label}: ${a.checked === undefined ? a.value : answer(a.checked)}`).join("\n") || "—",
   };
   const empty = (key: string): boolean => {
     if (key.startsWith("answer:")) return !(Object.hasOwn(ctx.answersByKey, key.slice(7)) && ctx.answersByKey[key.slice(7)] !== "");
@@ -83,7 +86,7 @@ export function renderTemplate(template: string, ctx: TemplateContext, prefs: Fo
         .trimEnd()
     : template;
   return text.replace(/\{(answer:[a-z][a-z0-9_-]{0,39}|[a-z_]+)\}/g, (match, key: string) => {
-    if (key.startsWith("answer:")) return Object.hasOwn(ctx.answersByKey, key.slice(7)) && ctx.answersByKey[key.slice(7)] !== "" ? ctx.answersByKey[key.slice(7)] : "—";
+    if (key.startsWith("answer:")) return Object.hasOwn(ctx.answersByKey, key.slice(7)) && ctx.answersByKey[key.slice(7)] !== "" ? answer(ctx.answersByKey[key.slice(7)]) : "—";
     return Object.hasOwn(values, key) ? values[key] : match;
   });
 }

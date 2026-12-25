@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { renderEmail } from "@/lib/email/templates";
+import { formatDateTimeRange } from "@/lib/format";
 import { emailContent } from "@/lib/jobs/queues";
 import { bookingIcs, buildBookingEmails } from "./notifications";
 import type { BookingDetails } from "./service";
@@ -407,6 +409,124 @@ describe("updated bookings (BKG-016)", () => {
     expect(unfold(icsOf(byTo["grace@x.test"])!.content)).toContain("ORGANIZER;CN=Ada:mailto:no-reply@cal.example.com");
     expect(unfold(icsOf(byTo["grace@x.test"])!.content)).not.toContain("ada@x.test");
     expect(unfold(icsOf(byTo["ada@x.test"])!.content)).toContain("mailto:ada@x.test");
+  });
+});
+
+describe("the booking-changed mail in each reader's language (BKG-016, NTF-008)", () => {
+  const event = (d: BookingDetails, change: "location" | "guests" = "location", hostCalendarSynced = false) =>
+    buildBookingEmails({ kind: "updated", details: d, change, addedAttendeeIds: [], hostCalendarSynced }, APP, NOW);
+  /** The booker and the guest read German in Berlin; the host keeps "tr", a language MeetPad doesn't speak. */
+  const german = (patch: Partial<BookingDetails["booking"]> = { locationKind: "in_person", locationValue: "Hauptstr. 1" }) => {
+    const d = details({ sequence: 1, ...patch });
+    d.attendees = d.attendees.map((a) => ({ ...a, locale: "de-DE", timeZone: "Europe/Berlin" }));
+    return d;
+  };
+  const when = (locale: string, timeZone: string, hour12: boolean) => formatDateTimeRange(Date.parse("2026-10-05T09:00:00Z"), Date.parse("2026-10-05T09:30:00Z"), { locale, timeZone, hour12 });
+  // The worker's own language for a reader without one MeetPad speaks: the instance's default.
+  const send = (e: ReturnType<typeof buildBookingEmails>[number], instance: "en" | "de" = "en") => renderEmail(emailContent.parse(e), undefined, { locale: instance });
+
+  it("words it for German readers in German: subject, lines, date and button", async () => {
+    const [booker, guest] = await Promise.all(event(german()).slice(0, 2).map((e) => send(e)));
+    for (const mail of [booker, guest]) {
+      expect(mail.subject).toBe("Aktualisiert: Intro between Ada and Grace");
+      for (const line of ["Der Ort dieser Buchung hat sich geändert.", "Intro between Ada and Grace", when("de-DE", "Europe/Berlin", false), "Wo: Hauptstr. 1", "Die angehängte Einladung ersetzt die vorherige.", "Buchung ansehen"]) {
+        expect(mail.text).toContain(line);
+      }
+      expect(mail.text).not.toMatch(/location|Where|attached|View booking|Updated/);
+      expect(mail.html).toContain('lang="de"');
+    }
+  });
+
+  it("words the host's apart, in the host's own language", async () => {
+    const d = german();
+    d.host = { ...d.host, locale: "en", timeZone: "Europe/Istanbul" };
+    d.hosts = [d.host];
+    const host = await send(event(d)[2], "de");
+    expect(host.subject).toBe("Updated: Intro between Ada and Grace");
+    expect(host.text).toContain("The location of this booking changed.");
+    expect(host.text).toContain("Where: Hauptstr. 1");
+    expect(host.text).toContain("View booking");
+  });
+
+  it("a reader whose language MeetPad doesn't speak gets the instance's, as in every booking mail", async () => {
+    const host = await send(event(german())[2], "de");
+    expect(host.subject).toBe("Aktualisiert: Intro between Ada and Grace");
+    expect(host.text).toContain("Der Ort dieser Buchung hat sich geändert.");
+  });
+
+  it("says a place is still to come, and that guests were added, in German", async () => {
+    const [noPlace] = event(german({ locationKind: null, locationValue: null } as Partial<BookingDetails["booking"]>));
+    expect((await send(noPlace)).text).toContain("Wo: noch offen");
+    const [guests] = event(german(), "guests");
+    expect((await send(guests)).text).toContain("Zu dieser Buchung wurden Gäste hinzugefügt.");
+  });
+
+  it("keeps the English words as they were", async () => {
+    const d = details({ sequence: 1, locationKind: "in_person", locationValue: "Main St 1" });
+    const mail = await send(event(d)[0]);
+    expect(mail.subject).toBe("Updated: Intro between Ada and Grace");
+    const body = ["The location of this booking changed.", "", "Intro between Ada and Grace", when("en-US", "America/New_York", true), "Where: Main St 1", "", "The attached invitation replaces the earlier one."].join("\n");
+    expect((event(d)[0].props as { body: string }).body).toBe(body);
+    for (const line of body.split("\n").filter(Boolean)) expect(mail.text).toContain(line);
+    const [none] = event(details({ sequence: 1, locationKind: null, locationValue: null } as Partial<BookingDetails["booking"]>));
+    expect((await send(none)).text).toContain("Where: to be announced");
+  });
+
+  it("tells an organizer whose calendar already holds the change of no attached invitation", async () => {
+    const emails = event(german(), "location", true);
+    const host = await send(emails[2]);
+    expect((emails[2].props as { ics?: unknown }).ics).toBeUndefined();
+    expect(host.text).not.toMatch(/attached invitation|angehängte Einladung/);
+    expect((emails[2].props as { body: string }).body).not.toContain("attached invitation");
+    expect((await send(emails[0])).text).toContain("Die angehängte Einladung ersetzt die vorherige.");
+  });
+
+  it("a 0.54.5 worker, which drops what it doesn't know, still sends it, in English", () => {
+    const [booker] = event(german());
+    const props = booker.props as Record<string, unknown>;
+    const { update: _update, locale: _locale, ...known } = props;
+    expect(known.subject).toBe("Updated: Intro between Ada and Grace");
+    expect(known.body).toBe(["The location of this booking changed.", "", "Intro between Ada and Grace", when("de-DE", "Europe/Berlin", false), "Where: Hauptstr. 1", "", "The attached invitation replaces the earlier one."].join("\n"));
+  });
+
+  it("a mail queued by 0.54.5 sends as it was written", async () => {
+    const body = "The location of this booking changed.\n\nIntro\nMonday\nWhere: Main St 1\n\nThe attached invitation replaces the earlier one.";
+    const mail = await renderEmail(emailContent.parse({ template: "workflow", props: { subject: "Updated: Intro", body, bookingUrl: `${APP}/booking/UID123` } }), undefined, { locale: "de" });
+    expect(mail.subject).toBe("Updated: Intro");
+    expect(mail.text).toContain("The location of this booking changed.");
+    expect(mail.text).toContain("Buchung ansehen");
+  });
+});
+
+describe("yes/no answers in the reader's language (EVT-009, NTF-008)", () => {
+  const withCheckbox = () => {
+    const d = details({ responses: { company: "ACME", newsletter: true, nda: false } });
+    d.eventType = { ...d.eventType, questions: [...d.eventType.questions, { key: "newsletter", label: "Newsletter" }, { key: "nda", label: "NDA" }] };
+    d.attendees = d.attendees.map((a) => ({ ...a, locale: "de-DE" }));
+    return d;
+  };
+
+  it("a German booker reads Ja and Nein; a 0.54.5 worker still has Yes and No", async () => {
+    const [booker] = buildBookingEmails({ kind: "scheduled", details: withCheckbox(), token: "T", rescheduled: false }, APP, NOW);
+    expect((booker.props as { answers: unknown }).answers).toEqual([
+      { label: "Company", value: "ACME" },
+      { label: "Newsletter", value: "Yes", checked: true },
+      { label: "NDA", value: "No", checked: false },
+    ]);
+    const mail = await renderEmail(emailContent.parse(booker), undefined, { locale: "en" });
+    expect(mail.text).toContain("Newsletter: Ja");
+    expect(mail.text).toContain("NDA: Nein");
+    expect(mail.text).toContain("Company: ACME");
+    expect(mail.text).not.toMatch(/: Yes|: No\b/);
+  });
+
+  it("the host reads them in the host's language", async () => {
+    const d = withCheckbox();
+    d.host = { ...d.host, locale: "en" };
+    d.hosts = [d.host];
+    const host = buildBookingEmails({ kind: "requested", details: d, token: "T" }, APP, NOW)[2];
+    const mail = await renderEmail(emailContent.parse(host), undefined, { locale: "de" });
+    expect(mail.text).toContain("Newsletter: Yes");
   });
 });
 

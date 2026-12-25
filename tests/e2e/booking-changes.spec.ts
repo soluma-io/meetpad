@@ -48,7 +48,13 @@ test("a host changes the location and adds a guest, told first who gets an email
   await dialog.getByRole("button", { name: "Change location" }).click();
   await expect(sheet(page)).toContainText("The location was updated.");
   await expect(sheet(page)).toContainText("Hauptstraße 5, Berlin");
-  await waitForEmail("lena.fischer@example.com", /^Updated: Onboarding/);
+  // Lena booked in German: her update is worded in German, its lines kept apart in the plain text too.
+  const moved = await waitForEmail("lena.fischer@example.com", /^Aktualisiert: Onboarding with Lena Fischer$/);
+  const text = moved.text.replace(/\r\n/g, "\n");
+  expect(text).toContain("Der Ort dieser Buchung hat sich geändert.\n\nOnboarding with Lena Fischer\n");
+  expect(text).toContain("\nWo: Hauptstraße 5, Berlin\n");
+  expect(text).toContain("Buchung ansehen");
+  expect(text).not.toMatch(/location|Where:|View booking/);
 
   await sheetMenu(page, "Add guests");
   await expect(dialog).toContainText("Each new guest gets the invitation");
@@ -57,6 +63,7 @@ test("a host changes the location and adds a guest, told first who gets an email
   await dialog.getByRole("button", { name: "Add 1 guest" }).click();
   await expect(sheet(page)).toContainText("Added 1 guest.");
   await expect(sheet(page)).toContainText("kai.brandt@example.com");
+  await expect.poll(async () => (await waitForEmail("lena.fischer@example.com", /^Aktualisiert: Onboarding/)).text).toContain("Zu dieser Buchung wurden Gäste hinzugefügt.");
   await context.close();
 });
 

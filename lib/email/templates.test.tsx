@@ -408,7 +408,7 @@ describe("renderEmail", () => {
       { template: "booking-scheduled", props: { ...view, ics, rescheduled: false } },
       { template: "booking-requested", props: { ...view, audience: "host", acceptUrl: long, rejectUrl: long } },
       { template: "booking-rejected", props: { ...view, reason: long, rebookUrl: long } },
-      { template: "workflow", props: { subject: `Confirmed: ${long}`, body: `Hi Grace,\n\nDetails: ${long}`, bookingUrl: long } },
+      { template: "workflow", props: { subject: `Confirmed: ${long}`, body: `Hi Grace,\n\nHost: Ada\nDetails: ${long}`, bookingUrl: long } },
       { template: "event-type-renamed", props: { oldSlug: "a".repeat(60), newSlug: `${"a".repeat(60)}-personal`, url: long } },
       { template: "integration-error", props: { name: "Ada", provider: "Google", account: long, url: long } },
       { template: "calendar-unreadable", props: { name: "Ada", provider: "Google", account: long, url: long } },
@@ -419,6 +419,30 @@ describe("renderEmail", () => {
     it("has a sample of every mail", () => {
       expect(samples.map((s) => s.template).sort()).toEqual(emailContent.options.map((o) => o.shape.template.value).sort());
       for (const sample of samples) expect(emailContent.safeParse(sample).success, sample.template).toBe(true);
+    });
+
+    it.each(samples.map((s) => [s.template, s] as const))("%s: a line break is a <br>, so the plain text keeps it", async (_, sample) => {
+      // The plain-text part folds a bare newline inside a paragraph into a space; a <br> stays a line break.
+      const { html } = await renderEmail(sample);
+      const paragraphs = [...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((m) => m[1]);
+      expect(paragraphs.length).toBeGreaterThan(0);
+      for (const inner of paragraphs) expect(inner, sample.template).not.toMatch(/\n/);
+    });
+
+    it("the workflow mail's plain text keeps its lines, a long link whole on its own", async () => {
+      const { text } = await renderEmail(samples.find((s) => s.template === "workflow")!);
+      expect(text).toContain(`Hi Grace,\n\nHost: Ada\nDetails: ${long}\n`);
+    });
+
+    it("a text written with Windows line ends keeps its paragraphs and lines", async () => {
+      const { text } = await renderEmail({ template: "workflow", props: { subject: "Hi", body: "Hi Grace,\r\n\r\nHost: Ada\r\nWhere: Main St 1" } });
+      expect(text).toContain("Hi Grace,\n\nHost: Ada\nWhere: Main St 1");
+    });
+
+    it.each(["\n", "\n\n\n"])("a text that ends in line breaks (%j) ends without an empty line or paragraph", async (end) => {
+      const { html } = await renderEmail({ template: "workflow", props: { subject: "Hi", body: `Hi Grace,\n\nSee you then.${end}` } });
+      expect(html).toMatch(/See you then\.(<!-- -->)?<\/span><\/p>/);
+      expect(html).not.toMatch(/<p\b[^>]*>(<span>)?(<br\/?>)?(<\/span>)?<\/p>/);
     });
 
     it.each(samples.map((s) => [s.template, s] as const))("%s: every paragraph and heading may break a long word where it must", async (_, sample) => {

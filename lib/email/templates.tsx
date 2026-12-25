@@ -1,11 +1,12 @@
 import { Body, Button, Container, Head, Heading, Hr, Html, Img, Link, Preview, render, Text } from "@react-email/components";
 import type { CSSProperties, ReactElement } from "react";
 import { DEFAULT_EMAIL_BRANDING, type EmailBranding } from "@/features/instance/email-branding";
+import { bookingUpdateText } from "@/lib/email/booking-update";
 import type { CalendarPart } from "@/lib/email/transport";
 import { formatDateLong, formatDateTimeRange, formatTime, timeZoneLabel } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/config";
 import { matchLocale } from "@/lib/i18n/resolve";
-import { translator } from "@/lib/i18n/translator";
+import { translator, yesNo } from "@/lib/i18n/translator";
 import type { EmailContent } from "@/lib/jobs/queues";
 import { formatMoney } from "@/lib/payments/money";
 
@@ -132,14 +133,14 @@ function Occurrences({ props, t }: { t: T; props: { occurrences?: { start: numbe
   );
 }
 
-function Answers({ answers }: { answers?: { label: string; value: string }[] }) {
+function Answers({ answers, locale }: { locale: string; answers?: { label: string; value: string; checked?: boolean }[] }) {
   if (!answers?.length) return <></>;
   return (
     <Text style={styles.text}>
       {answers.map((a, i) => (
         <span key={a.label}>
           {i > 0 ? <br /> : null}
-          <strong>{a.label}:</strong> {a.value}
+          <strong>{a.label}:</strong> {a.checked === undefined ? a.value : yesNo(locale, a.checked)}
         </span>
       ))}
     </Text>
@@ -244,7 +245,7 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
           <Layout branding={b} locale={locale} preview={subject} heading={heading} footer={BOOKING_FOOTER}>
             <BookingDetails t={t} props={p} payment={p.payment} />
             <Occurrences t={t} props={p} />
-            <Answers answers={p.answers} />
+            <Answers answers={p.answers} locale={locale} />
             {p.notes ? <Text style={styles.text}>{t("common.notes", { notes: p.notes })}</Text> : <></>}
             <Button href={p.manageUrl} style={button}>
               {p.audience === "attendee" ? t("scheduled.ctaAttendee") : t("scheduled.ctaHost", { appName: b.appName })}
@@ -287,7 +288,7 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
           <Layout branding={b} locale={locale} preview={subject} heading={host ? t("requested.headingHost") : t("requested.headingAttendee")} footer={BOOKING_FOOTER}>
             <BookingDetails t={t} props={p} payment={p.payment} />
             <Occurrences t={t} props={p} />
-            <Answers answers={p.answers} />
+            <Answers answers={p.answers} locale={locale} />
             {p.notes ? <Text style={styles.text}>{t("common.notes", { notes: p.notes })}</Text> : <></>}
             {host && p.acceptUrl && p.rejectUrl ? (
               <Text style={styles.text}>
@@ -351,15 +352,27 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
     }
     case "workflow": {
       const p = input.props;
+      // A booking-changed mail is worded here, in the reader's language; any other carries its own words.
+      const { subject, body } = p.update ? bookingUpdateText(t, p.update, { locale: p.locale ?? locale, invitation: Boolean(p.ics) }) : p;
       return {
-        subject: p.subject,
+        subject,
         element: (
-          <Layout branding={b} locale={locale} preview={p.subject} heading={p.subject} footer={BOOKING_FOOTER}>
-            {p.body.split(/\n{2,}/).map((para, i) => (
-              <Text key={i} style={{ ...styles.text, whiteSpace: "pre-line" }}>
-                {para}
-              </Text>
-            ))}
+          <Layout branding={b} locale={locale} preview={subject} heading={subject} footer={BOOKING_FOOTER}>
+            {/* A blank line starts a paragraph; a single line break is a <br>, which the plain-text part keeps too. */}
+            {body
+              .replace(/\r\n?/g, "\n")
+              .replace(/\n+$/, "")
+              .split(/\n{2,}/)
+              .map((para, i) => (
+                <Text key={i} style={styles.text}>
+                  {para.split("\n").map((line, j) => (
+                    <span key={j}>
+                      {j > 0 ? <br /> : null}
+                      {line}
+                    </span>
+                  ))}
+                </Text>
+              ))}
             {p.bookingUrl ? (
               <Button href={p.bookingUrl} style={button}>
                 {t("workflow.cta")}
