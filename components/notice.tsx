@@ -66,8 +66,8 @@ export function Notice({
           </CardTitle>
           {lines.length > 0 && (
             <CardDescription className="flex flex-col gap-2">
-              {lines.map((line) => (
-                <span key={line} className="whitespace-pre-line">
+              {lines.map((line, i) => (
+                <span key={i} className="whitespace-pre-line">
                   {line}
                 </span>
               ))}
@@ -102,8 +102,8 @@ export function Notice({
         <h1 data-type-exception className="text-xl font-semibold">
           {heading}
         </h1>
-        {lines.map((line) => (
-          <p key={line} className="whitespace-pre-line text-muted-foreground">
+        {lines.map((line, i) => (
+          <p key={i} className="whitespace-pre-line text-muted-foreground">
             {line}
           </p>
         ))}

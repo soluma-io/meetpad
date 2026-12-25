@@ -68,9 +68,11 @@ describe("the front door's host", () => {
   });
 
   it.each(["/login", "/startup", "/start/", "/start/home", "/start/front_door/signup", "/start/api/health", "/start/api/v1/bookings", "/start/api/signup/callback/google", "/api/signup/google", "/api/auth/callback/google", "/favicon.ico", "/home", "/maya", "/settings/billing", "/front_door/signup", "/api/v1/bookings", "/api/auth/sign-in/email", "/api/auth/callback/oidc", "/api/platform/v1/organizations", "/api/signup/callback/google"])(
-    "has nothing at %s",
+    "has nothing at %s: the app's own not-found page answers it (404)",
     async (path) => {
-      expect((await ask("meetpad.test", path)).status).toBe(404);
+      const res = await ask("meetpad.test", path);
+      expect(servedFrom(res)).toBe("/front_door/nowhere");
+      expect(marked(res)).toBe("1");
     },
   );
 

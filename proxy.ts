@@ -103,7 +103,10 @@ function isOwnRequestForAnotherHost(request: NextRequest): boolean {
   return forwarded !== null && forwarded !== host;
 }
 
-/** No page answers here, so the root not-found.tsx does, with 404. */
+/**
+ * Where the front door sends an address it does not have. The booking page's route takes it, but no
+ * username has an underscore (and the front door has no organization), so (site)/not-found.tsx answers, with 404.
+ */
 const FRONT_DOOR_NOWHERE = "/front_door/nowhere";
 
 const nothingHere = () =>
