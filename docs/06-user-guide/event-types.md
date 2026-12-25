@@ -266,7 +266,7 @@ Show times in a fixed time zone, instead of the booker's own time zone.
 Change the booking's title, used in calendars and emails.
 
 1. Under **Confirmation**, set **Event name in calendars**.
-2. Use variables: `{event}` (event type title), `{host}` (host name), `{attendee}` (booker name), `{location}`. When empty, the name is `{event} between {host} and {attendee}`.
+2. Use variables: `{event}` (event type title), `{host}` (host name), `{attendee}` (booker name), `{location}`. When empty, the name is `{event} between {host} and {attendee}` (`{event} with {host}` for seats), worded in each reader's language. A name you set is used as you typed it.
 3. Example: `{attendee}'s {event} with {host}`.
 4. Click **Save**.
 

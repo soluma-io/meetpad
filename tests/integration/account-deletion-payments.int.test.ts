@@ -19,7 +19,8 @@ import { createCipher } from "@/lib/crypto/encryption";
 import { parseEnv } from "@/lib/env";
 import { startBoss } from "@/lib/jobs/boss";
 import { enqueueWith } from "@/lib/jobs/enqueue";
-import { emailJobPayload, type EmailRequest, openEmail } from "@/lib/jobs/queues";
+import { renderEmail } from "@/lib/email/templates";
+import { emailContent, emailJobPayload, type EmailRequest, openEmail } from "@/lib/jobs/queues";
 import { stripe } from "@/lib/payments/stripe";
 import { createFakeStripe, type FakeStripe } from "./fakes/stripe";
 import { resetDatabase, testDatabase } from "./helpers";
@@ -81,14 +82,14 @@ beforeEach(async () => {
 
 let n = 0;
 /** Books like the booking page and opens the checkout. */
-async function bookAndCheckout(start: number) {
+async function bookAndCheckout(start: number, locale = "en") {
   const email = `grace${++n}@example.com`;
   const created = await createBooking(db, {
     host,
     eventType: paid,
     start,
     durationMin: 30,
-    booker: { name: "Grace", email, timeZone: "UTC", locale: "en" },
+    booker: { name: "Grace", email, timeZone: "UTC", locale },
     guests: [],
     now,
     onCommit: async (tx, result) => {
@@ -102,8 +103,8 @@ async function bookAndCheckout(start: number) {
 }
 
 /** …and the booker pays: the signed webhook confirms the booking. */
-async function paidBooking(start: number) {
-  const made = await bookAndCheckout(start);
+async function paidBooking(start: number, locale = "en") {
+  const made = await bookAndCheckout(start, locale);
   expect((await webhook(fake.pay(made.payment.externalId!, now))).body).toMatchObject({ outcome: "confirmed" });
   return made;
 }
@@ -197,6 +198,36 @@ describe("deleting a host with paid upcoming bookings", () => {
     expect(emails()).toEqual([
       expect.objectContaining({ to: made.email, template: "booking-cancelled", props: expect.objectContaining({ cancelledBy: "attendee", refund: { amount: 5000, refunded: 2500, currency: "EUR" } }) }),
     ]);
+  });
+});
+
+describe("the app's own words, in the booker's language", () => {
+  const GERMAN = { title: "Consultation zwischen Ada und Grace", reason: "Der Gastgeber hat sein Konto gelöscht." };
+  const summary = (ics?: { content: string }) => ics?.content.replace(/\r\n[ \t]/g, "").match(/^SUMMARY:(.*)$/m)?.[1];
+
+  it("a German booker's cancellation says why in German, the title and the invitation too", async () => {
+    const made = await paidBooking(MONDAY, "de");
+    jobs = [];
+    await deleteAccount(db, "host1", now, { payments: payments(), emails: mail });
+    const [email] = emails();
+    expect(email).toMatchObject({ to: made.email, template: "booking-cancelled", props: { ...GERMAN, wording: { reason: "account_deleted" } } });
+    const props = email.props as { ics?: { content: string }; wording?: { title?: unknown } };
+    expect(props.wording?.title).toEqual({ kind: "between", event: "Consultation", host: "Ada", attendee: "Grace" });
+    expect(summary(props.ics)).toBe(GERMAN.title);
+    const { id: _id, to: _to, ...content } = email;
+    const rendered = await renderEmail(emailContent.parse(content), undefined, { locale: "en" });
+    expect(rendered.subject).toMatch(/^Abgesagt: Consultation zwischen Ada und Grace — /);
+    expect(rendered.text).toContain(`Grund: ${GERMAN.reason}`);
+  });
+
+  it("the refund notice kept for a payment that completes after the account is gone is in German too", async () => {
+    const open = await bookAndCheckout(MONDAY, "de");
+    await deleteAccount(db, "host1", now, { payments: payments(), emails: mail });
+    fake.sessions.get(open.payment.externalId!)!.status = "open";
+    jobs = [];
+    await webhook(fake.pay(open.payment.externalId!, now));
+    await runRefunds();
+    expect(emails()).toEqual([refundNotice(open.email, { ...GERMAN, wording: expect.objectContaining({ reason: "account_deleted" }) })]);
   });
 });
 

@@ -6,6 +6,7 @@ import { CALENDARS_PATH } from "@/features/calendars/components/display";
 import { locationMessage, meetingJoinUrl } from "@/features/dashboard/overview";
 import { paymentLine, paymentReview } from "@/features/payments/host-view";
 import { type FormatPrefs, formatDateLong, formatTime } from "@/lib/format";
+import { reasonIn } from "../event-name";
 import type { HostBooking } from "../server/service";
 import { NameParts } from "@/components/name-parts";
 
@@ -52,6 +53,7 @@ const isOneOf = <T extends string>(list: readonly T[], value: string): value is 
  */
 export function HostBookingDetails({ b, prefs, isHost, hosts, reviewAction }: { b: HostBooking; prefs: FormatPrefs; isHost: boolean; hosts?: string[]; reviewAction?: ReactNode }) {
   const t = useTranslations("bookings.details");
+  const words = useTranslations("bookings");
   const locationText = useLocationText();
   const locale = useLocale();
   const startAt = b.startAt.getTime();
@@ -67,7 +69,7 @@ export function HostBookingDetails({ b, prefs, isHost, hosts, reviewAction }: { 
     b.status === "rejected"
       ? withReason(t("ended.rejected"), b.rejectionReason)
       : b.status === "cancelled"
-        ? withReason(b.rescheduled ? t("ended.rescheduled") : t("ended.cancelledBy", { by: b.cancelledBy ?? "system" }), b.cancellationReason)
+        ? withReason(b.rescheduled ? t("ended.rescheduled") : t("ended.cancelledBy", { by: b.cancelledBy ?? "system" }), reasonIn(b, words))
         : null;
   const review = b.payment ? paymentReview(b.payment, locale) : null;
   const utm = Object.entries(b.utm ?? {}).map(([k, v]) => `${k}=${v}`);

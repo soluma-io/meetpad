@@ -110,3 +110,50 @@ describe("sms step (NTF-011)", () => {
     expect(jobs.map((j) => cipher.decrypt(j.payload.sealedBody))).toEqual(["[]", "[]"]);
   });
 });
+
+describe("sms step: {event_name} in the reader's language", () => {
+  const worded = (hostLocale: string, attendeeLocale: string, booking: Record<string, unknown> = { title: "Intro between Ada and ann", wording: { title: { kind: "between", event: "Intro", host: "Ada", attendee: "ann" } } }) => {
+    const s = subject as unknown as { details: { booking: object; attendees: object[] } };
+    return {
+      ...s,
+      details: {
+        ...s.details,
+        booking: { ...s.details.booking, ...booking },
+        host: { name: "Ada", email: "ada@example.com", locale: hostLocale, timeZone: "UTC", timeFormat: 24 },
+        attendees: [{ ...attendee("ann", "+14155550101"), locale: attendeeLocale }],
+      },
+    } as unknown as StepSubject;
+  };
+  const texts = async (at: StepSubject, recipient: "attendees" | "number") => {
+    const { jobs, d } = deps();
+    await runSmsStep(step({ recipient, number: recipient === "number" ? "+14155550199" : null, phoneQuestionKey: null, body: "{event_name}" }), at, run, d);
+    return jobs.map((j) => cipher.decrypt(j.payload.sealedBody));
+  };
+
+  it("a German attendee reads the default title in German; a fixed number as the English host does", async () => {
+    expect(await texts(worded("en", "de-DE"), "attendees")).toEqual(["Intro zwischen Ada und ann"]);
+    expect(await texts(worded("en", "de-DE"), "number")).toEqual(["Intro between Ada and ann"]);
+  });
+
+  it("an English attendee reads English; a fixed number as the German host does", async () => {
+    expect(await texts(worded("de", "en"), "attendees")).toEqual(["Intro between Ada and ann"]);
+    expect(await texts(worded("de", "en"), "number")).toEqual(["Intro zwischen Ada und ann"]);
+  });
+
+  it("an owner's own pattern is sent as stored", async () => {
+    expect(await texts(worded("de", "de", { title: "Intro – ann", wording: null }), "attendees")).toEqual(["Intro – ann"]);
+  });
+
+  it("a form's {event_name} is still its name", async () => {
+    const { jobs, d } = deps();
+    const owner = [{ email: "ada@example.com", locale: "de", timeZone: "UTC", timeFormat: 24 }];
+    const db = { select: (cols: object) => ({ from: () => ({ where: () => ({ limit: async () => ("timeZone" in cols ? owner : []) }) }) }) };
+    const submitted = {
+      kind: "form",
+      form: { name: "Intake", ownerUserId: "ada", fields: [{ key: "phone", label: "Phone", type: "phone" }] },
+      response: { answers: { phone: "+1 415 555 0191" }, createdAt: new Date(START) },
+    } as unknown as StepSubject;
+    await runSmsStep(step({ recipient: "number", number: "+14155550199", phoneQuestionKey: null, body: "{event_name}" }), submitted, run, { ...d, db: db as never });
+    expect(jobs.map((j) => cipher.decrypt(j.payload.sealedBody))).toEqual(["Intake"]);
+  });
+});

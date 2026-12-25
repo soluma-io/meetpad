@@ -1,6 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { attendee, smsOptOut, workflow, workflowStep } from "@/db/schema";
+import { attendee, smsOptOut, user, workflow, workflowStep } from "@/db/schema";
 import { cancelByAttendee, createBooking } from "@/features/bookings/server/service";
 import { createEventType, findPublicEventType, findPublicHost } from "@/features/event-types/server/service";
 import { workflowInputSchema, type WorkflowInput } from "@/features/workflows/schemas";
@@ -174,6 +174,53 @@ describe("workflow steps (NTF-011)", () => {
     );
     await h.run(lastJob.options.id, lastJob.payload);
     expect(h.emails).toHaveLength(1);
+  });
+});
+
+describe("{event_name} in each reader's language", () => {
+  beforeEach(() => resetDatabase(db));
+
+  /** Mails a booking's title to the attendees, the host and a fixed address, in that order. */
+  async function subjects(locales: { host: string; booker: string }, patch: Record<string, unknown> = {}) {
+    await adminWorld(db);
+    await db.update(user).set({ locale: locales.host }).where(eq(user.id, "ada"));
+    const id = await createEventType(db, "ada", form(patch));
+    const host = (await findPublicHost(db, "ada"))!;
+    const eventType = (await findPublicEventType(db, host.id, "intro"))!;
+    const created = await createBooking(db, { host, eventType, start: START, durationMin: 30, booker: { ...booker(), locale: locales.booker }, guests: [], now: NOW });
+    const wf = await createWorkflow(
+      db,
+      who("ada"),
+      id,
+      input([email("{event_name}"), email("{event_name}", { recipient: "host" }), email("{event_name}", { recipient: "address", address: "desk@example.com" })]),
+      cipher,
+    );
+    const h = harness();
+    await h.run("job-0", { workflowId: wf, bookingId: created.booking.id, expectedStart: START, position: 0 });
+    for (let i = 0; i < 2; i++) {
+      const next = h.jobs("workflowRun")[i];
+      await h.run(next.options.id, next.payload);
+    }
+    return { host: host.name, subjects: h.emails.map((e) => [e.to, (e.props as { subject: string }).subject]) };
+  }
+
+  it("a German booker reads the default title in German; the English host and a fixed address in English", async () => {
+    const { host, subjects: sent } = await subjects({ host: "en", booker: "de-DE" });
+    expect(sent).toEqual([
+      ["b1@example.com", `Intro zwischen ${host} und Booker 1`],
+      ["ada@example.com", `Intro between ${host} and Booker 1`],
+      ["desk@example.com", `Intro between ${host} and Booker 1`],
+    ]);
+  });
+
+  it("a German host and a fixed address read it in German; an English booker in English", async () => {
+    const { host, subjects: sent } = await subjects({ host: "de", booker: "en" });
+    expect(sent.map(([, subject]) => subject)).toEqual([`Intro between ${host} and Booker 1`, `Intro zwischen ${host} und Booker 1`, `Intro zwischen ${host} und Booker 1`]);
+  });
+
+  it("an owner's own pattern is the same for everyone", async () => {
+    const { subjects: sent } = await subjects({ host: "de", booker: "de" }, { eventNameTemplate: "{event} / {attendee}" });
+    expect(sent.map(([, subject]) => subject)).toEqual(["Intro / Booker 1", "Intro / Booker 1", "Intro / Booker 1"]);
   });
 });
 

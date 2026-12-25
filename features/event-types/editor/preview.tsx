@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { BookingDetails } from "@/features/bookings/components/booking-details";
 import { BookingForm, type BookingFormConfig } from "@/features/bookings/components/booking-form";
 import { BookingWidget } from "@/features/bookings/components/booking-widget";
-import { bookingTitle } from "@/features/bookings/event-name";
+import { type BookingsT, madeTitle, titleIn } from "@/features/bookings/event-name";
 import { cn } from "@/lib/cn";
 import { type FormatPrefs, formatDateTimeRange, prefers12Hour } from "@/lib/format";
 import { bookerLocaleTag } from "@/lib/i18n/resolve";
@@ -196,18 +196,32 @@ function FormPreview() {
   );
 }
 
+/**
+ * The sample booking's title: an owner's own pattern as typed, else the app's default (the seated one
+ * for seats) in the editor's language, as each reader gets it in theirs (EVT-017).
+ */
+export function sampleTitle(
+  form: Pick<EventTypeFormInput, "eventNameTemplate" | "seatsPerSlot">,
+  values: { event: string; host: string; attendee: string; location: string | null },
+  t: BookingsT,
+): string {
+  const { title, made } = madeTitle(form.eventNameTemplate || null, values, { seated: Boolean(form.seatsPerSlot) });
+  return titleIn({ title, wording: made && { title: made } }, t);
+}
+
 /** The page a booker lands on after booking (the confirmation page's card), for a sample booking. */
 function ConfirmationPreview() {
   const { form, config } = useEditorState();
   const t = useTranslations("manage");
   const tp = useTranslations("eventTypes.preview");
+  const words = useTranslations("bookings");
   const prefs = useViewerPrefs();
   if (!prefs) return null;
   const slot = sampleSlot(form.durationMinutes);
   const pending = Boolean(form.requiresConfirmation);
   const location = locationsOf(form, config.meetingServerName)[0]?.label ?? null;
   const attendee = tp("sampleName");
-  const title = bookingTitle(form.eventNameTemplate || null, { event: form.title, host: config.hostName, attendee, location });
+  const title = sampleTitle(form, { event: form.title, host: config.hostName, attendee, location }, words);
   const cancel = !form.disableCancelling;
   const reschedule = !form.disableRescheduling && !form.recurringFrequency;
   return (

@@ -6,7 +6,7 @@ import { stableJobId } from "@/lib/jobs/job-id";
 import { logger } from "@/lib/logger";
 import { isOptedOut } from "../server/sms-opt-out";
 import { renderTemplate, type TemplateContext } from "../render";
-import { attendeePrefs, ownerPrefs, submitterPrefs, templateContext } from "./context";
+import { attendeePrefs, eventNameFor, ownerPrefs, submitterPrefs, templateContext } from "./context";
 import type { StepDeps, StepRunner, StepSubject } from "./types";
 
 type SmsConfig = Extract<WorkflowStepConfig, { body: string; recipient: "attendees" | "number" }>;
@@ -61,7 +61,7 @@ export const runSmsStep: StepRunner = async (step, subject, run, deps) => {
       logger.info("workflow.sms_opted_out", { jobId: run.jobId });
       continue;
     }
-    const body = renderTemplate(config.body, { ...ctx, ...target.ctx }, target.prefs);
+    const body = renderTemplate(config.body, { ...ctx, ...target.ctx, ...eventNameFor(subject, target.prefs.locale) }, target.prefs);
     await enqueueSms(deps, target.phone, body, stableJobId(`workflow-sms:${run.jobId}:${target.phone}`));
   }
   return { next: "now" };

@@ -49,6 +49,7 @@ export {
   lockHost,
   MIN,
 } from "./core";
+import { SYSTEM_REASONS, type SystemReason, withReason } from "../event-name";
 export { type BookerInput, type ChosenLocation, type CreateBookingInput, type CreatedBooking, createBooking, type HostPlan } from "./create";
 import type { HostPlan } from "./create";
 import { bookingTeamOn } from "./booking-team";
@@ -347,7 +348,7 @@ export async function findBookingForManage(db: Database, uid: string, token: str
 async function cancel(
   db: Database,
   where: ReturnType<typeof and>,
-  input: { by: "attendee" | "host" | "system"; reason?: string; now: number; allowPast?: boolean; onCommit?: CancelHook },
+  input: { by: "attendee" | "host" | "system"; reason?: string; system?: SystemReason; now: number; allowPast?: boolean; onCommit?: CancelHook },
 ): Promise<BookingDetails> {
   const updated = await refreshDisplay(db.transaction(async (tx) => {
     const [row] = await tx.select().from(booking).where(where).for("update");
@@ -367,7 +368,9 @@ async function cancel(
         // A dead booking keeps no decryptable manage token (NTF-005 sealed copy).
         manageTokenSealed: null,
         cancelledBy: input.by,
-        cancellationReason: input.reason?.trim() || null,
+        // The app's own reason is stored in English and worded for each reader from `wording`.
+        cancellationReason: input.system ? SYSTEM_REASONS[input.system] : input.reason?.trim() || null,
+        ...(input.system && { wording: withReason(row.wording, input.system) }),
         cancelledAt: new Date(input.now),
         sequence: row.sequence + 1,
       })
@@ -443,8 +446,8 @@ export async function cancelByTeamAdmin(
 }
 
 /** System cancellation, e.g. when the host deletes their account (ADM-006). */
-export async function cancelBySystem(db: Database, input: { bookingId: string; reason: string; now: number; onCommit?: CancelHook }) {
-  return cancel(db, and(eq(booking.id, input.bookingId)), { by: "system", reason: input.reason, now: input.now, onCommit: input.onCommit });
+export async function cancelBySystem(db: Database, input: { bookingId: string; reason: SystemReason; now: number; onCommit?: CancelHook }) {
+  return cancel(db, and(eq(booking.id, input.bookingId)), { by: "system", system: input.reason, now: input.now, onCommit: input.onCommit });
 }
 
 /** Future bookings the host organizes that are still active. */

@@ -226,6 +226,64 @@ describe("renderEmail", () => {
       expect(old.text).toContain("Handed over to Ada.");
     });
 
+    describe("the app's own title and cancel reason, worded in the mail's language", () => {
+      const made = { kind: "between" as const, event: "Intro", host: "Ada", attendee: "Grace" };
+      const parse = (input: unknown) => emailContent.parse(input);
+
+      it("words the title of every booking mail from `wording`, in the language the mail is written in", async () => {
+        const base = { ...booking, title: "Intro between Ada and Grace", wording: { title: made } };
+        const scheduled = await renderEmail(parse({ template: "booking-scheduled", props: { ...base, locale: "de" } }));
+        expect(scheduled.subject).toMatch(/^Bestätigt: Intro zwischen Ada und Grace — /);
+        expect(scheduled.text).toContain("Was: Intro zwischen Ada und Grace");
+        const requested = await renderEmail(parse({ template: "booking-requested", props: { ...base, locale: "de" } }));
+        expect(requested.subject).toContain("Intro zwischen Ada und Grace");
+        const rejected = await renderEmail(parse({ template: "booking-rejected", props: { ...base, locale: "de", reason: "Fully booked." } }));
+        expect(rejected.subject).toMatch(/^Abgelehnt: Intro zwischen Ada und Grace/);
+        expect(rejected.text).toContain("Fully booked.");
+        const reschedule = await renderEmail(parse({ template: "reschedule-requested", props: { ...base, locale: "de", rescheduleUrl: "https://x.test/r", manageUrl: "https://x.test/m" } }));
+        expect(reschedule.subject).toContain("Intro zwischen Ada und Grace");
+        const seated = await renderEmail(parse({ template: "booking-scheduled", props: { ...base, title: "Intro with Ada", wording: { title: { kind: "with", event: "Intro", host: "Ada" } }, locale: "de" } }));
+        expect(seated.subject).toMatch(/^Bestätigt: Intro mit Ada — /);
+        // A language MeetPad doesn't speak: the account's or the instance's, the title too.
+        const fallback = await renderEmail(parse({ template: "booking-scheduled", props: { ...base, locale: "xx" } }), undefined, { locale: "de" });
+        expect(fallback.subject).toMatch(/^Bestätigt: Intro zwischen Ada und Grace — /);
+      });
+
+      it("words the app's own cancel reason; a typed one and a stored title are kept", async () => {
+        const props = { ...booking, cancelledBy: "system" as const, title: "Intro between Ada and Grace", reason: "The host deleted their account." };
+        const de = await renderEmail(parse({ template: "booking-cancelled", props: { ...props, locale: "de", wording: { title: made, reason: "account_deleted" } } }));
+        expect(de.subject).toMatch(/^Abgesagt: Intro zwischen Ada und Grace/);
+        expect(de.text).toContain("Grund: Der Gastgeber hat sein Konto gelöscht.");
+        const en = await renderEmail(parse({ template: "booking-cancelled", props: { ...props, locale: "en", reason: "Der Gastgeber ist nicht mehr verfügbar.", wording: { reason: "host_removed" } } }));
+        expect(en.text).toContain("Reason: The host is no longer available.");
+        expect(en.subject).toMatch(/^Cancelled: Intro between Ada and Grace/);
+        const typed = await renderEmail(parse({ template: "booking-cancelled", props: { ...props, locale: "de", reason: "I am ill.", wording: { title: made } } }));
+        expect(typed.text).toContain("Grund: I am ill.");
+      });
+
+      it("a mail without `wording` (an older sender) reads as it was written", async () => {
+        const old = await renderEmail(parse({ template: "booking-cancelled", props: { ...booking, locale: "de", cancelledBy: "system", title: "Intro between Ada and Grace", reason: "The host deleted their account." } }));
+        expect(old.subject).toMatch(/^Abgesagt: Intro between Ada and Grace/);
+        expect(old.text).toContain("Grund: The host deleted their account.");
+      });
+
+      it("the booking-changed mail words its title too", async () => {
+        const update = { change: "location", title: "Intro between Ada and Grace", start: booking.start, end: booking.end, timeZone: "Europe/Berlin", hour12: false, wording: { title: made } };
+        const mail = await renderEmail(parse({ template: "workflow", props: { subject: "Updated: Intro between Ada and Grace", body: "x", locale: "de", update } }));
+        expect(mail.subject).toBe("Aktualisiert: Intro zwischen Ada und Grace");
+        expect(mail.text).toContain("Intro zwischen Ada und Grace");
+      });
+
+      it("reads only `wording` it knows: an unknown field is dropped, an unknown kind or reason reads as absent", () => {
+        const props = { ...booking, locale: "de", rescheduled: false };
+        const wordingOf = (w: unknown) => (emailContent.parse({ template: "booking-scheduled", props: { ...props, wording: w } }).props as { wording?: unknown }).wording;
+        expect(wordingOf({ title: { ...made, extra: "x" } })).toEqual({ title: made });
+        expect(wordingOf({ reason: "something_else" })).toEqual({});
+        expect(wordingOf({ title: { kind: "among", event: "Intro" } })).toEqual({});
+        expect(wordingOf({ title: { kind: "with", event: "Intro", host: "Ada" } })).toEqual({ title: { kind: "with", event: "Intro", host: "Ada" } });
+      });
+    });
+
     it("renders a booking in the booker's locale, dates included", async () => {
       const de = await renderEmail({ template: "booking-scheduled", props: { ...booking, locale: "de-DE" } });
       expect(de.subject).toMatch(/^Bestätigt: Beratung — /);

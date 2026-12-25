@@ -4,6 +4,7 @@ import { booking, bookingHost, eventType, eventTypeHost, membership, user, workf
 import { ACTIVE, type BookingRow, deactivate, lockHosts } from "@/features/bookings/server/core";
 import { refreshDisplay } from "@/features/bookings/server/host-data";
 import { findReplacement, swapOrganizer } from "@/features/bookings/server/replacement";
+import { withReason, SYSTEM_REASONS } from "@/features/bookings/event-name";
 import { requireTeam, TeamError } from "./access";
 import { type AuditSource, teamAuditSource } from "@/features/audit/server/source";
 import { type TeamActor } from "./actor";
@@ -32,8 +33,6 @@ export type RemovalHooks = {
 
 export type RemovalResult = { cancelled: number; reassigned: number };
 
-const CANCEL_REASON = "The host is no longer available.";
-
 async function futureTeamBookings(tx: Tx, teamId: string, userId: string, now: number) {
   return tx
     .select({ booking })
@@ -49,7 +48,7 @@ async function cancelOne(tx: Tx, row: BookingRow, now: number, hooks: RemovalHoo
   await deactivate(tx, row.id);
   const [next] = await tx
     .update(booking)
-    .set({ status: "cancelled", manageTokenSealed: null, cancelledBy: "host", cancellationReason: CANCEL_REASON, cancelledAt: new Date(now), sequence: row.sequence + 1 })
+    .set({ status: "cancelled", manageTokenSealed: null, cancelledBy: "host", cancellationReason: SYSTEM_REASONS.host_removed, wording: withReason(row.wording, "host_removed"), cancelledAt: new Date(now), sequence: row.sequence + 1 })
     .where(eq(booking.id, row.id))
     .returning();
   await hooks.onCancelled(tx, next);

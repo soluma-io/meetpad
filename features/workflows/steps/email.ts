@@ -10,7 +10,7 @@ import type { EmailRequest } from "@/lib/jobs/queues";
 import { errorSummary, logger } from "@/lib/logger";
 import { renderSubject, renderTemplate, type TemplateContext } from "../render";
 import { isDefaultBody } from "../server/defaults";
-import { accountPrefs, answersByKey, attendeePrefs, formEmail, formOwner, nameParts, ownerPrefs, submitterPrefs, templateContext } from "./context";
+import { accountPrefs, answersByKey, attendeePrefs, eventNameFor, formEmail, formOwner, nameParts, ownerPrefs, submitterPrefs, templateContext } from "./context";
 import type { StepDeps, StepRunner, StepSubject } from "./types";
 
 type EmailConfig = Extract<WorkflowStepConfig, { subject: string }>;
@@ -137,11 +137,11 @@ export const runEmailStep: StepRunner = async (step, subject, run, deps) => {
   const recipients = subject.kind === "booking" ? recipientsFor(config, subject.details, await linksFor(deps, subject.details)) : await formRecipients(config, subject, deps);
   for (const r of recipients) {
     const prefs = { locale: r.locale, timeZone: r.timeZone, hour12: r.hour12 };
-    const mine = { ...ctx, ...r.ctx };
+    const mine = { ...ctx, ...r.ctx, ...eventNameFor(subject, r.locale) };
     const page = mine.bookingUrl || ctx.bookingUrl;
     const ics =
       config.attachIcs && subject.kind === "booking" && subject.details.booking.status !== "cancelled"
-        ? { method: "REQUEST" as const, content: bookingIcs(subject.details, "REQUEST", deps.appUrl, (deps.now ?? Date.now)(), { viewer: r.viewer, anonymous: Boolean(r.viewer && subject.details.eventType.hideOrganizerEmail) }) }
+        ? { method: "REQUEST" as const, content: bookingIcs(subject.details, "REQUEST", deps.appUrl, (deps.now ?? Date.now)(), { viewer: r.viewer, anonymous: Boolean(r.viewer && subject.details.eventType.hideOrganizerEmail), locale: r.locale }) }
         : undefined;
     const email: EmailRequest = {
       to: r.to,

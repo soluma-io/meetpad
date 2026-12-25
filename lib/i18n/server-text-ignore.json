@@ -1,8 +1,13 @@
 [
   {
-    "file": "features/account/server/service.ts",
+    "file": "features/bookings/event-name.ts",
+    "text": "The host is no longer available.",
+    "why": "stored English on the booking for the API, webhooks and older versions; every reader gets the catalog's bookings.made.reason.* through booking.wording (reasonIn)"
+  },
+  {
+    "file": "features/bookings/event-name.ts",
     "text": "The host deleted their account.",
-    "why": "TRACKED GAP, shown in English to German users: cancellation reason stored on bookings the host's account deletion cancels: needs features/account/server/service.ts"
+    "why": "stored English on the booking for the API, webhooks and older versions; every reader gets the catalog's bookings.made.reason.* through booking.wording (reasonIn)"
   },
   {
     "file": "features/account/server/two-factor.ts",
@@ -763,11 +768,6 @@
     "file": "features/schedules/server/service.ts",
     "text": "Working hours",
     "why": "name of the default schedule, stored as user data"
-  },
-  {
-    "file": "features/teams/server/removal.ts",
-    "text": "The host is no longer available.",
-    "why": "TRACKED GAP, shown in English to German users: audit note or cancellation reason stored on the booking"
   },
   {
     "file": "features/teams/server/removal.ts",

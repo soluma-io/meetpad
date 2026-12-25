@@ -1,8 +1,10 @@
 import { and, type SQL, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import { booking } from "@/db/schema";
+import { SYSTEM_REASONS, type SystemReason } from "@/features/bookings/event-name";
 import { isHostOf } from "@/features/bookings/server/core";
 import { teamBookingWhere } from "@/features/bookings/server/team-list";
+import { reasonFor } from "@/features/bookings/server/wording";
 import type { InsightsRange } from "../range";
 import type { InsightsScope } from "./scope";
 
@@ -164,20 +166,42 @@ export async function busiest(
   return result.rows.map((r) => ({ weekday: Number(r.weekday), hour: Number(r.hour), bookings: Number(r.bookings) }));
 }
 
-/** The 10 most common cancellation reasons, trimmed and lower-cased so "Sick" and "sick " group. */
+const SYSTEM_KEYS = Object.keys(SYSTEM_REASONS) as SystemReason[];
+
+/**
+ * The app's own reason for a cancel, by its key (`systemReason` in SQL): the key kept in `wording`, or
+ * the account-deletion words of a system cancel from before it was kept. Null for a person's reason.
+ */
+const systemReasonSql = sql<SystemReason | null>`
+  CASE
+    WHEN ${booking.wording}->>'reason' IN (${sql.join(SYSTEM_KEYS.map((k) => sql`${k}`), sql`, `)}) THEN ${booking.wording}->>'reason'
+    WHEN ${booking.cancelledBy} = 'system' AND ${booking.cancellationReason} = ${SYSTEM_REASONS.account_deleted} THEN 'account_deleted'
+  END`;
+
+/**
+ * The 10 most common cancellation reasons. A person's are trimmed and lower-cased so "Sick" and "sick "
+ * group; the app's own group by their key and read in `locale`, the reader's language.
+ */
 export async function cancellationReasons(
   db: Database,
   scope: InsightsScope,
   range: QueryRange,
   eventTypeId: string | null,
+  locale = "en",
 ): Promise<{ reason: string; count: number }[]> {
-  const reason = sql`lower(btrim(${booking.cancellationReason}))`;
-  const result = await db.execute<{ reason: string; count: number }>(sql`
-    SELECT ${reason} AS "reason", count(*)::int AS "count"
-    FROM booking
-    WHERE ${bookingFilter(scope, range, eventTypeId)} AND ${cancelledOutright} AND ${reason} <> ''
-    GROUP BY 1
-    ORDER BY 2 DESC, 1
+  const result = await db.execute<{ system: SystemReason | null; reason: string | null; count: number }>(sql`
+    SELECT "system", CASE WHEN "system" IS NULL THEN "typed" END AS "reason", count(*)::int AS "count"
+    FROM (
+      SELECT ${systemReasonSql} AS "system", lower(btrim(${booking.cancellationReason})) AS "typed"
+      FROM booking
+      WHERE ${bookingFilter(scope, range, eventTypeId)} AND ${cancelledOutright}
+    ) r
+    WHERE "system" IS NOT NULL OR "typed" <> ''
+    GROUP BY 1, 2
+    ORDER BY 3 DESC, 1 NULLS LAST, 2
     LIMIT 10`);
-  return result.rows.map((r) => ({ reason: r.reason, count: Number(r.count) }));
+  return result.rows.map((r) => ({
+    reason: r.system ? (reasonFor({ wording: { reason: r.system }, cancellationReason: null, cancelledBy: null }, locale) ?? r.system) : (r.reason ?? ""),
+    count: Number(r.count),
+  }));
 }

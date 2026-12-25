@@ -428,6 +428,13 @@ export const bookingStatus = pgEnum("booking_status", ["accepted", "pending", "a
 export const cancelledBy = pgEnum("cancelled_by", ["attendee", "host", "system"]);
 export const bookingSource = pgEnum("booking_source", ["web", "embed", "api", "reschedule"]);
 
+/** The parts of a title the app made: "{event} between {host} and {attendee}" or, seated, "{event} with {host}". */
+export type MadeTitle = { kind: "between"; event: string; host: string; attendee: string } | { kind: "with"; event: string; host: string };
+/** Cancel reasons the app writes itself. */
+export type SystemReason = "account_deleted" | "host_removed";
+/** `booking.wording`: only texts the app made, never a person's. */
+export type BookingWording = { title?: MadeTitle; reason?: SystemReason };
+
 export const booking = tenantTable(
   "booking",
   {
@@ -463,6 +470,11 @@ export const booking = tenantTable(
     rescheduleRequestMessage: text("reschedule_request_message"),
     cancellationReason: text("cancellation_reason"),
     cancelledBy: cancelledBy("cancelled_by"),
+    /**
+     * Texts the app made itself (the default title, a system cancel reason), by their parts, so each
+     * reader gets them in their own language. `title` and `cancellation_reason` keep the English.
+     */
+    wording: jsonb("wording").$type<BookingWording>(),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     idempotencyKey: text("idempotency_key"),
     source: bookingSource("source").notNull().default("web"),

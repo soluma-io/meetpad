@@ -10,6 +10,7 @@ import { bookingPagePath } from "./booking-path";
 import { isHostOf } from "./core";
 import { bookingLocation, mailSettings, manageUrl, replyToFor } from "./notifications";
 import { type BookingDetails, findBookingById } from "./service";
+import { mailWording, titleFor } from "./wording";
 
 /** Bookings the attendee can move to another time themselves (BKG-009): same rules as their own Reschedule button. */
 export const RESCHEDULABLE_STATUSES = ["accepted", "pending"] as const;
@@ -65,6 +66,7 @@ export function rescheduleRequestEmail(request: Extract<RescheduleRequest, { ok:
   const b = details.booking;
   const booker = details.attendees.find((a) => !a.isGuest);
   if (!booker) return null;
+  const wording = mailWording(b);
   return {
     to: booker.email,
     // Soluma: a reply goes to the host who asked (or the event type's reply-to address), not to the no-reply sender.
@@ -72,7 +74,9 @@ export function rescheduleRequestEmail(request: Extract<RescheduleRequest, { ok:
     template: "reschedule-requested",
     props: {
       audience: "attendee",
-      title: b.title,
+      // The app's own title in the booker's language; `wording` for the worker's own.
+      title: titleFor(b, booker.locale),
+      ...(wording && { wording }),
       start: b.startAt.getTime(),
       end: b.endAt.getTime(),
       timeZone: booker.timeZone,

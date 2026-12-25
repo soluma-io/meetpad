@@ -4,6 +4,7 @@ import { translator } from "@/lib/i18n/translator";
 import { booking, bookingReference, connectedCalendar, credential, destinationCalendar, eventType } from "@/db/schema";
 import { coHosts, mailSettings } from "@/features/bookings/server/notifications";
 import { type BookingDetails, findBookingById } from "@/features/bookings/server/service";
+import { titleFor } from "@/features/bookings/server/wording";
 import { IntegrationError } from "@/lib/integrations/errors";
 import { createMeetingRoom, deleteMeetingRoom, MEETING_SERVER_PROVIDER, updateMeetingRoom } from "@/lib/integrations/meeting-server";
 import { createProviderFetch } from "@/lib/integrations/safe-fetch";
@@ -69,8 +70,8 @@ export function eventInput(details: BookingDetails, uidDomain: string, meetingUr
   const notes = mailSettings(details).hideCalendarNotes ? null : b.notes;
   return {
     uid: `${b.icalUid}@${uidDomain}`,
-    title: b.title,
-    // The host reads it in their own calendar, so in their language.
+    // The host reads it in their own calendar, so in their language: the app's own title and the join line.
+    title: titleFor(b, host.locale),
     description: [notes, meetingUrl && translator(matchLocale(host.locale) ?? "en", "email")("calendarEvent.join", { url: meetingUrl })].filter(Boolean).join("\n\n"),
     start: b.startAt.getTime(),
     end: b.endAt.getTime(),
@@ -124,7 +125,13 @@ function meetingServerOf(deps: IntegrationDeps) {
   return server;
 }
 
-const meetingInput = (b: BookingDetails["booking"]): MeetingInput => ({ uid: b.uid, title: b.title, start: b.startAt.getTime(), end: b.endAt.getTime() });
+/** A Zoom meeting or a meeting room: the host's, so the app's own title in their language. */
+export const meetingInput = ({ booking: b, host }: Pick<BookingDetails, "booking" | "host">): MeetingInput => ({
+  uid: b.uid,
+  title: titleFor(b, host.locale),
+  start: b.startAt.getTime(),
+  end: b.endAt.getTime(),
+});
 
 const refsFor = (deps: IntegrationDeps, bookingIds: string[]) =>
   deps.db.select().from(bookingReference).where(inArray(bookingReference.bookingId, bookingIds));
@@ -150,7 +157,7 @@ export async function syncCreated(deps: IntegrationDeps, details: BookingDetails
     else {
       try {
         const m = await withCredential(deps, credentialId, (ctx, provider) =>
-          provider.conferencing!.createMeeting(ctx, { uid: b.uid, title: b.title, start: b.startAt.getTime(), end: b.endAt.getTime() }),
+          provider.conferencing!.createMeeting(ctx, meetingInput(details)),
         );
         meetingUrl = m.url;
         await record(deps, prior("conferencing"), { bookingId: b.id, provider: "zoom", kind: "conferencing", credentialId, externalId: m.meetingId, meetingUrl: m.url });
@@ -163,7 +170,7 @@ export async function syncCreated(deps: IntegrationDeps, details: BookingDetails
   if (b.locationKind === "meeting_server" && !exists("conferencing")) {
     const label = deps.env.meetingServer?.name ?? "Meeting server";
     try {
-      const m = await createMeetingRoom(meetingFetch(deps), meetingServerOf(deps), meetingInput(b));
+      const m = await createMeetingRoom(meetingFetch(deps), meetingServerOf(deps), meetingInput(details));
       meetingUrl = m.url;
       await record(deps, prior("conferencing"), { bookingId: b.id, provider: MEETING_SERVER_PROVIDER, kind: "conferencing", credentialId: null, externalId: m.meetingId, meetingUrl: m.url });
     } catch (error) {
@@ -251,7 +258,6 @@ export async function syncRescheduled(deps: IntegrationDeps, details: BookingDet
  * provider calls for a moved or an edited booking). A failed reference is marked, never thrown.
  */
 async function updateInPlace(deps: IntegrationDeps, details: BookingDetails, refs: Reference[], knownMeetingUrl: string | undefined) {
-  const b = details.booking;
   const uidDomain = icalUidDomain(deps.env);
   const failures: string[] = [];
   let retryable = false;
@@ -261,13 +267,13 @@ async function updateInPlace(deps: IntegrationDeps, details: BookingDetails, ref
   for (const ref of movable.toSorted((x, y) => (x.kind === "conferencing" ? -1 : 0) - (y.kind === "conferencing" ? -1 : 0))) {
     try {
       if (isMeetingServerRef(ref)) {
-        await updateMeetingRoom(meetingFetch(deps), meetingServerOf(deps), ref.externalId!, meetingInput(b));
+        await updateMeetingRoom(meetingFetch(deps), meetingServerOf(deps), ref.externalId!, meetingInput(details));
         await deps.db.update(bookingReference).set({ status: "synced", lastError: null }).where(eq(bookingReference.id, ref.id));
         continue;
       }
       await withCredential(deps, ref.credentialId!, async (ctx, provider) => {
         if (ref.kind === "conferencing") {
-          await provider.conferencing!.updateMeeting(ctx, ref.externalId!, { uid: b.uid, title: b.title, start: b.startAt.getTime(), end: b.endAt.getTime() });
+          await provider.conferencing!.updateMeeting(ctx, ref.externalId!, meetingInput(details));
         } else {
           const updated = await provider.calendar!.updateEvent!(ctx, ref.externalCalendarId!, ref.externalId!, eventInput(details, uidDomain, meetingUrl));
           meetingUrl ??= updated.meetingUrl;

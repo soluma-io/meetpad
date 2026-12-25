@@ -6,6 +6,18 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.56.0] - 2026-12-25
+
+Booking names and the reasons MeetPad gives when it cancels now read in each person's own language.
+
+### Improved
+- A booking's default name ("Intro call between Ada and Lena", or "with" for group bookings) now reads in each person's language: in emails and their invitations, on the booking page, in Bookings, in workflow emails and texts, and in downloaded calendar files.
+- The host's calendar event and video meeting for a booking are named in the host's language.
+- When MeetPad cancels a booking because the host deleted their account or left the team, attendees and hosts read the reason in their own language.
+- The event type's "Event name in calendars" hint and its preview show the default name in your language, and say it is worded in each reader's language.
+- A name you set yourself in "Event name in calendars", and any reason a person types when cancelling, still read exactly as written.
+- The REST API and webhooks still give a booking's name and cancellation reason as before.
+
 ## [0.55.1] - 2026-12-25
 
 Team changes that happen at the same moment now end the way each of them says.

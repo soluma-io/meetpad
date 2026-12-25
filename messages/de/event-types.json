@@ -244,7 +244,7 @@
     "inviteeTimeZone": "Zeitzone des Teilnehmers",
     "searchTimeZones": "Zeitzonen suchen…",
     "eventName": "Terminname in Kalendern",
-    "eventNameHint": "Variablen: {variables}. Leer lassen für „{template}“.",
+    "eventNameHint": "Variablen: {variables}. Leer lassen für „{template}“, in der Sprache jedes Lesers.",
     "redirect": "Nach der Buchung weiterleiten an",
     "redirectHint": "Eine eigene https://-Seite statt der Bestätigungsseite.",
     "redirectForward": "Buchungsdetails an die Weiterleitungs-URL anhängen",

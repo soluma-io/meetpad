@@ -87,7 +87,7 @@ describe("Settings > Payments (PAY-001)", () => {
       expectedCurrency: "EUR",
       stripeId: "pi_123",
       paidAt: new Date("2026-10-01T08:00:00Z"),
-      booking: { uid: "u1", title: "Consultation between Ada and Grace", startAt: new Date("2026-10-05T10:00:00Z"), hostName: "Ada" },
+      booking: { uid: "u1", title: "Consultation between Ada and Grace", startAt: new Date("2026-10-05T10:00:00Z"), hostName: "Ada", wording: null },
       ...patch,
     });
 
@@ -114,6 +114,14 @@ describe("Settings > Payments (PAY-001)", () => {
       expect(out).toContain(">Zu prüfen</h2>");
       expect(out).toContain("Belastet: 45,00\u00a0€, der Preis war 50,00\u00a0€.");
       expect(out).toContain("Als geprüft markieren");
+    });
+
+    it("words a booking's default title in the reader's language, an owner's own title as stored", () => {
+      const made = item({ booking: { uid: "u1", title: "Consultation between Ada and Grace", startAt: new Date("2026-10-05T10:00:00Z"), hostName: "Ada", wording: { title: { kind: "between", event: "Consultation", host: "Ada", attendee: "Grace" } } } });
+      expect(html(none, "en", [made])).toContain("Consultation between Ada and Grace, hosted by Ada,");
+      expect(html(none, "de", [made])).toContain("Consultation zwischen Ada und Grace, Gastgeber: Ada,");
+      const owned = item({ booking: { uid: "u1", title: "Consultation · Grace", startAt: new Date("2026-10-05T10:00:00Z"), hostName: "Ada", wording: null } });
+      expect(html(none, "de", [owned])).toContain("Consultation · Grace, Gastgeber: Ada,");
     });
   });
 });

@@ -10,6 +10,7 @@ import { createTeam } from "@/features/teams/server/service";
 import { testDatabase } from "./helpers";
 import { adminActor, code, form, manager, NOW, managedWorld, person } from "./team-fixtures";
 import type { TeamActor } from "@/features/teams/server/access";
+import type { BookingWording } from "@/db/schema/scheduling";
 
 /** The person acting, as a signed-in session would carry them. */
 const who = (id: string): TeamActor => ({ id, role: "user" });
@@ -26,6 +27,9 @@ vi.mock("@/lib/auth/session", () => ({
   },
 }));
 vi.mock("@/db/client", async (orig) => ({ ...(await orig<typeof import("@/db/client")>()), getDb: () => db }));
+// The downloader's language; English unless a test asks for another.
+const language = vi.hoisted(() => ({ locale: "en" as "en" | "de" }));
+vi.mock("@/lib/i18n/request", () => ({ requestLocale: async () => language.locale }));
 
 const d = (s: string) => Date.parse(`${s}Z`);
 const WEEK: QueryRange = { start: d("2026-10-05T00:00:00"), end: d("2026-10-12T00:00:00"), tz: "UTC" };
@@ -45,6 +49,8 @@ type Seed = {
   at: string; // 2026-10-05T09:00
   mins?: number;
   reason?: string;
+  by?: "attendee" | "host" | "system";
+  wording?: BookingWording;
   rescheduled?: boolean;
   hostNoShow?: boolean;
 };
@@ -67,6 +73,8 @@ async function put(s: Seed): Promise<string> {
     endAt: end,
     timeZone: "UTC",
     cancellationReason: s.reason ?? null,
+    cancelledBy: s.by ?? null,
+    wording: s.wording ?? null,
     rescheduled: s.rescheduled ?? false,
     hostNoShow: s.hostNoShow ?? false,
   });
@@ -234,6 +242,28 @@ describe("queries", () => {
   it("cancellationReasons trims and lower-cases, and leaves out reschedules", async () => {
     expect(await cancellationReasons(db, team(), WEEK, null)).toEqual([{ reason: "sick", count: 2 }]);
   });
+
+  it("cancellationReasons groups the app's own reasons by their key, worded in the reader's language", async () => {
+    const removed = { by: "system", reason: "The host is no longer available.", wording: { reason: "host_removed" } } as const;
+    await put({ et: rr, org: "cy", at: "2026-10-06T09:00", status: "cancelled", ...removed });
+    await put({ et: rr, org: "dee", at: "2026-10-06T10:00", status: "cancelled", ...removed });
+    // Cancelled when the host's account went, before 0.56.0 kept the key: still the app's own.
+    await put({ et: rr, org: "dee", at: "2026-10-06T11:00", status: "cancelled", by: "system", reason: "The host deleted their account." });
+    // A person who typed the same words: theirs, grouped as typed.
+    await put({ et: rr, org: "cy", at: "2026-10-06T12:00", status: "cancelled", by: "attendee", reason: "The host deleted their account." });
+    expect(await cancellationReasons(db, team(), WEEK, null)).toEqual([
+      { reason: "The host is no longer available.", count: 2 },
+      { reason: "sick", count: 2 },
+      { reason: "The host deleted their account.", count: 1 },
+      { reason: "the host deleted their account.", count: 1 },
+    ]);
+    expect(await cancellationReasons(db, team(), WEEK, null, "de")).toEqual([
+      { reason: "Der Gastgeber ist nicht mehr verfügbar.", count: 2 },
+      { reason: "sick", count: 2 },
+      { reason: "Der Gastgeber hat sein Konto gelöscht.", count: 1 },
+      { reason: "the host deleted their account.", count: 1 },
+    ]);
+  });
 });
 
 describe("query plans (20,000 bookings)", () => {
@@ -321,6 +351,19 @@ describe("GET /api/insights/{kind} (INS-004)", () => {
       expect([kind, (await res.text()).split("\r\n")[0]]).toEqual([kind, INSIGHTS_COLUMNS[kind].join(",")]);
     }
     expect((await (await get("kpis")).text()).split("\r\n")[0]).toBe("created,completed,cancelled,rescheduled,noShowHost,noShowAttendee,reassigned");
+  });
+
+  it("words the app's own cancel reasons in the downloader's language", async () => {
+    await put({ et: rr, org: "cy", at: "2026-10-06T09:00", status: "cancelled", by: "system", reason: "The host is no longer available.", wording: { reason: "host_removed" } });
+    session.userId = "bob";
+    const csv = async () => (await (await get("cancellations", { teamId })).text()).trimEnd().split("\r\n");
+    expect(await csv()).toEqual(["reason,count", "sick,2", "The host is no longer available.,1"]);
+    language.locale = "de";
+    try {
+      expect(await csv()).toEqual(["reason,count", "sick,2", "Der Gastgeber ist nicht mehr verfügbar.,1"]);
+    } finally {
+      language.locale = "en";
+    }
   });
 
   it("enforces the scope rules", async () => {

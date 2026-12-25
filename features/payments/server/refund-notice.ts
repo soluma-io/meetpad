@@ -6,6 +6,7 @@ import { prefers12Hour } from "@/lib/format";
 import { stableJobId } from "@/lib/jobs/job-id";
 import { type EmailRequest, emailContent, sealEmail } from "@/lib/jobs/queues";
 import { errorSummary, logger } from "@/lib/logger";
+import { mailWording, reasonFor, titleFor } from "@/features/bookings/server/wording";
 import type { TxEnqueue } from "./service";
 
 /**
@@ -34,9 +35,12 @@ export async function buildRefundNotice(db: DbOrTx, bookingId: string, refund: R
     .limit(1);
   if (!booker) return null;
   const b = row.booking;
+  // The app's own title and reason in the booker's language, and `wording` for the worker's own.
+  // A declined booking's reason is the host's own words.
+  const wording = mailWording(b, { reason: b.status !== "rejected" });
   const view = {
     audience: "attendee" as const,
-    title: b.title,
+    title: titleFor(b, booker.locale),
     start: b.startAt.getTime(),
     end: b.endAt.getTime(),
     timeZone: booker.timeZone,
@@ -47,6 +51,7 @@ export async function buildRefundNotice(db: DbOrTx, bookingId: string, refund: R
     attendeeEmail: booker.email,
     bookingUid: b.uid,
     ...(b.locationValue && { location: b.locationValue }),
+    ...(wording && { wording }),
   };
   // A declined booking is told so, as the booking job would have (PAY-004: declined means refunded in full).
   if (b.status === "rejected") {
@@ -58,7 +63,7 @@ export async function buildRefundNotice(db: DbOrTx, bookingId: string, refund: R
     props: {
       ...view,
       cancelledBy: b.cancelledBy ?? "system",
-      ...(b.cancellationReason && { reason: b.cancellationReason }),
+      ...(b.cancellationReason && { reason: reasonFor(b, booker.locale)! }),
       refund,
     },
   };

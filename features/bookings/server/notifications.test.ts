@@ -18,6 +18,7 @@ const details = (patch: Partial<BookingDetails["booking"]> = {}): BookingDetails
     organizerId: "h1",
     status: "accepted",
     title: "Intro between Ada and Grace",
+    wording: null,
     startAt: new Date("2026-10-05T09:00:00Z"),
     endAt: new Date("2026-10-05T09:30:00Z"),
     bufferBeforeMinutes: 0,
@@ -639,5 +640,170 @@ describe("event type reply-to address and calendar notes", () => {
     expect(host).toMatchObject({ notes: "Agenda", answers: [{ label: "Company", value: "ACME" }] });
     expect(unfold(bookingIcs(d, "REQUEST", APP, NOW))).not.toContain("Agenda");
     expect(unfold(bookingIcs(details(), "REQUEST", APP, NOW))).toContain("DESCRIPTION:Agenda");
+  });
+});
+
+describe("the app's own title and cancel reasons in each reader's language", () => {
+  const MADE = { kind: "between" as const, event: "Intro", host: "Ada", attendee: "Grace" };
+  const DE_TITLE = "Intro zwischen Ada und Grace";
+  const EN_TITLE = "Intro between Ada and Grace";
+  /** Host in `hostLocale`; the booker and the guest in `attendeeLocale`. */
+  const people = (d: BookingDetails, hostLocale: string, attendeeLocale: string) => {
+    d.host = { ...d.host, locale: hostLocale };
+    d.hosts = [d.host];
+    d.attendees = d.attendees.map((a) => ({ ...a, locale: attendeeLocale }));
+    return d;
+  };
+  const made = (patch: Partial<BookingDetails["booking"]> = {}) => details({ wording: { title: MADE }, ...patch });
+  const scheduled = (d: BookingDetails) => buildBookingEmails({ kind: "scheduled", details: d, token: "T", rescheduled: false }, APP, NOW);
+  const cancelled = (d: BookingDetails, extra: Partial<Extract<Parameters<typeof buildBookingEmails>[0], { kind: "cancelled" }>> = {}) =>
+    buildBookingEmails({ kind: "cancelled", details: d, ...extra }, APP, NOW);
+  const props = (e: ReturnType<typeof buildBookingEmails>[number]) => e.props as { title: string; reason?: string; wording?: unknown; ics?: { content: string }; update?: { title: string; wording?: unknown } };
+  const summary = (e: ReturnType<typeof buildBookingEmails>[number]) => (props(e).ics?.content ?? "").replace(/\r\n[ \t]/g, "").match(/^SUMMARY:(.*)$/m)?.[1];
+  const render = (e: ReturnType<typeof buildBookingEmails>[number], instance: "en" | "de" = "en") => renderEmail(emailContent.parse(e), undefined, { locale: instance });
+
+  it("a German host and an English booker each read the default title in their language, mail and invitation", async () => {
+    const [booker, guest, host] = scheduled(people(made(), "de", "en"));
+    expect([props(booker).title, props(guest).title, props(host).title]).toEqual([EN_TITLE, EN_TITLE, DE_TITLE]);
+    expect([summary(booker), summary(host)]).toEqual([EN_TITLE, DE_TITLE]);
+    expect(props(host).wording).toEqual({ title: MADE });
+    expect((await render(host)).subject).toMatch(/^Bestätigt: Intro zwischen Ada und Grace — /);
+    expect((await render(booker, "de")).subject).toMatch(/^Confirmed: Intro between Ada and Grace — /);
+  });
+
+  it("and the other way round: an English host, a German booker", async () => {
+    const [booker, , host] = scheduled(people(made(), "en", "de-DE"));
+    expect([props(booker).title, props(host).title]).toEqual([DE_TITLE, EN_TITLE]);
+    expect([summary(booker), summary(host)]).toEqual([DE_TITLE, EN_TITLE]);
+    expect((await render(booker)).text).toContain(`Was: ${DE_TITLE}`);
+  });
+
+  it("a seated default and every occurrence of a series are worded too", () => {
+    const seated = made({ title: "Intro with Ada", wording: { title: { kind: "with", event: "Intro", host: "Ada" } } });
+    expect(props(scheduled(people(seated, "en", "de"))[0]).title).toBe("Intro mit Ada");
+    const d = people(made({ recurringSeriesId: "s1" }), "en", "de");
+    const second = { ...d.booking, id: "b2", uid: "UID2", startAt: new Date("2026-10-12T09:00:00Z"), endAt: new Date("2026-10-12T09:30:00Z") };
+    const [booker] = buildBookingEmails({ kind: "scheduled", details: d, token: "T", rescheduled: false, series: [d.booking, second] }, APP, NOW);
+    const summaries = (props(booker).ics?.content ?? "").replace(/\r\n[ \t]/g, "").match(/^SUMMARY:.*$/gm);
+    expect(summaries).toEqual([`SUMMARY:${DE_TITLE}`, `SUMMARY:${DE_TITLE}`]);
+  });
+
+  it("an owner's own pattern is shown as stored to everyone, with nothing to word", () => {
+    for (const e of scheduled(people(details({ title: "Intro – Grace", wording: null }), "de", "de"))) {
+      expect(props(e).title).toBe("Intro – Grace");
+      expect(summary(e)).toBe("Intro – Grace");
+      expect(props(e).wording).toBeUndefined();
+    }
+  });
+
+  it("a host's typed reason reaches a German booker as typed; the title is still theirs", async () => {
+    const d = people(made({ status: "cancelled", sequence: 1, cancelledBy: "host", cancellationReason: "I am ill, sorry." }), "en", "de");
+    const [booker] = cancelled(d);
+    expect(props(booker)).toMatchObject({ title: DE_TITLE, reason: "I am ill, sorry.", wording: { title: MADE } });
+    expect((await render(booker)).text).toContain("Grund: I am ill, sorry.");
+  });
+
+  it("the account-deletion reason reaches a German booker in German, an English host in English", async () => {
+    const d = people(made({ status: "cancelled", sequence: 1, cancelledBy: "system", cancellationReason: "The host deleted their account.", wording: { title: MADE, reason: "account_deleted" } }), "en", "de");
+    const [booker, , host] = cancelled(d);
+    expect(props(booker)).toMatchObject({ title: DE_TITLE, reason: "Der Gastgeber hat sein Konto gelöscht.", wording: { title: MADE, reason: "account_deleted" } });
+    expect(props(host)).toMatchObject({ title: EN_TITLE, reason: "The host deleted their account." });
+    expect(summary(booker)).toBe(DE_TITLE);
+    expect((await render(booker)).text).toContain("Grund: Der Gastgeber hat sein Konto gelöscht.");
+  });
+
+  it("a booking cancelled with the account before 0.56.0 (no wording) still gets the reason in German", () => {
+    const d = people(details({ status: "cancelled", sequence: 1, cancelledBy: "system", cancellationReason: "The host deleted their account." }), "en", "de");
+    const [booker] = cancelled(d);
+    expect(props(booker)).toMatchObject({ title: EN_TITLE, reason: "Der Gastgeber hat sein Konto gelöscht.", wording: { reason: "account_deleted" } });
+  });
+
+  it("a team member's removal reason reaches a German booker in German", () => {
+    const d = people(made({ status: "cancelled", sequence: 1, cancelledBy: "host", cancellationReason: "The host is no longer available.", wording: { title: MADE, reason: "host_removed" } }), "de", "de");
+    const [booker] = cancelled(d);
+    expect(props(booker).reason).toBe("Der Gastgeber ist nicht mehr verfügbar.");
+  });
+
+  it("a seat's own reason wins, as typed, and is never reworded", () => {
+    const d = people(made({ status: "cancelled", sequence: 1, cancelledBy: "system", cancellationReason: "The host deleted their account.", wording: { title: MADE, reason: "account_deleted" } }), "de", "de");
+    const [seat] = cancelled(d, { seat: d.attendees[0], reason: "The host deleted their account." });
+    expect(props(seat).reason).toBe("The host deleted their account.");
+    expect(props(seat).wording).toEqual({ title: MADE });
+  });
+
+  it("a declined request: the title in the booker's language, the host's reason as typed", () => {
+    const d = people(made({ status: "rejected", rejectionReason: "Fully booked." }), "en", "de");
+    const [booker] = buildBookingEmails({ kind: "rejected", details: d }, APP, NOW);
+    expect(props(booker)).toMatchObject({ title: DE_TITLE, reason: "Fully booked.", wording: { title: MADE } });
+  });
+
+  it("a request: the title in each reader's language", () => {
+    const [booker, , host] = buildBookingEmails({ kind: "requested", details: people(made({ status: "pending" }), "de", "en"), token: "T" }, APP, NOW);
+    expect([props(booker).title, props(host).title]).toEqual([EN_TITLE, DE_TITLE]);
+  });
+
+  it("the previous host of a handed-over booking reads its title and invitation in their language", () => {
+    const previousHost = { name: "Bo", email: "bo@x.test", timeZone: "Europe/Berlin", locale: "de", timeFormat: 24 };
+    const [mail] = buildBookingEmails({ kind: "reassigned_away", details: people(made({ sequence: 2 }), "en", "en"), previousHost }, APP, NOW);
+    expect(props(mail)).toMatchObject({ title: DE_TITLE, wording: { title: MADE } });
+    expect(summary(mail)).toBe(DE_TITLE);
+  });
+
+  it("the booking-changed mail: its title in the reader's language; English words for a 0.54.5 worker keep the English title", async () => {
+    const d = people(made({ sequence: 1, locationKind: "in_person", locationValue: "Hauptstr. 1" }), "en", "de-DE");
+    const [booker, , host] = buildBookingEmails({ kind: "updated", details: d, change: "location", addedAttendeeIds: [], hostCalendarSynced: false }, APP, NOW);
+    expect(props(booker).update).toMatchObject({ title: DE_TITLE, wording: { title: MADE } });
+    expect(props(host).update?.title).toBe(EN_TITLE);
+    expect(summary(booker)).toBe(DE_TITLE);
+    expect((booker.props as { subject: string }).subject).toBe(`Updated: ${EN_TITLE}`);
+    const mail = await render(booker);
+    expect(mail.subject).toBe(`Aktualisiert: ${DE_TITLE}`);
+    expect(mail.text).toContain(DE_TITLE);
+  });
+
+  it("the worker words the title in the language it writes the mail in, when the reader's isn't one MeetPad speaks", async () => {
+    // "tr": built in English (the words MeetPad has), written by the worker in the instance's German.
+    const [, , host] = scheduled(people(made(), "tr", "en"));
+    expect(props(host).title).toBe(EN_TITLE);
+    expect((await render(host, "de")).subject).toMatch(/^Bestätigt: Intro zwischen Ada und Grace — /);
+    const d = people(made({ status: "cancelled", sequence: 1, cancelledBy: "system", cancellationReason: "The host deleted their account.", wording: { title: MADE, reason: "account_deleted" } }), "tr", "en");
+    const cancel = (await render(cancelled(d)[2], "de")).text;
+    expect(cancel).toContain("Grund: Der Gastgeber hat sein Konto gelöscht.");
+  });
+
+  it("a 0.55.1 worker, which drops `wording`, still sends the words made for the reader", async () => {
+    const d = people(made({ status: "cancelled", sequence: 1, cancelledBy: "system", cancellationReason: "The host deleted their account.", wording: { title: MADE, reason: "account_deleted" } }), "en", "de");
+    const [booker] = cancelled(d);
+    const { wording: _wording, ...old } = booker.props as Record<string, unknown>;
+    const parsed = emailContent.parse({ template: booker.template, props: old });
+    const mail = await renderEmail(parsed, undefined, { locale: "en" });
+    expect(mail.subject).toMatch(/^Abgesagt: Intro zwischen Ada und Grace — /);
+    expect(mail.text).toContain("Grund: Der Gastgeber hat sein Konto gelöscht.");
+  });
+
+  it("a mail from a later version (a field, kind or reason this one doesn't know) still sends, with the words it carries", async () => {
+    const d = people(made({ status: "cancelled", sequence: 1, cancelledBy: "system", cancellationReason: "The host deleted their account.", wording: { title: MADE, reason: "account_deleted" } }), "en", "de");
+    const [booker] = cancelled(d);
+    const later = { ...(booker.props as Record<string, unknown>), wording: { title: { kind: "among", event: "Intro" }, reason: "host_moved", extra: 1 } };
+    const parsed = emailContent.parse({ template: booker.template, props: later });
+    const mail = await renderEmail(parsed, undefined, { locale: "en" });
+    expect(mail.subject).toMatch(/^Abgesagt: Intro zwischen Ada und Grace — /);
+    expect(mail.text).toContain("Grund: Der Gastgeber hat sein Konto gelöscht.");
+  });
+
+  it("every mail built with wording still parses", () => {
+    const d = people(made({ status: "cancelled", sequence: 1, cancelledBy: "system", cancellationReason: "The host deleted their account.", wording: { title: MADE, reason: "account_deleted" } }), "de", "en");
+    for (const e of [...scheduled(d), ...cancelled(d), ...buildBookingEmails({ kind: "updated", details: d, change: "guests", addedAttendeeIds: [], hostCalendarSynced: false }, APP, NOW)]) {
+      expect(emailContent.safeParse(e).success).toBe(true);
+    }
+  });
+});
+
+describe("bookingIcs in a reader's language", () => {
+  it("words the app's own title for the locale asked, and keeps the stored one without it", () => {
+    const d = details({ wording: { title: { kind: "between", event: "Intro", host: "Ada", attendee: "Grace" } } });
+    expect(bookingIcs(d, "REQUEST", APP, NOW, { locale: "de" })).toContain("SUMMARY:Intro zwischen Ada und Grace");
+    expect(bookingIcs(d, "REQUEST", APP, NOW)).toContain("SUMMARY:Intro between Ada and Grace");
+    expect(bookingIcs(details({ title: "Own title" }), "REQUEST", APP, NOW, { locale: "de" })).toContain("SUMMARY:Own title");
   });
 });

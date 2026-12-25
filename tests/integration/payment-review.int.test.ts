@@ -230,7 +230,14 @@ describe("marking a payment as checked", () => {
         expectedCurrency: "EUR",
         stripeId: `pi_${p.externalId}`,
         paidAt: new Date(NOW),
-        booking: { uid: created.booking.uid, title: "Consultation between Ada and Grace", startAt: new Date(MONDAY_10), hostName: "Ada" },
+        // The title's parts go with it, so the screen words it in its reader's language.
+        booking: {
+          uid: created.booking.uid,
+          title: "Consultation between Ada and Grace",
+          wording: { title: { kind: "between", event: "Consultation", host: "Ada", attendee: "Grace" } },
+          startAt: new Date(MONDAY_10),
+          hostName: "Ada",
+        },
       },
     ]);
     // The booking is deleted (with its host's account): the record stays, without it.

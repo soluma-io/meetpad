@@ -19,18 +19,18 @@ const MONDAY_11 = Date.parse("2026-10-05T11:00:00Z");
 const booker = { name: "Grace", email: "grace@example.com", timeZone: "Europe/Istanbul", locale: "en" };
 const cipher = createCipher({ current: Buffer.alloc(32, 7).toString("base64") });
 
-async function book(patch: Partial<typeof DEFAULT_EVENT_TYPE> = {}) {
+async function book(patch: Partial<typeof DEFAULT_EVENT_TYPE> = {}, locales: { booker?: string; host?: string } = {}) {
   await resetDatabase(db);
   await db.execute(sql`TRUNCATE "booking", "schedule", "event_type", "slot_reservation" CASCADE`);
   await db.insert(user).values([
-    { id: "host1", name: "Ada", email: "ada@example.com", username: "ada", emailVerified: true, timeZone: "UTC" },
+    { id: "host1", name: "Ada", email: "ada@example.com", username: "ada", emailVerified: true, timeZone: "UTC", locale: locales.host ?? "en" },
     { id: "other", name: "Eve", email: "eve@example.com", username: "eve", emailVerified: true, timeZone: "UTC" },
   ]);
   await ensureDefaultSchedule(db, "host1", "UTC");
   await createEventType(db, "host1", eventTypeFormSchema.parse({ ...DEFAULT_EVENT_TYPE, title: "Intro", slug: "intro", minNoticeMinutes: 0, ...patch }));
   const host = (await findPublicHost(db, "ada"))!;
   const eventType = (await findPublicEventType(db, host.id, "intro"))!;
-  const input = { host, eventType, start: MONDAY_10, durationMin: 30, booker, guests: ["guest@example.com"], now: NOW };
+  const input = { host, eventType, start: MONDAY_10, durationMin: 30, booker: { ...booker, locale: locales.booker ?? booker.locale }, guests: ["guest@example.com"], now: NOW };
   const created = await createBooking(db, input);
   // As the public booking action does (NTF-005): the booker's token, sealed on the row.
   await db.update(booking).set({ manageTokenSealed: cipher.encrypt(created.token, created.booking.id) }).where(eq(booking.id, created.booking.id));
@@ -91,6 +91,30 @@ describe("host asks the invitee to pick a new time (BKG-010)", () => {
     expect(await ask(created.booking.id)).toEqual({ ok: false, reason: "NOT_MOVABLE" });
     await cancelByHost(db, { hostId: "host1", bookingId: created.booking.id, now: NOW });
     expect(await ask(created.booking.id)).toEqual({ ok: false, reason: "NOT_FOUND" });
+  });
+});
+
+describe("the request's title in the booker's language", () => {
+  const mailFor = async (patch: Partial<typeof DEFAULT_EVENT_TYPE>, locales: { booker?: string; host?: string }) => {
+    const { created } = await book(patch, locales);
+    const result = await ask(created.booking.id);
+    if (!result.ok) throw new Error("expected ok");
+    return rescheduleRequestEmail(result)!;
+  };
+
+  it("a German booker of an English host reads the default title in German", async () => {
+    const email = await mailFor({}, { booker: "de-DE", host: "en" });
+    expect(email.props).toMatchObject({ title: "Intro zwischen Ada und Grace", wording: { title: { kind: "between", event: "Intro", host: "Ada", attendee: "Grace" } } });
+  });
+
+  it("an English booker of a German host reads it in English", async () => {
+    expect((await mailFor({}, { booker: "en", host: "de" })).props.title).toBe("Intro between Ada and Grace");
+  });
+
+  it("an owner's own pattern is sent as stored, with nothing to word", async () => {
+    const email = await mailFor({ eventNameTemplate: "{event}: {attendee}" }, { booker: "de" });
+    expect(email.props.title).toBe("Intro: Grace");
+    expect(email.props.wording).toBeUndefined();
   });
 });
 

@@ -6,6 +6,7 @@ import { addDays, parseDate, wallToUtc } from "@/lib/availability/tz";
 import type { ExclusionReason } from "@/lib/availability/types";
 import { type EventTypeView, type PublicHost, toEngineEvent } from "@/features/event-types/server/service";
 import { scheduleForEventType, toScheduleInput } from "@/features/schedules/server/service";
+import { type BookingsT, titleIn } from "../event-name";
 import type { ExternalBusyFn } from "./core";
 import { limitScopesFor } from "./assign";
 import { loadHostInput } from "./host-data";
@@ -49,6 +50,8 @@ export async function explainDay(
      * the member's other meetings stay private, only that the time is taken shows.
      */
     revealSources?: boolean;
+    /** The viewer's `bookings` words: a default title is named in their language. Without, the stored title (the REST API). */
+    words?: BookingsT;
   },
 ): Promise<{ timeZone: string; slots: ExplainedSlot[] }> {
   const sched = await scheduleForEventType(db, input.host.id, input.scheduleId !== undefined ? input.scheduleId : input.eventType.scheduleId);
@@ -70,8 +73,9 @@ export async function explainDay(
   const result = computeSlots(engineEvent, external ? { ...host, externalBusy: external } : host, { now: input.now, window, explain: true });
   const excluded = result.excluded ?? [];
   const uids = [...new Set(excluded.filter((e) => e.reason === "booking_conflict" || e.reason === "buffer" || e.reason === "seats_full").flatMap((e) => (e.ref ? [e.ref] : [])))];
-  const titles = uids.length ? await db.select({ uid: booking.uid, title: booking.title }).from(booking).where(inArray(booking.uid, uids)) : [];
-  const titleOf = new Map(titles.map((t) => [t.uid, t.title]));
+  const titles = uids.length ? await db.select({ uid: booking.uid, title: booking.title, wording: booking.wording }).from(booking).where(inArray(booking.uid, uids)) : [];
+  const words = input.words;
+  const titleOf = new Map(titles.map((t) => [t.uid, words ? titleIn(t, words) : t.title]));
   const slots: ExplainedSlot[] = [
     ...result.slots.map((s) => ({ start: s.start, end: s.end, status: "available" as const, ...(s.seatsRemaining !== undefined && { seatsRemaining: s.seatsRemaining }) })),
     ...excluded.map((e) => {

@@ -61,7 +61,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
  */
 export default async function TroubleshootPage({ searchParams }: PageProps<"/availability/troubleshoot">) {
   const user = await requireUser();
-  const t = await getTranslations("availability.troubleshoot");
+  const [t, words] = await Promise.all([getTranslations("availability.troubleshoot"), getTranslations("bookings")]);
   const language = await getLocale();
   const feedName = await requestFeedName();
   const params = await searchParams;
@@ -93,6 +93,7 @@ export default async function TroubleshootPage({ searchParams }: PageProps<"/ava
         date,
         now,
         externalBusy: externalBusyFor(host, eventType.id, Number.POSITIVE_INFINITY),
+        words,
         ...(isTeam && { scheduleId: hostRow!.scheduleId, revealSources: host.id === user.id }),
       })
     : null;

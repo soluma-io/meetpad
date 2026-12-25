@@ -37,14 +37,14 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 /** Two seats of one seated booking. */
-async function seated(patch: Record<string, unknown> = {}) {
+async function seated(patch: Record<string, unknown> = {}, secondLocale = "en") {
   await world(db);
   await createEventType(db, "ada", form({ seatsPerSlot: 3, ...patch }), { defaultReminder: false });
   const host = (await findPublicHost(db, "ada"))!;
   const eventType = (await findPublicEventType(db, host.id, "intro"))!;
   const input = { host, eventType, start: MON("10:00"), durationMin: 30, guests: [] as string[], now: NOW };
   const one = await createBooking(db, { ...input, booker: booker(1) });
-  const two = await createBooking(db, { ...input, booker: booker(2) });
+  const two = await createBooking(db, { ...input, booker: { ...booker(2), locale: secondLocale } });
   return { one, two, uid: one.booking.uid };
 }
 
@@ -55,7 +55,7 @@ const mails = () =>
   Object.fromEntries(
     queued
       .filter((q) => q.queue === "emailSend")
-      .map((q) => [q.payload.to!, { template: q.payload.template, props: JSON.parse(q.payload.sealed!) as { reason?: string } }]),
+      .map((q) => [q.payload.to!, { template: q.payload.template, props: JSON.parse(q.payload.sealed!) as { reason?: string; title?: string; wording?: unknown } }]),
   );
 
 describe("a seat holder cancelling their seat (EVT-012)", () => {
@@ -87,6 +87,15 @@ describe("a seat holder cancelling their seat (EVT-012)", () => {
     // The booking goes on and keeps no reason of its own.
     const [row] = await db.select().from(booking).where(eq(booking.id, one.booking.id));
     expect(row).toMatchObject({ status: "accepted", cancellationReason: null });
+  });
+
+  it("a German seat's own reason stays as typed; the seated title is worded for each reader", async () => {
+    const { two, uid } = await seated({}, "de-DE");
+    expect(await cancelBookingAction({ uid, token: two.token, reason: "Leider krank" })).toEqual({ ok: true });
+    const sent = mails();
+    expect(sent["b2@example.com"].props).toMatchObject({ reason: "Leider krank", title: "Intro mit Ada", wording: { title: { kind: "with", event: "Intro", host: "Ada" } } });
+    expect(sent["b2@example.com"].props.wording).not.toHaveProperty("reason");
+    expect(sent["ada@example.com"].props).toMatchObject({ reason: "Leider krank", title: "Intro with Ada" });
   });
 
   it("passes on an optional reason too", async () => {

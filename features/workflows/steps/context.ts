@@ -3,6 +3,7 @@ import type { Database } from "@/db/client";
 import { user } from "@/db/schema";
 import { answerList, manageUrl } from "@/features/bookings/server/notifications";
 import type { BookingDetails } from "@/features/bookings/server/service";
+import { titleFor } from "@/features/bookings/server/wording";
 import { prefers12Hour, type FormatPrefs } from "@/lib/format";
 import { splitName, type TemplateContext } from "../render";
 import type { StepSubject } from "./types";
@@ -88,6 +89,14 @@ export const nameParts = (name: string, stored?: { firstName: string | null; las
   const { first, last } = splitName(name);
   return { attendeeFirstName: first, attendeeLastName: last };
 };
+
+/**
+ * `{event_name}` for one reader: a booking's title with the app's own words in `locale` (the language
+ * the text writes its times in), an owner's pattern as stored; a form's name as it is.
+ */
+export function eventNameFor(subject: StepSubject, locale: string): Partial<Pick<TemplateContext, "eventName">> {
+  return subject.kind === "booking" ? { eventName: titleFor(subject.details.booking, locale) } : {};
+}
 
 export function templateContext(subject: StepSubject, appUrl: string): TemplateContext {
   if (subject.kind === "form") {

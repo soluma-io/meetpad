@@ -364,5 +364,13 @@
     "none": "You have no event type you can book for someone. Create one in <link>Event types</link>.",
     "nameRequired": "Enter their name.",
     "emailRequired": "Enter their email address."
+  },
+  "made": {
+    "between": "{event} between {host} and {attendee}",
+    "withHost": "{event} with {host}",
+    "reason": {
+      "accountDeleted": "The host deleted their account.",
+      "hostRemoved": "The host is no longer available."
+    }
   }
 }

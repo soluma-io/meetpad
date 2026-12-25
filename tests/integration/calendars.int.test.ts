@@ -69,7 +69,7 @@ function deps(): IntegrationDeps {
 
 const googlePayload = (expiresAt = NOW + 3_600_000) => ({ accessToken: "at", refreshToken: "rt", expiresAt });
 
-async function setup(locations: { kind: string; value: string | null }[] = []) {
+async function setup(locations: { kind: string; value: string | null }[] = [], hostLocale = "en", eventNameTemplate: string | null = null) {
   await resetDatabase(db);
   await db.execute(sql`TRUNCATE "booking", "schedule", "event_type", "credential" CASCADE`);
   google = createFakeGoogle();
@@ -77,12 +77,12 @@ async function setup(locations: { kind: string; value: string | null }[] = []) {
   meetingApi = createFakeMeetingServer();
   now = NOW;
   invalidNotices = [];
-  await db.insert(user).values({ id: "h1", name: "Hana", email: "hana@example.com", username: "hana", emailVerified: true, timeZone: "UTC" });
+  await db.insert(user).values({ id: "h1", name: "Hana", email: "hana@example.com", username: "hana", emailVerified: true, timeZone: "UTC", locale: hostLocale });
   await ensureDefaultSchedule(db, "h1", "UTC");
   await createEventType(
     db,
     "h1",
-    eventTypeFormSchema.parse({ ...DEFAULT_EVENT_TYPE, title: "Intro", slug: "intro", minNoticeMinutes: 0, locations }),
+    eventTypeFormSchema.parse({ ...DEFAULT_EVENT_TYPE, title: "Intro", slug: "intro", minNoticeMinutes: 0, locations, eventNameTemplate }),
   );
   const host = (await findPublicHost(db, "hana"))!;
   const eventType = (await findPublicEventType(db, host.id, "intro"))!;
@@ -335,6 +335,43 @@ describe("mirroring bookings (INT-007, INT-008, INT-009)", () => {
   });
 });
 
+describe("the host's calendar and meetings name the booking in the host's language", () => {
+  beforeEach(() => resetDatabase(db));
+  const DE = "Intro zwischen Hana und Grace";
+
+  it("a German host's calendar event, Zoom meeting and meeting room carry the default title in German", async () => {
+    const s = await setup([{ kind: "zoom", value: null }, { kind: "meeting_server", value: null }], "de");
+    await connectAccount(deps(), { userId: "h1", provider: getProvider("zoom"), label: "hana@zoom", payload: googlePayload() });
+    const zoomed = await book(s, Date.parse("2026-10-05T10:00:00Z"), { location: { kind: "zoom", value: null } });
+    await syncCreated(deps(), (await findBookingById(db, zoomed.booking.id))!);
+    expect(google.events.get("primary@example.com")![0].summary).toBe(DE);
+    expect([...zoomApi.meetings.values()].map((m) => (m as { topic?: string }).topic)).toEqual([DE]);
+    const roomed = await book(s, Date.parse("2026-10-05T12:00:00Z"), { location: { kind: "meeting_server", value: null } });
+    await syncCreated(deps(), (await findBookingById(db, roomed.booking.id))!);
+    expect([...meetingApi.rooms.values()].map((r) => r.title)).toEqual([DE]);
+    // Moved: the update names it the same way.
+    const moved = await book(s, Date.parse("2026-10-05T14:00:00Z"), { location: { kind: "zoom", value: null }, reschedule: { uid: zoomed.booking.uid, token: zoomed.token } });
+    await syncRescheduled(deps(), (await findBookingById(db, moved.booking.id))!, zoomed.booking.id);
+    expect(google.events.get("primary@example.com")!.map((e) => e.summary)).toEqual([DE, DE]);
+    expect([...zoomApi.meetings.values()].map((m) => (m as { topic?: string }).topic)).toEqual([DE]);
+  });
+
+  it("an English host's reads it in English; the stored title stays English either way", async () => {
+    const s = await setup([], "en");
+    const created = await book(s, Date.parse("2026-10-05T10:00:00Z"));
+    await syncCreated(deps(), (await findBookingById(db, created.booking.id))!);
+    expect(google.events.get("primary@example.com")![0].summary).toBe("Intro between Hana and Grace");
+    expect(created.booking.title).toBe("Intro between Hana and Grace");
+  });
+
+  it("an owner's own pattern is the event's name as stored", async () => {
+    const s = await setup([], "de", "{event} – {attendee}");
+    const created = await book(s, Date.parse("2026-10-05T10:00:00Z"));
+    await syncCreated(deps(), (await findBookingById(db, created.booking.id))!);
+    expect(google.events.get("primary@example.com")![0].summary).toBe("Intro – Grace");
+  });
+});
+
 describe("booking.process job (retries, cancellation races)", () => {
   beforeEach(() => resetDatabase(db));
 
@@ -360,7 +397,7 @@ describe("booking.process job (retries, cancellation races)", () => {
   it("does not create events or send emails for a booking cancelled before the job ran", async () => {
     const s = await setup();
     const created = await book(s, Date.parse("2026-10-05T10:00:00Z"));
-    await cancelBySystem(db, { bookingId: created.booking.id, reason: "test", now });
+    await cancelBySystem(db, { bookingId: created.booking.id, reason: "account_deleted", now });
     const sent: { to: string; id: string }[] = [];
     await handler(sent)([job(created.booking.id)]);
     expect(google.stats.inserts).toBe(0);
@@ -372,7 +409,7 @@ describe("booking.process job (retries, cancellation races)", () => {
     const created = await book(s, Date.parse("2026-10-05T10:00:00Z"));
     const slowFetch: typeof google.fetch = async (url, init) => {
       const res = await google.fetch(url, init);
-      if ((init?.method ?? "GET") === "POST") await cancelBySystem(db, { bookingId: created.booking.id, reason: "race", now });
+      if ((init?.method ?? "GET") === "POST") await cancelBySystem(db, { bookingId: created.booking.id, reason: "account_deleted", now });
       return res;
     };
     const sent: { to: string; id: string }[] = [];
@@ -533,7 +570,7 @@ describe("booking.process job (retries, cancellation races)", () => {
       const created = await book(s, Date.parse("2026-10-05T10:00:00Z"));
       await mails([])([job(created.booking.id)]);
       expect(await db.select().from(bookingReference)).toHaveLength(1);
-      await cancelBySystem(db, { bookingId: created.booking.id, reason: "test", now });
+      await cancelBySystem(db, { bookingId: created.booking.id, reason: "account_deleted", now });
       const box: Mail[] = [];
       await mails(box)([job(created.booking.id, 0, "cancelled")]);
       expect(await db.select().from(bookingReference)).toHaveLength(0);
@@ -545,7 +582,7 @@ describe("booking.process job (retries, cancellation races)", () => {
     it("cancelling a booking that never reached the host's calendar keeps the host's CANCEL", async () => {
       const s = await setup();
       const created = await book(s, Date.parse("2026-10-05T10:00:00Z"));
-      await cancelBySystem(db, { bookingId: created.booking.id, reason: "test", now });
+      await cancelBySystem(db, { bookingId: created.booking.id, reason: "account_deleted", now });
       const box: Mail[] = [];
       await mails(box)([job(created.booking.id, 0, "cancelled")]);
       expect(hostMail(box, "booking-cancelled")!.ics?.method).toBe("CANCEL");
