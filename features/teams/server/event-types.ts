@@ -11,10 +11,10 @@ import { newId } from "@/lib/ids";
 import { logger } from "@/lib/logger";
 import { lockedValues, takeoverSlug, templateForm } from "../managed";
 import type { HostForm, HostsInput, SchedulingType, SlugClashItem } from "../schemas";
-
-export type { SlugClashItem };
 import { TeamError } from "./access";
 import { type TeamActor, mayTeam, requireTeamFor } from "./actor";
+
+export type { SlugClashItem };
 
 /**
  * Team event types (TEAM-004…008). Admins and the team's managers manage them; hosts must be team members. Team event
@@ -302,7 +302,7 @@ export async function addToAssignAllEventTypes(tx: Tx, teamId: string, userId: s
     .where(and(eq(eventType.teamId, teamId), eq(eventType.assignAllTeamMembers, true)))
     .orderBy(asc(eventType.id))
     // As a save of the template does (setManaged): one of them at a time makes a member's copy.
-    .for("update");
+    .for("no key update");
   for (const et of types) {
     const [{ value }] = await tx.select({ value: max(eventTypeHost.position) }).from(eventTypeHost).where(eq(eventTypeHost.eventTypeId, et.id));
     if (et.schedulingType === "managed") {
@@ -313,7 +313,8 @@ export async function addToAssignAllEventTypes(tx: Tx, teamId: string, userId: s
       const template = await templateView(tx, et.id);
       const form = templateForm(template);
       const clash = await personalWithSlug(tx, userId, form.slug);
-      if (clash && !et.takeOver) {
+      // Another team's managed copy is never taken over (its template would put its address back).
+      if (clash && (!et.takeOver || clash.parentId)) {
         logger.info("managed.slug_clash", { teamId, eventTypeId: et.id, userId });
         continue;
       }
@@ -349,17 +350,26 @@ export class SlugClash extends TeamError {
 const personalOf = (userId: string) => and(eq(eventType.ownerUserId, userId), isNull(eventType.teamId));
 
 async function personalWithSlug(tx: Tx, userId: string, slug: string) {
-  const [row] = await tx.select({ id: eventType.id }).from(eventType).where(and(personalOf(userId), eq(eventType.slug, slug)));
+  const [row] = await tx.select({ id: eventType.id, parentId: eventType.parentId }).from(eventType).where(and(personalOf(userId), eq(eventType.slug, slug)));
   return row ?? null;
 }
 
-/** The members among `userIds` with an event type of their own on `slug` (what `createManagedCopy` would refuse). */
+/**
+ * The members among `userIds` with an event type on `slug` (what `createManagedCopy` refuses without a take-over).
+ * One that is a copy of another managed template gets `newSlug` null: it can't be taken over.
+ */
 async function slugClashes(tx: Tx, slug: string, userIds: string[]): Promise<SlugClashItem[]> {
   if (!userIds.length) return [];
-  const rows = await tx.select({ owner: eventType.ownerUserId, slug: eventType.slug }).from(eventType).where(and(inArray(eventType.ownerUserId, userIds), isNull(eventType.teamId)));
-  return userIds
-    .filter((id) => rows.some((r) => r.owner === id && r.slug === slug))
-    .map((id) => ({ userId: id, slug, newSlug: takeoverSlug(slug, new Set(rows.filter((r) => r.owner === id).map((r) => r.slug))) }));
+  const rows = await tx
+    .select({ owner: eventType.ownerUserId, slug: eventType.slug, parentId: eventType.parentId })
+    .from(eventType)
+    .where(and(inArray(eventType.ownerUserId, userIds), isNull(eventType.teamId)));
+  return userIds.flatMap((id) => {
+    const mine = rows.filter((r) => r.owner === id);
+    const clash = mine.find((r) => r.slug === slug);
+    if (!clash) return [];
+    return [{ userId: id, slug, newSlug: clash.parentId ? null : takeoverSlug(slug, new Set(mine.map((r) => r.slug))) }];
+  });
 }
 
 /**
@@ -369,7 +379,8 @@ async function slugClashes(tx: Tx, slug: string, userIds: string[]): Promise<Slu
 async function createManagedCopy(tx: Tx, template: EventTypeView, userId: string, takeOver: boolean): Promise<TakenOver | null> {
   const form = templateForm(template);
   const clash = await personalWithSlug(tx, userId, form.slug);
-  if (clash && !takeOver) throw new TeamError("SLUG_TAKEN", userId);
+  // Another team's managed copy is never taken over: its template would put its address back on its next save.
+  if (clash && (!takeOver || clash.parentId)) throw new TeamError("SLUG_TAKEN", userId);
   let taken: TakenOver | null = null;
   if (clash) {
     const slugs = await tx.select({ slug: eventType.slug }).from(eventType).where(personalOf(userId));
@@ -415,10 +426,12 @@ export async function detachCopies(tx: Tx, where: ReturnType<typeof and>): Promi
  * plain personal event type so those bookings stay valid.
  *
  * `assignAll`, `assigneeFilter` and `takeOverSlugs` left out keep what is stored. A new assignee who already has an
- * event type of their own on the template's address is refused (`SlugClash`, naming every such member; nothing
- * is saved) unless the template takes addresses over (`takeOverSlugs`) or they are in `takeOverFor`: the person's
- * answer for this save only, never stored. Then theirs is renamed and hidden, and `onTakeOver` runs in the same
- * transaction (the Assignment screen queues the member's mail there, so a rename never goes without it).
+ * event type on the template's address is refused (`SlugClash`, naming every such member; nothing is saved) unless
+ * the template takes addresses over (`takeOverSlugs`) or they are in `takeOverFor`: the person's answer for this save
+ * only, never stored. Then theirs is renamed and hidden, and `onTakeOver` runs in the same transaction (the
+ * Assignment screen queues the member's mail there, so a rename never goes without it). Another team's managed copy
+ * is never taken over. With "every team member", such a member is left out instead, as when they joined
+ * (`leftOut`), so they never block a save.
  *
  * The template's row is locked first, then its copies, then the members' own event types: two saves of one
  * template run one after the other, and the second finds the copies the first made.
@@ -439,11 +452,12 @@ export async function setManaged(
     now: number;
   },
   payments?: DeletionPayments,
-): Promise<{ detached: string[]; takenOver: TakenOver[]; matched: number }> {
+): Promise<{ detached: string[]; takenOver: TakenOver[]; matched: number; leftOut: SlugClashItem[] }> {
   const et = await getTeamEventType(db, actor, teamId, id);
   if (et.schedulingType !== "managed") throw new TeamError("FORBIDDEN", "not_managed");
   const detached: string[] = [];
   const takenOver: TakenOver[] = [];
+  let leftOut: SlugClashItem[] = [];
   const agreed = new Set(input.takeOverFor ?? []);
   let matched = 0;
   const settled: Settled[] = [];
@@ -454,7 +468,7 @@ export async function setManaged(
         .select({ assignAll: eventType.assignAllTeamMembers, takeOver: eventType.managedSlugTakeover, filter: eventType.assigneeFilter })
         .from(eventType)
         .where(eq(eventType.id, id))
-        .for("update");
+        .for("no key update");
       if (!stored) throw new TeamError("NOT_FOUND");
       const assignAll = input.assignAll ?? stored.assignAll;
       const takeOver = input.takeOverSlugs ?? stored.takeOver;
@@ -463,7 +477,7 @@ export async function setManaged(
       // Assign-all reads the members inside the transaction, so nobody who joins meanwhile is missed.
       const everyone = assignAll ? await teamMemberIds(tx, teamId) : [...new Set(input.assignees)];
       await assertMembers(tx, teamId, everyone);
-      const assignees = filter ? await matchingMembers(tx, teamId, filter, everyone) : everyone;
+      let assignees = filter ? await matchingMembers(tx, teamId, filter, everyone) : everyone;
       matched = assignees.length;
       const template = await templateView(tx, id);
       // Locked: no booking can be added to a copy between its check and its delete.
@@ -474,10 +488,16 @@ export async function setManaged(
         .orderBy(asc(eventType.id))
         .for("update");
       const have = new Set(children.map((c) => c.owner));
-      const newcomers = assignees.filter((u) => !have.has(u));
+      let newcomers = assignees.filter((u) => !have.has(u));
       // Before anything changes: every member in the way at once, unless they may be moved.
-      const clashes = await slugClashes(tx, templateForm(template).slug, newcomers.filter((u) => !takeOver && !agreed.has(u)));
-      if (clashes.length) throw new SlugClash(clashes);
+      const clashes = (await slugClashes(tx, templateForm(template).slug, newcomers)).filter((c) => c.newSlug === null || !(takeOver || agreed.has(c.userId)));
+      if (clashes.length && !assignAll) throw new SlugClash(clashes);
+      if (clashes.length) {
+        leftOut = clashes;
+        const out = new Set(clashes.map((c) => c.userId));
+        assignees = assignees.filter((u) => !out.has(u));
+        newcomers = newcomers.filter((u) => !out.has(u));
+      }
       await tx
         .update(eventType)
         .set({ lockedFields: [...new Set(input.lockedFields)], assignAllTeamMembers: assignAll, managedSlugTakeover: takeOver, assigneeFilter: filter })
@@ -508,7 +528,7 @@ export async function setManaged(
     throw error;
   }
   await closeAfterDelete(...settled);
-  return { detached, takenOver, matched };
+  return { detached, takenOver, matched, leftOut };
 }
 
 /** The template a member's copy belongs to, with its team, for the member's edit page. */

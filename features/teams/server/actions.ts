@@ -316,12 +316,15 @@ export async function saveManagedAction(teamId: string, id: string, _prev: Actio
   let detached: string[] = [];
   let matched = 0;
   let clashes: SlugClashItem[] = [];
+  let leftOut: SlugClashItem[] = [];
+  // Read before the save's transaction, which holds the template's lock while it queues the mails.
+  const mail = { cipher: cipherFromEnv(getEnv()), appUrl: await organizationAppUrl() };
   const state = await run(async () => {
     try {
-      ({ detached, matched } = await setManaged(getDb(), sessionActor(user), teamId, id, {
+      ({ detached, matched, leftOut } = await setManaged(getDb(), sessionActor(user), teamId, id, {
         ...parsed.data,
         takeOverFor: agreed.data,
-        onTakeOver: emailTakeovers,
+        onTakeOver: (tx, takenOver) => emailTakeovers(tx, takenOver, mail),
         now: Date.now(),
       }));
     } catch (error) {
@@ -335,17 +338,17 @@ export async function saveManagedAction(teamId: string, id: string, _prev: Actio
     // Beside each of them in the list (the screen words it from `clashes`); the API's word for the field.
     return { status: "error", message: FAILED, fieldErrors: Object.fromEntries(clashes.map((c) => [`assignees.${c.userId}`, "This URL is already taken"])), clashes };
   }
-  if (state.status === "success" && detached.length) return { status: "success", message: copiesKept(detached.length), matched };
-  return state.status === "success" ? { ...state, matched } : state;
+  if (state.status !== "success") return state;
+  // Members "every team member" left out, as when they joined: named in the list with the offer, the rest saved.
+  const named = leftOut.length ? { clashes: leftOut } : {};
+  return detached.length ? { status: "success", message: copiesKept(detached.length), matched, ...named } : { ...state, matched, ...named };
 }
 
 /**
  * One email per member whose event type was renamed for a managed template, queued in the save's transaction:
  * the rename and its mail are kept or dropped together.
  */
-async function emailTakeovers(tx: Tx, takenOver: TakenOver[]): Promise<void> {
-  const cipher = cipherFromEnv(getEnv());
-  const appUrl = await organizationAppUrl();
+async function emailTakeovers(tx: Tx, takenOver: TakenOver[], { cipher, appUrl }: { cipher: ReturnType<typeof cipherFromEnv>; appUrl: string }): Promise<void> {
   for (const t of takenOver) {
     const [member] = await tx.select({ email: userTable.email }).from(userTable).where(eq(userTable.id, t.userId));
     if (!member) continue;

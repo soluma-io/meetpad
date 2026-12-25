@@ -149,6 +149,7 @@
     "assignAll": "Every team member gets a copy, including people who join later.",
     "assignAllFiltered": "Every team member who matches the filter gets a copy, including people who join later.",
     "clash": "{name} already has an event type at /{slug}.",
+    "clashManaged": "{name} already has a copy of another team’s managed event type at /{slug}, which can’t be taken over.",
     "takeOver": "Take over /{slug}",
     "takeOverHint": "Theirs is renamed to /{newSlug} and hidden. Nothing is deleted, and existing bookings are unchanged. {name} gets an email about it."
   },

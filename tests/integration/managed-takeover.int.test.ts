@@ -6,7 +6,7 @@ import { resolveBookingTarget } from "@/features/bookings/server/targets";
 import { createEventType } from "@/features/event-types/server/service";
 import { managedSchema } from "@/features/teams/schemas";
 import { TeamError, type TeamActor } from "@/features/teams/server/access";
-import { createTeam } from "@/features/teams/server/service";
+import { acceptInvitation, createTeam, inviteMember, listMyInvitations } from "@/features/teams/server/service";
 import { createTeamEventType, setManaged } from "@/features/teams/server/event-types";
 import { adminActor, booker, code, form, manager, NOW, world } from "./team-fixtures";
 import { testDatabase } from "./helpers";
@@ -213,6 +213,61 @@ describe("copies kept for their bookings", () => {
     const state = await save(id, screenPost({ lockedFields: [], assignees: [] }));
     expect(state.message).toBe("Saved. 2 member copies with upcoming bookings were kept as personal event types.");
     expect(await db.select().from(booking)).toHaveLength(2);
+  });
+});
+
+async function join(userId: string) {
+  await inviteMember(db, who("ada"), teamId, { email: `${userId}@example.com` }, NOW);
+  const me = { id: userId, email: `${userId}@example.com`, emailVerified: true };
+  const [invite] = await listMyInvitations(db, me, NOW);
+  await acceptInvitation(db, me, invite.id, NOW);
+}
+
+describe("another team's managed copy on the address", () => {
+  /** Cy has team Other's managed copy at /intro; returns that copy's id. */
+  async function otherTeamsCopy() {
+    const other = await createTeam(db, "ada", { name: "Other", slug: "other", logoUrl: null, brandColor: null });
+    await manager(db, other, "cy");
+    const theirs = await createTeamEventType(db, who("ada"), other, "managed", form({ slug: "intro" }));
+    await setManaged(db, who("ada"), other, theirs, { lockedFields: [], assignees: ["cy"], now: NOW });
+    const [copy] = await copiesOf(theirs);
+    return { theirs, copy: copy.id };
+  }
+
+  it("is named without the take-over, and an agreed take-over still renames nothing", async () => {
+    const { copy } = await otherTeamsCopy();
+    const id = await template();
+    const state = await save(id, screenPost({ lockedFields: [], assignees: ["cy"] }, ["cy"]));
+    expect(state).toMatchObject({ status: "error", clashes: [{ userId: "cy", slug: "intro", newSlug: null }] });
+    expect(await row(copy)).toMatchObject({ slug: "intro", hidden: false });
+    expect(queued.jobs).toEqual([]);
+  });
+
+  it("is not taken over by a template that takes addresses over either", async () => {
+    const { copy, theirs } = await otherTeamsCopy();
+    const id = await template();
+    await setManaged(db, who("ada"), teamId, id, { lockedFields: [], assignees: [], assignAll: true, takeOverSlugs: true, now: NOW }).catch(() => {});
+    expect(await row(copy)).toMatchObject({ slug: "intro", hidden: false, parentId: theirs });
+    // and the other team still saves its template
+    expect(await code(setManaged(db, who("ada"), (await row(theirs)).teamId!, theirs, { lockedFields: ["title"], assignees: ["cy"], now: NOW }))).toBe("OK");
+  });
+});
+
+describe("every team member, with one who already uses the address", () => {
+  it("a member left out when they joined doesn't block saving: the save goes through and names them", async () => {
+    const id = await template();
+    await setManaged(db, who("ada"), teamId, id, { lockedFields: [], assignees: [], assignAll: true, now: NOW });
+    await createEventType(db, "eve", form({ slug: "intro" }));
+    await join("eve");
+    expect(await owners(id)).not.toContain("eve");
+    const state = await save(id, screenPost({ lockedFields: ["title"], assignees: [] }));
+    expect(state).toMatchObject({ status: "success", clashes: [{ userId: "eve", slug: "intro", newSlug: "intro-personal" }] });
+    expect(await row(id)).toMatchObject({ lockedFields: ["title"], assignAllTeamMembers: true });
+    expect(await owners(id)).not.toContain("eve");
+    // Agreed in the next save: she gets her copy.
+    expect(await save(id, screenPost({ lockedFields: ["title"], assignees: [] }, ["eve"]))).toMatchObject({ status: "success" });
+    expect(await owners(id)).toContain("eve");
+    expect(await personal("eve", "intro-personal")).toHaveLength(1);
   });
 });
 

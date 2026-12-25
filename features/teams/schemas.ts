@@ -106,8 +106,11 @@ export const LOCKABLE_FIELDS = {
 } as const;
 export type LockableField = keyof typeof LOCKABLE_FIELDS;
 
-/** A member who already has an event type of their own on a managed template's address, and where a take-over would move it. */
-export type SlugClashItem = { userId: string; slug: string; newSlug: string };
+/**
+ * A member who already has an event type on a managed template's address, and where a take-over would move it;
+ * `newSlug` null: it is their copy of another team's managed event type, which is never taken over.
+ */
+export type SlugClashItem = { userId: string; slug: string; newSlug: string | null };
 
 /** What the Assignment screen hears back: how many members a filter matched, and each member in the way of the address. */
 export type ManagedState = ActionState & { matched?: number; clashes?: SlugClashItem[] };

@@ -54,6 +54,18 @@ describe("the Assignment screen's member list", () => {
     expect(html).not.toContain('name="takeOverFor"');
   });
 
+  it("offers no take-over for another team's managed copy, and says why", () => {
+    const html = render({ ...clash, clashes: [{ userId: "cy", slug: "intro", newSlug: null }] });
+    const row = rowOf(html, "cy");
+    expect(row).toContain("Cy Chen already has a copy of another team’s managed event type at /intro, which can’t be taken over.");
+    expect(row).not.toContain("Take over");
+  });
+
+  it("keeps naming a member a save left out, after it went through", () => {
+    const html = render({ status: "success", message: "Assignments saved.", clashes: [{ userId: "cy", slug: "intro", newSlug: "intro-personal" }] }, { assignAll: true });
+    expect(rowOf(html, "cy")).toContain("Take over /intro");
+  });
+
   it("asks only when there is a clash", () => {
     const html = render({ status: "idle" });
     expect(html).not.toContain("Take over");

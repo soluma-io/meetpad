@@ -149,6 +149,7 @@
     "assignAll": "Alle im Team erhalten eine Kopie, auch Personen, die später beitreten.",
     "assignAllFiltered": "Alle im Team, auf die der Filter zutrifft, erhalten eine Kopie, auch Personen, die später beitreten.",
     "clash": "{name} hat bereits eine Terminart unter /{slug}.",
+    "clashManaged": "{name} hat unter /{slug} bereits eine Kopie der verwalteten Terminart eines anderen Teams; sie kann nicht übernommen werden.",
     "takeOver": "/{slug} übernehmen",
     "takeOverHint": "Die eigene Terminart wird in /{newSlug} umbenannt und ausgeblendet. Nichts wird gelöscht, bestehende Buchungen bleiben unverändert. {name} erhält dazu eine E-Mail."
   },

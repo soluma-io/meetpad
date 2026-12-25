@@ -3,7 +3,15 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 import { LOCKABLE_FIELDS, type LockableField, type ManagedState, type SlugClashItem } from "../schemas";
 import { PayloadForm } from "./payload-form";
 
@@ -11,7 +19,7 @@ type Member = { userId: string; name: string };
 
 const LOCK_ORDER = Object.keys(LOCKABLE_FIELDS) as LockableField[];
 
-const flip = <T,>(set: Set<T>, value: T, on: boolean) => {
+const flip = <T,>(set: ReadonlySet<T>, value: T, on: boolean) => {
   const next = new Set(set);
   if (on) next.add(value);
   else next.delete(value);
@@ -118,7 +126,8 @@ export function Assignees({
   if (seen !== state) {
     setSeen(state);
     if (state.status === "success") {
-      setClashes(new Map());
+      // A save that went through names only whom it left out (every team member, one already on the address).
+      setClashes(clashMap(state.clashes));
       setAgreed(new Set());
     } else if (state.clashes?.length) {
       setClashes(new Map([...clashes, ...clashMap(state.clashes)]));
@@ -127,7 +136,9 @@ export function Assignees({
   return (
     <FieldSet data-pick-list className="gap-2">
       <FieldLegend variant="label">{t("managed.assigned")}</FieldLegend>
-      {assignAll && <FieldDescription>{t(filtered ? "managed.assignAllFiltered" : "managed.assignAll")}</FieldDescription>}
+      {assignAll && (
+        <FieldDescription>{t(filtered ? "managed.assignAllFiltered" : "managed.assignAll")}</FieldDescription>
+      )}
       {members.map((m) => {
         const clash = assignAll || assigned.has(m.userId) ? clashes.get(m.userId) : undefined;
         const box = `assign-${m.userId}`;
@@ -148,22 +159,33 @@ export function Assignees({
             </Field>
             {clash && (
               <div className="ms-6 flex flex-col gap-2">
-                <FieldError id={`${box}-clash`}>{t("managed.clash", { name: m.name, slug: clash.slug })}</FieldError>
-                <Field orientation="horizontal" className="items-start">
-                  <Checkbox
-                    id={`takeover-${m.userId}`}
-                    checked={agreed.has(m.userId)}
-                    aria-describedby={`takeover-${m.userId}-hint`}
-                    onCheckedChange={(v) => setAgreed((s) => flip(new Set(s), m.userId, v === true))}
-                  />
-                  <FieldContent>
-                    <FieldLabel htmlFor={`takeover-${m.userId}`}>{t("managed.takeOver", { slug: clash.slug })}</FieldLabel>
-                    <FieldDescription id={`takeover-${m.userId}-hint`}>
-                      {t("managed.takeOverHint", { name: m.name, newSlug: clash.newSlug })}
-                    </FieldDescription>
-                  </FieldContent>
-                </Field>
-                {agreed.has(m.userId) && <input type="hidden" name="takeOverFor" value={m.userId} />}
+                <FieldError id={`${box}-clash`}>
+                  {t(clash.newSlug === null ? "managed.clashManaged" : "managed.clash", {
+                    name: m.name,
+                    slug: clash.slug,
+                  })}
+                </FieldError>
+                {clash.newSlug !== null && (
+                  <Field orientation="horizontal" className="items-start">
+                    <Checkbox
+                      id={`takeover-${m.userId}`}
+                      checked={agreed.has(m.userId)}
+                      aria-describedby={`takeover-${m.userId}-hint`}
+                      onCheckedChange={(v) => setAgreed((s) => flip(s, m.userId, v === true))}
+                    />
+                    <FieldContent>
+                      <FieldLabel htmlFor={`takeover-${m.userId}`}>
+                        {t("managed.takeOver", { slug: clash.slug })}
+                      </FieldLabel>
+                      <FieldDescription id={`takeover-${m.userId}-hint`}>
+                        {t("managed.takeOverHint", { name: m.name, newSlug: clash.newSlug })}
+                      </FieldDescription>
+                    </FieldContent>
+                  </Field>
+                )}
+                {clash.newSlug !== null && agreed.has(m.userId) && (
+                  <input type="hidden" name="takeOverFor" value={m.userId} />
+                )}
               </div>
             )}
           </div>
