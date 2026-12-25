@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getDb } from "@/db/client";
 import { DecisionForm } from "@/features/bookings/components/decision-form";
 import { LocalTime } from "@/features/bookings/components/manage-booking";
+import { titleIn } from "@/features/bookings/event-name";
 import { findBookingByUid } from "@/features/bookings/server/service";
 import { requestTime } from "@/lib/clock";
 import { getEnv } from "@/lib/env";
@@ -23,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function DecidePage({ params, searchParams }: PageProps<"/booking/[uid]/decide">) {
   const { uid } = await params;
-  const t = await getTranslations("decision.page");
+  const [t, words] = await Promise.all([getTranslations("decision.page"), getTranslations("bookings")]);
   const query = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const action = one(query.action) === "reject" ? "reject" : "accept";
@@ -55,7 +56,7 @@ export default async function DecidePage({ params, searchParams }: PageProps<"/b
         </h1>
         <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-2 border-y border-border py-4">
           <dt className="text-muted-foreground">{t("what")}</dt>
-          <dd className="font-medium">{b.title}</dd>
+          <dd className="font-medium">{titleIn(b, words)}</dd>
           <dt className="text-muted-foreground">{t("when")}</dt>
           <dd>
             <LocalTime start={b.startAt.getTime()} end={b.endAt.getTime()} />

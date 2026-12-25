@@ -29,6 +29,26 @@ const currency = z.string().regex(/^[A-Z]{3}$/);
 /** PAY-005: what the booker paid; only set once the payment came in. */
 const paidPart = z.object({ amount: money, currency });
 
+/**
+ * What the app's own texts in a booking mail were made from (`booking.wording`): the default title's
+ * parts, and the key of a cancel reason the app wrote itself. The worker words them in the language
+ * it writes the mail in. `title` and `reason` hold them worded for the reader too, for a worker older
+ * than 0.56.0, which drops `wording`. Never a person's own words.
+ */
+const part = z.string().max(500);
+// Unknown fields are dropped and an unknown kind or reason reads as absent, so a mail from a later
+// version still sends here, with the words in `title` and `reason`.
+const wording = z.object({
+  title: z
+    .discriminatedUnion("kind", [
+      z.object({ kind: z.literal("between"), event: part, host: part, attendee: part }),
+      z.object({ kind: z.literal("with"), event: part, host: part }),
+    ])
+    .optional()
+    .catch(undefined),
+  reason: z.enum(["account_deleted", "host_removed"]).optional().catch(undefined),
+});
+
 /** Everything needed to describe a booking in an email, in the recipient's own settings. */
 const bookingView = z.object({
   audience: z.enum(["attendee", "host"]),
@@ -45,6 +65,7 @@ const bookingView = z.object({
   ics: calendarPart,
   /** The booking's uid, sent as the X-Meetpad-Booking header, and the older X-OpenCalendar-Booking (INT-019). */
   bookingUid: z.string().max(64).optional(),
+  wording: wording.optional(),
 });
 
 /** What an email needs to render. Contains one-time tokens, so it is never stored in clear. */
@@ -180,6 +201,8 @@ export const emailContent = z.discriminatedUnion("template", [
           timeZone: z.string().max(64),
           hour12: z.boolean(),
           location: z.string().max(500).optional(),
+          /** The title's parts, as for the booking mails; `title` holds it worded for the reader. */
+          wording: wording.pick({ title: true }).optional(),
         })
         .optional(),
     }),

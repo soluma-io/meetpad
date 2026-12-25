@@ -7,6 +7,7 @@ import { serverIcalUidDomain } from "@/lib/tenant/ical-uid";
 import { hostBookingUrl } from "../booking-link";
 import { paidMoney } from "../payment-view";
 import type { AttendeeRow, BookingDetails, BookingRow } from "./service";
+import { mailWording, reasonFor, titleFor } from "./wording";
 
 /**
  * Booking emails (NTF-002/003/004): one per participant, each in the recipient's own time zone,
@@ -100,9 +101,12 @@ function visibleAttendees(details: BookingDetails, viewer?: AttendeeRow): Attend
 
 /**
  * `appUrl` is the base of the event's link: the organization's origin (ADR-0023). The UID keeps
- * the server's domain whatever the organization's host (`serverIcalUidDomain`).
+ * the server's domain whatever the organization's host (`serverIcalUidDomain`). `locale`: the
+ * reader's, for the app's own title; without it the stored one.
  */
-function icsEvent(details: BookingDetails, row: BookingRow, appUrl: string, now: number, options: { anonymous?: boolean; viewer?: AttendeeRow } = {}): IcsEvent {
+type IcsOptions = { anonymous?: boolean; viewer?: AttendeeRow; locale?: string };
+
+function icsEvent(details: BookingDetails, row: BookingRow, appUrl: string, now: number, options: IcsOptions = {}): IcsEvent {
   const hostname = new URL(appUrl).hostname;
   return {
     uid: `${row.icalUid}@${serverIcalUidDomain(appUrl)}`,
@@ -110,7 +114,7 @@ function icsEvent(details: BookingDetails, row: BookingRow, appUrl: string, now:
     start: row.startAt.getTime(),
     end: row.endAt.getTime(),
     stamp: now,
-    summary: row.title,
+    summary: options.locale === undefined ? row.title : titleFor(row, options.locale),
     // The booker's notes stay in the emails and the booking page, not in calendars, when the event type says so.
     description: (mailSettings(details).hideCalendarNotes ? null : privateNotes(details, row, options.viewer)) ?? undefined,
     location: bookingLocation(row),
@@ -136,7 +140,7 @@ export function bookingIcs(
   method: "REQUEST" | "CANCEL",
   appUrl: string,
   now: number,
-  options: { anonymous?: boolean; viewer?: AttendeeRow } = {},
+  options: IcsOptions = {},
 ): string {
   return buildIcs({ ...icsEvent(details, details.booking, appUrl, now, options), method });
 }
@@ -184,7 +188,17 @@ export function replyToFor(
 function bookingUpdate(event: Extract<BookingEmailEvent, { kind: "updated" }>, r: Recipient): BookingUpdate {
   const b = event.details.booking;
   const where = bookingLocation(b);
-  return { change: event.change, title: b.title, start: b.startAt.getTime(), end: b.endAt.getTime(), timeZone: r.timeZone, hour12: r.hour12, ...(where && { location: where }) };
+  const wording = mailWording(b);
+  return {
+    change: event.change,
+    title: titleFor(b, r.locale),
+    start: b.startAt.getTime(),
+    end: b.endAt.getTime(),
+    timeZone: r.timeZone,
+    hour12: r.hour12,
+    ...(where && { location: where }),
+    ...(wording && { wording }),
+  };
 }
 
 /** English words for a worker older than 0.54.6, which can't word a mail itself (it drops new props). */
@@ -225,7 +239,6 @@ export function buildBookingEmails(event: BookingEmailEvent, appUrl: string, now
   const booker = ("seat" in event && event.seat) || attendees.find((a) => !a.isGuest) || attendees[0];
   const series = "series" in event ? event.series : undefined;
   const common = {
-    title: b.title,
     start: b.startAt.getTime(),
     end: b.endAt.getTime(),
     hostName: event.details.host.name,
@@ -241,11 +254,18 @@ export function buildBookingEmails(event: BookingEmailEvent, appUrl: string, now
   /** PAY-004/005: money that came in; for a cancellation the refund is already decided on it. */
   const money = paidMoney(event.details.payment);
 
+  /** A seat's own reason (EVT-012) is theirs, as typed; otherwise the booking's, which may be the app's own. */
+  const ownReason = event.kind === "cancelled" && !event.reason;
+  const wording = mailWording(b, { reason: ownReason });
+
   return recipients(event, appUrl).map((r): EmailRequest => {
-    const view = { ...common, audience: r.audience, timeZone: r.timeZone, locale: r.locale, hour12: r.hour12 };
+    // The app's own words in the reader's language; `wording` lets the worker word them in the language it writes in.
+    const view = { ...common, title: titleFor(b, r.locale), audience: r.audience, timeZone: r.timeZone, locale: r.locale, hour12: r.hour12, ...(wording && { wording }) };
     const hide = Boolean(event.details.eventType.hideOrganizerEmail);
     const reply = replyToFor(r.audience, r.to, event.details.host, booker, mailSettings(event.details));
     const viewer = r.audience === "attendee" ? r.viewer : undefined;
+    // Each invitation is the reader's own: their view of the booking, its title in their language.
+    const reader = { viewer, locale: r.locale };
     // EVT-023: the attendee's invitation names this instance's no-reply organizer.
     const anonymous = hide && r.audience === "attendee";
     // The booker's notes and answers go to the host and the booker only, never to guests.
@@ -258,8 +278,8 @@ export function buildBookingEmails(event: BookingEmailEvent, appUrl: string, now
     switch (event.kind) {
       case "scheduled": {
         const ics = series
-          ? { method: "PUBLISH" as const, content: buildIcsCalendar(series.map((o) => icsEvent(event.details, o, appUrl, now, { viewer, anonymous })), "PUBLISH") }
-          : { method: "REQUEST" as const, content: bookingIcs(event.details, "REQUEST", appUrl, now, { viewer, anonymous }) };
+          ? { method: "PUBLISH" as const, content: buildIcsCalendar(series.map((o) => icsEvent(event.details, o, appUrl, now, { ...reader, anonymous })), "PUBLISH") }
+          : { method: "REQUEST" as const, content: bookingIcs(event.details, "REQUEST", appUrl, now, { ...reader, anonymous }) };
         return {
           to: r.to,
           ...reply,
@@ -277,7 +297,7 @@ export function buildBookingEmails(event: BookingEmailEvent, appUrl: string, now
         };
       }
       case "updated": {
-        const invitation = { method: "REQUEST" as const, content: bookingIcs(event.details, "REQUEST", appUrl, now, { viewer, anonymous }) };
+        const invitation = { method: "REQUEST" as const, content: bookingIcs(event.details, "REQUEST", appUrl, now, { ...reader, anonymous }) };
         // A guest added by this change is new to the booking: the normal confirmation (BKG-016).
         if (viewer && event.addedAttendeeIds.includes(viewer.id)) {
           return { to: r.to, ...reply, template: "booking-scheduled", props: { ...view, ics: invitation, rescheduled: false, manageUrl: r.link, ...privateBits } };
@@ -290,7 +310,8 @@ export function buildBookingEmails(event: BookingEmailEvent, appUrl: string, now
           ...reply,
           template: "workflow",
           props: {
-            ...bookingUpdateText(english(), update, { locale: r.locale, invitation: !inHostCalendar }),
+            // The stored English title with the English words.
+            ...bookingUpdateText(english(), { ...update, title: b.title }, { locale: r.locale, invitation: !inHostCalendar }),
             bookingUrl: r.link,
             ...(!inHostCalendar && { ics: invitation }),
             locale: r.locale,
@@ -324,7 +345,7 @@ export function buildBookingEmails(event: BookingEmailEvent, appUrl: string, now
           template: "booking-cancelled",
           props: {
             ...view,
-            ics: { method: "CANCEL" as const, content: bookingIcs(event.details, "CANCEL", appUrl, now) },
+            ics: { method: "CANCEL" as const, content: bookingIcs(event.details, "CANCEL", appUrl, now, { locale: r.locale }) },
             cancelledBy: "system" as const,
             handedOverTo: event.details.host.name,
             // English fallback for readers that predate handedOverTo; the template prefers handedOverTo.
@@ -339,9 +360,9 @@ export function buildBookingEmails(event: BookingEmailEvent, appUrl: string, now
           props: {
             ...view,
             // A single seat leaving must not cancel the host's (still running) event.
-            ...(!(seatOnly && r.audience === "host") && !inHostCalendar && { ics: { method: "CANCEL" as const, content: bookingIcs(event.details, "CANCEL", appUrl, now, { viewer, anonymous }) } }),
+            ...(!(seatOnly && r.audience === "host") && !inHostCalendar && { ics: { method: "CANCEL" as const, content: bookingIcs(event.details, "CANCEL", appUrl, now, { ...reader, anonymous }) } }),
             cancelledBy: b.cancelledBy ?? (event.seat ? "attendee" : "system"),
-            ...((event.reason || b.cancellationReason) && { reason: event.reason || b.cancellationReason! }),
+            ...((event.reason || b.cancellationReason) && { reason: event.reason || reasonFor(b, r.locale)! }),
             ...(r.audience === "attendee" && event.rebookUrl && { rebookUrl: event.rebookUrl }),
             // A seat leaving a booking that goes on refunds nothing of the booking's payment.
             ...(money && !r.guest && !seatOnly && { refund: money }),

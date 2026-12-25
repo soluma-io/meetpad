@@ -10,6 +10,7 @@ import { CancelBookingForm, HoldNote, LocalTime, PaymentConfirming } from "@/fea
 import { mapLink } from "@/features/bookings/location";
 import { type PaymentFact, payNowUrl, paymentFact, refundIfCancelledNow, releasedUnpaid } from "@/features/bookings/payment-view";
 import { cancelReasonRequired } from "@/features/bookings/cancel-reason";
+import { reasonIn, titleIn } from "@/features/bookings/event-name";
 import { bookingPagePath } from "@/features/bookings/server/booking-path";
 import { attendeeMayCancel, remainingOccurrences } from "@/features/bookings/server/decisions";
 import { findBookingForManage } from "@/features/bookings/server/service";
@@ -35,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function BookingPage({ params, searchParams }: PageProps<"/booking/[uid]">) {
   const { uid } = await params;
   const { token, new: isNew, lang, paid } = await searchParams;
-  const [t, locale] = await Promise.all([getTranslations("manage"), getLocale()]);
+  const [t, words, locale] = await Promise.all([getTranslations("manage"), getTranslations("bookings"), getLocale()]);
   const langParam = typeof lang === "string" ? lang : null;
   const tokenValue = typeof token === "string" ? token : null;
   const found = await findBookingForManage(getDb(), uid, tokenValue);
@@ -75,9 +76,11 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
   const bookingPath =
     (selfReschedule || cancelled) && !(await bookingPaused(getDb())) ? await bookingPagePath(getDb(), b.eventTypeId, b.organizerId) : null;
   const location = canManage ? b.locationValue : null;
-  const icsUrl = `/api/bookings/${encodeURIComponent(uid)}/ics${tokenValue ? `?token=${encodeURIComponent(tokenValue)}` : ""}`;
+  // The .ics is worded in the page's language: a ?lang the page was opened with goes along.
+  const icsUrl = withLangParam(`/api/bookings/${encodeURIComponent(uid)}/ics${tokenValue ? `?token=${encodeURIComponent(tokenValue)}` : ""}`, langParam);
   // Without the manage token nobody learns who booked: show the event type, not the booking title.
-  const title = canManage ? b.title : t("title.withHost", { event: eventType.title, host: host.name });
+  // The app's own title reads in the page's language; an owner's pattern as stored.
+  const title = canManage ? titleIn(b, words) : t("title.withHost", { event: eventType.title, host: host.name });
   const calendarEvent = { title, start, end, details: (seat ? seat.notes : found.canManage ? b.notes : null) ?? undefined, location: location ?? undefined };
 
   return (
@@ -161,7 +164,8 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
           {canManage && (b.cancellationReason || b.rejectionReason) && cancelled && (
             <>
               <dt className="text-muted-foreground">{t("facts.reason")}</dt>
-              <dd>{b.rejectionReason ?? b.cancellationReason}</dd>
+              {/* A decline's reason is always a person's; the app's own cancel reason reads in the page's language. */}
+              <dd>{b.rejectionReason ?? reasonIn(b, words)}</dd>
             </>
           )}
         </dl>

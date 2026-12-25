@@ -90,3 +90,30 @@ describe("BookingSheet, a calendar that did not take the booking", () => {
     }
   });
 });
+
+describe("BookingSheet, the app's own words in the reader's language", () => {
+  const made = { ...b, title: "Intro between Hana and Bob Booker", wording: { title: { kind: "between", event: "Intro", host: "Hana", attendee: "Bob Booker" } } } as HostBooking;
+  const owned = { ...b, title: "Intro · Bob Booker", wording: null } as HostBooking;
+  const cancelled = (patch: Partial<HostBooking>) => ({ ...b, status: "cancelled", cancelledBy: "system", ...patch }) as HostBooking;
+
+  it("words the app's own title in English and German, an owner's pattern as stored", () => {
+    expect(render("en", { b: made })).toContain("Intro between Hana and Bob Booker");
+    const de = render("de", { b: made });
+    expect(de).toContain("Intro zwischen Hana und Bob Booker");
+    expect(de).not.toContain("Intro between Hana");
+    expect(render("de", { b: owned })).toContain("Intro · Bob Booker");
+  });
+
+  it("words the app's own cancel reason in the reader's language, also one cancelled before wording was kept", () => {
+    const removed = cancelled({ cancellationReason: "The host is no longer available.", wording: { reason: "host_removed" } });
+    expect(render("en", { b: removed, tab: "cancelled" })).toContain("Cancelled by system: The host is no longer available.");
+    expect(render("de", { b: removed, tab: "cancelled" })).toContain("Vom System abgesagt: Der Gastgeber ist nicht mehr verfügbar.");
+    const legacy = cancelled({ cancellationReason: "The host deleted their account.", wording: null });
+    expect(render("de", { b: legacy, tab: "cancelled" })).toContain("Vom System abgesagt: Der Gastgeber hat sein Konto gelöscht.");
+  });
+
+  it("shows a reason a person typed as they typed it, in any language", () => {
+    const typed = cancelled({ cancelledBy: "attendee", cancellationReason: "The host deleted their account.", wording: null });
+    expect(render("de", { b: typed, tab: "cancelled" })).toContain("Vom Teilnehmer abgesagt: The host deleted their account.");
+  });
+});

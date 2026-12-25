@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BookingDetails } from "@/features/bookings/server/service";
-import { eventInput } from "./sync";
+import { eventInput, meetingInput } from "./sync";
 
 const host = { id: "h1", name: "Ada", email: "ada@example.com", username: "ada", timeZone: "Europe/Berlin", locale: "en", timeFormat: 24, image: null };
 
@@ -46,3 +46,24 @@ describe("calendar event words in the host's language (NTF-008)", () => {
   });
 });
 
+
+describe("the app's own title in the host's language", () => {
+  const made = (locale: string, title = "Intro between Ada and Grace", wording: unknown = { title: { kind: "between", event: "Intro", host: "Ada", attendee: "Grace" } }) => {
+    const d = details();
+    d.booking = { ...d.booking, title, wording } as BookingDetails["booking"];
+    d.host = { ...d.host, locale };
+    return d;
+  };
+
+  it("names the calendar event and the meeting room in the host's language", () => {
+    expect(eventInput(made("de"), "cal.example.com").title).toBe("Intro zwischen Ada und Grace");
+    expect(meetingInput(made("de")).title).toBe("Intro zwischen Ada und Grace");
+    expect(eventInput(made("en"), "cal.example.com").title).toBe("Intro between Ada and Grace");
+    expect(meetingInput(made("en")).title).toBe("Intro between Ada and Grace");
+  });
+
+  it("an owner's own pattern is named as stored", () => {
+    expect(eventInput(made("de", "Intro – Grace", null), "cal.example.com").title).toBe("Intro – Grace");
+    expect(meetingInput(made("de", "Intro – Grace", null)).title).toBe("Intro – Grace");
+  });
+});

@@ -244,7 +244,7 @@
     "inviteeTimeZone": "The invitee's time zone",
     "searchTimeZones": "Search time zones…",
     "eventName": "Event name in calendars",
-    "eventNameHint": "Variables: {variables}. Leave empty for \"{template}\".",
+    "eventNameHint": "Variables: {variables}. Leave empty for \"{template}\", in each reader's language.",
     "redirect": "After booking, redirect to",
     "redirectHint": "An https:// page of yours instead of the confirmation page.",
     "redirectForward": "Add booking details to the redirect URL",

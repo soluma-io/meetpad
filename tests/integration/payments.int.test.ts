@@ -329,7 +329,8 @@ describe("the hold ends", () => {
     expect(email).toMatchObject({
       to: booker.email,
       template: "booking-cancelled",
-      props: { audience: "attendee", title: "Consultation between Ada and Grace", locale: "de", cancelledBy: "system", refund: { amount: 5000, refunded: 5000, currency: "EUR" } },
+      // The default title in the booker's language too; its parts let the worker word it in the mail's.
+      props: { audience: "attendee", title: "Consultation zwischen Ada und Grace", wording: { title: { kind: "between", event: "Consultation", host: "Ada", attendee: "Grace" } }, locale: "de", cancelledBy: "system", refund: { amount: 5000, refunded: 5000, currency: "EUR" } },
     });
     // The booker never had an invitation, so there is no calendar cancellation to send.
     expect(email.template === "booking-cancelled" && email.props.ics).toBeUndefined();

@@ -69,7 +69,7 @@ function deps(): IntegrationDeps {
 
 const googlePayload = (expiresAt = NOW + 3_600_000) => ({ accessToken: "at", refreshToken: "rt", expiresAt });
 
-async function setup(locations: { kind: string; value: string | null }[] = []) {
+async function setup(locations: { kind: string; value: string | null }[] = [], hostLocale = "en", eventNameTemplate: string | null = null) {
   await resetDatabase(db);
   await db.execute(sql`TRUNCATE "booking", "schedule", "event_type", "credential" CASCADE`);
   google = createFakeGoogle();
@@ -77,12 +77,12 @@ async function setup(locations: { kind: string; value: string | null }[] = []) {
   meetingApi = createFakeMeetingServer();
   now = NOW;
   invalidNotices = [];
-  await db.insert(user).values({ id: "h1", name: "Hana", email: "hana@example.com", username: "hana", emailVerified: true, timeZone: "UTC" });
+  await db.insert(user).values({ id: "h1", name: "Hana", email: "hana@example.com", username: "hana", emailVerified: true, timeZone: "UTC", locale: hostLocale });
   await ensureDefaultSchedule(db, "h1", "UTC");
   await createEventType(
     db,
     "h1",
-    eventTypeFormSchema.parse({ ...DEFAULT_EVENT_TYPE, title: "Intro", slug: "intro", minNoticeMinutes: 0, locations }),
+    eventTypeFormSchema.parse({ ...DEFAULT_EVENT_TYPE, title: "Intro", slug: "intro", minNoticeMinutes: 0, locations, eventNameTemplate }),
   );
   const host = (await findPublicHost(db, "hana"))!;
   const eventType = (await findPublicEventType(db, host.id, "intro"))!;
@@ -332,6 +332,43 @@ describe("mirroring bookings (INT-007, INT-008, INT-009)", () => {
     expect(outcome.failures.join()).toMatch(/Teams needs a Microsoft destination calendar/);
     const [b] = await db.select().from(booking).where(eq(booking.id, created.booking.id));
     expect(b.status).toBe("accepted");
+  });
+});
+
+describe("the host's calendar and meetings name the booking in the host's language", () => {
+  beforeEach(() => resetDatabase(db));
+  const DE = "Intro zwischen Hana und Grace";
+
+  it("a German host's calendar event, Zoom meeting and meeting room carry the default title in German", async () => {
+    const s = await setup([{ kind: "zoom", value: null }, { kind: "meeting_server", value: null }], "de");
+    await connectAccount(deps(), { userId: "h1", provider: getProvider("zoom"), label: "hana@zoom", payload: googlePayload() });
+    const zoomed = await book(s, Date.parse("2026-10-05T10:00:00Z"), { location: { kind: "zoom", value: null } });
+    await syncCreated(deps(), (await findBookingById(db, zoomed.booking.id))!);
+    expect(google.events.get("primary@example.com")![0].summary).toBe(DE);
+    expect([...zoomApi.meetings.values()].map((m) => (m as { topic?: string }).topic)).toEqual([DE]);
+    const roomed = await book(s, Date.parse("2026-10-05T12:00:00Z"), { location: { kind: "meeting_server", value: null } });
+    await syncCreated(deps(), (await findBookingById(db, roomed.booking.id))!);
+    expect([...meetingApi.rooms.values()].map((r) => r.title)).toEqual([DE]);
+    // Moved: the update names it the same way.
+    const moved = await book(s, Date.parse("2026-10-05T14:00:00Z"), { location: { kind: "zoom", value: null }, reschedule: { uid: zoomed.booking.uid, token: zoomed.token } });
+    await syncRescheduled(deps(), (await findBookingById(db, moved.booking.id))!, zoomed.booking.id);
+    expect(google.events.get("primary@example.com")!.map((e) => e.summary)).toEqual([DE, DE]);
+    expect([...zoomApi.meetings.values()].map((m) => (m as { topic?: string }).topic)).toEqual([DE]);
+  });
+
+  it("an English host's reads it in English; the stored title stays English either way", async () => {
+    const s = await setup([], "en");
+    const created = await book(s, Date.parse("2026-10-05T10:00:00Z"));
+    await syncCreated(deps(), (await findBookingById(db, created.booking.id))!);
+    expect(google.events.get("primary@example.com")![0].summary).toBe("Intro between Hana and Grace");
+    expect(created.booking.title).toBe("Intro between Hana and Grace");
+  });
+
+  it("an owner's own pattern is the event's name as stored", async () => {
+    const s = await setup([], "de", "{event} – {attendee}");
+    const created = await book(s, Date.parse("2026-10-05T10:00:00Z"));
+    await syncCreated(deps(), (await findBookingById(db, created.booking.id))!);
+    expect(google.events.get("primary@example.com")![0].summary).toBe("Intro – Grace");
   });
 });
 

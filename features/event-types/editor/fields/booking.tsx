@@ -14,9 +14,6 @@ import { EVENT_NAME_VARIABLES, type Question } from "../../schemas";
 import { useEditorState, useLock } from "../state";
 import { SettingSwitch, NumberInput, OptionalNumberInput } from "./controls";
 
-/** The default name of a calendar event (a title is data, so it stays English). */
-export const DEFAULT_EVENT_NAME = "{event} between {host} and {attendee}";
-
 /** Radix SelectItem values must be non-empty; stands in for "Off". */
 const OFF = "__off";
 
@@ -50,18 +47,20 @@ export function ConfirmationFields() {
   const { form, set, errors } = useEditorState();
   const lock = useLock();
   const t = useTranslations("eventTypes.policies");
+  // The default is worded in each reader's language (EVT-017): shown here in the editor's.
+  const defaultName = useTranslations("bookings").raw("made.between") as string;
   return (
     <>
       <FieldRow
         label={t("eventName")}
         htmlFor="eventNameTemplate"
-        hint={t("eventNameHint", { variables: EVENT_NAME_VARIABLES.join(" "), template: DEFAULT_EVENT_NAME })}
+        hint={t("eventNameHint", { variables: EVENT_NAME_VARIABLES.join(" "), template: defaultName })}
         error={errors.eventNameTemplate}
       >
         <Input
           id="eventNameTemplate"
           maxLength={200}
-          placeholder={DEFAULT_EVENT_NAME}
+          placeholder={defaultName}
           value={form.eventNameTemplate ?? ""}
           onChange={(e) => set({ eventNameTemplate: e.target.value || null })}
           {...lock("eventNameTemplate", "eventNameTemplate-hint")}

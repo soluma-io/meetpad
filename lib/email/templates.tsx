@@ -1,5 +1,6 @@
 import { Body, Button, Container, Head, Heading, Hr, Html, Img, Link, Preview, render, Text } from "@react-email/components";
 import type { CSSProperties, ReactElement } from "react";
+import { reasonFor, titleFor } from "@/features/bookings/server/wording";
 import { DEFAULT_EMAIL_BRANDING, type EmailBranding } from "@/features/instance/email-branding";
 import { bookingUpdateText } from "@/lib/email/booking-update";
 import type { CalendarPart } from "@/lib/email/transport";
@@ -201,6 +202,22 @@ function connectionName(t: T, p: { provider: string; providerKind?: "signIn" | "
   return { provider: p.provider, named: false };
 }
 
+type Worded = { title: string; reason?: string; wording?: BookingProps["wording"] };
+
+/**
+ * The app's own title and cancel reason in the language the mail is written in, from `wording`; a
+ * mail without it (an older sender, a person's own words) keeps `title` and `reason` as they came.
+ */
+function worded<P extends Worded>(p: P, locale: Locale): P {
+  const w = p.wording;
+  if (!w) return p;
+  return {
+    ...p,
+    ...(w.title && { title: titleFor({ title: p.title, wording: w }, locale) }),
+    ...(w.reason && { reason: reasonFor({ wording: w, cancellationReason: p.reason ?? null, cancelledBy: null }, locale) ?? p.reason }),
+  };
+}
+
 function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { subject: string; element: ReactElement; calendar?: CalendarPart } {
   const button = buttonStyle(b);
   const t = translator(locale, "email");
@@ -239,7 +256,7 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
         ),
       };
     case "booking-scheduled": {
-      const p = input.props;
+      const p = worded(input.props, locale);
       const verb = p.rescheduled ? t("verb.rescheduled") : p.reassigned ? t("verb.updated") : t("verb.confirmed");
       const subject = `${verb}: ${p.title} — ${formatDateTimeRange(p.start, p.end, p)}`;
       const heading = p.rescheduled
@@ -269,7 +286,7 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
       };
     }
     case "booking-cancelled": {
-      const p = input.props;
+      const p = worded(input.props, locale);
       const subject = `${t("verb.cancelled")}: ${p.title} — ${formatDateTimeRange(p.start, p.end, p)}`;
       const by = p.cancelledBy === "host" ? p.hostName : p.cancelledBy === "attendee" ? p.attendeeName : b.appName;
       return {
@@ -292,7 +309,7 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
       };
     }
     case "booking-requested": {
-      const p = input.props;
+      const p = worded(input.props, locale);
       const host = p.audience === "host";
       const subject = `${host ? t("requested.subjectHost") : t("requested.subjectAttendee")}: ${p.title} — ${formatDateTimeRange(p.start, p.end, p)}`;
       return {
@@ -323,7 +340,7 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
       };
     }
     case "booking-rejected": {
-      const p = input.props;
+      const p = worded(input.props, locale);
       const subject = `${t("verb.declined")}: ${p.title} — ${formatDateTimeRange(p.start, p.end, p)}`;
       return {
         subject,
@@ -344,7 +361,7 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
       };
     }
     case "reschedule-requested": {
-      const p = input.props;
+      const p = worded(input.props, locale);
       const subject = t("rescheduleRequested.subject", { title: p.title });
       return {
         subject,
@@ -366,7 +383,7 @@ function build(input: EmailTemplateInput, b: EmailBranding, locale: Locale): { s
     case "workflow": {
       const p = input.props;
       // A booking-changed mail is worded here, in the reader's language; any other carries its own words.
-      const { subject, body } = p.update ? bookingUpdateText(t, p.update, { locale: p.locale ?? locale, invitation: Boolean(p.ics) }) : p;
+      const { subject, body } = p.update ? bookingUpdateText(t, worded(p.update, locale), { locale: p.locale ?? locale, invitation: Boolean(p.ics) }) : p;
       return {
         subject,
         element: (

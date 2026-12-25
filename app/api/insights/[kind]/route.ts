@@ -10,6 +10,7 @@ import { resolveScope } from "@/features/insights/server/scope";
 import { TeamError } from "@/features/teams/server/access";
 import { sessionActor } from "@/features/teams/server/actor";
 import { requireUser } from "@/lib/auth/session";
+import { requestLocale } from "@/lib/i18n/request";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +68,8 @@ async function tableFor(
     case "busiest":
       return busiest(db, scope, range, eventTypeId);
     case "cancellations":
-      return cancellationReasons(db, scope, range, eventTypeId);
+      // The app's own reasons in the downloader's language; English outside a request.
+      return cancellationReasons(db, scope, range, eventTypeId, await requestLocale().catch(() => "en"));
     case "routing-forms":
       return routingFunnel(db, scope, range, formId);
     case "routing-routes":

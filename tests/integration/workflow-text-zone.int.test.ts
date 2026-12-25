@@ -95,8 +95,9 @@ describe("booking workflow texts to a fixed address or number", () => {
   it("a host who reads German on a 24-hour clock gets both in German, 24-hour", async () => {
     await setPrefs("ada", BERLIN);
     expect(await bookingTexts("booking_created")).toEqual({
-      "desk@example.com": "Intro between Ada and Booker 1: Montag, 5. Oktober 2026 12:00-12:30 Europe/Berlin",
-      "+14155550190": "Intro between Ada and Booker 1: Montag, 5. Oktober 2026 12:00-12:30 Europe/Berlin",
+      // The app's own title too, as the host reads it.
+      "desk@example.com": "Intro zwischen Ada und Booker 1: Montag, 5. Oktober 2026 12:00-12:30 Europe/Berlin",
+      "+14155550190": "Intro zwischen Ada und Booker 1: Montag, 5. Oktober 2026 12:00-12:30 Europe/Berlin",
     });
   });
 

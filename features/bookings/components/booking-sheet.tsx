@@ -12,6 +12,7 @@ import { needsReview } from "@/features/payments/host-view";
 import type { FormatPrefs } from "@/lib/format";
 import type { BookingTab, HostBooking } from "../server/service";
 import { changeRecipients } from "../change-mail";
+import { titleIn } from "../event-name";
 import { sheetActions, sheetEdits } from "../team-view";
 import { AcceptAction } from "./decision-form";
 import { BookingMenu } from "./host-booking-actions";
@@ -104,7 +105,7 @@ export function BookingSheet({
   return (
     <ShellSheet
       icon={CalendarDays}
-      title={b.title}
+      title={titleIn(b, t)}
       closeHref={closeHref}
       defaultOpen={defaultOpen}
       // A booking sheet edits nothing: its way back is Close, so it can't be read as cancelling the booking (that is

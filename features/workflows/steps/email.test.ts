@@ -122,3 +122,53 @@ describe("email step in the reader's language (NTF-008)", () => {
   });
 });
 
+
+describe("email step: {event_name} and the invitation in the reader's language", () => {
+  const MADE = { kind: "between", event: "Intro", host: "Ada", attendee: "grace" };
+  const worded = (hostLocale: string, attendeeLocale: string, booking: Record<string, unknown> = { title: "Intro between Ada and grace", wording: { title: MADE } }) => {
+    const s = subject() as unknown as { details: { booking: object; host: object; hosts: object[]; attendees: { locale: string }[] } };
+    const h = { ...host, locale: hostLocale };
+    return {
+      ...s,
+      details: { ...s.details, booking: { ...s.details.booking, ...booking }, host: h, hosts: [h], attendees: s.details.attendees.map((a) => ({ ...a, locale: attendeeLocale })) },
+    } as unknown as StepSubject;
+  };
+  async function sendTo(recipient: "attendees" | "host" | "address", at: StepSubject): Promise<EmailRequest[]> {
+    const sent: EmailRequest[] = [];
+    const deps = { db: {}, appUrl: "https://cal.example.com", now: () => START, enqueueEmail: async (email: EmailRequest) => void sent.push(email) } as unknown as StepDeps;
+    await runEmailStep(step({ recipient, address: recipient === "address" ? "desk@example.com" : null, subject: "About {event_name}", body: "{event_name}", attachIcs: true }), at, run, deps);
+    return sent;
+  }
+  const subjectOf = (e: EmailRequest) => (e.props as { subject: string }).subject;
+  const summary = (e: EmailRequest) => ((e.props as { ics?: { content: string } }).ics?.content ?? "").replace(/\r\n[ \t]/g, "").match(/^SUMMARY:(.*)$/m)?.[1];
+
+  it("a German host reads it in German, the English attendees in English", async () => {
+    const at = worded("de", "en");
+    const [host] = await sendTo("host", at);
+    expect(subjectOf(host)).toBe("About Intro zwischen Ada und grace");
+    expect(summary(host)).toBe("Intro zwischen Ada und grace");
+    const attendees = await sendTo("attendees", at);
+    expect(attendees.map(subjectOf)).toEqual(["About Intro between Ada and grace", "About Intro between Ada and grace"]);
+    expect(attendees.map(summary)).toEqual(["Intro between Ada and grace", "Intro between Ada and grace"]);
+  });
+
+  it("an English host, German attendees: the other way round", async () => {
+    const at = worded("en", "de-DE");
+    expect(subjectOf((await sendTo("host", at))[0])).toBe("About Intro between Ada and grace");
+    const attendees = await sendTo("attendees", at);
+    expect(attendees.map((e) => (e.props as { body: string }).body)).toEqual(["Intro zwischen Ada und grace", "Intro zwischen Ada und grace"]);
+    expect(summary(attendees[0])).toBe("Intro zwischen Ada und grace");
+  });
+
+  it("a fixed address reads it as it reads the times: as the host does", async () => {
+    expect(subjectOf((await sendTo("address", worded("de", "en")))[0])).toBe("About Intro zwischen Ada und grace");
+  });
+
+  it("an owner's own pattern is the same for everyone", async () => {
+    const at = worded("de", "de", { title: "Intro – grace", wording: null });
+    for (const e of [...(await sendTo("host", at)), ...(await sendTo("attendees", at))]) {
+      expect(subjectOf(e)).toBe("About Intro – grace");
+      expect(summary(e)).toBe("Intro – grace");
+    }
+  });
+});

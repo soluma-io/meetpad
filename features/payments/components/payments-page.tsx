@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { titleIn } from "@/features/bookings/event-name";
 import { CopyButton } from "@/features/dashboard/components/copy-button";
 import { type ActionState, idle } from "@/lib/actions";
 import { cn } from "@/lib/cn";
@@ -119,6 +120,7 @@ export function PaymentsPage({
  */
 function ReviewSection({ items, prefs }: { items: PaymentToReview[]; prefs: FormatPrefs }) {
   const t = useTranslations("payments.review");
+  const words = useTranslations("bookings");
   const locale = useLocale();
   return (
     <ConfigSection id="review-heading" title={t("title")} description={t("description")}>
@@ -130,7 +132,7 @@ function ReviewSection({ items, prefs }: { items: PaymentToReview[]; prefs: Form
             <li key={p.id} className="flex flex-col gap-2 border-b border-border p-3 text-sm last:border-b-0">
               <span className="font-medium">
                 {b
-                  ? t("booking", { title: b.title, host: b.hostName, date: formatDateLong(b.startAt.getTime(), prefs), time: formatTime(b.startAt.getTime(), prefs) })
+                  ? t("booking", { title: titleIn(b, words), host: b.hostName, date: formatDateLong(b.startAt.getTime(), prefs), time: formatTime(b.startAt.getTime(), prefs) })
                   : t("bookingDeleted")}
               </span>
               {money && <span>{money.known ? t("charged", { charged: money.charged, price: money.price }) : t("chargedUnknown", { price: money.price })}</span>}

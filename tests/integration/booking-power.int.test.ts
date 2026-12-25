@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { attendee, booking, bookingHost, user } from "@/db/schema";
 import { acceptBooking, cancelSeat, rejectBooking, setNoShow } from "@/features/bookings/server/decisions";
 import { explainDay } from "@/features/bookings/server/explain";
+import { bookingsT } from "@/features/bookings/server/wording";
 import {
   BookingFailure,
   cancelByAttendee,
@@ -244,6 +245,22 @@ describe("troubleshooter (AVL-008)", () => {
     expect(at(MON_10 + 60 * MIN)).toMatchObject({ status: "external_calendar_busy", source: "Work calendar" });
     expect(at(MON_10 + 120 * MIN)?.status).toBe("available");
     expect(at(Date.parse("2026-10-05T03:00:00Z"))?.status).toBe("outside_working_hours");
+  });
+
+  it("names a booking by its default title in the viewer's language, an owner's pattern as stored", async () => {
+    const { host, eventType, input } = await setup();
+    await createBooking(db, input);
+    const source = async (locale?: "en" | "de") =>
+      (await explainDay(db, { host, eventType, date: "2026-10-05", now: NOW, ...(locale && { words: bookingsT(locale) }) })).slots.find((s) => s.start === MON_10)?.source;
+    expect(await source("en")).toBe("Intro between Ada and Booker 1");
+    expect(await source("de")).toBe("Intro zwischen Ada und Booker 1");
+    // Without a reader's language (the REST API), the stored English.
+    expect(await source()).toBe("Intro between Ada and Booker 1");
+
+    const own = await setup({ eventNameTemplate: "{event} · {attendee}" });
+    await createBooking(db, own.input);
+    const owned = await explainDay(db, { host: own.host, eventType: own.eventType, date: "2026-10-05", now: NOW, words: bookingsT("de") });
+    expect(owned.slots.find((s) => s.start === MON_10)?.source).toBe("Intro · Booker 1");
   });
 });
 

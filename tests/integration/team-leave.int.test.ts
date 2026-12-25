@@ -1,7 +1,8 @@
 import { and, eq, gt, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { auditEvent, booking, eventType, eventTypeHost, membership, team, user } from "@/db/schema";
-import { createBooking } from "@/features/bookings/server/service";
+import { buildBookingEmails } from "@/features/bookings/server/notifications";
+import { createBooking, findBookingById } from "@/features/bookings/server/service";
 import { resolveBookingTarget } from "@/features/bookings/server/targets";
 import { createTeamEventType, setHosts } from "@/features/teams/server/event-types";
 import { getMemberTeamView, teamRoleOf } from "@/features/teams/server/member-view";
@@ -27,9 +28,9 @@ const hooks = {
   onReassigned: async (_tx: unknown, row: { id: string; organizerId: string }) => void calls.push(`reassigned:${row.id}>${row.organizerId}`),
 };
 
-async function bookIntro(start: number, n = 1) {
+async function bookIntro(start: number, n = 1, locale = "en") {
   const target = (await resolveBookingTarget(db, { team: "acme", slug: "intro" }))!;
-  return (await createBooking(db, { host: target.host, hosts: target.hosts, hostsLabel: target.displayName, eventType: target.eventType, start, durationMin: 30, booker: booker(n), guests: [], now: NOW })).booking;
+  return (await createBooking(db, { host: target.host, hosts: target.hosts, hostsLabel: target.displayName, eventType: target.eventType, start, durationMin: 30, booker: { ...booker(n), locale }, guests: [], now: NOW })).booking;
 }
 
 const inTeam = async (userId: string) => (await db.select().from(membership).where(and(eq(membership.teamId, teamId), eq(membership.userId, userId)))).length > 0;
@@ -71,6 +72,20 @@ describe("leaving a team (TEAM-022)", () => {
     const [row] = await db.select().from(booking).where(eq(booking.id, first.id));
     expect(row.status).toBe("cancelled");
     expect(calls).toEqual([`cancelled:${first.id}`]);
+  });
+
+  it("tells a German booker why in German, an English one in English; the stored reason stays English", async () => {
+    const first = await bookIntro(MON("09:00"), 1, "de-DE");
+    await bookIntro(MON("09:00"), 2); // the other host, at the same time
+    await leaveTeam(db, { actor: who(first.organizerId), teamId, now: NOW }, hooks);
+    const details = (await findBookingById(db, first.id))!;
+    expect(details.booking.cancellationReason).toBe("The host is no longer available.");
+    const made = details.booking.wording?.title;
+    expect(made?.kind).toBe("between");
+    // What the cancellation job mails: the booker in German, the host in their own (English).
+    const [toBooker, toHost] = buildBookingEmails({ kind: "cancelled", details }, "https://cal.test", NOW);
+    expect(toBooker.props).toMatchObject({ reason: "Der Gastgeber ist nicht mehr verfügbar.", title: `Intro zwischen ${made?.host} und Booker 1`, wording: { reason: "host_removed" } });
+    expect(toHost.props).toMatchObject({ reason: "The host is no longer available.", title: `Intro between ${made?.host} and Booker 1` });
   });
 
   it("rehearses for the confirmation without changing anything, queueing anything or writing to the audit log", async () => {

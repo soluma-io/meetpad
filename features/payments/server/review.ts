@@ -1,6 +1,7 @@
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Database, Tx } from "@/db/client";
 import { booking, payment, type PaymentRow, user } from "@/db/schema";
+import type { BookingWording } from "@/db/schema/scheduling";
 import { type AuditActor, recordAudit } from "@/features/audit/server/record";
 import { isHostOf } from "@/features/bookings/server/core";
 import { logger } from "@/lib/logger";
@@ -106,8 +107,8 @@ export type PaymentToReview = {
   /** What to look up in the Stripe Dashboard: the payment, else the checkout. */
   stripeId: string | null;
   paidAt: Date | null;
-  /** Null once the booking is gone (with its host's account or its event type). */
-  booking: { uid: string; title: string; startAt: Date; hostName: string } | null;
+  /** Null once the booking is gone (with its host's account or its event type). `wording`: the default title's parts, for the reader's language. */
+  booking: { uid: string; title: string; wording: BookingWording | null; startAt: Date; hostName: string } | null;
 };
 
 /** Charged at another amount than the price, and nobody marked it as checked. */
@@ -172,6 +173,7 @@ export async function paymentsToReview(db: Database, limit = 100): Promise<Payme
       paidAt: payment.paidAt,
       uid: booking.uid,
       title: booking.title,
+      wording: booking.wording,
       startAt: booking.startAt,
       hostName: user.name,
     })
@@ -190,6 +192,6 @@ export async function paymentsToReview(db: Database, limit = 100): Promise<Payme
     expectedCurrency: r.expectedCurrency ?? r.currency,
     stripeId: r.externalPaymentId ?? r.externalId,
     paidAt: r.paidAt,
-    booking: r.uid && r.title && r.startAt ? { uid: r.uid, title: r.title, startAt: r.startAt, hostName: r.hostName ?? "" } : null,
+    booking: r.uid && r.title && r.startAt ? { uid: r.uid, title: r.title, wording: r.wording, startAt: r.startAt, hostName: r.hostName ?? "" } : null,
   }));
 }
