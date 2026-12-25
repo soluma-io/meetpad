@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MeetPad API",
-    "version": "0.55.0"
+    "version": "0.55.1"
   },
   "servers": [
     {
@@ -29887,7 +29887,7 @@
         "tags": [
           "Event types"
         ],
-        "description": "Requires the `event_types:write` scope. For the team's managers. On a managed event type the hosts are the members who get a copy (only `userId` counts) and `assignAll` gives one to every member; a member who already has an event type at its address is a conflict, each named in `details`, and with `assignAll` is left out instead.",
+        "description": "Requires the `event_types:write` scope. For the team's managers. At most 50 hosts on a collective or round-robin event type and 200 on a managed one. On a managed event type the hosts are the members who get a copy (only `userId` counts) and `assignAll` gives one to every member; a member who already has an event type at its address is a conflict, each named in `details`, and with `assignAll` is left out instead.",
         "security": [
           {
             "bearerAuth": []
@@ -29930,7 +29930,7 @@
                 "type": "object",
                 "properties": {
                   "hosts": {
-                    "maxItems": 50,
+                    "maxItems": 200,
                     "type": "array",
                     "items": {
                       "type": "object",

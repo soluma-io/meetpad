@@ -6,6 +6,22 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.55.1] - 2026-12-25
+
+Team changes that happen at the same moment now end the way each of them says.
+
+### Improved
+- Setting the hosts of a managed event type through the REST API now takes up to 200 members, as its Assignment screen does; collective and round-robin event types still take up to 50 hosts.
+
+### Fixed
+- A member who joined while someone was switching "Assign all team members" on for a collective or round-robin event type could end up not being a host.
+- A member removed from the team, leaving it, or deleting their account while a save, an attribute change or a join was handing out copies could keep a copy still tied to the team's managed event type, or stay a host of a collective or round-robin event type.
+- Saving hosts, assignments or attributes no longer fails with an unexplained error when a member deletes their account at the same moment: the save leaves them out, or says they are no longer a member when you named them.
+- Accepting an invitation, or joining by link, at the same moment an administrator adds you or deletes the team no longer fails with an unexplained error.
+- Importing attributes from a file no longer fails when a member listed in it is removed from the team while it runs; they are reported as not a member.
+- When a managed event type takes over a member's URL, the member now always gets the email saying their own event type was renamed, also when it happens as they join, when their attributes change, or through the REST API.
+- When every attribute a managed event type's filter used has been deleted, the filter no longer disappears from the Assignment screen: each such condition says its attribute was deleted and offers "Remove condition".
+
 ## [0.55.0] - 2026-12-25
 
 Giving a managed event type to every team member, from its Assignment screen.
