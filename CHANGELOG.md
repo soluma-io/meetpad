@@ -15,6 +15,7 @@ Embedded booking pages that fail to load now behave like the rest of the embed.
 - The site that embeds the booking page is told the embed has loaded, so its own loading state ends; it is never told of a booking.
 - An embedded "Page not found" now follows the embed's theme and brand colour too.
 - On a dark device, the page shown when MeetPad itself cannot load is dark from the start instead of flashing light first.
+- In dark mode, pages no longer flicker light for a moment while they finish loading.
 - The "Page not found" page names the browser tab once instead of twice.
 
 ## [0.56.1] - 2026-12-25
