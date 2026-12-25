@@ -145,7 +145,12 @@
     "intro": "Jedes zugewiesene Mitglied erhält eine eigene Kopie unter seiner eigenen URL. Gesperrte Felder folgen immer dieser Vorlage; die übrigen können Mitglieder ändern.",
     "save": "Zuweisungen speichern",
     "assigned": "Zugewiesene Mitglieder",
-    "locked": "Gesperrte Felder"
+    "locked": "Gesperrte Felder",
+    "assignAll": "Alle im Team erhalten eine Kopie, auch Personen, die später beitreten.",
+    "assignAllFiltered": "Alle im Team, auf die der Filter zutrifft, erhalten eine Kopie, auch Personen, die später beitreten.",
+    "clash": "{name} hat bereits eine Terminart unter /{slug}.",
+    "takeOver": "/{slug} übernehmen",
+    "takeOverHint": "Die eigene Terminart wird in /{newSlug} umbenannt und ausgeblendet. Nichts wird gelöscht, bestehende Buchungen bleiben unverändert. {name} erhält dazu eine E-Mail."
   },
   "lockable": {
     "title": "Titel, Beschreibung und Terminname",
@@ -198,6 +203,7 @@
     "lockPolicies": "Regeln für Absage und Weiterleitung",
     "filterNeedsAssignAll": "Ein Filter setzt voraus, dass alle Teammitglieder zugewiesen werden.",
     "filterNoFormFields": "Ein Filter kann keine Formularfelder verwenden.",
+    "formUnreadable": "Das Formular konnte nicht gelesen werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut.",
     "fixFields": "Bitte korrigieren Sie die markierten Felder.",
     "notFound": "Dieses Team oder dieser Eintrag existiert nicht mehr.",
     "forbidden": "Ihre Rolle in diesem Team erlaubt das nicht.",
@@ -223,7 +229,8 @@
     "eventTypeSaved": "Terminart gespeichert.",
     "hostsSaved": "Gastgeber gespeichert.",
     "assignmentsSaved": "Zuweisungen gespeichert.",
-    "copiesKept": "Gespeichert. {count} Mitgliederkopie(n) mit anstehenden Buchungen wurden als persönliche Terminarten behalten.",
+    "copiesKeptOne": "Gespeichert. {count} Mitgliederkopie mit anstehenden Buchungen wurde als persönliche Terminart behalten.",
+    "copiesKeptMany": "Gespeichert. {count} Mitgliederkopien mit anstehenden Buchungen wurden als persönliche Terminarten behalten.",
     "renamedTitle": "Ihre Terminart /{slug} wurde umbenannt",
     "renamedBody": "Die verwaltete Terminart Ihres Teams verwendet jetzt die URL Ihrer Terminart, daher wurde Ihre umbenannt und ausgeblendet. Nichts wurde gelöscht, bestehende Buchungen bleiben unverändert.",
     "alreadyMemberYou": "Sie sind bereits Mitglied dieses Teams.",

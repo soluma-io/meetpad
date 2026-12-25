@@ -2,6 +2,7 @@ import { z } from "zod";
 import { attributeFilterSchema } from "@/features/attributes/schemas";
 import { periodLimitsSchema } from "@/features/settings/schemas";
 import { slugSchema } from "@/features/event-types/schemas";
+import type { ActionState } from "@/lib/actions";
 
 /** Team forms (TEAM-001…003, TEAM-005…008). Shared by server actions and client editors. */
 
@@ -105,15 +106,28 @@ export const LOCKABLE_FIELDS = {
 } as const;
 export type LockableField = keyof typeof LOCKABLE_FIELDS;
 
+/** A member who already has an event type of their own on a managed template's address, and where a take-over would move it. */
+export type SlugClashItem = { userId: string; slug: string; newSlug: string };
+
+/** What the Assignment screen hears back: how many members a filter matched, and each member in the way of the address. */
+export type ManagedState = ActionState & { matched?: number; clashes?: SlugClashItem[] };
+
+/**
+ * The members whose own event type on the template's address the person agreed to take over, in this one save of
+ * the Assignment screen (form fields `takeOverFor`, outside the payload: never stored, never part of its changes).
+ */
+export const takeOverForSchema = z.array(z.string().min(1).max(64)).max(200).transform((v) => [...new Set(v)]);
+
 export const managedSchema = z.object({
   lockedFields: z.array(z.enum(Object.keys(LOCKABLE_FIELDS) as [LockableField, ...LockableField[]])).max(20).transform((v) => [...new Set(v)]),
   assignees: z.array(z.string().min(1).max(64)).max(200).transform((v) => [...new Set(v)]),
-  assignAll: z.boolean().default(false),
-  takeOverSlugs: z.boolean().default(false),
-  assigneeFilter: attributeFilterSchema.nullable().default(null),
+  // Left out, these three stay as stored: the Assignment screen shows none of them, so its save must not change them.
+  assignAll: z.boolean().optional(),
+  takeOverSlugs: z.boolean().optional(),
+  assigneeFilter: attributeFilterSchema.nullable().optional(),
 }).superRefine((input, ctx) => {
   if (!input.assigneeFilter) return;
-  if (!input.assignAll) ctx.addIssue({ code: "custom", path: ["assigneeFilter"], message: "A filter needs assigning all team members." });
+  if (input.assignAll !== true) ctx.addIssue({ code: "custom", path: ["assigneeFilter"], message: "A filter needs assigning all team members." });
   // There are no routing answers when a template is saved, so a form-field source can never match.
   if (input.assigneeFilter.conditions.some((c) => c.value.kind === "field")) ctx.addIssue({ code: "custom", path: ["assigneeFilter"], message: "A filter cannot use form fields." });
 });
