@@ -107,7 +107,8 @@ export async function updateTeamLimits(
 export async function deleteTeam(db: Database, actor: TeamActor, teamId: string, now: number, payments?: DeletionPayments): Promise<void> {
   await requireTeamFor(db, actor, teamId, "admin");
   const settled = await db.transaction(async (tx) => {
-    const types = await tx.select({ id: eventType.id }).from(eventType).where(eq(eventType.teamId, teamId)).for("update");
+    // In id order, as every other path that locks several of a team's event types (lockAssignAllTypes).
+    const types = await tx.select({ id: eventType.id }).from(eventType).where(eq(eventType.teamId, teamId)).orderBy(asc(eventType.id)).for("update");
     const ids = types.map((t) => t.id);
     let done = NOTHING_SETTLED;
     if (ids.length) {

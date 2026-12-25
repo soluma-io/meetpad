@@ -151,7 +151,11 @@
     "clash": "{name} already has an event type at /{slug}.",
     "clashManaged": "{name} already has a copy of another team’s managed event type at /{slug}, which can’t be taken over.",
     "takeOver": "Take over /{slug}",
-    "takeOverHint": "Theirs is renamed to /{newSlug} and hidden. Nothing is deleted, and existing bookings are unchanged. {name} gets an email about it."
+    "takeOverHint": "Theirs is renamed to /{newSlug} and hidden. Nothing is deleted, and existing bookings are unchanged. {name} gets an email about it.",
+    "filter": "Attribute filter",
+    "filterHint": "Only members whose attributes match get a copy. Without a condition, every team member does. Someone whose attributes stop matching keeps their copy until this is saved again.",
+    "willGet": "{count, plural, one {Saving gives # member a copy.} other {Saving gives # members a copy.}}",
+    "willLose": "{count, plural, one {Saving removes # member’s copy.} other {Saving removes # members’ copies.}} A copy with upcoming bookings is kept as a personal event type instead."
   },
   "lockable": {
     "title": "Title, description and event name",

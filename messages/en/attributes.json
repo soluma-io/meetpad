@@ -99,5 +99,9 @@
     "weightRange": "{key}: weight must be a whole number from 1 to 1000.",
     "listedTwice": "{key}: \"{option}\" is listed twice.",
     "onlyOne": "{key}: choose only one option."
+  },
+  "filter": {
+    "attribute": "Attribute",
+    "notIn": "is not one of"
   }
 }

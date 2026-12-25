@@ -99,5 +99,9 @@
     "weightRange": "{key}: Die Gewichtung muss eine ganze Zahl von 1 bis 1000 sein.",
     "listedTwice": "{key}: „{option}“ steht zweimal in der Liste.",
     "onlyOne": "{key}: Wählen Sie nur eine Option."
+  },
+  "filter": {
+    "attribute": "Attribut",
+    "notIn": "ist keiner von"
   }
 }

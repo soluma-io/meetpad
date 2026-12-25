@@ -3,11 +3,12 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { booking, eventType } from "@/db/schema";
 import type { AttributeFilter } from "@/db/schema/attributes";
 import { attributeInputSchema } from "@/features/attributes/schemas";
-import { listAttributes, saveAttribute, setMemberAttributes } from "@/features/attributes/server/service";
+import { deleteAttribute, importAttributesCsv, listAttributes, saveAttribute, setMemberAttributes } from "@/features/attributes/server/service";
 import { createBooking } from "@/features/bookings/server/service";
 import { resolveBookingTarget } from "@/features/bookings/server/targets";
 import { managedSchema } from "@/features/teams/schemas";
-import { createTeamEventType, setManaged } from "@/features/teams/server/event-types";
+import { createEventType } from "@/features/event-types/server/service";
+import { createTeamEventType, managedAssignment, setManaged } from "@/features/teams/server/event-types";
 import { acceptInvitation, inviteMember, listMyInvitations } from "@/features/teams/server/service";
 import { testDatabase } from "./helpers";
 import { adminActor, booker, code, form, manager, MON, NOW, world } from "./team-fixtures";
@@ -181,5 +182,73 @@ describe("managed event types filtered by attributes (TEAM-023)", () => {
     expect(state.status).toBe("success");
     expect(state.matched).toBe(2);
     expect(await owners(id)).toEqual(["bob", "dee"]);
+  });
+});
+
+/**
+ * "Every team member who matches the filter gets a copy": also a member who comes to match when their attributes change,
+ * in that change's transaction, as when they join. One who stops matching keeps theirs until the next save of the
+ * Assignment screen, which says beforehand that it takes it away.
+ */
+describe("when a member's attributes change", () => {
+  const setDept = (userId: string, optionId: string) =>
+    setMemberAttributes(db, who("bob"), teamId, userId, [{ attributeId: deptId, optionId, value: null, weight: null }]);
+
+  it("a member who comes to match gets a copy then", async () => {
+    const id = await template();
+    await setManaged(db, who("ada"), teamId, id, { ...base, assigneeFilter: filterOf("in", sales) });
+    await setDept("cy", sales);
+    expect(await owners(id)).toEqual(["bob", "cy", "dee"]);
+  });
+
+  it("one who already uses the address is left out and named on the Assignment screen", async () => {
+    const id = await template();
+    await setManaged(db, who("ada"), teamId, id, { ...base, assigneeFilter: filterOf("in", sales) });
+    await createEventType(db, "cy", form({ slug: "intro" }));
+    await setDept("cy", sales);
+    expect(await owners(id)).toEqual(["bob", "dee"]);
+    expect((await managedAssignment(db, who("ada"), teamId, id)).clashes).toEqual([{ userId: "cy", slug: "intro", newSlug: "intro-personal" }]);
+  });
+
+  it("a CSV import that makes a member match gives them a copy", async () => {
+    const id = await template();
+    await setManaged(db, who("ada"), teamId, id, { ...base, assigneeFilter: filterOf("in", sales) });
+    const result = await importAttributesCsv(db, who("bob"), teamId, "email,department\ncy@example.com,Sales\n");
+    expect(result).toEqual({ updated: 1, failed: [] });
+    expect(await owners(id)).toEqual(["bob", "cy", "dee"]);
+  });
+
+  it("deleting the attribute a not-one-of filter names makes everyone match: the rest get a copy", async () => {
+    const id = await template();
+    await setManaged(db, who("ada"), teamId, id, { ...base, assigneeFilter: filterOf("not_in", support) });
+    expect(await owners(id)).toEqual(["ada", "bob", "dee"]);
+    await deleteAttribute(db, who("bob"), teamId, deptId);
+    expect(await owners(id)).toEqual(["ada", "bob", "cy", "dee"]);
+  });
+
+  it("a member who stops matching keeps their copy until the next save, which takes it away", async () => {
+    const id = await template();
+    await setManaged(db, who("ada"), teamId, id, { ...base, assigneeFilter: filterOf("in", sales) });
+    await setDept("dee", support);
+    expect(await owners(id)).toEqual(["bob", "dee"]);
+    await setManaged(db, who("ada"), teamId, id, { ...base, assigneeFilter: filterOf("in", sales) });
+    expect(await owners(id)).toEqual(["bob"]);
+  });
+
+  it("changes nothing for a template without the filter, or without every team member", async () => {
+    const all = await template();
+    await setManaged(db, who("ada"), teamId, all, { ...base, assigneeFilter: null });
+    const picked = await createTeamEventType(db, who("ada"), teamId, "managed", form({ slug: "picked" }));
+    await setManaged(db, who("ada"), teamId, picked, { ...base, assignAll: false, assignees: ["bob"] });
+    await setDept("cy", sales);
+    expect(await owners(all)).toEqual(["ada", "bob", "cy", "dee"]);
+    expect(await owners(picked)).toEqual(["bob"]);
+  });
+
+  it("a change and a save at once: the member who comes to match gets one copy", async () => {
+    const id = await template();
+    await setManaged(db, who("ada"), teamId, id, { ...base, assigneeFilter: filterOf("in", support) });
+    await Promise.all([setDept("dee", support), setManaged(db, who("ada"), teamId, id, { ...base, assigneeFilter: filterOf("in", support) })]);
+    expect(await owners(id)).toEqual(["cy", "dee"]);
   });
 });

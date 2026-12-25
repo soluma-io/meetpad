@@ -535,3 +535,87 @@ test("a managed event type assigned to a member who already uses its address: na
   await expect(member).toBeChecked();
   await expect(admin.getByRole("checkbox", { name: /^Take over/ })).toHaveCount(0);
 });
+
+test("every team member on a managed event type's Assignment screen: switched on, filtered, switched off (TEAM-020, TEAM-023)", async ({ browser }) => {
+  const stamp = Date.now().toString(36);
+  const [cy, dee, eve] = [await (await browser.newContext()).newPage(), await (await browser.newContext()).newPage(), await (await browser.newContext()).newPage()];
+  const cyEmail = await signUpAs(cy, "user", "Cy Clash", "everycy");
+  const deeEmail = await signUpAs(dee, "user", "Dee Emea", "everydee");
+  const eveEmail = await signUpAs(eve, "user", "Eve Apac", "everyeve");
+  const admin = await (await browser.newContext()).newPage();
+  const adminEmail = await signUpAs(admin, "admin", "Ari Admin", "everyadmin");
+  const teamId = await createTeamAsAdmin(admin, `Everyone ${stamp}`);
+  for (const email of [cyEmail, deeEmail, eveEmail]) await addMemberAsAdmin(admin, teamId, email);
+  // Cy already uses the address; Dee is in EMEA, Eve in APAC.
+  const slug = `intro-${stamp}`;
+  const [mine, template, region, emea, apac] = [randomUUID(), randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+  await execSql(`INSERT INTO event_type (id, owner_user_id, title, slug, duration_minutes) VALUES ($1, (SELECT id FROM "user" WHERE email = $2), 'My intro', $3, 30)`, [mine, cyEmail, slug]);
+  await execSql(
+    `INSERT INTO event_type (id, owner_user_id, team_id, scheduling_type, title, slug, duration_minutes) VALUES ($1, (SELECT id FROM "user" WHERE email = $2), $3, 'managed', 'Team intro', $4, 30)`,
+    [template, adminEmail, teamId, slug],
+  );
+  await execSql(`INSERT INTO attribute (id, team_id, name, slug, type) VALUES ($1, $2, 'Region', 'region', 'single_select')`, [region, teamId]);
+  await execSql(`INSERT INTO attribute_option (id, attribute_id, value, position) VALUES ($1, $3, 'EMEA', 0), ($2, $3, 'APAC', 1)`, [emea, apac, region]);
+  for (const [email, option] of [[deeEmail, emea], [eveEmail, apac]]) {
+    await execSql(`INSERT INTO member_attribute (id, team_id, user_id, attribute_id, option_id) VALUES ($1, $2, (SELECT id FROM "user" WHERE email = $3), $4, $5)`, [randomUUID(), teamId, email, region, option]);
+  }
+  const copies = async () =>
+    Number(await queryValue<string>(`SELECT count(*) FROM event_type WHERE parent_id = $1`, [template]));
+
+  // Tall enough that the filter's rows don't sit under the sticky Save bar, where axe counts its buttons as neighbours.
+  await admin.setViewportSize({ width: 1280, height: 1000 });
+  await admin.goto(`/teams/${teamId}/event-types/${template}/assignment`);
+  await waitForHydration(admin);
+  const everyone = admin.getByRole("switch", { name: "Assign all team members" });
+  const save = admin.locator("[data-shell=save-footer]").getByRole("button", { name: /^Save/ });
+  const change = admin.locator("[data-assignment-change]");
+  await expect(everyone).not.toBeChecked();
+  await expect(change).toHaveCount(0);
+
+  // On: Cy, on the address, is named with the offer and doesn't block the save; the others get a copy.
+  await everyone.click();
+  await expect(admin.getByText("Every team member gets a copy, including people who join later.")).toBeVisible();
+  await expect(admin.locator("[data-clash]")).toContainText(`Cy Clash already has an event type at /${slug}.`);
+  await expect(admin.getByRole("checkbox", { name: `Take over /${slug}` })).toBeVisible();
+  await expect(change).toHaveText("Saving gives 2 members a copy.");
+  await expectAccessible(admin);
+  await save.click();
+  await expect(admin.getByText("Assignments saved.")).toBeVisible();
+  await expect(admin.locator("[data-clash]")).toContainText(`Cy Clash already has an event type at /${slug}.`);
+  await expect(change).toHaveCount(0);
+  expect(await copies()).toBe(2);
+
+  // The take-over, agreed after that save, is a change of its own: Save sends it.
+  await admin.getByRole("checkbox", { name: `Take over /${slug}` }).check();
+  await expect(change).toHaveText("Saving gives 1 member a copy.");
+  await save.click();
+  await expect.poll(copies).toBe(3);
+  await expect(admin.locator("[data-clash]")).toHaveCount(0);
+  await expect(change).toHaveCount(0);
+
+  // A filter: only EMEA. Cy (no region) and Eve lose theirs, and the screen says so before saving.
+  await admin.getByRole("button", { name: "Add condition" }).click();
+  await admin.getByRole("checkbox", { name: "EMEA", exact: true }).check();
+  await expect(admin.getByText("Every team member who matches the filter gets a copy, including people who join later.")).toBeVisible();
+  await expect(change).toHaveText("Saving removes 2 members’ copies. A copy with upcoming bookings is kept as a personal event type instead.");
+  await expect(admin.getByRole("checkbox", { name: "Eve Apac", exact: true })).not.toBeChecked();
+  await expectAccessible(admin);
+  await save.click();
+  // The answer of the save before still shows "Assignments saved.": wait for this one's result.
+  await expect.poll(copies).toBe(1);
+  await expect(change).toHaveCount(0);
+
+  // Off: today's member stays ticked, nobody loses a copy, and the boxes can be changed again.
+  await everyone.click();
+  const deeBox = admin.getByRole("checkbox", { name: "Dee Emea", exact: true });
+  await expect(deeBox).toBeChecked();
+  await expect(deeBox).toBeEnabled();
+  await expect(change).toHaveCount(0);
+  await save.click();
+  await expect.poll(() => queryValue<boolean>(`SELECT assign_all_team_members FROM event_type WHERE id = $1`, [template])).toBe(false);
+  expect(await copies()).toBe(1);
+  await admin.reload();
+  await waitForHydration(admin);
+  await expect(everyone).not.toBeChecked();
+  await expect(deeBox).toBeChecked();
+});
