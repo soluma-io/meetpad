@@ -58,7 +58,8 @@ export function titleIn(row: Worded & { title: string }, t: BookingsT): string {
   if (!made) return row.title;
   return made.kind === "between"
     ? t("made.between", { event: made.event, host: made.host, attendee: made.attendee })
-    : t("made.withHost", { event: made.event, host: made.host });
+    : // The seated default was stored through the pattern path: spaces folded, at most 300 characters.
+      t("made.withHost", { event: made.event, host: made.host }).replace(/\s+/g, " ").trim().slice(0, 300);
 }
 
 /**

@@ -44,8 +44,8 @@ describe("titleIn", () => {
   });
 
   it("the English catalog says exactly what is stored", () => {
-    for (const [template, seated] of [[null, false], [null, true]] as const) {
-      const m = madeTitle(template, values, { seated });
+    for (const [v, seated] of [[values, false], [values, true], [{ ...values, event: "Big   room" }, true], [{ ...values, host: "x".repeat(400) }, true]] as const) {
+      const m = madeTitle(null, v, { seated });
       expect(titleIn({ title: "", wording: { title: m.made! } }, en)).toBe(m.title);
     }
   });
