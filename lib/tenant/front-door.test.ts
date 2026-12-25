@@ -71,7 +71,7 @@ describe("the front door's host", () => {
     "has nothing at %s: the app's own not-found page answers it (404)",
     async (path) => {
       const res = await ask("meetpad.test", path);
-      expect(servedFrom(res)).toBe("/front_door/nowhere");
+      expect(servedFrom(res)).toBe("/front_door/nowhere/at-all");
       expect(marked(res)).toBe("1");
     },
   );

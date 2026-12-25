@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { expect, test, type Browser, type Locator, type Page } from "./fixtures";
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "./fixtures";
 import { execSql, signUpAs } from "./helpers";
 import { de, makeGerman } from "./i18n";
 
@@ -25,6 +25,7 @@ const EN = {
   error: "Something went wrong",
   errorBody: "Please try again in a moment.",
   retry: "Try again",
+  unavailable: "Not available",
 };
 const DE = {
   title: de("booking", "meta.notFound"),
@@ -35,6 +36,7 @@ const DE = {
   error: de("notice", "error.heading"),
   errorBody: de("notice", "error.body"),
   retry: de("notice", "error.retry"),
+  unavailable: de("booking", "unavailable.heading"),
 };
 type Words = typeof EN;
 
@@ -107,6 +109,46 @@ async function guestIn(browser: Browser, locale: string) {
   const context = await browser.newContext({ locale });
   return { context, page: await context.newPage() };
 }
+
+/**
+ * Records the notice's look (its ground, card and heading) in every frame the browser paints, from the first
+ * frame that has the notice, for a second. A page must keep the look it is first drawn with.
+ */
+async function recordLooks(context: BrowserContext) {
+  await context.addInitScript(() => {
+    const look = () => {
+      const main = document.querySelector("main")!;
+      const card = main.querySelector("[data-notice]")!;
+      return [main, card, card.querySelector("h1")!].map((el) => getComputedStyle(el)).map((s) => [s.backgroundColor, s.color]);
+    };
+    const w = window as unknown as { __look: () => string[][]; __looks: string[][][] };
+    w.__look = look;
+    w.__looks = [];
+    let until = 0;
+    // Before each frame is painted: nothing until the notice is there, then its look, for a second.
+    const sample = () => {
+      if (document.querySelector("main [data-notice] h1")) {
+        until ||= performance.now() + 1000;
+        w.__looks.push(look());
+        if (performance.now() >= until) return;
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+}
+
+/** The looks recordLooks saw, once its second is over, and the look the page ends with. */
+async function looksOf(page: Page) {
+  await page.waitForTimeout(1200);
+  return page.evaluate(() => {
+    const w = window as unknown as { __looks: string[][][]; __look: () => string[][] };
+    return { looks: w.__looks, last: w.__look() };
+  });
+}
+
+/** The ground of the page as drawn: what a visitor sees around the notice. */
+const groundOf = (page: Page) => page.locator("main").first().evaluate((main) => getComputedStyle(main).backgroundColor);
 
 for (const [label, locale, w] of [
   ["English", "en-US", EN],
@@ -276,39 +318,14 @@ test.describe("when the server fails", () => {
       // Next.js sends an empty document for this page and its script draws the notice. The look the notice
       // has the moment it is drawn (before the browser can paint it) must be the look it keeps.
       const context = await browser.newContext({ colorScheme: scheme, locale: "en-US" });
-      await context.addInitScript(() => {
-        const look = () => {
-          const main = document.querySelector("main")!;
-          const card = main.querySelector("[data-notice]")!;
-          return [main, card, card.querySelector("h1")!].map((el) => getComputedStyle(el)).map((s) => [s.backgroundColor, s.color]);
-        };
-        const w = window as unknown as { __look: () => string[][]; __looks: string[][][] };
-        w.__look = look;
-        w.__looks = [];
-        // From the moment it is drawn, the notice's look in every frame the browser paints, for a second.
-        new MutationObserver((_, observer) => {
-          if (!document.querySelector("main [data-notice] h1")) return;
-          observer.disconnect();
-          w.__looks.push(look());
-          const until = performance.now() + 1000;
-          const sample = () => {
-            w.__looks.push(look());
-            if (performance.now() < until) requestAnimationFrame(sample);
-          };
-          requestAnimationFrame(sample);
-        }).observe(document, { childList: true, subtree: true });
-      });
+      await recordLooks(context);
       const page = await context.newPage();
       const answer = await page.goto(at(root.host, "/errhost"));
       expect(answer?.status()).toBe(500);
       await expect(page.getByRole("heading", { name: EN.error })).toBeVisible();
       // Once the theme has been applied by script and the second of frames is over, the look is final.
       await expect(page.locator("html")).toHaveClass(scheme === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b)/);
-      await page.waitForTimeout(1200);
-      const { looks, last } = await page.evaluate(() => {
-        const w = window as unknown as { __looks: string[][][]; __look: () => string[][] };
-        return { looks: w.__looks, last: w.__look() };
-      });
+      const { looks, last } = await looksOf(page);
       expect(looks.length).toBeGreaterThan(10);
       // Every frame looks like the last: no other look in between.
       expect(looks.filter((l) => JSON.stringify(l) !== JSON.stringify(last))).toEqual([]);
@@ -436,4 +453,122 @@ test.describe("when the server fails", () => {
       await context.close();
     });
   }
+});
+
+test.describe("what the first answer holds", () => {
+  test.skip(!process.env.E2E_MULTI_TENANT, "needs a server with MULTI_TENANT=true (CI's E2E job)");
+  test.skip(({ browserName }) => browserName !== "chromium", "*.localhost resolves to this machine in Chromium");
+
+  // An organization the platform suspended: every page of it shows that it is not available (403).
+  const off = { id: `nf-off-${stamp}`, host: `nfoff${stamp}.localhost` };
+  const front = new URL(process.env.SELF_SERVE_URL ?? "http://meet.localhost/start");
+
+  test.beforeAll(async () => {
+    await execSql(`INSERT INTO organization (id, name, slug, status) VALUES ($1, $1, $1, 'suspended')`, [off.id]);
+    await execSql(`INSERT INTO organization_domain (host, organization_id, is_primary) VALUES ($1, $2, true)`, [off.host, off.id]);
+  });
+
+  /**
+   * The pages whose notice comes whole in the first answer: an address no page has, a suspended
+   * organization's pages and the sign-up site's unknown addresses. (A page's own "not found" — a person,
+   * event type or booking that is not there — cannot: Next.js sends an empty document for it and its
+   * script draws the notice. See the report of 0.56.3; the frames test below covers what it can.)
+   */
+  const complete = (w: Words) => [
+    { url: "/nowhere/at/all", status: 404, heading: w.heading },
+    { url: at(off.host, "/login"), status: 403, heading: w.unavailable },
+    { url: at(off.host, "/errhost"), status: 403, heading: w.unavailable },
+    ...(process.env.E2E_SELF_SERVE ? [{ url: `${front.origin}${front.pathname}/nowhere`, status: 404, heading: w.heading }] : []),
+  ];
+  const full = (url: string) => new URL(url, base).toString();
+
+  for (const [label, locale, w] of [
+    ["English", "en-US", EN],
+    ["German", "de-DE", DE],
+  ] as const) {
+    test(`arrives whole, in ${label}, for a browser that runs no scripts`, async ({ browser }) => {
+      const context = await browser.newContext({ locale, javaScriptEnabled: false });
+      const page = await context.newPage();
+      for (const { url, status, heading } of complete(w)) {
+        const answer = await page.goto(url);
+        expect.soft(answer?.status(), url).toBe(status);
+        // The words stand in the markup, not only in the script data that draws the page.
+        const markup = (await answer!.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
+        expect.soft(markup, url).toContain(heading);
+        expect.soft(markup, url).not.toContain("__next_error__");
+        await expect(page.getByRole("heading", { name: heading }), url).toBeVisible();
+        await expect(page.locator("html"), url).toHaveAttribute("lang", locale.slice(0, 2));
+        expect.soft(await page.locator('head link[rel="stylesheet"]').count(), url).toBeGreaterThan(0);
+        await expect(page.locator("head script#theme-init"), url).toHaveCount(1);
+        // The address stays the one asked for.
+        expect(page.url(), url).toBe(full(url));
+      }
+      await context.close();
+    });
+  }
+
+  for (const scheme of ["dark", "light"] as const) {
+    test(`without scripts it has the ${scheme} look a ${scheme} device gets with them`, async ({ browser }) => {
+      const grounds = async (javaScriptEnabled: boolean) => {
+        const context = await browser.newContext({ locale: "en-US", colorScheme: scheme, javaScriptEnabled });
+        const page = await context.newPage();
+        const seen: string[] = [];
+        for (const { url, heading } of complete(EN)) {
+          await page.goto(url);
+          await expect(page.getByRole("heading", { name: heading }), url).toBeVisible();
+          if (javaScriptEnabled) await expect(page.locator("html"), url).toHaveClass(scheme === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b)/);
+          seen.push(`${url} ${await groundOf(page)}`);
+        }
+        await context.close();
+        return seen;
+      };
+      expect(await grounds(false)).toEqual(await grounds(true));
+    });
+
+    test(`every frame of a cold load keeps one look on a ${scheme} device`, async ({ browser }) => {
+      // The pages that arrive whole, and a page's own "not found" (a booking that is gone, a page that opens
+      // only with its link): those are drawn by script into an empty document, whose first frame stays the
+      // browser's blank one; from the moment the notice is drawn, it must have its final look.
+      const urls = [...complete(EN).map((c) => c.url), `/booking/${randomUUID()}`, `/${username}/secret`];
+      const changed: Record<string, string[][][]> = {};
+      for (const url of urls) {
+        const context = await browser.newContext({ colorScheme: scheme, locale: "en-US" });
+        await recordLooks(context);
+        const page = await context.newPage();
+        await page.goto(url);
+        await expect(page.locator("main [data-notice] h1"), url).toBeVisible();
+        await expect(page.locator("html"), url).toHaveClass(scheme === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b)/);
+        const { looks, last } = await looksOf(page);
+        expect(looks.length, url).toBeGreaterThan(10);
+        const other = looks.filter((l) => JSON.stringify(l) !== JSON.stringify(last));
+        if (other.length) changed[url] = [...new Set(other.map((l) => JSON.stringify(l)))].map((l) => JSON.parse(l));
+        await context.close();
+      }
+      expect(changed).toEqual({});
+    });
+  }
+
+  test("a person's own choice of look holds from the first frame, against the device's", async ({ browser }) => {
+    const urls = [...complete(EN).map((c) => c.url), `/booking/${randomUUID()}`];
+    const changed: Record<string, string[][][]> = {};
+    for (const [device, stored] of [
+      ["dark", "light"],
+      ["light", "dark"],
+    ] as const) {
+      for (const url of urls) {
+        const context = await browser.newContext({ colorScheme: device, locale: "en-US" });
+        await context.addInitScript((t) => localStorage.setItem("theme", t), stored);
+        await recordLooks(context);
+        const page = await context.newPage();
+        await page.goto(url);
+        await expect(page.locator("main [data-notice] h1"), url).toBeVisible();
+        await expect(page.locator("html"), url).toHaveClass(stored === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b)/);
+        const { looks, last } = await looksOf(page);
+        const other = looks.filter((l) => JSON.stringify(l) !== JSON.stringify(last));
+        if (other.length) changed[`${stored} on a ${device} device: ${url}`] = [...new Set(other.map((l) => JSON.stringify(l)))].map((l) => JSON.parse(l));
+        await context.close();
+      }
+    }
+    expect(changed).toEqual({});
+  });
 });

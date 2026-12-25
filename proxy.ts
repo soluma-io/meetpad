@@ -104,10 +104,11 @@ function isOwnRequestForAnotherHost(request: NextRequest): boolean {
 }
 
 /**
- * Where the front door sends an address it does not have. The booking page's route takes it, but no
- * username has an underscore (and the front door has no organization), so (site)/not-found.tsx answers, with 404.
+ * Where the front door sends an address it does not have: one no page of the app answers, so Next.js's own
+ * not-found route answers it, with 404, the root layout and app/not-found.tsx, whole in the first answer.
+ * (A page's own notFound() cannot: Next.js then sends an empty document that its script fills in.)
  */
-const FRONT_DOOR_NOWHERE = "/front_door/nowhere";
+const FRONT_DOOR_NOWHERE = "/front_door/nowhere/at-all";
 
 const nothingHere = () =>
   new NextResponse("There is nothing at this address.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
@@ -198,10 +199,12 @@ export async function proxy(request: NextRequest) {
   // Whether a form body is a posted Server Action or an action's redirect being rendered (ADM-016).
   requestHeaders.set(REQUEST_METHOD_HEADER, request.method);
 
-  // Any page of an unavailable organization shows the notice in its place (the address stays).
+  // Any page of an unavailable organization shows the notice in its place (the address stays), with 403 as
+  // its API answers: the platform refuses the organization, the server itself is fine. The status is set
+  // here, where the decision is made, so the page renders the notice whole in the first answer.
   if (unavailable) requestHeaders.set(UNAVAILABLE_HEADER, "1");
   const response = unavailable
-    ? NextResponse.rewrite(new URL(UNAVAILABLE_PATH, request.url), { request: { headers: requestHeaders } })
+    ? NextResponse.rewrite(new URL(UNAVAILABLE_PATH, request.url), { status: 403, request: { headers: requestHeaders } })
     : passOn(request, requestHeaders, target);
   if (unavailable) response.headers.set("X-Robots-Tag", "noindex");
   response.headers.set("Content-Security-Policy", csp);

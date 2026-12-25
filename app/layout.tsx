@@ -33,6 +33,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang={locale}
       suppressHydrationWarning
       data-default-theme={settings.defaultTheme}
+      // The look before any script runs (app/tokens.css); the theme script and the provider remove it.
+      data-scheme={settings.defaultTheme === "system" ? "device" : settings.defaultTheme}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
