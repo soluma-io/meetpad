@@ -80,8 +80,15 @@ test("on a phone the day strip follows the details and opens on the first bookab
   await expect(phone.getByText("Select a date to see available times.")).toBeHidden();
 
   // Another day: its times come into view, in two columns. (The first may be today, late in the day, with one time.)
-  await phone.locator(DAYS).nth(1).tap();
-  await expect(phone.locator(DAYS).nth(1)).toHaveAttribute("aria-pressed", "true");
+  // At a month's end the strip may hold one bookable day; then the other day is the next month's first.
+  let other = phone.locator(DAYS).nth(1);
+  if ((await phone.locator(DAYS).count()) < 2) {
+    await phone.getByRole("button", { name: "Next month" }).tap();
+    await expect(dates).toHaveAttribute("aria-busy", "false", { timeout: 20_000 });
+    other = phone.locator(DAYS).first();
+  }
+  await other.tap();
+  await expect(other).toHaveAttribute("aria-pressed", "true");
   await expect(phone.locator(TIMES).first()).toBeInViewport();
   const [a, b] = await Promise.all([0, 1].map(async (i) => (await phone.locator(TIMES).nth(i).boundingBox())!));
   expect(Math.round(a.y)).toBe(Math.round(b.y));
