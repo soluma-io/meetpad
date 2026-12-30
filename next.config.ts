@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
   assetPrefix: FRONT_DOOR_PATH,
   turbopack: { root: process.cwd() },
   serverExternalPackages: ["pg-boss", "pg", "nodemailer"],
+  // MeetPad doesn't use next/image: its images are served as they are, so /_next/image is off (404).
+  images: { unoptimized: true },
   // Branding uploads (ADM-011) go through Server Actions: logos up to 1 MB plus multipart overhead.
   experimental: { serverActions: { bodySizeLimit: "2mb" } },
   // Browsers and crawlers still ask for /favicon.ico directly; serve the instance's favicon.

@@ -1,7 +1,7 @@
 /**
  * Returns `target` only if it is a same-origin absolute path; otherwise `fallback`.
  * Blocks open redirects such as `//evil.com`, `/\evil.com`, `https://evil.com` and
- * control-character tricks.
+ * control-character tricks, judged by where the path resolves (so `/.//evil.com` is refused too).
  */
 export function safeRedirectPath(target: unknown, fallback = "/home"): string {
   if (typeof target !== "string" || target.length === 0 || target.length > 2048) return fallback;
@@ -10,7 +10,10 @@ export function safeRedirectPath(target: unknown, fallback = "/home"): string {
   try {
     const base = "http://meetpad.invalid";
     const url = new URL(target, base);
-    return url.origin === base ? `${url.pathname}${url.search}${url.hash}` : fallback;
+    if (url.origin !== base) return fallback;
+    // Dot segments resolve only here: "/.//host" comes out as "//host", which a browser reads as another site.
+    if (url.pathname.startsWith("//")) return fallback;
+    return `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return fallback;
   }

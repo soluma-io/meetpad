@@ -6,6 +6,15 @@ All notable changes to MeetPad (called LibreCal up to 0.11.0) are documented her
 image and restart"; migrations run automatically (see
 [self-hosting](docs/03-architecture/self-hosting.md#upgrades)).
 
+## [0.56.4] - 2026-12-30
+
+Security update; update recommended.
+
+### Security
+- Takes the published security fixes for the web framework MeetPad is built on.
+- Image optimization is off: MeetPad does not use it, and images are served as they are.
+- Return addresses after signing in, after two-factor sign-in and after a routing form are checked more strictly, so they always stay on your MeetPad.
+
 ## [0.56.3] - 2026-12-25
 
 "Not available" and "Page not found" pages now show in the right look from the start.
