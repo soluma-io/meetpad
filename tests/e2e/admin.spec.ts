@@ -162,6 +162,22 @@ test("uploads a favicon served from the database (ADM-011)", async () => {
   await expect(admin.getByText(/Unsupported file type/)).toBeVisible();
 });
 
+test("image optimization is off: MeetPad serves its images as they are (ADM-011)", async ({ browser }) => {
+  // MeetPad never uses next/image, so the framework's /_next/image endpoint has nothing to do. Asked
+  // directly, signed out, it answers 404 whatever the parameters; the uploaded favicon is served as is.
+  const visitor = await freshPage(browser);
+  const favicon = (await admin.locator('link[rel="icon"]').first().getAttribute("href"))!;
+  for (const query of [`url=${encodeURIComponent(favicon)}&w=64&q=75`, "url=%2Fapi%2Fbranding%2Ffavicon&w=64&q=75", "url=%2Fx&w=1&q=1"]) {
+    const response = await visitor.request.get(`/_next/image?${query}`);
+    expect(response.status(), query).toBe(404);
+    expect(await response.text(), query).not.toContain("parameter");
+  }
+  const direct = await visitor.request.get(favicon);
+  expect(direct.status()).toBe(200);
+  expect(Buffer.from(await direct.body())).toEqual(PNG);
+  await visitor.context().close();
+});
+
 test("an uploaded logo fits the header instead of filling it (ADM-011)", async () => {
   // A 6:1 wordmark, cropped tight like most logo files.
   const wide = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 100" width="600" height="100"><rect width="600" height="100"/></svg>');
