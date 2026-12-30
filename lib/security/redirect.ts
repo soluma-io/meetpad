@@ -1,7 +1,7 @@
 /**
  * Returns `target` only if it is a same-origin absolute path; otherwise `fallback`.
  * Blocks open redirects such as `//evil.com`, `/\evil.com`, `https://evil.com` and
- * control-character tricks.
+ * control-character tricks, judged by where the path resolves (so `/.//evil.com` is refused too).
  */
 export function safeRedirectPath(target: unknown, fallback = "/home"): string {
   if (typeof target !== "string" || target.length === 0 || target.length > 2048) return fallback;
